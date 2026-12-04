@@ -106,6 +106,7 @@ Alle Sensoren gelten pro Gerät.
 | ID Raum | `number.…_id_raum` | number | config | Gerät | [Einrichtung](einrichtung-diagnose.md#raumzuordnung) |
 | ID Gerät | `number.…_id_gerat` | number | config | Gerät | [Einrichtung](einrichtung-diagnose.md#raumzuordnung) |
 | Geräte-Phase (A\|B) | `select.…_gerate_phase_a_b` | select | – | Gerät | [Einrichtung](einrichtung-diagnose.md#raumzuordnung) |
+| Lüftertyp | `select.…_luftertyp` | select | config | Gerät | [Einrichtung](einrichtung-diagnose.md#raumzuordnung) |
 | Auf Standardwerte zurücksetzen | `button.…_auf_standardwerte_zurucksetzen` | button | config | Gerät | [Einrichtung](einrichtung-diagnose.md#raumzuordnung) |
 | Geräte-Konfiguration | `sensor.…_gerate_konfiguration` | sensor (Text) | diagnostic | Gerät | [Einrichtung](einrichtung-diagnose.md#anzeige-der-aktiven-zuordnung) |
 | ID Stockwerk / ID Raum / ID Gerät | `sensor.…_id_stockwerk` / `_id_raum` / `_id_gerat` | sensor | diagnostic | Gerät | [Einrichtung](einrichtung-diagnose.md#anzeige-der-aktiven-zuordnung) |

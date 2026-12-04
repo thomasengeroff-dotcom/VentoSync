@@ -21,7 +21,7 @@
 // Description: System-wide mode orchestration and lifecycle hooks.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-11-02
+// Modified:    2026-12-04
 // ==========================================================================
 #pragma once
 #include <esp_system.h>
@@ -343,6 +343,10 @@ inline void run_system_boot_initialization() {
   // 2. Controller & Mode Init
   sync_config_to_controller();
   publish_room_settings_from_globals();
+  // "Lüftertyp" is a template select with a lambda: show the stored fan type
+  // now instead of after its first poll (HA, dashboard /state, setup wizard).
+  id(config_fan_type).publish_state(fan_type_name());
+  ESP_LOGI("boot", "Lüftertyp: %s", fan_type_name().c_str());
   // The restored "Sync Intervall" never reached the controller (it ran with
   // 60 s while HA showed the stored value); values above the 5 min maximum of
   // older firmware are clamped and shown.

@@ -21,7 +21,7 @@
 // Description: Core ventilation math and logic implementation.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-10-22
+// Modified:    2026-12-04
 // ==========================================================================
 #include "ventilation_logic.h"
 
@@ -181,6 +181,33 @@ float VentilationLogic::calculate_fan_pwm(float speed, int direction) {
 
     // Clamp to absolute hardware safety limits
     return std::max(0.02f, std::min(0.98f, pwm));
+}
+
+/**
+ * @brief   Level -> speed fraction of the given fan type.
+ * @param[in] intensity  Fan level (1-10).
+ * @param[in] type       Installed fan.
+ * @return  Target speed fraction.
+ */
+float VentilationLogic::calculate_fan_speed_from_intensity(int intensity, ventosync::fan::FanType type) {
+    if (type == ventosync::fan::FanType::AXIREV_126) {
+        return ventosync::fan::axirev_speed_for_level(intensity);
+    }
+    return calculate_fan_speed_from_intensity(intensity);
+}
+
+/**
+ * @brief   PWM duty cycle of the given fan type.
+ * @param[in] speed      Speed fraction of the type's profile (0-1).
+ * @param[in] direction  0 = Exhaust, 1 = Intake.
+ * @param[in] type       Installed fan.
+ * @return  PWM duty cycle.
+ */
+float VentilationLogic::calculate_fan_pwm(float speed, int direction, ventosync::fan::FanType type) {
+    if (type == ventosync::fan::FanType::AXIREV_126) {
+        return ventosync::fan::axirev_pwm(speed, direction);
+    }
+    return calculate_fan_pwm(speed, direction);
 }
 
 /**

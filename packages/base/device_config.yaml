@@ -79,6 +79,26 @@ select:
         - lambda: "update_phase_config(x);"
 
 # ---------------------------------------------------------
+# FAN TYPE (per device)
+# ---------------------------------------------------------
+# Installed fan: selects the PWM characteristic and the level profile
+# (components/ventilation_logic/fan_profile.h). Stored in the global
+# fan_type_val (NVS); not room-wide — each unit has its own fan. Options in
+# ventosync::fan::FAN_TYPE_NAMES order (index = stored value) — keep in sync.
+# Not reset by "Auf Standardwerte zurücksetzen" (it describes the hardware).
+  - platform: template
+    name: "Lüftertyp"
+    id: config_fan_type
+    icon: "mdi:fan"
+    entity_category: config
+    options:
+      - "VentoMaxx Original (ebm-papst 4412)"
+      - "ebm-papst AxiRev 126"
+    lambda: "return fan_type_name();"
+    set_action:
+      - lambda: "set_fan_type(x);"
+
+# ---------------------------------------------------------
 # DEVICE NAME
 # ---------------------------------------------------------
 # Readable name, e.g. "VentoSync - DG Buero", shown by the web dashboard (title,

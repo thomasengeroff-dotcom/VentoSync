@@ -30,7 +30,7 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
   * *NOx-Stoßlüftung*: room-wide switch; the threshold only on the SGP41 variants.
   * *Urlaubsmodus*: operating mode and level, both room-wide (*0.10.52*).
   * *Netzwerk*: ESP-NOW sync interval, ESP-NOW peer check (Master LED blinks without peers, room-wide).
-  * *Gerätekonfiguration* *(0.10.55)*, collapsed by default since 0.10.58 (only needed when setting up or moving a device — click the heading to open it): device name (*0.10.60*), floor ID, room ID, device ID, phase A/B and "Fenstersperre ignorieren" (all per device), plus the buttons **"ESP-NOW Discovery starten"** and **"Gerät neu starten"** (with confirmation). Changing floor or room starts a new peer discovery, like the HA entities.
+  * *Gerätekonfiguration* *(0.10.55)*, collapsed by default since 0.10.58 (only needed when setting up or moving a device — click the heading to open it): device name (*0.10.60*), floor ID, room ID, device ID, phase A/B, *Lüftertyp* (installed fan, *1.1.0*) and "Fenstersperre ignorieren" (all per device), plus the buttons **"ESP-NOW Discovery starten"** and **"Gerät neu starten"** (with confirmation). Changing floor or room starts a new peer discovery, like the HA entities.
 
   Number fields take their limits from the device (`/meta`), so a value outside the HA slider range is not sent; the control briefly outlines teal (applied) or red (rejected).
 * **Radar presence** of this device: in *Aktuelle Sensordaten* since *1.0.3*.
@@ -68,15 +68,18 @@ On a device that was never set up, the dashboard opens a **setup wizard** by its
 2. **Device in the room** — the device searches the room for 8 s (discovery broadcast + status request; after a floor / room change the peer list of the old room is dropped first) and lists the devices found with name, ID, MASTER tag and phase.
    * **Device ID**: checked live against the IDs in use — a taken ID is shown in red with the free IDs, and *Weiter* stays disabled. Suggestion: the current ID if it is free, otherwise the lowest free one. Hints for "this device becomes the Master" and "no Master (device 1) found in the room".
    * **Phase**: suggestion = the phase fewer devices of the room have, so as much air flows in as out (a pair: one A, one B). Peers report their configured phase since 0.10.56 (room flag bit 7); older firmware is shown as A.
+   * **Lüftertyp** *(1.1.0)*: the fan installed in this device — *VentoMaxx Original (ebm-papst 4412)* (default) or
+     *ebm-papst AxiRev 126*; selects the PWM characteristic and the airflow per level
+     ([Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)).
    * **Gerätename** *(0.10.60)*: optional readable name (see *Device name* above).
 3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration) and *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold).
 4. **Weitere Funktionen** *(0.10.58)* — *Klima-Koordination* (switch), *NOx-Stoßlüftung* (switch, only when an SGP41 + SHT45 board is fitted, i.e. `/state` has `nox_index`), *Urlaubsmodus* (operating mode and level of the vacation preset) and *Bedienung am Gerät* (child lock).
-5. **Done** — summary in the same groups (plus *Raum & Gerät*: floor / room, ID, Master, phase, device name, devices in the room); the flag is set.
+5. **Done** — summary in the same groups (plus *Raum & Gerät*: floor / room, ID, Master, phase, fan type, device name, devices in the room); the flag is set.
 
 Every value has an explanation, its factory default where one exists (*Standardwerte eintragen* fills in the defaults of the current step; the mode becomes the recommended Smart-Automatik) and a tag *(0.10.58)*:
 
 * **RAUMWEIT** — applies to all devices of the room and comes from the Master (device 1). On a slave the values shown are the room's (taken over from the Master's status response right after the device ID was set); changing them is only needed to adjust the Master's values, and a change applies to the whole room, like everywhere else.
-* **PRÜFEN** (orange) — applies to this device only and should be checked: floor / room, device ID, phase and the child lock.
+* **PRÜFEN** (orange) — applies to this device only and should be checked: floor / room, device ID, phase, fan type and the child lock.
 
 Only values that differ from the device's current ones are sent, through the same `/set` path as the settings (with the usual feedback messages).
 

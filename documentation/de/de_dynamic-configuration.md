@@ -25,6 +25,7 @@ Statt die Geräte-IDs fest im YAML-Code zu definieren, können alle Lüftungsger
 | **Raum (Room ID)** | Raum-Nummer | 1-10 (0 = nicht eingerichtet) | 1 |
 | **Geräte-ID (Device ID)** | Eindeutige Geräte-ID | 1-25 | 1 |
 | **Geräte-Phase (A/B)** | Startphase des Geräts | A oder B | A |
+| **Lüftertyp** (*1.1.0*) | In diesem Gerät eingebauter Lüfter — PWM-Kennlinie und Luftmenge je Stufe, siehe [Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp) | VentoMaxx Original (ebm-papst 4412) oder ebm-papst AxiRev 126 | VentoMaxx Original |
 | **Eigene MAC Adresse** | Anzeige der eigenen MAC | - | (automatisch) |
 
 > ⚠️ **Stockwerk und Raum 0 nicht verwenden:** Die Eingabefelder erlauben zwar 0, ein Gerät mit Stockwerk **oder** Raum 0 sendet aber keine Suchrufe (Discovery-Broadcasts) und findet die anderen Geräte seines Raums nicht. Die Nummerierung beginnt deshalb bei 1 — z. B. Stockwerk 1 = Erdgeschoss, Stockwerk 2 = Obergeschoss.
@@ -58,7 +59,7 @@ esphome run ventosync.yaml
 
 ### 3. Geräte-Konfiguration setzen
 
-> 💡 **Ohne Home Assistant:** Seit 0.10.56 öffnet das lokale Web-Dashboard (`http://<device-ip>/`) auf einem noch nicht eingerichteten Gerät einen **Einrichtungs-Assistenten** — Stockwerk/Raum, Geräte-ID mit Prüfung gegen die im Raum schon vergebenen IDs, Phase mit Vorschlag, danach Betriebsmodus, Grundeinstellungen der Smart-Automatik, Klima-Koordination, Urlaubsvorgabe und Kindersicherung (seit 0.10.58). Siehe [Lokales Web-Dashboard → Einrichtungs-Assistent](de_local-web-dashboard.md#-einrichtungs-assistent-01056).
+> 💡 **Ohne Home Assistant:** Seit 0.10.56 öffnet das lokale Web-Dashboard (`http://<device-ip>/`) auf einem noch nicht eingerichteten Gerät einen **Einrichtungs-Assistenten** — Stockwerk/Raum, Geräte-ID mit Prüfung gegen die im Raum schon vergebenen IDs, Phase mit Vorschlag, Lüftertyp (seit 1.1.0), danach Betriebsmodus, Grundeinstellungen der Smart-Automatik, Klima-Koordination, Urlaubsvorgabe und Kindersicherung (seit 0.10.58). Siehe [Lokales Web-Dashboard → Einrichtungs-Assistent](de_local-web-dashboard.md#-einrichtungs-assistent-01056).
 
 In Home Assistant unter dem Gerät findest du folgende Einstellungen:
 

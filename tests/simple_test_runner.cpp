@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-11-03
+// Modified:    2026-12-04
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -34,6 +34,7 @@
 #include "../components/ventilation_logic/auto_level.h"
 #include "../components/ventilation_logic/summer_bypass.h"
 #include "../components/ventilation_logic/history.h"
+#include "../components/ventilation_logic/fan_profile.h"
 #include "../components/ventilation_group/ventilation_packet.h"
 #include <cassert>
 #include <cmath>
@@ -2421,6 +2422,100 @@ bool test_is_same_room() {
   return true;
 }
 
+// ============================================================
+// T-8i: Fan types — VentoMaxx original vs. ebm-papst AxiRev 126 (fan_profile.h)
+// ============================================================
+bool test_fan_profiles() {
+  using namespace ventosync::fan;
+  constexpr float EPS = 0.0005f;
+
+  // Option index <-> type <-> label; unknown indices fall back to the original fan
+  TEST_ASSERT(DEFAULT_FAN_TYPE_INDEX == 0);
+  TEST_ASSERT(from_index(0) == FanType::VENTOMAXX);
+  TEST_ASSERT(from_index(1) == FanType::AXIREV_126);
+  TEST_ASSERT(from_index(-1) == FanType::VENTOMAXX);
+  TEST_ASSERT(from_index(FAN_TYPE_COUNT) == FanType::VENTOMAXX);
+  TEST_ASSERT(index_from_name("VentoMaxx Original (ebm-papst 4412)") == 0);
+  TEST_ASSERT(index_from_name("ebm-papst AxiRev 126") == 1);
+  TEST_ASSERT(index_from_name("AxiRev") == -1);
+  TEST_ASSERT(index_from_name(nullptr) == -1);
+  for (int i = 0; i < FAN_TYPE_COUNT; ++i) TEST_ASSERT(index_from_name(name_of(from_index(i))) == i);
+
+  // Original fan: the typed overloads are the unchanged legacy mapping
+  for (int level = 1; level <= 10; ++level) {
+    const float v = VentilationLogic::calculate_fan_speed_from_intensity(level, FanType::VENTOMAXX);
+    TEST_ASSERT(std::abs(v - VentilationLogic::calculate_fan_speed_from_intensity(level)) < EPS);
+    for (int dir = 0; dir <= 1; ++dir) {
+      TEST_ASSERT(std::abs(VentilationLogic::calculate_fan_pwm(v, dir, FanType::VENTOMAXX) -
+                           VentilationLogic::calculate_fan_pwm(v, dir)) < EPS);
+    }
+  }
+
+  // AxiRev levels: strictly increasing, level 1 above the 500 rpm minimum, level 10 = full speed
+  float prev = 0.0f;
+  for (int level = 1; level <= 10; ++level) {
+    const float v = VentilationLogic::calculate_fan_speed_from_intensity(level, FanType::AXIREV_126);
+    TEST_ASSERT(v > prev);
+    TEST_ASSERT(axirev_rpm_for_level(level) >= AXIREV_MIN_RPM);
+    // speed fraction = flow / installed maximum (fan laws: flow ~ rpm)
+    TEST_ASSERT(std::abs(v * AXIREV_INSTALLED_MAX_FLOW_M3H - volume_flow_m3h(level, FanType::AXIREV_126)) < 0.01f);
+    prev = v;
+  }
+  TEST_ASSERT(std::abs(axirev_speed_for_level(10) - 1.0f) < EPS);
+  TEST_ASSERT(std::abs(axirev_rpm_for_level(1) - 892.5f) < 0.5f);
+  TEST_ASSERT(std::abs(axirev_rpm_for_level(8) - 2310.0f) < 0.5f);
+  TEST_ASSERT(std::abs(axirev_speed_for_level(0) - axirev_speed_for_level(1)) < EPS);    // clamped
+  TEST_ASSERT(std::abs(axirev_speed_for_level(11) - axirev_speed_for_level(10)) < EPS);  // clamped
+
+  // AxiRev PWM (data sheet §3.1): stop, plateau, linear ramp, saturated full speed
+  TEST_ASSERT(std::abs(axirev_pwm(0.0f, 0) - 0.50f) < EPS);
+  TEST_ASSERT(std::abs(axirev_pwm(0.04f, 1) - 0.50f) < EPS);
+  TEST_ASSERT(std::abs(axirev_pwm(NAN, 1) - 0.50f) < EPS);
+  TEST_ASSERT(std::abs(axirev_pwm(1.0f, 0) - 0.05f) < EPS);
+  TEST_ASSERT(std::abs(axirev_pwm(1.0f, 1) - 0.95f) < EPS);
+  TEST_ASSERT(std::abs(axirev_pwm(1.5f, 1) - 0.95f) < EPS);
+  TEST_ASSERT(std::abs(axirev_pwm(500.0f / 4200.0f, 0) - 0.40f) < EPS);   // 500 rpm
+  TEST_ASSERT(std::abs(axirev_pwm(500.0f / 4200.0f, 1) - 0.60f) < EPS);
+  TEST_ASSERT(std::abs(axirev_pwm(0.06f, 0) - 0.40f) < EPS);              // 252 rpm -> 500 rpm plateau
+  TEST_ASSERT(std::abs(axirev_pwm(2350.0f / 4200.0f, 0) - 0.25f) < EPS);  // middle of the ramp
+  TEST_ASSERT(std::abs(axirev_pwm(0.99f, 0) - (0.40f - (0.99f * 4200.0f - 500.0f) / 3700.0f * 0.30f)) < EPS);
+  // Every level lies outside the 45–55 % stop band, both directions mirror each other,
+  // more level = further away from 50 %
+  float prev_ex = 0.5f;
+  for (int level = 1; level <= 10; ++level) {
+    const float v = axirev_speed_for_level(level);
+    const float ex = VentilationLogic::calculate_fan_pwm(v, 0, FanType::AXIREV_126);
+    const float in = VentilationLogic::calculate_fan_pwm(v, 1, FanType::AXIREV_126);
+    TEST_ASSERT(ex < 0.45f && in > 0.55f);
+    TEST_ASSERT(std::abs(ex + in - 1.0f) < EPS);
+    TEST_ASSERT(ex < prev_ex);
+    prev_ex = ex;
+  }
+  TEST_ASSERT(std::abs(VentilationLogic::calculate_fan_pwm(axirev_speed_for_level(1), 0, FanType::AXIREV_126) -
+                       0.3682f) < 0.001f);
+
+  // Volume flow: original 17–43 m³/h; AxiRev as the original at levels 1–6, more above, 80 at 10
+  auto flow_is = [](int level, FanType type, float expected) {
+    return std::abs(volume_flow_m3h(level, type) - expected) < 0.001f;
+  };
+  TEST_ASSERT(flow_is(0, FanType::VENTOMAXX, 0.0f));
+  TEST_ASSERT(flow_is(0, FanType::AXIREV_126, 0.0f));
+  TEST_ASSERT(flow_is(1, FanType::VENTOMAXX, 17.0f));
+  TEST_ASSERT(flow_is(10, FanType::VENTOMAXX, 43.0f));
+  TEST_ASSERT(flow_is(12, FanType::VENTOMAXX, 43.0f));
+  TEST_ASSERT(flow_is(10, FanType::AXIREV_126, 80.0f));
+  for (int level = 1; level <= 10; ++level) {
+    const float orig = volume_flow_m3h(level, FanType::VENTOMAXX);
+    const float axi = volume_flow_m3h(level, FanType::AXIREV_126);
+    TEST_ASSERT(level <= 6 ? std::abs(axi - orig) < 0.001f : axi > orig);
+    if (level > 1) {
+      TEST_ASSERT(axi > volume_flow_m3h(level - 1, FanType::AXIREV_126));
+      TEST_ASSERT(orig > volume_flow_m3h(level - 1, FanType::VENTOMAXX));
+    }
+  }
+  return true;
+}
+
 int main() {
   std::cout << "Running VentilationLogic Tests..." << std::endl;
 
@@ -2594,6 +2689,7 @@ int main() {
     {"T-8f: Dashboard history ring buffer (24 h, 5 min)", test_dashboard_history},
     {"T-8g: Level taken over from a peer (vacation preset)", test_level_to_adopt},
     {"T-8h: Packets of another room are not adopted", test_is_same_room},
+    {"T-8i: Fan types (VentoMaxx original, AxiRev 126 profile)", test_fan_profiles},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {

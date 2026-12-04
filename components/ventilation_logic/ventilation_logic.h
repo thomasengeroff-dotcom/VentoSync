@@ -21,7 +21,7 @@
 // Description: Core ventilation math and logic utilities.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-10-22
+// Modified:    2026-12-04
 // ==========================================================================
 #pragma once
 
@@ -35,6 +35,8 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+
+#include "fan_profile.h"
 
 
 /// @class VentilationLogic
@@ -106,6 +108,16 @@ public:
   static float calculate_fan_speed_from_intensity(int intensity);
 
   /**
+   * @brief   Maps a level (1-10) to the speed fraction of the given fan type.
+   * @details VENTOMAXX: calculate_fan_speed_from_intensity(int). AXIREV_126:
+   *          rpm / 4200 of the AxiRev profile (ventosync::fan, fan_profile.h).
+   * @param[in] intensity  Fan intensity level (1–10).
+   * @param[in] type       Installed fan (HA select "Lüftertyp").
+   * @return  Target speed fraction (0.1–1.0 resp. 0.21–1.0).
+   */
+  static float calculate_fan_speed_from_intensity(int intensity, ventosync::fan::FanType type);
+
+  /**
    * @brief   Calculates the PWM duty cycle for the VentoMaxx fan.
    * @details 50% = STOP, < 50% = Direction A, > 50% = Direction B.
    * @param[in] speed      Target speed fraction (0.1 to 1.0).
@@ -113,6 +125,17 @@ public:
    * @return  PWM duty cycle (0.02 to 0.98).
    */
   static float calculate_fan_pwm(float speed, int direction);
+
+  /**
+   * @brief   PWM duty cycle for the given fan type.
+   * @details VENTOMAXX: calculate_fan_pwm(float, int). AXIREV_126: data sheet
+   *          characteristic (ventosync::fan::axirev_pwm()). Both: 50 % = stop.
+   * @param[in] speed      Speed fraction of the type's profile (0–1).
+   * @param[in] direction  Target direction (0 = Exhaust, 1 = Intake).
+   * @param[in] type       Installed fan (HA select "Lüftertyp").
+   * @return  PWM duty cycle.
+   */
+  static float calculate_fan_pwm(float speed, int direction, ventosync::fan::FanType type);
 
   /**
    * @brief   Calculates the dynamic WRG cycle duration based on intensity.

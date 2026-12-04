@@ -104,6 +104,8 @@ SELECTS = {
     "luefter_modus_id": "luefter_modus",
     "vacation_mode_id": "vacation_mode",
     "config_phase_id": "config_phase",
+    # Installed fan, per device (packages/base/device_config.yaml)
+    "config_fan_type_id": "fan_type",
 }
 SWITCHES = {
     "hvac_switch_id": "hvac_enabled",

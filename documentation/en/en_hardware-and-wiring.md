@@ -21,7 +21,7 @@ This document provides detailed specifications of the central hardware component
 
 | Component | Description | Documentation |
 | :--- | :--- | :--- |
-| **Fan** | The original VentoMaxx V-WRG units use the **EBM-PAPST 4412 F/2 GLL (VarioPro)** **3-Pin PWM** (without tachometer signal) fan. Alternatively, a much more modern and quieter **AxiRev** (4-Pin PWM) can be used. For this, however, you would have to handle the mounting via a 3D-printed adapter. *Wiring shown below.* | [Fan Component](https://esphome.io/components/fan/speed.html) |
+| **Fan** | The original VentoMaxx V-WRG units use the **EBM-PAPST 4412 F/2 GLL (VarioPro)** **3-Pin PWM** (without tachometer signal) fan. Alternatively, the more modern, fully reversible **ebm-papst AxiRev 126** (4-Pin PWM with tacho) can be used — select it with *Lüftertyp*, see [Fan types](#fan-types-lüftertyp). For this, however, you would have to handle the mounting via a 3D-printed adapter. *Wiring shown below.* | [Fan Component](https://esphome.io/components/fan/speed.html) |
 | **SCD43** | Sensirion CO2 sensor (Real CO2 400-5000ppm, Temp, Hum) via I²C. Plug-in sensor board for H2 (PCB v1 and v2). Firmware with the SCD43 board as the only climate sensor: `ventosync_scd43_only.yaml` (PCB v1) / `ventosync_v2_scd43_only.yaml` (PCB v2); `ventosync.yaml` additionally expects the LD2450 | [SCD4X Component](https://esphome.io/components/sensor/scd4x.html) |
 | **SGP41 + SHT45** | Alternative plug-in sensor board for H2 (PCB v1 and v2, instead of the SCD43 board): Sensirion SGP41 VOC/NOx index + SHT45 temperature/humidity via I²C (0x59 / 0x44, **3.3 V only**). Firmware `ventosync_sgp41.yaml` (PCB v1) / `ventosync_v2_sgp41.yaml` (PCB v2) — the SHT45 provides room temperature/humidity, the VOC index is mapped to a CO2 equivalent for Smart-Automatik. | [SGP4x](https://esphome.io/components/sensor/sgp4x.html), [SHT4x](https://esphome.io/components/sensor/sht4x.html) |
 | **BMP390** / **BMP388** | Bosch high-precision barometric pressure sensor via I²C — BMP390 on PCB v1, BMP388 on PCB v2 (pin- and driver-compatible, same address 0x76; the BMP390 was not available at JLCPCB) | [BMP3XX Component](https://esphome.io/components/sensor/bmp3xx.html) |
@@ -33,6 +33,54 @@ This document provides detailed specifications of the central hardware component
 *Fan connector wiring, with original cable.*
 
 The complete Bill of Materials (BOM) is located in the [EasyEDA-Pro](../../EasyEDA-Pro/) subfolder in the [BOM](../../EasyEDA-Pro/BOM_VentoSync_PWM_PCB_VentoSync-WRG_ESP32_PWM_2026-03-01.csv).
+
+### Fan types (Lüftertyp)
+
+Two fans are supported (since *1.1.0*). Both use **one PWM signal (2 kHz) for speed and direction** — 50 % = standstill,
+below 50 % extract, above 50 % supply — and connect to the same fan terminal. Select the fan installed in each device with
+**Lüftertyp** (`select.luftertyp`): Home Assistant → *Configuration*, web dashboard → *Einstellungen → Gerätekonfiguration*,
+or step 2 of the setup wizard. Default: the original fan. The setting is per device and stored in NVS.
+
+| | VentoMaxx original | ebm-papst AxiRev 126 |
+| :--- | :--- | :--- |
+| **Type** | ebm-papst 4412 F/2 GLL (VarioPro), 119 mm | AR126-00253 12V P/2 (part no. 8315100253), Ø 126 mm, 26.4 mm deep |
+| **Wires** | 3: +12 V, GND, PWM — no tacho | 4: **red** +12 V, **blue** GND, **violet** PWM, **white** tacho |
+| **PWM characteristic** | Level 1 = 30 % / 70 %, level 10 = 5 % / 95 % (measured on the original controller) | Data sheet: 4200 rpm at ≤ 10 % / ≥ 90 %, linear down to 500 rpm at 40 % / 60 %, 500 rpm up to 45 % / 55 %, stop in between (active brake at 50 %), 1–5 kHz |
+| **Tacho** | — (RPM is estimated) | Open collector, 2 pulses/revolution → real `Lüfter Drehzahl` (GPIO20) |
+| **Free-air flow** | — | 130 m³/h (blowing over the struts) / 135 m³/h, max. 98–102 Pa, 2.5 W |
+| **Installed volume flow, level 1–10** | 17–43 m³/h (VentoMaxx data) | 17–80 m³/h (estimate, see below) |
+| **Data sheet** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (product data sheet 8315100253, rev. 4.200) |
+
+**AxiRev profile:** levels 1–6 move the same air as the original fan, so the default Smart-Automatik range (2–7) behaves
+almost as before. From level 7 the levels rise by about 35 % each up to the AxiRev's full speed: level 8 ≈ the original's
+maximum, level 10 = 4200 rpm.
+
+| Level | Original (m³/h) | AxiRev (m³/h, est.) | AxiRev rpm | AxiRev PWM extract / supply | Original PWM extract / supply |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | 17 | 17 | 893 | 36.8 % / 63.2 % | 30.0 % / 70.0 % |
+| 2 | 18 | 18 | 945 | 36.4 % / 63.6 % | 28.3 % / 71.7 % |
+| 3 | 20 | 20 | 1050 | 35.5 % / 64.5 % | 26.4 % / 73.6 % |
+| 4 | 21 | 21 | 1103 | 35.1 % / 64.9 % | 24.2 % / 75.8 % |
+| 5 | 22.5 | 22.5 | 1181 | 34.5 % / 65.5 % | 21.7 % / 78.3 % |
+| 6 | 24 | 24 | 1260 | 33.8 % / 66.2 % | 18.9 % / 81.1 % |
+| 7 | 29 | 32.5 | 1706 | 30.2 % / 69.8 % | 15.8 % / 84.2 % |
+| 8 | 34 | 44 | 2310 | 25.3 % / 74.7 % | 12.5 % / 87.5 % |
+| 9 | 38.5 | 59 | 3098 | 18.9 % / 81.1 % | 8.9 % / 91.1 % |
+| 10 | 43 | 80 | 4200 | 5.0 % / 95.0 % | 5.0 % / 95.0 % |
+
+- **The AxiRev volume flows are an estimate, not a measurement.** The original fan's operating point (43 m³/h) gives the
+  resistance of the unit (ceramic store, filter, hood); with the AxiRev's fan curve this yields 75–90 m³/h at 4200 rpm —
+  80 m³/h is assumed, and the flow scales with the speed. They only feed the recovered-energy estimate (Wh); the
+  constants are in `components/ventilation_logic/fan_profile.h`.
+- **Noise:** at full speed the AxiRev is clearly louder (data sheet: 52–55 dB(A) free air at 4200 rpm). The default
+  Smart-Automatik maximum (level 7) stays at about 1700 rpm.
+- **Mixed rooms:** both fans move the same air at levels 1–6, so a push-pull pair with one fan of each type stays
+  balanced there; at levels 7–10 the AxiRev moves more. Use the same fan in all devices of a room, or limit
+  *Smart-Automatik Max Lüfterstufe* to 6 in a mixed room.
+- **12 V supply:** the fan runs only on the 12 V from the Traco power supply. With the board powered over USB alone the
+  firmware runs, but the fan stands still.
+- **Direction:** if the device blows out during its supply phase, turn the fan over in the housing — do not swap the phase.
+- **Mounting:** the AxiRev (Ø 126 mm) needs an adapter in the VentoMaxx housing.
 
 ### 🌿 SGP41 + SHT45 Sensor Board: VOC & NOx
 

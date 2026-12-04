@@ -21,7 +21,7 @@ Dieses Dokument bietet detaillierte Spezifikationen der zentralen Hardware-Kompo
 
 | Komponente | Beschreibung | Dokumentation |
 | :--- | :--- | :--- |
-| **Lüfter** | Original Ventomaxx V-WRG (EBM-PAPST 4412 F/2 GLL) 3-Pin PWM oder AxiRev (4-Pin PWM) | [Fan Component](https://esphome.io/components/fan/speed.html) |
+| **Lüfter** | Original Ventomaxx V-WRG (EBM-PAPST 4412 F/2 GLL) 3-Pin PWM oder **ebm-papst AxiRev 126** (4-Pin PWM mit Tacho) — Auswahl über *Lüftertyp*, siehe [Lüftertypen](#lüftertypen-lüftertyp) | [Fan Component](https://esphome.io/components/fan/speed.html) |
 | **SCD43** | Sensirion CO2-Sensor (Echtes CO2 400-5000ppm, Temp, Hum) via I²C. Steck-Sensorboard für H2 (PCB v1 und v2). Firmware mit dem SCD43-Board als einzigem Klimasensor: `ventosync_scd43_only.yaml` (PCB v1) / `ventosync_v2_scd43_only.yaml` (PCB v2); `ventosync.yaml` erwartet zusätzlich den LD2450 | [SCD4X Component](https://esphome.io/components/sensor/scd4x.html) |
 | **SGP41 + SHT45** | Alternatives Steck-Sensorboard für H2 (PCB v1 und v2, statt des SCD43-Boards): Sensirion SGP41 VOC-/NOx-Index + SHT45 Temperatur/Feuchte via I²C (0x59 / 0x44, **nur 3,3 V**). Firmware `ventosync_sgp41.yaml` (PCB v1) / `ventosync_v2_sgp41.yaml` (PCB v2) — der SHT45 liefert Raumtemperatur/-feuchte, der VOC-Index wird für die Smart-Automatik auf ein CO2-Äquivalent abgebildet. | [SGP4x](https://esphome.io/components/sensor/sgp4x.html), [SHT4x](https://esphome.io/components/sensor/sht4x.html) |
 | **BMP390** / **BMP388** | Bosch Hochpräziser Barometrischer Drucksensor via I²C — BMP390 auf PCB v1, BMP388 auf PCB v2 (pin- und treiberkompatibel, gleiche Adresse 0x76; der BMP390 war bei JLCPCB nicht lieferbar) | [BMP3XX Component](https://esphome.io/components/sensor/bmp3xx.html) |
@@ -33,6 +33,55 @@ Dieses Dokument bietet detaillierte Spezifikationen der zentralen Hardware-Kompo
 *Lüfter-Anschlussbelegung mit Originalkabel.*
 
 Die vollständige Stückliste (Bill of Materials) befindet sich im Unterordner [../../EasyEDA-Pro](../../EasyEDA-Pro) in der [BOM](../../EasyEDA-Pro/BOM_VentoSync_PWM_PCB_VentoSync-WRG_ESP32_PWM_2026-03-01.csv) .
+
+### Lüftertypen (Lüftertyp)
+
+Seit *1.1.0* werden zwei Lüfter unterstützt. Beide nutzen **ein PWM-Signal (2 kHz) für Drehzahl und Richtung** — 50 % =
+Stillstand, unter 50 % Abluft, über 50 % Zuluft — und kommen an dieselbe Lüfterklemme. Den in jedem Gerät eingebauten Lüfter
+wählst du mit **Lüftertyp** (`select.luftertyp`): Home Assistant → *Konfiguration*, Web-Dashboard → *Einstellungen →
+Gerätekonfiguration* oder Schritt 2 des Einrichtungs-Assistenten. Standard: der Original-Lüfter. Die Einstellung gilt pro
+Gerät und wird im NVS gespeichert.
+
+| | VentoMaxx Original | ebm-papst AxiRev 126 |
+| :--- | :--- | :--- |
+| **Typ** | ebm-papst 4412 F/2 GLL (VarioPro), 119 mm | AR126-00253 12V P/2 (Art.-Nr. 8315100253), Ø 126 mm, 26,4 mm tief |
+| **Adern** | 3: +12 V, GND, PWM — kein Tacho | 4: **rot** +12 V, **blau** GND, **violett** PWM, **weiß** Tacho |
+| **PWM-Kennlinie** | Stufe 1 = 30 % / 70 %, Stufe 10 = 5 % / 95 % (an der Originalsteuerung gemessen) | Datenblatt: 4200 U/min bei ≤ 10 % / ≥ 90 %, linear bis 500 U/min bei 40 % / 60 %, 500 U/min bis 45 % / 55 %, dazwischen Stopp (aktive Bremse bei 50 %), 1–5 kHz |
+| **Tacho** | — (Drehzahl wird geschätzt) | Open Collector, 2 Impulse/Umdrehung → echte `Lüfter Drehzahl` (GPIO20) |
+| **Freiblasender Volumenstrom** | — | 130 m³/h (über Stege blasend) / 135 m³/h, max. 98–102 Pa, 2,5 W |
+| **Volumenstrom eingebaut, Stufe 1–10** | 17–43 m³/h (VentoMaxx-Angaben) | 17–80 m³/h (Schätzung, siehe unten) |
+| **Datenblatt** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (Produktdatenblatt 8315100253, Rev. 4.200) |
+
+**AxiRev-Profil:** Die Stufen 1–6 fördern so viel Luft wie der Original-Lüfter, der Standardbereich der Smart-Automatik (2–7)
+verhält sich also fast wie bisher. Ab Stufe 7 steigen die Stufen um je etwa 35 % bis zur vollen Leistung des AxiRev:
+Stufe 8 ≈ Maximum des Original-Lüfters, Stufe 10 = 4200 U/min.
+
+| Stufe | Original (m³/h) | AxiRev (m³/h, geschätzt) | AxiRev U/min | AxiRev PWM Abluft / Zuluft | Original PWM Abluft / Zuluft |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | 17 | 17 | 893 | 36,8 % / 63,2 % | 30,0 % / 70,0 % |
+| 2 | 18 | 18 | 945 | 36,4 % / 63,6 % | 28,3 % / 71,7 % |
+| 3 | 20 | 20 | 1050 | 35,5 % / 64,5 % | 26,4 % / 73,6 % |
+| 4 | 21 | 21 | 1103 | 35,1 % / 64,9 % | 24,2 % / 75,8 % |
+| 5 | 22,5 | 22,5 | 1181 | 34,5 % / 65,5 % | 21,7 % / 78,3 % |
+| 6 | 24 | 24 | 1260 | 33,8 % / 66,2 % | 18,9 % / 81,1 % |
+| 7 | 29 | 32,5 | 1706 | 30,2 % / 69,8 % | 15,8 % / 84,2 % |
+| 8 | 34 | 44 | 2310 | 25,3 % / 74,7 % | 12,5 % / 87,5 % |
+| 9 | 38,5 | 59 | 3098 | 18,9 % / 81,1 % | 8,9 % / 91,1 % |
+| 10 | 43 | 80 | 4200 | 5,0 % / 95,0 % | 5,0 % / 95,0 % |
+
+- **Die AxiRev-Volumenströme sind geschätzt, nicht gemessen.** Aus dem Betriebspunkt des Original-Lüfters (43 m³/h) ergibt
+  sich der Widerstand des Geräts (Keramikspeicher, Filter, Haube); mit der Kennlinie des AxiRev folgen daraus 75–90 m³/h bei
+  4200 U/min — angenommen sind 80 m³/h, der Volumenstrom skaliert mit der Drehzahl. Die Werte fließen nur in die Schätzung der
+  zurückgewonnenen Energie (Wh) ein; die Konstanten stehen in `components/ventilation_logic/fan_profile.h`.
+- **Geräusch:** Bei voller Drehzahl ist der AxiRev deutlich lauter (Datenblatt: 52–55 dB(A) freiblasend bei 4200 U/min).
+  Das Standard-Maximum der Smart-Automatik (Stufe 7) liegt bei etwa 1700 U/min.
+- **Gemischte Räume:** In den Stufen 1–6 fördern beide Lüfter gleich viel Luft, ein Push-Pull-Paar mit je einem Lüftertyp
+  bleibt dort ausgeglichen; in den Stufen 7–10 fördert der AxiRev mehr. Am besten in allen Geräten eines Raums denselben
+  Lüfter verwenden oder in einem gemischten Raum *Smart-Automatik Max Lüfterstufe* auf 6 begrenzen.
+- **12-V-Versorgung:** Der Lüfter läuft nur mit den 12 V des Traco-Netzteils. Wird die Platine nur über USB versorgt, läuft
+  die Firmware, der Lüfter steht aber.
+- **Richtung:** Bläst das Gerät in seiner Zuluft-Phase hinaus, den Lüfter im Gehäuse umdrehen — nicht die Phase tauschen.
+- **Einbau:** Der AxiRev (Ø 126 mm) braucht im VentoMaxx-Gehäuse einen Adapter.
 
 ### 🌿 SGP41 + SHT45 Sensorboard: VOC & NOx
 

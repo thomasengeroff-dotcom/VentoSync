@@ -13,6 +13,7 @@ Entitäten für die Erstinbetriebnahme (Raumzuordnung), das ESP-NOW-Netz der Ger
 | ID Raum | `number.…_id_raum` | Number | 0 – 10 | 1 | config |
 | ID Gerät | `number.…_id_gerat` | Number | 1 – 25 | 1 | config |
 | Geräte-Phase (A\|B) | `select.…_gerate_phase_a_b` | Select | `Phase A (Startet mit Zuluft)`, `Phase B (Startet mit Abluft)` | Phase A | – |
+| Lüftertyp | `select.…_luftertyp` | Select | `VentoMaxx Original (ebm-papst 4412)`, `ebm-papst AxiRev 126` | VentoMaxx Original | config |
 | Auf Standardwerte zurücksetzen | `button.…_auf_standardwerte_zurucksetzen` | Button | — | — | config |
 
 Alle Werte gelten **pro Gerät** und werden gespeichert. Die Standardwerte kommen aus den Substitutionen `floor_id`, `room_id`, `device_id` und `is_phase_a` der Varianten-YAML.
@@ -20,8 +21,9 @@ Alle Werte gelten **pro Gerät** und werden gespeichert. Die Standardwerte komme
 - **Stockwerk + Raum** bestimmen die Raumgruppe. Geräte mit gleichen Werten finden sich automatisch per ESP-NOW.
 - **Gerät 1** ist der Master des Raums. Jede Geräte-ID darf pro Raum nur einmal vorkommen.
 - **Phase:** Bei einem Paar bekommt ein Gerät Phase A, das andere Phase B — so bläst immer eines herein, während das andere absaugt.
-- **Auf Standardwerte zurücksetzen** setzt Stockwerk, Raum, Gerät und Phase auf die Standardwerte zurück; das Web-Dashboard bietet danach wieder seinen Einrichtungs-Assistenten an (seit 0.10.56).
-- Ohne Home Assistant richtet der **Einrichtungs-Assistent** im Web-Dashboard (`http://<geräte-ip>/`) Raum, Geräte-ID (mit Prüfung auf doppelte IDs im Raum), Phase und die raumweiten Grundeinstellungen ein.
+- **Lüftertyp** (seit 1.1.0): der in diesem Gerät eingebaute Lüfter. Er bestimmt die PWM-Kennlinie und die Luftmenge je Stufe — mit dem **ebm-papst AxiRev 126** fördern die Stufen 1–6 so viel Luft wie mit dem Original-Lüfter, die Stufen 7–10 mehr (Stufe 10 = volle Leistung, ca. 80 m³/h statt 43 m³/h). Am besten in allen Geräten eines Raums denselben Lüfter verwenden. Standard aus der Substitution `default_fan_type`.
+- **Auf Standardwerte zurücksetzen** setzt Stockwerk, Raum, Gerät und Phase auf die Standardwerte zurück (den Lüftertyp nicht); das Web-Dashboard bietet danach wieder seinen Einrichtungs-Assistenten an (seit 0.10.56).
+- Ohne Home Assistant richtet der **Einrichtungs-Assistent** im Web-Dashboard (`http://<geräte-ip>/`) Raum, Geräte-ID (mit Prüfung auf doppelte IDs im Raum), Phase, Lüftertyp und die raumweiten Grundeinstellungen ein.
 
 Typische Belegung für zwei Räume mit je einem Paar:
 
