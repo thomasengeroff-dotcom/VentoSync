@@ -314,7 +314,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::config`, `ventosync::espnow`, `ventosync::ha_fan`, `ventosync::health`, `ventosync::hrv`,
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
-`ventosync::packet`, `ventosync::defaults`, `ventosync::history`.
+`ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -361,6 +361,12 @@ Complex YAML lambda logic is extracted into focused header files:
     `RemeasureGuard`; owns the `SUMMER_*` constants.
   - `history.h` (`ventosync::history`): dashboard 24 h history `Recorder` (5-min averages, RAM ring buffer, `GET /history`).
   - `defaults.h` (`ventosync::defaults`): factory defaults of the Smart-Automatik settings (see *Factory defaults*).
+  - `fan_profile.h` (`ventosync::fan`): fan types — `FanType` (0 = VentoMaxx original, 1 = ebm-papst AxiRev 126 = option
+    index of the per-device HA select `config_fan_type` "Lüftertyp", global `fan_type_val`, NVS, **not** room-wide), the AxiRev
+    data-sheet PWM characteristic, its level profile (levels 1–6 = the original's airflow, 7–10 up to full speed) and the
+    volume flow per level and type. `VentilationLogic::calculate_fan_speed_from_intensity()` / `calculate_fan_pwm()` have
+    overloads taking the type; the firmware calls them with `current_fan_type()` (`automation_helpers.h`). Keep
+    `FAN_TYPE_NAMES` in sync with the select options; `default_fan_type` (core substitution) ↔ `DEFAULT_FAN_TYPE_INDEX`.
 - **`ventilation_group/ventilation_packet.h`** (pure, unit-tested): wire format (`VentilationPacket`, `MessageType`,
   `ROOM_FLAG_*`, `PROTOCOL_VERSION`), `PeerState`, `ventosync::packet::parse()` and `update_peer_state()`.
 - **`wrg_dashboard`** (`WrgDashboard`): async web server hosting the local SPA (`/`, alias `/ui`, `/state`, `/stream`,
@@ -484,7 +490,8 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
 
 Fan curve & PWM mapping (50 % = standstill, level 1 = 30 %/70 %, level 10 = 5 %/95 %):
 `VentilationLogic::calculate_fan_speed_from_intensity()` / `calculate_fan_pwm()` and
-`documentation/en/en_system-architecture.md`.
+`documentation/en/en_system-architecture.md`. With the **AxiRev 126** (`Lüftertyp`) the profile of `fan_profile.h`
+applies instead (level 1 = 36.8 %/63.2 %, level 10 = 5 %/95 %; table in `documentation/en/en_hardware-and-wiring.md`).
 
 ---
 

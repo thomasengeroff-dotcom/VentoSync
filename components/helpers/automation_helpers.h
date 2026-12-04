@@ -21,7 +21,7 @@
 // Description: Hardware fan speed and direction management.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-10-22
+// Modified:    2026-12-04
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -30,6 +30,41 @@
 constexpr float RAMPING_UPPER_BOUND = 0.99f; // Upper bound for active ramping phase
 constexpr float RAMPING_LOWER_BOUND = 0.01f; // Lower bound for active ramping phase
 
+// --- Fan type (HA select "Lüftertyp", per device, NVS: fan_type_val) ---
+
+/**
+ * @brief   Fan installed in this device (profile for PWM, levels, volume flow).
+ * @see     ventosync::fan (fan_profile.h)
+ */
+inline ventosync::fan::FanType current_fan_type() {
+  return ventosync::fan::from_index(id(fan_type_val));
+}
+
+/** @brief Option of the `config_fan_type` select (lambda of the template select). */
+inline std::string fan_type_name() {
+  return ventosync::fan::name_of(current_fan_type());
+}
+
+/**
+ * @brief   Sets the fan type from Home Assistant or the web dashboard.
+ *
+ * @details Per device (every unit has its own fan), stored in NVS, not sent
+ *          to the room. Takes effect at once: the next update_fan_logic()
+ *          tick uses the new profile; the slew limiter smooths the change.
+ *
+ * @param[in] option  One of ventosync::fan::FAN_TYPE_NAMES (select option).
+ */
+inline void set_fan_type(const std::string &option) {
+  const int idx = ventosync::fan::index_from_name(option.c_str());
+  if (idx < 0) {
+    ESP_LOGW("fan", "Unknown fan type '%s' — ignored", option.c_str());
+    return;
+  }
+  id(fan_type_val) = idx;
+  id(config_fan_type).publish_state(option);
+  ESP_LOGI("fan", "Lüftertyp set to: %s", option.c_str());
+}
+
 /**
  * @brief   Sets the physical fan motor PWM level and direction.
  *
@@ -37,14 +72,14 @@ constexpr float RAMPING_LOWER_BOUND = 0.01f; // Lower bound for active ramping p
  *          PWM duty cycle. Uses VentilationLogic to handle the complexities
  *          of bidirectional motor drivers.
  *
- * @param[in] speed      Target speed as duty cycle fraction (0.1 to 1.0)
+ * @param[in] speed      Speed fraction of the fan profile (0.0 to 1.0)
  * @param[in] direction  0 = Exhaust (Raus), 1 = Intake (Rein)
  *
  * @see     VentilationLogic::calculate_fan_pwm()
  */
 inline void set_fan_logic(float speed, int direction) {
   // Calculation is always safe (pure function, no pointers)
-  const float pwm = VentilationLogic::calculate_fan_pwm(speed, direction);
+  const float pwm = VentilationLogic::calculate_fan_pwm(speed, direction, current_fan_type());
 
   // Hardware output only if component exists
   if (fan_pwm_primary != nullptr) {
@@ -60,12 +95,13 @@ inline void set_fan_logic(float speed, int direction) {
 
 /**
  * @brief Converts a user-facing intensity level (1-10) to a hardware speed fraction.
+ * @details Profile of the installed fan (current_fan_type()).
  * @param level User-facing fan level (1.0 to 10.0)
  * @return Target speed fraction (0.1 to 1.0)
  */
 inline float level_to_speed(float level) {
   int clamped = std::clamp(static_cast<int>(std::round(level)), 1, 10);
-  return VentilationLogic::calculate_fan_speed_from_intensity(clamped);
+  return VentilationLogic::calculate_fan_speed_from_intensity(clamped, current_fan_type());
 }
 
 /**

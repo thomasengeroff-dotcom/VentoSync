@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-04
+
+### Added
+
+- **Selectable fan type ("Lüftertyp")** — besides the original VentoMaxx fan (ebm-papst 4412 F/2 GLL), the fully
+  reversible **ebm-papst AxiRev 126** (AR126-00253 12V P/2, part no. 8315100253) is supported. New per-device select
+  `select.luftertyp` (YAML ID `config_fan_type`, HA category *Configuration*), options `VentoMaxx Original (ebm-papst 4412)`
+  (default) and `ebm-papst AxiRev 126`. Stored in NVS (global `fan_type_val`), not sent to the room, not reset by
+  *Auf Standardwerte zurücksetzen*; factory value from the substitution `default_fan_type`.
+- **AxiRev 126 profile** (`components/ventilation_logic/fan_profile.h`, `ventosync::fan`) from the data sheet:
+  4200 rpm at ≤ 10 % / ≥ 90 % PWM, linear down to 500 rpm at 40 % / 60 %, stop at 45–55 % (active brake at 50 %).
+  Levels 1–6 move the same air as the original fan (17–24 m³/h — the default Smart-Automatik range 2–7 behaves almost as
+  before), levels 7–10 rise by about 35 % each up to the AxiRev's full speed: level 8 ≈ the original's maximum
+  (44 m³/h), level 10 = 4200 rpm (≈ 80 m³/h, estimate). Level 1 = 36.8 % / 63.2 % (≈ 890 rpm), level 10 = 5 % / 95 %.
+  The original fan's profile is unchanged.
+- **Web dashboard:** *Lüftertyp* in *Einstellungen → Gerätekonfiguration* and in step 2 (*Gerät*) of the setup wizard
+  (tag PRÜFEN, also in the summary). New `/state` / `/set` key `fan_type`, factory default in `/meta`.
+- Unit test **T-8i** (fan types: option mapping, unchanged original profile, AxiRev characteristic and levels, volume flows).
+
+### Changed
+
+- **Recovered energy (Wh):** the volume flow per level now comes from the installed fan (`ventosync::fan::volume_flow_m3h()`;
+  original 17–43 m³/h as before, AxiRev 17–80 m³/h).
+- Documentation: fan types with wiring (AxiRev: red +12 V, blue GND, violet PWM, white tacho), level table and notes
+  (estimated volume flows, noise, mixed rooms, 12 V supply) in *Hardware & Wiring*; entities, setup wizard, dynamic
+  configuration, heat recovery, READMEs and the HA docs.
+
+No ESP-NOW protocol change — devices can be updated individually. After the update every device keeps the original fan
+profile until *Lüftertyp* is changed. Use the same fan in all devices of a room: at levels 7–10 the AxiRev moves more air
+than the original fan, so a mixed push-pull pair is only balanced at levels 1–6.
+
 ## [1.0.6] - 2026-11-16
 
 ### Changed

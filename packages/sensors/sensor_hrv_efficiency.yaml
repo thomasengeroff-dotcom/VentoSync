@@ -1,7 +1,7 @@
 # ==========================================================================
 # VentoSync HRV – Heat Recovery Efficiency Sensor
 # File: sensor_hrv_efficiency.yaml
-# Modified: 2026-10-21
+# Modified: 2026-12-04
 # ==========================================================================
 
 
@@ -86,25 +86,10 @@ interval:
           
           if (last_was_supply && !is_supply) {
             // Zuluft-Phase ist gerade beendet → Zyklus finalisieren
-            // Estimate volume flow based on manufacturer data for Ventomaxx v-wrg-1
-            // Mapping 10 custom levels to the 5 original stages (17, 21, 24, 34, 43 m³/h)
-            float flow_m3h = 0.0f;
-            if (id(ventilation_ctrl) != nullptr) {
-              int level = id(ventilation_ctrl)->current_fan_intensity;
-              switch (level) {
-                case 1:  flow_m3h = 17.0f; break;
-                case 2:  flow_m3h = 18.0f; break;
-                case 3:  flow_m3h = 20.0f; break;
-                case 4:  flow_m3h = 21.0f; break;
-                case 5:  flow_m3h = 22.5f; break;
-                case 6:  flow_m3h = 24.0f; break;
-                case 7:  flow_m3h = 29.0f; break;
-                case 8:  flow_m3h = 34.0f; break;
-                case 9:  flow_m3h = 38.5f; break;
-                case 10: flow_m3h = 43.0f; break;
-                default: flow_m3h = 0.0f;  break;
-              }
-            }
+            // Estimated volume flow of the current level for the installed fan
+            // (fan_profile.h: VentoMaxx data 17–43 m³/h, AxiRev estimate 17–80 m³/h)
+            const float flow_m3h = ventosync::fan::volume_flow_m3h(
+                id(ventilation_ctrl)->current_fan_intensity, current_fan_type());
             auto result = ventosync::hrv::get_calculator().finalize_cycle(flow_m3h);
 
             // Supply air after the exchanger: only a heat recovery half-cycle

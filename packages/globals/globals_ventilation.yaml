@@ -24,7 +24,7 @@
 #              what the ventilation system is currently doing.
 # Author:      Thomas Engeroff
 # Created:     2026-05-16
-# Modified:    2026-10-22
+# Modified:    2026-12-04
 # ==========================================================================
 
 globals:
@@ -117,4 +117,13 @@ globals:
   - id: vacation_preset_level_val
     type: int
     initial_value: "${default_vacation_level}"
+    restore_value: true
+
+  # Installed fan (per device, NOT room-wide): option index of
+  # ventosync::fan::FAN_TYPE_NAMES (fan_profile.h) — 0 = VentoMaxx original,
+  # 1 = ebm-papst AxiRev 126. Selects the PWM characteristic, the level
+  # profile and the volume flow estimate. HA: select "Lüftertyp".
+  - id: fan_type_val
+    type: int
+    initial_value: "${default_fan_type}"
     restore_value: true

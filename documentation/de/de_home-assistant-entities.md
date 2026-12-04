@@ -23,11 +23,12 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Dokumentation:* Manuelle Lüfterstufe. In der Smart-Automatik zeigt sie die Stufe der Automatik; eine Änderung (hier oder im Web-Dashboard) startet wie die Stufen-Taste die raumweite **Stufen-Übersteuerung** (siehe `number.smart_automatik_ubersteuerung_dauer`).
 * **`sensor.lufter_drehzahl`** („Lüfter Drehzahl“, YAML-ID `fan_rpm`)
   * *Typ:* Sensor (RPM, negativ bei Abluft)
-  * *Dokumentation:* Tacho-Drehzahl eines 4-Pin-Lüfters, sonst geschätzt als Geschwindigkeitsanteil × 4200 RPM.
+  * *Dokumentation:* Tacho-Drehzahl eines 4-Pin-Lüfters (z. B. AxiRev), sonst geschätzt als Geschwindigkeitsanteil × 4200 RPM.
     Tacho-Werte über 6000 RPM (Störimpulse an einem offenen Tacho-Eingang) fallen ebenfalls auf die Schätzung zurück.
 * **`sensor.lufter_pwm`** („Lüfter PWM“, YAML-ID `fan_pwm_percent`)
   * *Typ:* Sensor (%)
-  * *Dokumentation:* Aktuelles PWM-Tastverhältnis (50 % = Stillstand, < 50 % Abluft, > 50 % Zuluft).
+  * *Dokumentation:* Aktuelles PWM-Tastverhältnis (50 % = Stillstand, < 50 % Abluft, > 50 % Zuluft). Die Werte je Stufe
+    hängen vom `select.luftertyp` ab.
 * **`text_sensor.lufter_richtung`** („Lüfter Richtung“, YAML-ID `direction_display`)
   * *Typ:* Textsensor
   * *Dokumentation:* Aktuelle Luftrichtung: `Zuluft (Rein)`, `Abluft (Raus)` oder `Stillstand`.
@@ -159,6 +160,10 @@ Die Panel-LEDs selbst steuert die Firmware; sie sind **keine** Light-Entitäten 
 * **`number.id_stockwerk`**, **`number.id_raum`**, **`number.id_gerat`** („ID Stockwerk“ / „ID Raum“ / „ID Gerät“, Konfiguration) — Stockwerk-, Raum- und Geräte-ID. Geräte mit gleichem Stockwerk + Raum bilden eine Raumgruppe; Geräte-ID 1 ist der Master.
 * **`text.geratename`** („Gerätename“, Konfiguration, *0.10.60*) — sprechender Gerätename, z. B. `VentoSync - DG Büro` (max. 31 Byte, leer = keiner, im NVS gespeichert). Das Web-Dashboard zeigt ihn als Titel und auf den Gerätekarten, und das Gerät sendet ihn per ESP-NOW (Protokoll v16) an die Geräte seines Raums, sodass auch deren Dashboards ihn zeigen. Den Namen aus der Geräteverwaltung von HA kann das Gerät nicht lesen — hier oder im Web-Dashboard (*Gerätekonfiguration*) eintragen.
 * **`select.gerate_phase_a_b`** („Geräte-Phase (A|B)“, YAML-ID `config_phase`) — Phase A beginnt mit Zuluft, Phase B mit Abluft (Push-Pull-Paare brauchen je eines).
+* **`select.luftertyp`** („Lüftertyp“, YAML-ID `config_fan_type`, Konfiguration, *1.1.0*) — der in diesem Gerät eingebaute
+  Lüfter: `VentoMaxx Original (ebm-papst 4412)` (Standard) oder `ebm-papst AxiRev 126`. Bestimmt die PWM-Kennlinie, die
+  Luftmenge je Stufe und den Volumenstrom für die zurückgewonnene Energie. Pro Gerät (im NVS gespeichert, nicht raumweit) und
+  wird von *Auf Standardwerte zurücksetzen* nicht verändert. Profile: [Hardware & Verkabelung → Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp).
 * **`button.auf_standardwerte_zurucksetzen`** („Auf Standardwerte zurücksetzen“, Konfiguration) — setzt Stockwerk-, Raum- und Geräte-ID sowie die Phase zurück; das Web-Dashboard bietet danach wieder den Einrichtungs-Assistenten an (0.10.56).
 * **`button.force_espnow_discovery`** („Force ESPNOW Discovery“, Diagnose) — sucht nach Peers des Raums.
 * **`number.sync_intervall`** („Sync Intervall“, YAML-ID `sync_interval_config`) — Heartbeat-Intervall des Masters über ESP-NOW (1–5 min, Standard 1; bis *0.11.2* 1–360 min — bei längeren Intervallen liefen Peers zwischen zwei Heartbeats ab, größere gespeicherte oder empfangene Werte werden auf 5 min gesenkt).

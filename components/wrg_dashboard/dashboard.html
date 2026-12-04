@@ -10,7 +10,7 @@
                edit this file directly, then run tailwind/build_css.sh.
   Author:      Thomas Engeroff
   Created:     2026-03-09
-  Modified:    2026-11-05
+  Modified:    2026-12-04
 -->
 <html lang="de" class="dark">
 <head>
@@ -307,6 +307,7 @@
                    ['n', 'config_room_id', 'Raum-ID', '', 0],
                    ['n', 'config_device_id', 'Geräte-ID', '', 0],
                    ['s', 'config_phase', 'Geräte-Phase', '', 0],
+                   ['s', 'fan_type', 'Lüftertyp', '', 0],
                    ['t', 'ignore_window_guard', 'Fenstersperre ignorieren', '', 0]],
     };
     // Device action buttons, shown when /meta lists the key: [key, label, confirmation]
@@ -1154,7 +1155,7 @@
         return `<p>Dieser Assistent richtet das Gerät in vier Schritten ein:</p>
           <ol class="list-decimal ml-5 space-y-1">
             <li><b class="text-gray-100">Raum</b> – zu welchem Raum das Gerät gehört (Stockwerk und Raum).</li>
-            <li><b class="text-gray-100">Gerät</b> – Geräte-ID, Phase und Name; dabei wird geprüft, ob die ID im Raum schon vergeben ist.</li>
+            <li><b class="text-gray-100">Gerät</b> – Geräte-ID, Phase, Lüftertyp und Name; dabei wird geprüft, ob die ID im Raum schon vergeben ist.</li>
             <li><b class="text-gray-100">Betrieb &amp; Smart-Automatik</b> – Betriebsmodus, Lüfterstufen und Grenzwerte der Automatik.</li>
             <li><b class="text-gray-100">Weitere Funktionen</b> – ${extras}.</li>
           </ol>
@@ -1188,6 +1189,8 @@
           ${wizRow('Phase', wizSelect('wiz_phase', phases, d.config_phase),
               'Bei der Wärmerückgewinnung wechselt jedes Gerät etwa jede Minute die Richtung: Phase A beginnt mit Zuluft (hinein), Phase B mit Abluft (hinaus); beim Durchlüften bläst A dauerhaft hinein und B hinaus. Damit gleich viel Luft hinein- wie hinausströmt, sollten im Raum gleich viele Geräte Phase A und Phase B haben – bei einem Paar also eines A und eines B.', 0)}
           <div id="wiz_phase_msg"></div>
+          ${d.fan_type === undefined ? '' : wizRow('Lüftertyp', wizSelect('wiz_fan_type', (META.selects || {}).fan_type || [], d.fan_type),
+              'Der in diesem Gerät eingebaute Lüfter – bestimmt die Ansteuerung und die Luftmenge je Stufe. <b class="text-gray-300">VentoMaxx Original</b> ist der ab Werk verbaute ebm-papst 4412. Beim <b class="text-gray-300">ebm-papst AxiRev 126</b> fördern die Stufen 1–6 so viel Luft wie mit dem Original, ab Stufe 7 mehr, Stufe 10 ist seine volle Leistung. Gilt nur für dieses Gerät; im Raum am besten überall denselben Lüfter verwenden.', 0)}
           ${d.device_name === undefined ? '' : wizRow('Gerätename', wizText('wiz_name', 'device_name', d.device_name),
               'Optional, z. B. „VentoSync - DG Büro“: erscheint als Titel dieses Dashboards und auf den Gerätekarten aller Geräte im Raum. In Home Assistant heißt die Einstellung <i>Gerätename</i>.', 0)}`;
       }
@@ -1292,6 +1295,7 @@
             line('Stockwerk / Raum', `${Number(d.config_floor_id)} / ${Number(d.config_room_id)}`, 0) +
             line('Geräte-ID', `${Number(d.config_device_id)}${d.is_master ? MASTER_TAG : ''}`, 0) +
             line('Phase', fmtTxt(d.phase), 0) +
+            (d.fan_type === undefined ? '' : line('Lüftertyp', fmtTxt(d.fan_type), 0)) +
             (d.device_name === undefined ? '' : line('Gerätename', fmtTxt(deviceName(d.device_name)), 0)) +
             line('Weitere Geräte im Raum', String(peers.length))) +
           [3, 4].flatMap(s => wizGroups(s, d)).map(g => block(g.title, g.rows.map(r => line(r[2], value(r), r[4])).join(''))).join('');
@@ -1344,6 +1348,8 @@
           const changed = !same(dev, d.config_device_id);
           if (changed && !await sendSet('config_device_id', dev, wizEl('wiz_dev'))) return;
           if (phase && phase !== d.config_phase && !await sendSet('config_phase', phase, wizEl('wiz_phase'))) return;
+          const fanEl = wizEl('wiz_fan_type');
+          if (fanEl && fanEl.value && fanEl.value !== d.fan_type && !await sendSet('fan_type', fanEl.value, fanEl)) return;
           const nameEl = wizEl('wiz_name');
           if (nameEl && nameEl.value.trim() !== deviceName(d.device_name) &&
               !await sendSet('device_name', nameEl.value.trim(), nameEl)) return;

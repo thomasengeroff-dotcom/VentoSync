@@ -26,6 +26,7 @@ Instead of hardcoding device addresses in YAML code, all ventilation units can b
 | **Room ID** | Room number | 1-10 (0 = not set up) | 1 |
 | **Device ID** | Unique device identifier | 1-25 | 1 |
 | **Device Phase (A/B)** | Initial ventilation cycle phase | A or B | A |
+| **Lüftertyp** (fan type, *1.1.0*) | Fan installed in this device — PWM characteristic and airflow per level, see [Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp) | VentoMaxx Original (ebm-papst 4412) or ebm-papst AxiRev 126 | VentoMaxx Original |
 | **Own MAC Address** | Diagnostic MAC display | - | (automatic) |
 
 > ⚠️ **Do not use floor or room 0:** the inputs accept 0, but a device with floor **or** room 0 sends no discovery broadcasts and never finds the other devices of its room. Numbering therefore starts at 1 — e.g. floor 1 = ground floor, floor 2 = upper floor.
@@ -61,7 +62,7 @@ esphome run ventosync.yaml
 
 ### 3. Set Device Parameters
 
-> 💡 **Without Home Assistant:** since 0.10.56 the local web dashboard (`http://<device-ip>/`) opens a **setup wizard** on a device that was never set up — floor / room, device ID with a check against the IDs already used in the room, phase with a suggestion, then the operating mode, the Smart-Automatik basics, Klima-Koordination, vacation preset and child lock (since 0.10.58). See [Local Web Dashboard → Setup Wizard](en_local-web-dashboard.md#-setup-wizard-01056).
+> 💡 **Without Home Assistant:** since 0.10.56 the local web dashboard (`http://<device-ip>/`) opens a **setup wizard** on a device that was never set up — floor / room, device ID with a check against the IDs already used in the room, phase with a suggestion, fan type (since 1.1.0), then the operating mode, the Smart-Automatik basics, Klima-Koordination, vacation preset and child lock (since 0.10.58). See [Local Web Dashboard → Setup Wizard](en_local-web-dashboard.md#-setup-wizard-01056).
 
 In Home Assistant under the device card, configure the location:
 

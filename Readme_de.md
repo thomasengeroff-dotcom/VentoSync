@@ -173,6 +173,7 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
 
     Falls beide Temperatursensoren ausfallen, greift ein Fallback, der die relative Feuchtigkeit direkt vergleicht. Details im [📄 Smart-Automatik Modus (Auto-Logik)](documentation/de/de_smart-automatic-logic.md).
 - 📊 **Echte VentoMaxx V-Kennlinie**: Basierend auf den physikalischen Parametern der Original-Hardware (50% PWM = Stopp-Zone), wurde die Kennlinie jedoch in den niedrigeren Stufen (Stufe 1-6) feiner abgestimmt, um akustisch noch dezenter zu bleiben.
+- 🌀 **Wählbarer Lüftertyp** *(1.1.0)*: Neben dem Original-Lüfter wird der vollständig reversierbare **ebm-papst AxiRev 126** unterstützt (Einstellung *Lüftertyp* in HA, im Web-Dashboard und im Einrichtungs-Assistenten). Sein eigenes Stufenprofil fördert in den Stufen 1–6 so viel Luft wie der Original-Lüfter und nutzt in den Stufen 7–10 seine volle Leistung (Stufe 10 ≈ 80 m³/h statt 43 m³/h). Siehe [Lüftertypen](documentation/de/de_hardware-and-wiring.md#lüftertypen-lüftertyp).
 - 🪟 **Fenstersperre (Window Guard)**: Automatischer raumweiter Lüftungsstopp bei offenen Fenstern mit 5s Verzögerung, automatischem Fortsetzen und Master-LED-Feedback. Home Assistant sendet den Fensterstatus mit der API-Action `set_window_open` an ein beliebiges Gerät des Raums; er wird per ESP-NOW raumweit geteilt.
   > 👉 *Einrichtungsanleitung & Details: [📄 Fenstersperre Setup Guide](documentation/de/de_window-guard-ha-setup.md).*
 - ❄️🔥 **Klima-Koordination (Smart Climate Control)**: Solange die Raumklimaanlage aktiv ist, drosselt die `Smart-Automatik` auf eine reine CO2-Regelung (gelockertes Ziel 1200 ppm, Lüfter-Obergrenze Stufe 3, erzwungene Wärmerückgewinnung), damit die Lüftung keine heiße Außenluft importiert. CO2-Notfall (1500 ppm) und Schimmelschutz (70 % rH) stellen die volle Regelung automatisch wieder her; die Freigabe ist entprellt (120 s).
@@ -347,17 +348,17 @@ Das maßgefertigte VentoSync-PCB wird als Drop-in-Replacement direkt in das Orig
 
 #### Lüfter-Kabelanschluss (Original 3-Pin / 4-Pin)
 
-Schließe das Lüfterkabel an die dedizierte **FAN**-Buchse auf dem PCB an. Das PCB unterstützt sowohl den originalen 3-Pin EBM-Papst Lüfter (4412 F/2 GLL VarioPro) als auch moderne 4-Pin PWM-Lüfter (z. B. AxiRev mit Tachosignal).
+Schließe das Lüfterkabel an die dedizierte **FAN**-Buchse auf dem PCB an. Das PCB unterstützt sowohl den originalen 3-Pin EBM-Papst Lüfter (4412 F/2 GLL VarioPro) als auch moderne 4-Pin PWM-Lüfter (z. B. AxiRev mit Tachosignal). Den eingebauten Lüfter stellst du unter **Lüftertyp** ein (HA *Konfiguration*, Web-Dashboard oder Einrichtungs-Assistent) — davon hängen PWM-Kennlinie und Luftmenge je Stufe ab ([Lüftertypen](documentation/de/de_hardware-and-wiring.md#lüftertypen-lüftertyp)). Der Lüfter läuft nur mit den 12 V des Traco-Netzteils, nicht wenn die Platine nur über USB versorgt wird.
 
 ![Lüfter Anschluss](EasyEDA-Pro/PCB%20mounting/PCB-Anschluss-FAN2.jpg)
 *Lüfter-Anschlussbelegung mit Originalkabel.*
 
-| Pin / Ader | Original Kabelfarbe | Funktion | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| **GND** | Grün | Masse (0V) | Lüfter-Masse (GND) |
-| **+12V** | Braun | 12V DC Versorgung | Geschaltete 12V-Spannungsversorgung vom Traco-Netzteil |
-| **PWM** | Weiß | PWM Steuersignal | Geschwindigkeits- & Richtungssignal vom ESP32-C6 (GPIO19) |
-| **TACH** | - | Tacho-Impuls | *(Optional bei 4-Pin-Lüftern)* RPM-Drehzahlrückmeldung (GPIO20) |
+| Pin / Ader | Original Kabelfarbe | Aderfarbe AxiRev 126 | Funktion | Beschreibung |
+| :--- | :--- | :--- | :--- | :--- |
+| **GND** | Grün | Blau | Masse (0V) | Lüfter-Masse (GND) |
+| **+12V** | Braun | Rot | 12V DC Versorgung | Geschaltete 12V-Spannungsversorgung vom Traco-Netzteil |
+| **PWM** | Weiß | Violett | PWM Steuersignal | Geschwindigkeits- & Richtungssignal vom ESP32-C6 (GPIO19) |
+| **TACH** | - | Weiß | Tacho-Impuls | *(Optional bei 4-Pin-Lüftern)* RPM-Drehzahlrückmeldung (GPIO20) |
 
 ---
 
@@ -603,6 +604,7 @@ Der original VentoMaxx Lüfter (**ebm-papst 4412 F/2 GLL**) wird über ein **ein
 | **10** | 100 % | 5.0 % | 95.0 % | 4200 |
 
 Das Drehzahlband ist so optimiert, dass es in den niedrigen Stufen (Stufe 1-6) eine feinere Abstufung ermöglicht, um akustisch noch dezenter zu bleiben, während in den höheren Stufen die Leistung schneller ansteigt.
+> 🌀 **ebm-papst AxiRev 126** (*Lüftertyp*, 1.1.0): eigenes Profil nach Datenblatt (500–4200 U/min, Stopp bei 45–55 %). Stufe 1 = 36,8 % / 63,2 % (≈ 890 U/min, 17 m³/h), Stufe 10 = 5 % / 95 % (4200 U/min, ≈ 80 m³/h); die Stufen 1–6 fördern so viel Luft wie der Original-Lüfter. Vollständige Tabelle: [Lüftertypen](documentation/de/de_hardware-and-wiring.md#lüftertypen-lüftertyp).
 > ⚙️ **Mindestdrehzahl:** Stufe 1 entspricht 10 % Drehzahl (PWM nie auf 50 % = Stopp). Im Automatik-Modus (PID) wird die Drehzahl in **10 Stufen** zwischen „Smart-Automatik Min Lüfterstufe“ und „Smart-Automatik Max Lüfterstufe“ (`number.smart_automatik_min_lufterstufe` / `…_max_lufterstufe`) geregelt.
 > 🔄 **Software-Fan-Ramping:** Bei jedem Richtungswechsel (WRG) sowie zu Beginn und am Ende jedes Stoßlüftungs-Durchgangs führt das System eine **5-sekündige sanfte Abbrems- und Anlauframpe** durch. Dies schont den Motor und minimiert Umschaltgeräusche. Die Intensitäts-LEDs zeigen währenddessen bereits den Zielwert an.
 

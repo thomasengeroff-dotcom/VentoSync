@@ -26,7 +26,7 @@
 #                ventosync_base_v2.yaml  → PCB v2.0 (ESP32-C6-MINI-1U-H4, native GPIO)
 # Author:      Thomas Engeroff
 # Created:     2026-01-27
-# Modified:    2026-10-26
+# Modified:    2026-12-04
 # ==========================================================================
 substitutions:
   device_name: ventosync
@@ -41,6 +41,12 @@ substitutions:
   # Phase A = Starts with INTAKE (Rein). Phase B = Starts with EXHAUST (Raus).
   # Devices on same wall should have same phase.
   is_phase_a: "true"
+  # Installed fan (per device, changeable in HA / dashboard / setup wizard):
+  # option index of ventosync::fan::FAN_TYPE_NAMES — 0 = VentoMaxx original
+  # (ebm-papst 4412 F/2 GLL), 1 = ebm-papst AxiRev 126. Mirrors
+  # DEFAULT_FAN_TYPE_INDEX in components/ventilation_logic/fan_profile.h
+  # (checked by `.github/scripts/ci_config.py check`).
+  default_fan_type: "0"
 
   # WINDOW GUARD CONFIG
   # The window state is pushed by Home Assistant via the API action
@@ -279,6 +285,7 @@ wrg_dashboard:
   config_room_id_id: config_room_id
   config_device_id_id: config_device_id
   config_phase_id: config_phase
+  config_fan_type_id: config_fan_type
   device_name_id: device_name
   auto_status_id: automatik_status
   auto_reason_id: automatik_grund
@@ -291,6 +298,7 @@ wrg_dashboard:
     config_floor_id: ${default_floor_id}
     config_room_id: ${default_room_id}
     config_device_id: ${default_device_id}
+    fan_type: ${default_fan_type}                   # option index (FAN_TYPE_NAMES order)
     automatik_min_luefterstufe: ${default_auto_min_fan_level}
     automatik_max_luefterstufe: ${default_auto_max_fan_level}
     auto_co2_threshold: ${default_auto_co2_threshold}

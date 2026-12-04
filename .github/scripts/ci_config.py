@@ -10,7 +10,7 @@
 # Description: Single source for the firmware variant list (.github/variants.json)
 #              and consistency checks between YAML and C++ defaults.
 # Created:     2026-10-18
-# Modified:    2026-10-22
+# Modified:    2026-12-04
 # ==========================================================================
 """CI configuration helper (dependency-free, Python >= 3.8).
 
@@ -28,7 +28,7 @@ Subcommands (run from the repository root):
                     - generated variant files are not tracked by git,
                     - default_* / hvac_default_* substitutions in
                       packages/base/ventosync_core.yaml equal the C++
-                      constants (defaults.h, hvac_coordinator.h).
+                      constants (defaults.h, hvac_coordinator.h, fan_profile.h, ...).
 
 ``upload_all.sh`` is intentionally not generated: it only lists the devices
 the maintainer updates manually.
@@ -60,6 +60,7 @@ DEFAULTS = {
     "default_vacation_level": ("components/ventilation_logic/defaults.h", "VACATION_LEVEL"),
     "default_summer_cooling_threshold": ("components/ventilation_logic/summer_bypass.h", "DEFAULT_THRESHOLD_C"),
     "default_auto_override_duration": ("components/ventilation_logic/level_override.h", "DEFAULT_DURATION_MIN"),
+    "default_fan_type": ("components/ventilation_logic/fan_profile.h", "DEFAULT_FAN_TYPE_INDEX"),
     "hvac_default_co2_threshold": ("components/ventilation_logic/hvac_coordinator.h", "DEFAULT_CO2_THRESHOLD_PPM"),
     "hvac_default_emergency_co2": ("components/ventilation_logic/hvac_coordinator.h", "DEFAULT_EMERGENCY_CO2_PPM"),
     "hvac_default_max_fan_level": ("components/ventilation_logic/hvac_coordinator.h", "DEFAULT_MAX_FAN_LEVEL"),

@@ -23,11 +23,12 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
   * *Documentation:* Manual fan level. In Smart-Automatik it shows the automatic's level; changing it (here or in the web dashboard) starts the room-wide **level override** like the Level button (see `number.smart_automatik_ubersteuerung_dauer`).
 * **`sensor.lufter_drehzahl`** ("Lüfter Drehzahl", YAML ID `fan_rpm`)
   * *Type:* Sensor (RPM, negative while extracting)
-  * *Documentation:* Tacho RPM of a 4-pin fan, otherwise estimated as speed fraction × 4200 RPM. Tacho readings
+  * *Documentation:* Tacho RPM of a 4-pin fan (e.g. AxiRev), otherwise estimated as speed fraction × 4200 RPM. Tacho readings
     above 6000 RPM (noise on an open tacho input) also fall back to the estimate.
 * **`sensor.lufter_pwm`** ("Lüfter PWM", YAML ID `fan_pwm_percent`)
   * *Type:* Sensor (%)
-  * *Documentation:* Current PWM duty cycle (50 % = standstill, < 50 % extract, > 50 % supply).
+  * *Documentation:* Current PWM duty cycle (50 % = standstill, < 50 % extract, > 50 % supply). The values per level depend
+    on `select.luftertyp`.
 * **`text_sensor.lufter_richtung`** ("Lüfter Richtung", YAML ID `direction_display`)
   * *Type:* Text Sensor
   * *Documentation:* Current airflow direction: `Zuluft (Rein)`, `Abluft (Raus)` or `Stillstand`.
@@ -159,6 +160,10 @@ The panel LEDs themselves are driven by the firmware and are **not** exposed as 
 * **`number.id_stockwerk`**, **`number.id_raum`**, **`number.id_gerat`** ("ID Stockwerk" / "ID Raum" / "ID Gerät", config) — floor, room and device ID. Devices with the same floor + room form a room group; device ID 1 is the Master.
 * **`text.geratename`** ("Gerätename", config, *0.10.60*) — readable device name, e.g. `VentoSync - DG Büro` (max. 31 bytes, empty = none, stored in NVS). The web dashboard shows it as its title and on the device cards, and the device sends it to its room's peers over ESP-NOW (protocol v16), so their dashboards show it too. The device cannot read the name from HA's device registry — set it here or in the web dashboard (*Gerätekonfiguration*).
 * **`select.gerate_phase_a_b`** ("Geräte-Phase (A|B)", YAML ID `config_phase`) — Phase A starts with supply air, Phase B with extract air (push-pull pairs need one of each).
+* **`select.luftertyp`** ("Lüftertyp", YAML ID `config_fan_type`, config, *1.1.0*) — the fan installed in this device:
+  `VentoMaxx Original (ebm-papst 4412)` (default) or `ebm-papst AxiRev 126`. Selects the PWM characteristic, the airflow
+  per level and the volume flow used for the recovered energy. Per device (stored in NVS, not synced to the room) and not
+  reset by *Auf Standardwerte zurücksetzen*. Profiles: [Hardware & Wiring → Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp).
 * **`button.auf_standardwerte_zurucksetzen`** ("Auf Standardwerte zurücksetzen", config) — resets floor, room and device ID and the phase; the web dashboard then offers its setup wizard again (0.10.56).
 * **`button.force_espnow_discovery`** ("Force ESPNOW Discovery", diagnostic) — searches for peers of the room.
 * **`number.sync_intervall`** ("Sync Intervall", YAML ID `sync_interval_config`) — Master heartbeat interval over ESP-NOW (1–5 min, default 1; up to *0.11.2* 1–360 min — longer intervals let peers time out between two heartbeats, larger stored or received values are lowered to 5 min).
