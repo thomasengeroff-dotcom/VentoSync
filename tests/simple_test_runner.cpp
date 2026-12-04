@@ -2495,16 +2495,19 @@ bool test_fan_profiles() {
                        0.3682f) < 0.001f);
 
   // Volume flow: original 17–43 m³/h; AxiRev as the original at levels 1–6, more above, 80 at 10
-  TEST_ASSERT(volume_flow_m3h(0, FanType::VENTOMAXX) == 0.0f);
-  TEST_ASSERT(volume_flow_m3h(0, FanType::AXIREV_126) == 0.0f);
-  TEST_ASSERT(volume_flow_m3h(1, FanType::VENTOMAXX) == 17.0f);
-  TEST_ASSERT(volume_flow_m3h(10, FanType::VENTOMAXX) == 43.0f);
-  TEST_ASSERT(volume_flow_m3h(12, FanType::VENTOMAXX) == 43.0f);
-  TEST_ASSERT(volume_flow_m3h(10, FanType::AXIREV_126) == 80.0f);
+  auto flow_is = [](int level, FanType type, float expected) {
+    return std::abs(volume_flow_m3h(level, type) - expected) < 0.001f;
+  };
+  TEST_ASSERT(flow_is(0, FanType::VENTOMAXX, 0.0f));
+  TEST_ASSERT(flow_is(0, FanType::AXIREV_126, 0.0f));
+  TEST_ASSERT(flow_is(1, FanType::VENTOMAXX, 17.0f));
+  TEST_ASSERT(flow_is(10, FanType::VENTOMAXX, 43.0f));
+  TEST_ASSERT(flow_is(12, FanType::VENTOMAXX, 43.0f));
+  TEST_ASSERT(flow_is(10, FanType::AXIREV_126, 80.0f));
   for (int level = 1; level <= 10; ++level) {
     const float orig = volume_flow_m3h(level, FanType::VENTOMAXX);
     const float axi = volume_flow_m3h(level, FanType::AXIREV_126);
-    TEST_ASSERT(level <= 6 ? axi == orig : axi > orig);
+    TEST_ASSERT(level <= 6 ? std::abs(axi - orig) < 0.001f : axi > orig);
     if (level > 1) {
       TEST_ASSERT(axi > volume_flow_m3h(level - 1, FanType::AXIREV_126));
       TEST_ASSERT(orig > volume_flow_m3h(level - 1, FanType::VENTOMAXX));
