@@ -48,10 +48,6 @@ sensor:
     update_interval: 1s # 1s Window for stable RPM calculation
     filters:
       - multiply: 0.5 # 2 pulses per revolution -> divide by 2
-    on_value:
-      then:
-        # AxiRev: closed-loop duty correction from the tacho (SpeedTrim)
-        - lambda: "fan_tacho_update(x);"
 
   # Fan RPM (Virtual / Calculated)
   # Lüftertyp AxiRev: always the tacho (0 while the rotor stands still).

@@ -49,7 +49,7 @@ Gerät und wird im NVS gespeichert.
 | **PWM-Kennlinie** | Stufe 1 = 30 % / 70 %, Stufe 10 = 5 % / 95 % (an der Originalsteuerung gemessen) | Datenblatt: 4200 U/min bei ≤ 10 % / ≥ 90 %, linear bis 500 U/min bei 40 % / 60 %, 500 U/min bis 45 % / 55 %, dazwischen Stopp (aktive Bremse bei 50 %), 1–5 kHz |
 | **Tacho** | — (Drehzahl wird geschätzt) | Open Collector, 2 Impulse/Umdrehung → gemessene `Lüfter Drehzahl` (GPIO20), auch 0 im Stillstand |
 | **PWM-Frequenz** | 2 kHz | 2 kHz (1 kHz in *1.1.1* lief unruhiger) |
-| **Drehzahlkorrektur** | — | Regelung über den Tacho (seit *1.1.1*), siehe unten |
+| **Platinen-Kalibrierung** | — | Kennlinie um +2,0 Punkte verschoben (seit *1.1.3*), siehe unten |
 | **Freiblasender Volumenstrom** | — | 130 m³/h (über Stege blasend) / 135 m³/h, max. 98–102 Pa, 2,5 W |
 | **Volumenstrom eingebaut, Stufe 1–10** | 17–43 m³/h (VentoMaxx-Angaben) | 17–80 m³/h (Schätzung, siehe unten) |
 | **Datenblatt** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (Produktdatenblatt 8315100253, Rev. 4.200) |
@@ -58,18 +58,18 @@ Gerät und wird im NVS gespeichert.
 verhält sich also fast wie bisher. Ab Stufe 7 steigen die Stufen um je etwa 35 % bis zur vollen Leistung des AxiRev:
 Stufe 8 ≈ Maximum des Original-Lüfters, Stufe 10 = 4200 U/min.
 
-| Stufe | Original (m³/h) | AxiRev (m³/h, geschätzt) | AxiRev U/min | AxiRev PWM Abluft / Zuluft | Original PWM Abluft / Zuluft |
+| Stufe | Original (m³/h) | AxiRev (m³/h, geschätzt) | AxiRev U/min | AxiRev PWM Abluft / Zuluft (kalibriert) | Original PWM Abluft / Zuluft |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | 17 | 17 | 893 | 36,8 % / 63,2 % | 30,0 % / 70,0 % |
-| 2 | 18 | 18 | 945 | 36,4 % / 63,6 % | 28,3 % / 71,7 % |
-| 3 | 20 | 20 | 1050 | 35,5 % / 64,5 % | 26,4 % / 73,6 % |
-| 4 | 21 | 21 | 1103 | 35,1 % / 64,9 % | 24,2 % / 75,8 % |
-| 5 | 22,5 | 22,5 | 1181 | 34,5 % / 65,5 % | 21,7 % / 78,3 % |
-| 6 | 24 | 24 | 1260 | 33,8 % / 66,2 % | 18,9 % / 81,1 % |
-| 7 | 29 | 32,5 | 1706 | 30,2 % / 69,8 % | 15,8 % / 84,2 % |
-| 8 | 34 | 44 | 2310 | 25,3 % / 74,7 % | 12,5 % / 87,5 % |
-| 9 | 38,5 | 59 | 3098 | 18,9 % / 81,1 % | 8,9 % / 91,1 % |
-| 10 | 43 | 80 | 4200 | 5,0 % / 95,0 % | 5,0 % / 95,0 % |
+| 1 | 17 | 17 | 893 | 38,9 % / 65,2 % | 30,0 % / 70,0 % |
+| 2 | 18 | 18 | 945 | 38,4 % / 65,7 % | 28,3 % / 71,7 % |
+| 3 | 20 | 20 | 1050 | 37,6 % / 66,5 % | 26,4 % / 73,6 % |
+| 4 | 21 | 21 | 1103 | 37,2 % / 66,9 % | 24,2 % / 75,8 % |
+| 5 | 22,5 | 22,5 | 1181 | 36,5 % / 67,6 % | 21,7 % / 78,3 % |
+| 6 | 24 | 24 | 1260 | 35,9 % / 68,2 % | 18,9 % / 81,1 % |
+| 7 | 29 | 32,5 | 1706 | 32,3 % / 71,8 % | 15,8 % / 84,2 % |
+| 8 | 34 | 44 | 2310 | 27,4 % / 76,7 % | 12,5 % / 87,5 % |
+| 9 | 38,5 | 59 | 3098 | 21,0 % / 83,1 % | 8,9 % / 91,1 % |
+| 10 | 43 | 80 | 4200 | 7,0 % / 97,1 % | 5,0 % / 95,0 % |
 
 - **Die AxiRev-Volumenströme sind geschätzt, nicht gemessen.** Aus dem Betriebspunkt des Original-Lüfters (43 m³/h) ergibt
   sich der Widerstand des Geräts (Keramikspeicher, Filter, Haube); mit der Kennlinie des AxiRev folgen daraus 75–90 m³/h bei
@@ -85,23 +85,18 @@ Stufe 8 ≈ Maximum des Original-Lüfters, Stufe 10 = 4200 U/min.
 - **Richtung:** Bläst das Gerät in seiner Zuluft-Phase hinaus, den Lüfter im Gehäuse umdrehen — nicht die Phase tauschen.
 - **Einbau:** Der AxiRev (Ø 126 mm) braucht im VentoMaxx-Gehäuse einen Adapter.
 
-**Drehzahlkorrektur des AxiRev (seit *1.1.1*).** Der AxiRev regelt seine Drehzahl selbst — aber auf das Tastverhältnis, das
-er *sieht*. Die Platine zieht die PWM-Leitung über einen MOSFET auf Masse; hochgezogen wird sie vom internen Pull-up des
-Lüfters, und das dauert. Jede High-Phase ist dadurch einige Mikrosekunden kürzer, der Lüfter sieht weniger als ausgegeben:
-Die Zuluft-Seite (> 50 %) läuft langsamer, die Abluft-Seite (< 50 %) schneller. Auf einer PCB v2 lief Stufe 1 (Soll
-893 U/min) bei 2 kHz mit etwa 630 U/min Zuluft und 1200 U/min Abluft, die Zuluft lief teils gar nicht an. Die Firmware
+**Platinen-Kalibrierung des AxiRev (seit *1.1.3*).** Der AxiRev regelt seine Drehzahl selbst — aber auf das
+Tastverhältnis, das er *sieht*. Die Platine zieht die PWM-Leitung über einen MOSFET auf Masse; hochgezogen wird sie vom
+internen Pull-up des Lüfters, und das dauert. Jede High-Phase ist dadurch einige Mikrosekunden kürzer, auf der
+VentoSync-Platine ist die Datenblatt-Kennlinie deshalb insgesamt zu höheren Tastverhältnissen verschoben. Gemessen auf einer
+PCB v2.0 bei 2 kHz: 900 U/min brauchen **65,3 % Zuluft / 38,8 % Abluft** statt 63,2 % / 36,8 % laut Datenblatt. Die
+Firmware addiert diese Verschiebung (+2,06 Punkte Zuluft, +2,04 Punkte Abluft) auf jede Stufe (die PWM-Spalte oben enthält
+sie bereits); der Stopp bleibt bei genau 50 %. Die Konstanten heißen `AXIREV_CAL_*` in
+`components/ventilation_logic/fan_profile.h`.
 
-- lernt aus dem Tacho eine **Korrektur des Tastverhältnisses je Richtung** (höchstens ±6 Prozentpunkte, etwa 1 Punkt pro
-  Sekunde, nur im eingeschwungenen Zustand unterhalb der vollen Drehzahl): Nach wenigen Sekunden laufen beide Richtungen mit
-  der Solldrehzahl der Stufe, die Korrektur gilt auch für die anderen Stufen. Steht der Lüfter trotz Ansteuerung, wird er
-  stärker angesteuert, bis er anläuft (Warnung im Log). Die Korrektur liegt im RAM und wird nach einem Neustart neu gelernt;
-  sie greift erst, wenn der Tacho den Lüfter einmal laufen gesehen hat — ein fehlendes Tacho-Kabel kann sie also nicht
-  hochtreiben,
-- zeigt in `Lüfter Drehzahl` die **gemessene** Drehzahl — nie eine Schätzung, 0 im Stillstand.
-
-Die PWM-Werte der Tabelle oben sind die Ausgangswerte; `Lüfter PWM` zeigt den korrigierten Wert. Die Korrektur hält die
-**Drehzahl**, nicht den Volumenstrom: Gegendruck durch Wind oder Kamineffekt senkt den Volumenstrom weiterhin entlang der
-Lüfterkennlinie.
+`Lüfter Drehzahl` zeigt die **gemessene** Tacho-Drehzahl — nie eine Schätzung, 0 im Stillstand. Die Firmware regelt danach
+nicht nach: Die Drehzahlregelung aus *1.1.1* / *1.1.2* wurde in *1.1.3* durch diese feste Kalibrierung ersetzt. Gegendruck
+durch Wind oder Kamineffekt senkt deshalb Drehzahl und Volumenstrom entlang der Lüfterkennlinie.
 
 ### 🌿 SGP41 + SHT45 Sensorboard: VOC & NOx
 

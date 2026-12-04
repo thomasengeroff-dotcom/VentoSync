@@ -24,7 +24,7 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
 * **`sensor.lufter_drehzahl`** („Lüfter Drehzahl“, YAML-ID `fan_rpm`)
   * *Typ:* Sensor (RPM, negativ bei Abluft)
   * *Dokumentation:* Mit *Lüftertyp* AxiRev immer die gemessene Tacho-Drehzahl (0 im Stillstand, unbekannt bei Werten über
-    6000 RPM); sie speist auch die Drehzahlkorrektur des AxiRev. Mit dem Original-Lüfter: ein plausibler Tacho-Wert, sonst
+    6000 RPM). Mit dem Original-Lüfter: ein plausibler Tacho-Wert, sonst
     geschätzt als Geschwindigkeitsanteil × 4200 RPM (auch bei Werten über 6000 RPM, Störimpulse an einem offenen Tacho-Eingang).
 * **`sensor.lufter_pwm`** („Lüfter PWM“, YAML-ID `fan_pwm_percent`)
   * *Typ:* Sensor (%)

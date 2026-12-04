@@ -201,13 +201,11 @@ float VentilationLogic::calculate_fan_speed_from_intensity(int intensity, ventos
  * @param[in] speed      Speed fraction of the type's profile (0-1).
  * @param[in] direction  0 = Exhaust, 1 = Intake.
  * @param[in] type       Installed fan.
- * @param[in] trim       AxiRev only: tacho duty correction of the direction.
  * @return  PWM duty cycle.
  */
-float VentilationLogic::calculate_fan_pwm(float speed, int direction, ventosync::fan::FanType type,
-                                          float trim) {
+float VentilationLogic::calculate_fan_pwm(float speed, int direction, ventosync::fan::FanType type) {
     if (type == ventosync::fan::FanType::AXIREV_126) {
-        return ventosync::fan::axirev_pwm(speed, direction, trim);
+        return ventosync::fan::axirev_pwm(speed, direction);
     }
     return calculate_fan_pwm(speed, direction);
 }

@@ -48,7 +48,7 @@ or step 2 of the setup wizard. Default: the original fan. The setting is per dev
 | **PWM characteristic** | Level 1 = 30 % / 70 %, level 10 = 5 % / 95 % (measured on the original controller) | Data sheet: 4200 rpm at ≤ 10 % / ≥ 90 %, linear down to 500 rpm at 40 % / 60 %, 500 rpm up to 45 % / 55 %, stop in between (active brake at 50 %), 1–5 kHz |
 | **Tacho** | — (RPM is estimated) | Open collector, 2 pulses/revolution → measured `Lüfter Drehzahl` (GPIO20), also 0 while it stands still |
 | **PWM frequency** | 2 kHz | 2 kHz (1 kHz in *1.1.1* ran less smoothly) |
-| **Speed correction** | — | Closed loop from the tacho (since *1.1.1*), see below |
+| **Board calibration** | — | Characteristic shifted by +2.0 points (since *1.1.3*), see below |
 | **Free-air flow** | — | 130 m³/h (blowing over the struts) / 135 m³/h, max. 98–102 Pa, 2.5 W |
 | **Installed volume flow, level 1–10** | 17–43 m³/h (VentoMaxx data) | 17–80 m³/h (estimate, see below) |
 | **Data sheet** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (product data sheet 8315100253, rev. 4.200) |
@@ -57,18 +57,18 @@ or step 2 of the setup wizard. Default: the original fan. The setting is per dev
 almost as before. From level 7 the levels rise by about 35 % each up to the AxiRev's full speed: level 8 ≈ the original's
 maximum, level 10 = 4200 rpm.
 
-| Level | Original (m³/h) | AxiRev (m³/h, est.) | AxiRev rpm | AxiRev PWM extract / supply | Original PWM extract / supply |
+| Level | Original (m³/h) | AxiRev (m³/h, est.) | AxiRev rpm | AxiRev PWM extract / supply (calibrated) | Original PWM extract / supply |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | 17 | 17 | 893 | 36.8 % / 63.2 % | 30.0 % / 70.0 % |
-| 2 | 18 | 18 | 945 | 36.4 % / 63.6 % | 28.3 % / 71.7 % |
-| 3 | 20 | 20 | 1050 | 35.5 % / 64.5 % | 26.4 % / 73.6 % |
-| 4 | 21 | 21 | 1103 | 35.1 % / 64.9 % | 24.2 % / 75.8 % |
-| 5 | 22.5 | 22.5 | 1181 | 34.5 % / 65.5 % | 21.7 % / 78.3 % |
-| 6 | 24 | 24 | 1260 | 33.8 % / 66.2 % | 18.9 % / 81.1 % |
-| 7 | 29 | 32.5 | 1706 | 30.2 % / 69.8 % | 15.8 % / 84.2 % |
-| 8 | 34 | 44 | 2310 | 25.3 % / 74.7 % | 12.5 % / 87.5 % |
-| 9 | 38.5 | 59 | 3098 | 18.9 % / 81.1 % | 8.9 % / 91.1 % |
-| 10 | 43 | 80 | 4200 | 5.0 % / 95.0 % | 5.0 % / 95.0 % |
+| 1 | 17 | 17 | 893 | 38.9 % / 65.2 % | 30.0 % / 70.0 % |
+| 2 | 18 | 18 | 945 | 38.4 % / 65.7 % | 28.3 % / 71.7 % |
+| 3 | 20 | 20 | 1050 | 37.6 % / 66.5 % | 26.4 % / 73.6 % |
+| 4 | 21 | 21 | 1103 | 37.2 % / 66.9 % | 24.2 % / 75.8 % |
+| 5 | 22.5 | 22.5 | 1181 | 36.5 % / 67.6 % | 21.7 % / 78.3 % |
+| 6 | 24 | 24 | 1260 | 35.9 % / 68.2 % | 18.9 % / 81.1 % |
+| 7 | 29 | 32.5 | 1706 | 32.3 % / 71.8 % | 15.8 % / 84.2 % |
+| 8 | 34 | 44 | 2310 | 27.4 % / 76.7 % | 12.5 % / 87.5 % |
+| 9 | 38.5 | 59 | 3098 | 21.0 % / 83.1 % | 8.9 % / 91.1 % |
+| 10 | 43 | 80 | 4200 | 7.0 % / 97.1 % | 5.0 % / 95.0 % |
 
 - **The AxiRev volume flows are an estimate, not a measurement.** The original fan's operating point (43 m³/h) gives the
   resistance of the unit (ceramic store, filter, hood); with the AxiRev's fan curve this yields 75–90 m³/h at 4200 rpm —
@@ -84,21 +84,17 @@ maximum, level 10 = 4200 rpm.
 - **Direction:** if the device blows out during its supply phase, turn the fan over in the housing — do not swap the phase.
 - **Mounting:** the AxiRev (Ø 126 mm) needs an adapter in the VentoMaxx housing.
 
-**AxiRev speed correction (since *1.1.1*).** The AxiRev regulates its speed itself — but to the duty cycle it *sees*.
+**AxiRev board calibration (since *1.1.3*).** The AxiRev regulates its speed itself — but to the duty cycle it *sees*.
 The board pulls the PWM line low through a MOSFET; the fan's internal pull-up raises it again, slowly. Every high phase is
-therefore a few microseconds short, so the fan sees less than commanded: the supply side (> 50 %) runs slower, the extract
-side (< 50 %) faster. On a PCB v2 at 2 kHz level 1 (target 893 rpm) ran at about 630 rpm supply and 1200 rpm extract, and
-the supply side sometimes did not start at all. The firmware therefore (since *1.1.1*)
+therefore a few microseconds short, so on the VentoSync board the whole data-sheet characteristic is shifted towards higher
+duty cycles. Measured on a PCB v2.0 at 2 kHz: 900 rpm need **65.3 % supply / 38.8 % extract** instead of the data sheet's
+63.2 % / 36.8 %. The firmware adds this shift (+2.06 points supply, +2.04 points extract) to every level (the PWM column
+above already includes it); the stop stays at exactly 50 %. The constants are `AXIREV_CAL_*` in
+`components/ventilation_logic/fan_profile.h`.
 
-- learns a **duty correction per direction** from the tacho (±6 percentage points at most, about 1 point per second, only
-  in steady state below full speed): after a few seconds both directions run at the target speed of the level, and the
-  correction also applies to the other levels. A fan that stands still although commanded is driven harder until it
-  starts (log warning). The correction lives in RAM and is relearned after a reboot; it is only active once the tacho
-  has shown the fan running, so a missing tacho wire cannot make it run away,
-- shows the **measured** speed in `Lüfter Drehzahl` — never an estimate, 0 while the rotor stands still.
-
-The PWM values in the table above are the starting points; `Lüfter PWM` shows the corrected value. The correction holds the
-**speed**, not the airflow: back pressure from wind or the stack effect still reduces the flow along the fan curve.
+`Lüfter Drehzahl` shows the **measured** tacho speed — never an estimate, 0 while the rotor stands still. The firmware does
+not regulate the speed from it: the closed-loop correction of *1.1.1* / *1.1.2* was replaced by this fixed calibration in
+*1.1.3*. Back pressure from wind or the stack effect therefore reduces the speed and the flow along the fan curve.
 
 ### 🌿 SGP41 + SHT45 Sensor Board: VOC & NOx
 

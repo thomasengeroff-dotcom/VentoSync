@@ -628,8 +628,6 @@ inline float get_current_target_speed();
 inline float calculate_virtual_fan_rpm(float raw_rpm);
 /** @brief Main fan control loop tick. */
 inline void update_fan_logic();
-/** @brief Tacho reading → AxiRev speed correction. */
-inline void fan_tacho_update(float rpm);
 /** @brief Checks if the fan is logically OFF. */
 inline bool is_fan_slider_off(float value);
 /** @brief Returns ramp-up multiplier (0.0 to 1.0). */
