@@ -50,6 +50,7 @@ Gerät und wird im NVS gespeichert.
 | **Tacho** | — (Drehzahl wird geschätzt) | Open Collector, 2 Impulse/Umdrehung → echte `Lüfter Drehzahl` (GPIO20) |
 | **Freiblasender Volumenstrom** | — | 130 m³/h (über Stege blasend) / 135 m³/h, max. 98–102 Pa, 2,5 W |
 | **Volumenstrom eingebaut, Stufe 1–10** | 17–43 m³/h (VentoMaxx-Angaben) | 17–80 m³/h (Schätzung, siehe unten) |
+| **Datenblatt** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (Produktdatenblatt 8315100253, Rev. 4.200) |
 
 **AxiRev-Profil:** Die Stufen 1–6 fördern so viel Luft wie der Original-Lüfter, der Standardbereich der Smart-Automatik (2–7)
 verhält sich also fast wie bisher. Ab Stufe 7 steigen die Stufen um je etwa 35 % bis zur vollen Leistung des AxiRev:

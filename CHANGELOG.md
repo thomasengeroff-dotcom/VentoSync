@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Web dashboard:** *Lüftertyp* in *Einstellungen → Gerätekonfiguration* and in step 2 (*Gerät*) of the setup wizard
   (tag PRÜFEN, also in the summary). New `/state` / `/set` key `fan_type`, factory default in `/meta`.
 - Unit test **T-8i** (fan types: option mapping, unchanged original profile, AxiRev characteristic and levels, volume flows).
+- Data sheet of the AxiRev 126 (`documentation/datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf`), linked from
+  *Hardware & Wiring*.
 
 ### Changed
 

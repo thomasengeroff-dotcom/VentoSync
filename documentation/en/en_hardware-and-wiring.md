@@ -49,6 +49,7 @@ or step 2 of the setup wizard. Default: the original fan. The setting is per dev
 | **Tacho** | — (RPM is estimated) | Open collector, 2 pulses/revolution → real `Lüfter Drehzahl` (GPIO20) |
 | **Free-air flow** | — | 130 m³/h (blowing over the struts) / 135 m³/h, max. 98–102 Pa, 2.5 W |
 | **Installed volume flow, level 1–10** | 17–43 m³/h (VentoMaxx data) | 17–80 m³/h (estimate, see below) |
+| **Data sheet** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (product data sheet 8315100253, rev. 4.200) |
 
 **AxiRev profile:** levels 1–6 move the same air as the original fan, so the default Smart-Automatik range (2–7) behaves
 almost as before. From level 7 the levels rise by about 35 % each up to the AxiRev's full speed: level 8 ≈ the original's
