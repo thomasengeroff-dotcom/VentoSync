@@ -129,13 +129,16 @@ public:
   /**
    * @brief   PWM duty cycle for the given fan type.
    * @details VENTOMAXX: calculate_fan_pwm(float, int). AXIREV_126: data sheet
-   *          characteristic (ventosync::fan::axirev_pwm()). Both: 50 % = stop.
+   *          characteristic (ventosync::fan::axirev_pwm()) plus the tacho trim
+   *          (ventosync::fan::SpeedTrim). Both: 50 % = stop.
    * @param[in] speed      Speed fraction of the type's profile (0–1).
    * @param[in] direction  Target direction (0 = Exhaust, 1 = Intake).
    * @param[in] type       Installed fan (HA select "Lüftertyp").
+   * @param[in] trim       AxiRev only: duty correction of the direction (0 = none).
    * @return  PWM duty cycle.
    */
-  static float calculate_fan_pwm(float speed, int direction, ventosync::fan::FanType type);
+  static float calculate_fan_pwm(float speed, int direction, ventosync::fan::FanType type,
+                                 float trim = 0.0f);
 
   /**
    * @brief   Calculates the dynamic WRG cycle duration based on intensity.

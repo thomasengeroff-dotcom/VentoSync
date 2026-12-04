@@ -367,6 +367,11 @@ Complex YAML lambda logic is extracted into focused header files:
     volume flow per level and type. `VentilationLogic::calculate_fan_speed_from_intensity()` / `calculate_fan_pwm()` have
     overloads taking the type; the firmware calls them with `current_fan_type()` (`automation_helpers.h`). Keep
     `FAN_TYPE_NAMES` in sync with the select options; `default_fan_type` (core substitution) ↔ `DEFAULT_FAN_TYPE_INDEX`.
+    AxiRev only (1.1.1): PWM 1 kHz (`pwm_frequency_hz()`, `apply_fan_pwm_frequency()` at boot / type change; the original
+    stays at 2 kHz) and `SpeedTrim` — a per-direction duty correction learned from the tacho (`fan_tacho_update()` on
+    every pulse-counter reading, `set_fan_logic()` feeds the command and adds the trim), because the open-drain driver
+    shortens the high phase the fan sees. `Lüfter Drehzahl` shows only the tacho for a fan type with `has_tacho()` —
+    never the 4200-RPM model. The trim holds the speed, not the airflow (no wind compensation).
 - **`ventilation_group/ventilation_packet.h`** (pure, unit-tested): wire format (`VentilationPacket`, `MessageType`,
   `ROOM_FLAG_*`, `PROTOCOL_VERSION`), `PeerState`, `ventosync::packet::parse()` and `update_peer_state()`.
 - **`wrg_dashboard`** (`WrgDashboard`): async web server hosting the local SPA (`/`, alias `/ui`, `/state`, `/stream`,

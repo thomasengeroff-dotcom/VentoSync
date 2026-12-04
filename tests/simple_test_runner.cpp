@@ -2516,6 +2516,114 @@ bool test_fan_profiles() {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// T-8j: AxiRev tacho speed correction (SpeedTrim) and PWM frequency
+// ---------------------------------------------------------------------------
+namespace {
+// Speed-controlled AxiRev as the data sheet describes it, driven by a duty
+// cycle the fan SEES (commanded + driver error). Returns rpm.
+float axirev_plant_rpm(float seen_duty, int direction) {
+  const float offset = direction == 0 ? seen_duty : 1.0f - seen_duty;
+  if (offset <= 0.10f) return 4200.0f;
+  if (offset <= 0.40f) return 500.0f + (0.40f - offset) / 0.30f * 3700.0f;
+  if (offset <= 0.45f) return 500.0f;
+  return 0.0f;
+}
+}  // namespace
+
+bool test_fan_speed_trim() {
+  using namespace ventosync::fan;
+
+  // PWM frequency and tacho per type
+  TEST_ASSERT(std::abs(pwm_frequency_hz(FanType::AXIREV_126) - 1000.0f) < 0.1f);
+  TEST_ASSERT(std::abs(pwm_frequency_hz(FanType::VENTOMAXX) - 2000.0f) < 0.1f);
+  TEST_ASSERT(has_tacho(FanType::AXIREV_126));
+  TEST_ASSERT(!has_tacho(FanType::VENTOMAXX));
+
+  // Trim: positive = slower; ignored at stop and at full speed; limited
+  const float base = axirev_pwm(axirev_speed_for_level(1), 0);
+  TEST_ASSERT(std::abs(axirev_pwm(axirev_speed_for_level(1), 0, 0.02f) - (base + 0.02f)) < 1e-4f);
+  TEST_ASSERT(std::abs(axirev_pwm(axirev_speed_for_level(1), 1, 0.02f) - (1.0f - base - 0.02f)) < 1e-4f);
+  TEST_ASSERT(std::abs(axirev_pwm(0.0f, 0, -0.05f) - 0.5f) < 1e-6f);
+  TEST_ASSERT(std::abs(axirev_pwm(1.0f, 0, 0.05f) - AXIREV_PWM_FULL) < 1e-6f);
+  TEST_ASSERT(axirev_pwm(axirev_speed_for_level(1), 0, 1.0f) <= AXIREV_PWM_TRIM_LIMIT + 1e-6f);
+  TEST_ASSERT(axirev_pwm(axirev_speed_for_level(9), 0, -1.0f) >= AXIREV_PWM_FULL - 1e-6f);
+  TEST_ASSERT(std::abs(axirev_pwm(axirev_speed_for_level(3), 0, NAN) -
+                       axirev_pwm(axirev_speed_for_level(3), 0)) < 1e-6f);
+
+  // Closed loop against the measured PCB v2 error (fan sees 2.3 % less duty):
+  // without trim level 1 runs ~1180 rpm exhaust / ~610 rpm intake.
+  constexpr float DRIVER_ERROR = -0.023f;
+  const float speed = axirev_speed_for_level(1);
+  const float target = axirev_target_rpm(speed);
+  TEST_ASSERT(axirev_plant_rpm(axirev_pwm(speed, 0) + DRIVER_ERROR, 0) > target + 200.0f);
+  TEST_ASSERT(axirev_plant_rpm(axirev_pwm(speed, 1) + DRIVER_ERROR, 1) < target - 200.0f);
+
+  SpeedTrim trim;
+  uint32_t now = 1000;
+  for (int phase = 0; phase < 6; ++phase) {  // alternate exhaust / intake, 70 s each
+    const int dir = phase % 2;
+    for (int s = 0; s < 70; ++s, now += 1000) {
+      trim.command(speed, dir, now);
+      const float pwm = axirev_pwm(speed, dir, trim.trim(dir));
+      trim.on_tacho(axirev_plant_rpm(pwm + DRIVER_ERROR, dir), now);
+    }
+    // End of every phase after the first two: within one tacho pulse of the target
+    if (phase >= 2) {
+      const float rpm = axirev_plant_rpm(axirev_pwm(speed, dir, trim.trim(dir)) + DRIVER_ERROR, dir);
+      TEST_ASSERT(std::abs(rpm - target) <= SpeedTrim::DEADBAND_RPM + 15.0f);
+    }
+  }
+  TEST_ASSERT(trim.trim(0) > 0.01f);   // exhaust slowed down
+  TEST_ASSERT(trim.trim(1) < -0.01f);  // intake sped up
+  TEST_ASSERT(std::abs(trim.trim(0) + DRIVER_ERROR) < 0.006f);
+
+  // Learned trim applies to other levels too (time error = same duty offset)
+  const float s4 = axirev_speed_for_level(4);
+  for (int dir = 0; dir <= 1; ++dir) {
+    const float rpm = axirev_plant_rpm(axirev_pwm(s4, dir, trim.trim(dir)) + DRIVER_ERROR, dir);
+    TEST_ASSERT(std::abs(rpm - axirev_target_rpm(s4)) <= 60.0f);
+  }
+
+  // No step during settling, at full speed or before the tacho was ever seen
+  SpeedTrim fresh;
+  fresh.command(speed, 0, 0);
+  TEST_ASSERT(!fresh.on_tacho(0.0f, 10000));  // tacho never seen (no tacho wire)
+  TEST_ASSERT(!fresh.stalled());
+  TEST_ASSERT(std::abs(fresh.trim(0)) < 1e-9f);
+  TEST_ASSERT(!fresh.on_tacho(1500.0f, 1000));  // seen now, but still settling
+  TEST_ASSERT(fresh.tacho_seen());
+  TEST_ASSERT(fresh.on_tacho(1500.0f, 3000));   // steady: too fast -> slower
+  TEST_ASSERT(fresh.trim(0) > 0.0f);
+  TEST_ASSERT(fresh.trim(0) <= SpeedTrim::MAX_STEP + 1e-6f);
+  fresh.command(1.0f, 0, 4000);
+  TEST_ASSERT(!fresh.on_tacho(3000.0f, 20000));  // full speed: never trimmed
+  fresh.command(0.0f, 0, 21000);
+  TEST_ASSERT(!fresh.on_tacho(0.0f, 40000));     // stopped: nothing to regulate
+  TEST_ASSERT(!fresh.stalled());
+
+  // Stall: commanded but rotor stands still -> drive harder, bounded
+  SpeedTrim stall;
+  stall.command(speed, 1, 0);
+  stall.on_tacho(900.0f, 500);  // tacho seen once
+  for (uint32_t t = 4000; t < 60000; t += 1000) {
+    stall.command(speed, 1, t);
+    stall.on_tacho(30.0f, t);  // locked-rotor clock pulses only
+  }
+  TEST_ASSERT(stall.stalled());
+  TEST_ASSERT(std::abs(stall.trim(1) + SpeedTrim::MAX_TRIM) < 1e-6f);
+  TEST_ASSERT(std::abs(stall.trim(0)) < 1e-9f);  // other direction untouched
+
+  // Deadband: one tacho pulse off -> no step
+  SpeedTrim quiet;
+  quiet.command(speed, 0, 0);
+  quiet.on_tacho(target + 20.0f, 5000);
+  TEST_ASSERT(std::abs(quiet.trim(0)) < 1e-9f);
+  quiet.reset();
+  TEST_ASSERT(!quiet.tacho_seen());
+  return true;
+}
+
 int main() {
   std::cout << "Running VentilationLogic Tests..." << std::endl;
 
@@ -2690,6 +2798,7 @@ int main() {
     {"T-8g: Level taken over from a peer (vacation preset)", test_level_to_adopt},
     {"T-8h: Packets of another room are not adopted", test_is_same_room},
     {"T-8i: Fan types (VentoMaxx original, AxiRev 126 profile)", test_fan_profiles},
+    {"T-8j: AxiRev tacho speed correction and PWM frequency", test_fan_speed_trim},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {

@@ -45,6 +45,27 @@ inline std::string fan_type_name() {
   return ventosync::fan::name_of(current_fan_type());
 }
 
+/// AxiRev tacho speed correction (RAM only: relearned within seconds after a
+/// boot). See ventosync::fan::SpeedTrim.
+namespace fan_trim_state {
+inline ventosync::fan::SpeedTrim trim;
+inline uint32_t last_stall_log_ms = 0;
+}  // namespace fan_trim_state
+
+/**
+ * @brief   Sets the PWM frequency of the installed fan type (AxiRev 1 kHz,
+ *          original 2 kHz) on the LEDC output.
+ * @details Called at boot and when the fan type changes. Before the LEDC
+ *          output is set up, update_frequency() only stores the value, which
+ *          setup() then uses.
+ */
+inline void apply_fan_pwm_frequency() {
+  if (fan_pwm_primary == nullptr) return;
+  const float hz = ventosync::fan::pwm_frequency_hz(current_fan_type());
+  fan_pwm_primary->update_frequency(hz);
+  ESP_LOGI("fan", "PWM frequency: %.0f Hz", hz);
+}
+
 /**
  * @brief   Sets the fan type from Home Assistant or the web dashboard.
  *
@@ -60,9 +81,14 @@ inline void set_fan_type(const std::string &option) {
     ESP_LOGW("fan", "Unknown fan type '%s' — ignored", option.c_str());
     return;
   }
+  const bool changed = id(fan_type_val) != idx;
   id(fan_type_val) = idx;
   id(config_fan_type).publish_state(option);
   ESP_LOGI("fan", "Lüftertyp set to: %s", option.c_str());
+  if (changed) {
+    fan_trim_state::trim.reset();
+    apply_fan_pwm_frequency();
+  }
 }
 
 /**
@@ -78,8 +104,15 @@ inline void set_fan_type(const std::string &option) {
  * @see     VentilationLogic::calculate_fan_pwm()
  */
 inline void set_fan_logic(float speed, int direction) {
+  const ventosync::fan::FanType type = current_fan_type();
+  float trim = 0.0f;
+  if (type == ventosync::fan::FanType::AXIREV_126) {
+    // Feed the tacho correction with the command, apply its trim
+    fan_trim_state::trim.command(speed, direction, millis());
+    trim = fan_trim_state::trim.trim(direction);
+  }
   // Calculation is always safe (pure function, no pointers)
-  const float pwm = VentilationLogic::calculate_fan_pwm(speed, direction, current_fan_type());
+  const float pwm = VentilationLogic::calculate_fan_pwm(speed, direction, type, trim);
 
   // Hardware output only if component exists
   if (fan_pwm_primary != nullptr) {
@@ -202,17 +235,26 @@ inline float get_current_target_speed() {
  * @return  float  Signed virtual RPM (negative for exhaust/raus).
  */
 inline float calculate_virtual_fan_rpm(float raw_rpm) {
+  const auto target_direction_in = []() {
+    if (ventilation_ctrl != nullptr) {
+      return ventilation_ctrl->state_machine.get_target_state(millis()).direction_in;
+    }
+    return fan_direction == nullptr || fan_direction->state;
+  };
+
+  // 0. Fan type with a tacho (AxiRev): always the measured speed — also 0
+  //    while the rotor stands still, never the model (it would hide a fan
+  //    that does not start). Readings above TACHO_MAX_RPM are noise → NaN.
+  if (ventosync::fan::has_tacho(current_fan_type())) {
+    if (!(raw_rpm >= 0.0f) || raw_rpm > VentilationLogic::TACHO_MAX_RPM) return NAN;
+    const float rpm = raw_rpm > VentilationLogic::TACHO_MIN_RPM ? raw_rpm : 0.0f;
+    return target_direction_in() ? rpm : -rpm;
+  }
+
   // 1. If physical tacho signal is valid (4-pin fan), use it immediately.
   //    Readings above TACHO_MAX_RPM are noise on an open tacho input.
   if (VentilationLogic::is_plausible_tacho_rpm(raw_rpm)) {
-    bool direction_in = true;
-    if (ventilation_ctrl != nullptr) {
-      direction_in = ventilation_ctrl->state_machine.get_target_state(millis())
-                         .direction_in;
-    } else if (fan_direction != nullptr) {
-      direction_in = fan_direction->state;
-    }
-    return direction_in ? raw_rpm : -raw_rpm;
+    return target_direction_in() ? raw_rpm : -raw_rpm;
   }
 
   // 2. Fallback for 3-pin fans (virtual RPM calculation)
@@ -316,6 +358,32 @@ inline void update_fan_logic() {
 
   // 4. Dispatch Physical Update
   set_fan_logic(speed, direction);
+}
+
+/**
+ * @brief   Tacho reading (pulse counter, every 1 s): AxiRev speed correction.
+ *
+ * @details One SpeedTrim step; a changed trim is applied at once. Warns (at
+ *          most every 30 s) while the fan stands still although commanded.
+ *          No effect with the original fan (no tacho).
+ *
+ * @param[in] rpm  Measured speed (unsigned, pulses / 2).
+ */
+inline void fan_tacho_update(float rpm) {
+  if (current_fan_type() != ventosync::fan::FanType::AXIREV_126) return;
+  auto &trim = fan_trim_state::trim;
+  const uint32_t now = millis();
+  if (trim.on_tacho(rpm, now)) {
+    ESP_LOGD("fan", "Drehzahl-Korrektur %s: %.0f / %.0f rpm -> %+.1f %%",
+             trim.direction() == 1 ? "Zuluft" : "Abluft", rpm, trim.target_rpm(),
+             trim.trim(trim.direction()) * 100.0f);
+    update_fan_logic();
+  }
+  if (trim.stalled() && now - fan_trim_state::last_stall_log_ms >= 30000) {
+    fan_trim_state::last_stall_log_ms = now;
+    ESP_LOGW("fan", "Lüfter dreht nicht (Tacho %.0f rpm, Ziel %.0f rpm) — Ansteuerung wird erhöht",
+             rpm, trim.target_rpm());
+  }
 }
 
 /**
