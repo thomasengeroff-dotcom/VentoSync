@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2026-12-04
+
+### Changed
+
+- **AxiRev 126: fixed board calibration instead of the tacho speed correction.** On the VentoSync board the AxiRev's
+  data-sheet characteristic is shifted by about +2 duty points (open-drain driver, slow rising edge). Measured on a
+  PCB v2.0 at 2 kHz: 900 rpm need 65.3 % supply / 38.8 % extract (data sheet: 63.2 % / 36.8 %). `axirev_pwm()` now adds
+  this shift to every level (`AXIREV_CAL_*` → `AXIREV_PWM_SHIFT_INTAKE` +2.06 / `_EXHAUST` +2.04 points,
+  `fan_profile.h`); the stop stays at exactly 50 %. New PWM values: level 1 = 38.9 % / 65.2 %, level 10 = 7.0 % / 97.1 %.
+- `Lüfter Drehzahl` still shows the measured tacho speed for the AxiRev.
+- Unit test T-8j now checks the calibration (calibration point, shift, saturated full speed, stop not shifted).
+- Documentation: *Hardware & Wiring* (fan types, PWM table), *Home Assistant entities*, `Lüfter PWM` / `Lüfter Drehzahl`
+  in the HA docs, READMEs.
+
+### Removed
+
+- **Tacho speed correction `SpeedTrim`** (1.1.1) incl. `fan_tacho_update()` and the pulse counter's `on_value` hook — the
+  closed loop is replaced by the fixed calibration above. The stall warning "Lüfter dreht nicht" is gone with it.
+
 ## [1.1.2] - 2026-12-04
 
 ### Changed

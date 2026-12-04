@@ -367,10 +367,10 @@ Complex YAML lambda logic is extracted into focused header files:
     volume flow per level and type. `VentilationLogic::calculate_fan_speed_from_intensity()` / `calculate_fan_pwm()` have
     overloads taking the type; the firmware calls them with `current_fan_type()` (`automation_helpers.h`). Keep
     `FAN_TYPE_NAMES` in sync with the select options; `default_fan_type` (core substitution) ↔ `DEFAULT_FAN_TYPE_INDEX`.
-    AxiRev only (1.1.1): `SpeedTrim` — a per-direction duty correction learned from the tacho (`fan_tacho_update()` on
-    every pulse-counter reading, `set_fan_logic()` feeds the command and adds the trim), because the open-drain driver
-    shortens the high phase the fan sees. `Lüfter Drehzahl` shows only the tacho for a fan type with `has_tacho()` —
-    never the 4200-RPM model. The trim holds the speed, not the airflow (no wind compensation). PWM frequency per type:
+    AxiRev only (1.1.3): `axirev_pwm()` adds a fixed board calibration `AXIREV_PWM_SHIFT_*` (from `AXIREV_CAL_*`, measured
+    on PCB v2.0: 900 rpm at 65.3 % / 38.8 %), because the open-drain driver shortens the high phase the fan sees; the stop
+    stays at exactly 50 %. No closed loop from the tacho (the `SpeedTrim` of 1.1.1 was removed in 1.1.3). `Lüfter Drehzahl`
+    shows only the tacho for a fan type with `has_tacho()` — never the 4200-RPM model. PWM frequency per type:
     `pwm_frequency_hz()` / `apply_fan_pwm_frequency()` (boot, type change) — both 2 kHz since 1.1.2 (AxiRev ran less
     smoothly at 1 kHz).
 - **`ventilation_group/ventilation_packet.h`** (pure, unit-tested): wire format (`VentilationPacket`, `MessageType`,

@@ -24,7 +24,7 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
 * **`sensor.lufter_drehzahl`** ("Lüfter Drehzahl", YAML ID `fan_rpm`)
   * *Type:* Sensor (RPM, negative while extracting)
   * *Documentation:* With *Lüftertyp* AxiRev always the measured tacho speed (0 while the rotor stands still, unknown for
-    readings above 6000 RPM); it also feeds the AxiRev speed correction. With the original fan: a plausible tacho reading,
+    readings above 6000 RPM). With the original fan: a plausible tacho reading,
     otherwise estimated as speed fraction × 4200 RPM (also for readings above 6000 RPM, noise on an open tacho input).
 * **`sensor.lufter_pwm`** ("Lüfter PWM", YAML ID `fan_pwm_percent`)
   * *Type:* Sensor (%)
