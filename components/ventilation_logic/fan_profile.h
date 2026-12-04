@@ -48,6 +48,13 @@
 /// The speed fraction (0–1) handed through the slew limiter and the software
 /// ramps is profile-specific: for the AxiRev it is rpm / 4200 (and therefore
 /// also volume flow / AXIREV_INSTALLED_MAX_FLOW_M3H).
+///
+/// The AxiRev runs at 1 kHz PWM and its duty cycle is corrected from the tacho
+/// (SpeedTrim): the open-drain driver shortens the high time the fan sees
+/// (slow rising edge via the fan's internal pull-up), which shifts the
+/// characteristic by a few percent — the intake side slower, the exhaust side
+/// faster. The trim brings the measured speed of both directions to the
+/// target of the level.
 
 #include <algorithm>
 #include <array>
@@ -115,6 +122,23 @@ constexpr float AXIREV_PWM_AT_MIN_RPM = 0.40f;  ///< 40 % / 60 %: 500 rpm (start
 constexpr float AXIREV_PWM_FULL = 0.05f;
 /// Tacho: 2 pulses per revolution, open collector (data sheet §3.3).
 constexpr int AXIREV_TACHO_PULSES_PER_REV = 2;
+/// Largest duty offset the trim may command: stays clear of the stop band
+/// (45–55 %) even if the fan sees a little more than commanded.
+constexpr float AXIREV_PWM_TRIM_LIMIT = 0.43f;
+/// @}
+
+/// @name PWM frequency per fan type [Hz]
+/// The original fan was characterised at 2 kHz (its controller). The AxiRev
+/// accepts 1–5 kHz; at 1 kHz the edge error of the open-drain driver is half
+/// as large a part of the period as at 2 kHz.
+/// @{
+constexpr float VENTOMAXX_PWM_FREQUENCY_HZ = 2000.0f;
+constexpr float AXIREV_PWM_FREQUENCY_HZ = 1000.0f;
+constexpr float pwm_frequency_hz(FanType type) {
+  return type == FanType::AXIREV_126 ? AXIREV_PWM_FREQUENCY_HZ : VENTOMAXX_PWM_FREQUENCY_HZ;
+}
+/// True if the fan type has a tacho output (the displayed speed is measured).
+constexpr bool has_tacho(FanType type) { return type == FanType::AXIREV_126; }
 /// @}
 
 /// @name Volume flow per level, installed in the VentoMaxx V-WRG [m³/h]
@@ -157,6 +181,15 @@ inline float axirev_rpm_for_level(int level) {
   return axirev_speed_for_level(level) * AXIREV_MAX_RPM;
 }
 
+/// Full speed: speed fractions at or above are sent as AXIREV_PWM_FULL.
+constexpr float FULL_SPEED = 0.999f;
+
+/// AxiRev: target speed of a speed fraction in rpm (500–4200), 0 below STOP_SPEED.
+inline float axirev_target_rpm(float speed) {
+  if (!(speed >= STOP_SPEED)) return 0.0f;
+  return std::clamp(speed * AXIREV_MAX_RPM, AXIREV_MIN_RPM, AXIREV_MAX_RPM);
+}
+
 /**
  * @brief   AxiRev: PWM duty cycle the fan must see for a speed and direction.
  * @details speed < STOP_SPEED (or NaN) → 50 % (stop, active brake). Otherwise
@@ -164,20 +197,121 @@ inline float axirev_rpm_for_level(int level) {
  *          500 rpm plateau) and mapped linearly onto 40 % → 10 % (exhaust) /
  *          60 % → 90 % (intake). Full speed (1.0) is sent as 5 % / 95 %, inside
  *          the saturated band, so tolerances of the fan cannot cost speed.
+ *          `trim` (SpeedTrim) is added to the distance from the stop edge
+ *          (positive = slower) below full speed, limited to
+ *          AXIREV_PWM_FULL…AXIREV_PWM_TRIM_LIMIT.
  * @param[in] speed      Speed fraction rpm / 4200 (0–1).
  * @param[in] direction  0 = exhaust (Abluft), 1 = intake (Zuluft).
+ * @param[in] trim       Duty correction from the tacho (0 = data sheet).
  * @return  Duty cycle 0.05–0.95.
  */
-inline float axirev_pwm(float speed, int direction) {
+inline float axirev_pwm(float speed, int direction, float trim = 0.0f) {
   if (!(speed >= STOP_SPEED)) return PWM_STOP;  // also NaN
   float offset = AXIREV_PWM_FULL;
-  if (speed < 0.999f) {
-    const float rpm = std::clamp(speed * AXIREV_MAX_RPM, AXIREV_MIN_RPM, AXIREV_MAX_RPM);
+  if (speed < FULL_SPEED) {
+    const float rpm = axirev_target_rpm(speed);
     offset = AXIREV_PWM_AT_MIN_RPM - (rpm - AXIREV_MIN_RPM) / (AXIREV_MAX_RPM - AXIREV_MIN_RPM) *
                                          (AXIREV_PWM_AT_MIN_RPM - AXIREV_PWM_AT_MAX_RPM);
+    if (std::isfinite(trim)) {
+      offset = std::clamp(offset + trim, AXIREV_PWM_FULL, AXIREV_PWM_TRIM_LIMIT);
+    }
   }
   return direction == 0 ? offset : 1.0f - offset;
 }
+
+/**
+ * @brief   Closed-loop duty correction of the AxiRev from its tacho.
+ * @details The fan regulates its speed itself, but to the duty cycle it SEES.
+ *          The open-drain driver shortens every high phase (slow rising edge
+ *          through the fan's internal pull-up), so the fan sees less than
+ *          commanded: the exhaust side (< 50 %) runs faster, the intake side
+ *          (> 50 %) slower — measured on PCB v2 at 2 kHz: 1200 vs. 630 rpm for
+ *          a target of 893 rpm. The error is a time, so it is the same duty
+ *          offset at every level; one trim per direction is learned.
+ *
+ *          command() is called with every PWM update, on_tacho() with every
+ *          tacho reading (1 s). A step is taken only in steady state: speed
+ *          below full speed, unchanged for SETTLE_MS, and the tacho must have
+ *          shown the fan running once (no runaway without a tacho wire).
+ *          Integral step: GAIN × (measured − target) × duty per rpm, limited
+ *          to MAX_STEP per reading and MAX_TRIM in total; DEADBAND_RPM is one
+ *          tacho pulse per 1 s window. A fan that stands still while commanded
+ *          (tacho < STALL_RPM, e.g. no start at a low duty) counts as 0 rpm, so
+ *          the trim drives it harder until it starts and then settles again.
+ *
+ *          This holds the SPEED of the level. It does not hold the airflow
+ *          against wind or stack pressure: at a constant speed the flow still
+ *          follows the fan curve (less flow against back pressure).
+ */
+class SpeedTrim {
+ public:
+  static constexpr float MAX_TRIM = 0.06f;       ///< ±6 percentage points.
+  static constexpr float MAX_STEP = 0.01f;       ///< Per tacho reading.
+  static constexpr float GAIN = 0.4f;            ///< Share of the model correction per step.
+  static constexpr float DEADBAND_RPM = 30.0f;   ///< One pulse in the 1 s window.
+  static constexpr float STALL_RPM = 200.0f;     ///< Below: the rotor stands still.
+  static constexpr uint32_t SETTLE_MS = 3000;    ///< Fan acceleration + one tacho window.
+  /// Duty change per rpm on the ramp of the characteristic.
+  static constexpr float DUTY_PER_RPM =
+      (AXIREV_PWM_AT_MIN_RPM - AXIREV_PWM_AT_MAX_RPM) / (AXIREV_MAX_RPM - AXIREV_MIN_RPM);
+
+  /// Commanded speed fraction and direction (0 = exhaust, 1 = intake).
+  void command(float speed, int direction, uint32_t now_ms) {
+    const int dir = direction == 0 ? 0 : 1;
+    if (!has_command_ || dir != direction_ || !(std::fabs(speed - speed_) <= 0.005f)) {
+      steady_since_ms_ = now_ms;
+    }
+    has_command_ = true;
+    speed_ = speed;
+    direction_ = dir;
+  }
+
+  /**
+   * @brief   One control step with a tacho reading.
+   * @param[in] rpm     Measured speed (unsigned, NaN = no reading).
+   * @param[in] now_ms  millis().
+   * @return  True if the trim of the current direction changed.
+   */
+  bool on_tacho(float rpm, uint32_t now_ms) {
+    const float measured = (rpm >= STALL_RPM) ? rpm : 0.0f;  // also NaN
+    if (measured > 0.0f) tacho_seen_ = true;
+    stalled_ = false;
+    if (!regulating(now_ms)) return false;
+    stalled_ = measured == 0.0f;
+    const float error = measured - axirev_target_rpm(speed_);  // > 0: too fast
+    if (std::fabs(error) <= DEADBAND_RPM) return false;
+    const float step = std::clamp(GAIN * error * DUTY_PER_RPM, -MAX_STEP, MAX_STEP);
+    trim_[direction_] = std::clamp(trim_[direction_] + step, -MAX_TRIM, MAX_TRIM);
+    return true;
+  }
+
+  /// Trim of a direction (added to the duty offset, positive = slower).
+  float trim(int direction) const { return trim_[direction == 0 ? 0 : 1]; }
+  /// True if the last steady reading found the fan standing still.
+  bool stalled() const { return stalled_; }
+  /// True once the tacho has shown the fan running.
+  bool tacho_seen() const { return tacho_seen_; }
+  /// Direction of the last command (0 = exhaust, 1 = intake).
+  int direction() const { return direction_; }
+  /// Target speed of the last command in rpm.
+  float target_rpm() const { return axirev_target_rpm(speed_); }
+  /// Forget everything (fan type changed).
+  void reset() { *this = SpeedTrim(); }
+
+ private:
+  bool regulating(uint32_t now_ms) const {
+    return has_command_ && tacho_seen_ && speed_ >= STOP_SPEED && speed_ < FULL_SPEED &&
+           now_ms - steady_since_ms_ >= SETTLE_MS;
+  }
+
+  std::array<float, 2> trim_{0.0f, 0.0f};
+  float speed_ = 0.0f;
+  int direction_ = 0;
+  uint32_t steady_since_ms_ = 0;
+  bool has_command_ = false;
+  bool tacho_seen_ = false;
+  bool stalled_ = false;
+};
 
 /**
  * @brief   Estimated volume flow of a level for a fan type [m³/h].

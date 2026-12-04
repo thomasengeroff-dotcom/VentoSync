@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-04
+
+### Fixed
+
+- **AxiRev 126: supply and extract ran at different speeds.** The AxiRev regulates its speed to the duty cycle it sees,
+  and the board's open-drain PWM driver shortens every high phase (slow rising edge through the fan's internal pull-up).
+  The fan therefore saw a few percent less than commanded: on a PCB v2 at 2 kHz level 1 (target 893 rpm) ran at about
+  630 rpm supply and 1200 rpm extract, and the supply side sometimes did not start. Fixed by:
+  - **Tacho speed correction** (`ventosync::fan::SpeedTrim`, `fan_profile.h`): per direction a duty correction is learned
+    from the tacho (±6 points max, ≤ 1 point per reading, only in steady state below full speed, only after the tacho has
+    shown the fan running). A fan that stands still although commanded is driven harder until it starts (log warning).
+    RAM only, relearned after a boot.
+  - **1 kHz PWM for the AxiRev** (data sheet 1–5 kHz) — halves the edge error; the original fan stays at 2 kHz.
+- **`Lüfter Drehzahl` showed an estimate instead of the tacho:** with no tacho pulses the sensor fell back to the model
+  value (speed × 4200 rpm = 893 rpm at AxiRev level 1) and hid a fan that did not start. With *Lüftertyp* AxiRev it now
+  always shows the measured speed — 0 while the rotor stands still, unknown for noise above 6000 rpm. The original fan
+  (no tacho) keeps the estimate.
+
+### Added
+
+- Unit test **T-8j** (AxiRev trim: convergence against the measured driver error, both directions, other levels, settling,
+  full speed, stall, deadband, no tacho; PWM frequency per type).
+
+### Changed
+
+- Documentation: *Hardware & Wiring* (fan types: PWM frequency, speed correction), entities (`Lüfter Drehzahl`), HA docs,
+  READMEs.
+
+### Notes
+
+- The correction holds the **speed**, not the airflow: back pressure from wind or the stack effect still lowers the flow
+  along the fan curve. A flow-holding control would need an airflow or differential-pressure measurement.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added

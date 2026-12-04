@@ -149,7 +149,7 @@ Laufzeit des manuellen Modus `Durchlüften`.
 | **Aktualisierung** | alle 2 s |
 | **Gültigkeit** | Gerät |
 
-Drehzahl des Lüfters. **Negative Werte** bedeuten Abluft (Luft nach draußen), positive Zuluft. Bei einem 4-Pin-Lüfter mit Tachosignal (z. B. ebm-papst AxiRev 126) ist der Wert gemessen, sonst geschätzt (Drehzahlanteil × 4200 RPM).
+Drehzahl des Lüfters. **Negative Werte** bedeuten Abluft (Luft nach draußen), positive Zuluft. Mit dem Lüftertyp ebm-papst AxiRev 126 ist der Wert immer gemessen (Tacho) — `0`, wenn der Lüfter steht —, und die Firmware regelt damit beide Richtungen auf die Solldrehzahl der Stufe (seit 1.1.1). Mit dem Original-Lüfter (kein Tacho) ist er geschätzt (Drehzahlanteil × 4200 RPM).
 
 ---
 
@@ -163,7 +163,7 @@ Drehzahl des Lüfters. **Negative Werte** bedeuten Abluft (Luft nach draußen), 
 | **Aktualisierung** | alle 2 s |
 | **Gültigkeit** | Gerät |
 
-Aktuelles PWM-Tastverhältnis des Lüftermotors: **50 % = Stillstand**, unter 50 % Abluft, über 50 % Zuluft. Mit dem Original-Lüfter entspricht Stufe 1 30 % / 70 %, Stufe 10 5 % / 95 %; mit dem ebm-papst AxiRev 126 (Einstellung [Lüftertyp](einrichtung-diagnose.md#raumzuordnung), seit 1.1.0) Stufe 1 36,8 % / 63,2 % und Stufe 10 5 % / 95 %. Stufenwechsel laufen über eine 5-Sekunden-Rampe.
+Aktuelles PWM-Tastverhältnis des Lüftermotors: **50 % = Stillstand**, unter 50 % Abluft, über 50 % Zuluft. Mit dem Original-Lüfter entspricht Stufe 1 30 % / 70 %, Stufe 10 5 % / 95 %; mit dem ebm-papst AxiRev 126 (Einstellung [Lüftertyp](einrichtung-diagnose.md#raumzuordnung), seit 1.1.0) Stufe 1 ab 36,8 % / 63,2 % (die Drehzahlkorrektur passt das je Richtung um einige Prozentpunkte an) und Stufe 10 5 % / 95 %. Stufenwechsel laufen über eine 5-Sekunden-Rampe.
 
 ---
 

@@ -23,8 +23,9 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
   * *Documentation:* Manual fan level. In Smart-Automatik it shows the automatic's level; changing it (here or in the web dashboard) starts the room-wide **level override** like the Level button (see `number.smart_automatik_ubersteuerung_dauer`).
 * **`sensor.lufter_drehzahl`** ("Lüfter Drehzahl", YAML ID `fan_rpm`)
   * *Type:* Sensor (RPM, negative while extracting)
-  * *Documentation:* Tacho RPM of a 4-pin fan (e.g. AxiRev), otherwise estimated as speed fraction × 4200 RPM. Tacho readings
-    above 6000 RPM (noise on an open tacho input) also fall back to the estimate.
+  * *Documentation:* With *Lüftertyp* AxiRev always the measured tacho speed (0 while the rotor stands still, unknown for
+    readings above 6000 RPM); it also feeds the AxiRev speed correction. With the original fan: a plausible tacho reading,
+    otherwise estimated as speed fraction × 4200 RPM (also for readings above 6000 RPM, noise on an open tacho input).
 * **`sensor.lufter_pwm`** ("Lüfter PWM", YAML ID `fan_pwm_percent`)
   * *Type:* Sensor (%)
   * *Documentation:* Current PWM duty cycle (50 % = standstill, < 50 % extract, > 50 % supply). The values per level depend

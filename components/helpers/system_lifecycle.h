@@ -347,6 +347,7 @@ inline void run_system_boot_initialization() {
   // now instead of after its first poll (HA, dashboard /state, setup wizard).
   id(config_fan_type).publish_state(fan_type_name());
   ESP_LOGI("boot", "Lüftertyp: %s", fan_type_name().c_str());
+  apply_fan_pwm_frequency();  // AxiRev 1 kHz, original 2 kHz
   // The restored "Sync Intervall" never reached the controller (it ran with
   // 60 s while HA showed the stored value); values above the 5 min maximum of
   // older firmware are clamped and shown.

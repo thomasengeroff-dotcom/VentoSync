@@ -22,14 +22,14 @@
 #              and the fan control component.
 # Author:      Thomas Engeroff
 # Created:     2026-01-28
-# Modified:    2026-04-21
+# Modified:    2026-12-04
 # ==========================================================================
 
 output:
   # --- Fan PWM (Standard Output) ---
   - platform: ledc
     pin: GPIO19 # Pin D8
-    frequency: 2000Hz # required by specification of EBM-Papst fan
+    frequency: 2000Hz # original EBM-Papst fan; the AxiRev runs at 1 kHz (apply_fan_pwm_frequency() at boot)
     id: fan_pwm_primary
     inverted:
       true # Compensates for hardware inversion by PMV16XNR MOSFET:
@@ -48,10 +48,15 @@ sensor:
     update_interval: 1s # 1s Window for stable RPM calculation
     filters:
       - multiply: 0.5 # 2 pulses per revolution -> divide by 2
+    on_value:
+      then:
+        # AxiRev: closed-loop duty correction from the tacho (SpeedTrim)
+        - lambda: "fan_tacho_update(x);"
 
   # Fan RPM (Virtual / Calculated)
-  # Uses real RPM if pulse_counter > 0, otherwise calculates based on speed demand.
-  # 100% speed (level 10) = 4200 RPM
+  # Lüftertyp AxiRev: always the tacho (0 while the rotor stands still).
+  # Original fan: real RPM if the pulse counter shows a plausible value,
+  # otherwise calculated from the speed demand (100 % speed = 4200 RPM).
   - platform: template
     name: "Lüfter Drehzahl"
     id: fan_rpm

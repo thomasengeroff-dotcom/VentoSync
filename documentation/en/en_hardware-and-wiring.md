@@ -36,7 +36,7 @@ The complete Bill of Materials (BOM) is located in the [EasyEDA-Pro](../../EasyE
 
 ### Fan types (Lüftertyp)
 
-Two fans are supported (since *1.1.0*). Both use **one PWM signal (2 kHz) for speed and direction** — 50 % = standstill,
+Two fans are supported (since *1.1.0*). Both use **one PWM signal for speed and direction** (original 2 kHz, AxiRev 1 kHz) — 50 % = standstill,
 below 50 % extract, above 50 % supply — and connect to the same fan terminal. Select the fan installed in each device with
 **Lüftertyp** (`select.luftertyp`): Home Assistant → *Configuration*, web dashboard → *Einstellungen → Gerätekonfiguration*,
 or step 2 of the setup wizard. Default: the original fan. The setting is per device and stored in NVS.
@@ -46,7 +46,9 @@ or step 2 of the setup wizard. Default: the original fan. The setting is per dev
 | **Type** | ebm-papst 4412 F/2 GLL (VarioPro), 119 mm | AR126-00253 12V P/2 (part no. 8315100253), Ø 126 mm, 26.4 mm deep |
 | **Wires** | 3: +12 V, GND, PWM — no tacho | 4: **red** +12 V, **blue** GND, **violet** PWM, **white** tacho |
 | **PWM characteristic** | Level 1 = 30 % / 70 %, level 10 = 5 % / 95 % (measured on the original controller) | Data sheet: 4200 rpm at ≤ 10 % / ≥ 90 %, linear down to 500 rpm at 40 % / 60 %, 500 rpm up to 45 % / 55 %, stop in between (active brake at 50 %), 1–5 kHz |
-| **Tacho** | — (RPM is estimated) | Open collector, 2 pulses/revolution → real `Lüfter Drehzahl` (GPIO20) |
+| **Tacho** | — (RPM is estimated) | Open collector, 2 pulses/revolution → measured `Lüfter Drehzahl` (GPIO20), also 0 while it stands still |
+| **PWM frequency** | 2 kHz | 1 kHz (since *1.1.1*) |
+| **Speed correction** | — | Closed loop from the tacho (since *1.1.1*), see below |
 | **Free-air flow** | — | 130 m³/h (blowing over the struts) / 135 m³/h, max. 98–102 Pa, 2.5 W |
 | **Installed volume flow, level 1–10** | 17–43 m³/h (VentoMaxx data) | 17–80 m³/h (estimate, see below) |
 | **Data sheet** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (product data sheet 8315100253, rev. 4.200) |
@@ -81,6 +83,23 @@ maximum, level 10 = 4200 rpm.
   firmware runs, but the fan stands still.
 - **Direction:** if the device blows out during its supply phase, turn the fan over in the housing — do not swap the phase.
 - **Mounting:** the AxiRev (Ø 126 mm) needs an adapter in the VentoMaxx housing.
+
+**AxiRev speed correction (since *1.1.1*).** The AxiRev regulates its speed itself — but to the duty cycle it *sees*.
+The board pulls the PWM line low through a MOSFET; the fan's internal pull-up raises it again, slowly. Every high phase is
+therefore a few microseconds short, so the fan sees less than commanded: the supply side (> 50 %) runs slower, the extract
+side (< 50 %) faster. On a PCB v2 at 2 kHz level 1 (target 893 rpm) ran at about 630 rpm supply and 1200 rpm extract, and
+the supply side sometimes did not start at all. The firmware therefore
+
+- drives the AxiRev at **1 kHz** (the edge error is half as large a part of the period),
+- learns a **duty correction per direction** from the tacho (±6 percentage points at most, about 1 point per second, only
+  in steady state below full speed): after a few seconds both directions run at the target speed of the level, and the
+  correction also applies to the other levels. A fan that stands still although commanded is driven harder until it
+  starts (log warning). The correction lives in RAM and is relearned after a reboot; it is only active once the tacho
+  has shown the fan running, so a missing tacho wire cannot make it run away,
+- shows the **measured** speed in `Lüfter Drehzahl` — never an estimate, 0 while the rotor stands still.
+
+The PWM values in the table above are the starting points; `Lüfter PWM` shows the corrected value. The correction holds the
+**speed**, not the airflow: back pressure from wind or the stack effect still reduces the flow along the fan curve.
 
 ### 🌿 SGP41 + SHT45 Sensor Board: VOC & NOx
 

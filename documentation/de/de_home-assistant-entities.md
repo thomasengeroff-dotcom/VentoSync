@@ -23,8 +23,9 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Dokumentation:* Manuelle Lüfterstufe. In der Smart-Automatik zeigt sie die Stufe der Automatik; eine Änderung (hier oder im Web-Dashboard) startet wie die Stufen-Taste die raumweite **Stufen-Übersteuerung** (siehe `number.smart_automatik_ubersteuerung_dauer`).
 * **`sensor.lufter_drehzahl`** („Lüfter Drehzahl“, YAML-ID `fan_rpm`)
   * *Typ:* Sensor (RPM, negativ bei Abluft)
-  * *Dokumentation:* Tacho-Drehzahl eines 4-Pin-Lüfters (z. B. AxiRev), sonst geschätzt als Geschwindigkeitsanteil × 4200 RPM.
-    Tacho-Werte über 6000 RPM (Störimpulse an einem offenen Tacho-Eingang) fallen ebenfalls auf die Schätzung zurück.
+  * *Dokumentation:* Mit *Lüftertyp* AxiRev immer die gemessene Tacho-Drehzahl (0 im Stillstand, unbekannt bei Werten über
+    6000 RPM); sie speist auch die Drehzahlkorrektur des AxiRev. Mit dem Original-Lüfter: ein plausibler Tacho-Wert, sonst
+    geschätzt als Geschwindigkeitsanteil × 4200 RPM (auch bei Werten über 6000 RPM, Störimpulse an einem offenen Tacho-Eingang).
 * **`sensor.lufter_pwm`** („Lüfter PWM“, YAML-ID `fan_pwm_percent`)
   * *Typ:* Sensor (%)
   * *Dokumentation:* Aktuelles PWM-Tastverhältnis (50 % = Stillstand, < 50 % Abluft, > 50 % Zuluft). Die Werte je Stufe
