@@ -497,7 +497,8 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
 Fan curve & PWM mapping (50 % = standstill, level 1 = 30 %/70 %, level 10 = 5 %/95 %):
 `VentilationLogic::calculate_fan_speed_from_intensity()` / `calculate_fan_pwm()` and
 `documentation/en/en_system-architecture.md`. With the **AxiRev 126** (`Lüftertyp`) the profile of `fan_profile.h`
-applies instead (level 1 = 36.8 %/63.2 %, level 10 = 5 %/95 %; table in `documentation/en/en_hardware-and-wiring.md`).
+applies instead, incl. the board calibration of 1.1.3 (level 1 = 38.9 %/65.2 %, level 10 = 7.0 %/97.1 %; table in
+`documentation/en/en_hardware-and-wiring.md`).
 
 ---
 
