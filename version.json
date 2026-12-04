@@ -1,5 +1,5 @@
 {
-    "project_version": "1.1.1",
+    "project_version": "1.1.2",
     "project_date": "2026-12-04",
-    "project_description": "AxiRev 126: tacho speed correction, 1 kHz PWM and measured fan RPM."
+    "project_description": "AxiRev 126 back to 2 kHz PWM; tacho speed correction compensates the driver edge error."
 }
