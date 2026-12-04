@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-04
+
+### Changed
+
+- **AxiRev 126 back to 2 kHz PWM** (data sheet typical value): at 1 kHz (1.1.1) the fan ran noticeably less smoothly. The
+  larger edge error of the open-drain driver at 2 kHz (≈ 2.3 duty points) is corrected by the tacho speed correction
+  (`SpeedTrim`, limit ±6 points). The per-type frequency (`pwm_frequency_hz()`, `apply_fan_pwm_frequency()`) stays in
+  place; both fan types now use 2 kHz.
+- Documentation: *Hardware & Wiring* (fan types), READMEs.
+
 ## [1.1.1] - 2026-12-04
 
 ### Fixed

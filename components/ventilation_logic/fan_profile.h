@@ -49,7 +49,7 @@
 /// ramps is profile-specific: for the AxiRev it is rpm / 4200 (and therefore
 /// also volume flow / AXIREV_INSTALLED_MAX_FLOW_M3H).
 ///
-/// The AxiRev runs at 1 kHz PWM and its duty cycle is corrected from the tacho
+/// The AxiRev runs at 2 kHz PWM and its duty cycle is corrected from the tacho
 /// (SpeedTrim): the open-drain driver shortens the high time the fan sees
 /// (slow rising edge via the fan's internal pull-up), which shifts the
 /// characteristic by a few percent — the intake side slower, the exhaust side
@@ -129,11 +129,12 @@ constexpr float AXIREV_PWM_TRIM_LIMIT = 0.43f;
 
 /// @name PWM frequency per fan type [Hz]
 /// The original fan was characterised at 2 kHz (its controller). The AxiRev
-/// accepts 1–5 kHz; at 1 kHz the edge error of the open-drain driver is half
-/// as large a part of the period as at 2 kHz.
+/// accepts 1–5 kHz (typical 2 kHz). 1 kHz (1.1.1) halved the edge error of the
+/// open-drain driver, but the fan ran less smoothly; since 1.1.2 it is back at
+/// 2 kHz and SpeedTrim corrects the larger error (≈ 2.3 points, MAX_TRIM 6).
 /// @{
 constexpr float VENTOMAXX_PWM_FREQUENCY_HZ = 2000.0f;
-constexpr float AXIREV_PWM_FREQUENCY_HZ = 1000.0f;
+constexpr float AXIREV_PWM_FREQUENCY_HZ = 2000.0f;
 constexpr float pwm_frequency_hz(FanType type) {
   return type == FanType::AXIREV_126 ? AXIREV_PWM_FREQUENCY_HZ : VENTOMAXX_PWM_FREQUENCY_HZ;
 }

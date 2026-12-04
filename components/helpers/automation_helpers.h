@@ -53,8 +53,8 @@ inline uint32_t last_stall_log_ms = 0;
 }  // namespace fan_trim_state
 
 /**
- * @brief   Sets the PWM frequency of the installed fan type (AxiRev 1 kHz,
- *          original 2 kHz) on the LEDC output.
+ * @brief   Sets the PWM frequency of the installed fan type
+ *          (ventosync::fan::pwm_frequency_hz(), both 2 kHz) on the LEDC output.
  * @details Called at boot and when the fan type changes. Before the LEDC
  *          output is set up, update_frequency() only stores the value, which
  *          setup() then uses.

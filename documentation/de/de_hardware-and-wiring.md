@@ -36,7 +36,7 @@ Die vollständige Stückliste (Bill of Materials) befindet sich im Unterordner [
 
 ### Lüftertypen (Lüftertyp)
 
-Seit *1.1.0* werden zwei Lüfter unterstützt. Beide nutzen **ein PWM-Signal für Drehzahl und Richtung** (Original 2 kHz, AxiRev 1 kHz) — 50 % =
+Seit *1.1.0* werden zwei Lüfter unterstützt. Beide nutzen **ein PWM-Signal für Drehzahl und Richtung** (2 kHz) — 50 % =
 Stillstand, unter 50 % Abluft, über 50 % Zuluft — und kommen an dieselbe Lüfterklemme. Den in jedem Gerät eingebauten Lüfter
 wählst du mit **Lüftertyp** (`select.luftertyp`): Home Assistant → *Konfiguration*, Web-Dashboard → *Einstellungen →
 Gerätekonfiguration* oder Schritt 2 des Einrichtungs-Assistenten. Standard: der Original-Lüfter. Die Einstellung gilt pro
@@ -48,7 +48,7 @@ Gerät und wird im NVS gespeichert.
 | **Adern** | 3: +12 V, GND, PWM — kein Tacho | 4: **rot** +12 V, **blau** GND, **violett** PWM, **weiß** Tacho |
 | **PWM-Kennlinie** | Stufe 1 = 30 % / 70 %, Stufe 10 = 5 % / 95 % (an der Originalsteuerung gemessen) | Datenblatt: 4200 U/min bei ≤ 10 % / ≥ 90 %, linear bis 500 U/min bei 40 % / 60 %, 500 U/min bis 45 % / 55 %, dazwischen Stopp (aktive Bremse bei 50 %), 1–5 kHz |
 | **Tacho** | — (Drehzahl wird geschätzt) | Open Collector, 2 Impulse/Umdrehung → gemessene `Lüfter Drehzahl` (GPIO20), auch 0 im Stillstand |
-| **PWM-Frequenz** | 2 kHz | 1 kHz (seit *1.1.1*) |
+| **PWM-Frequenz** | 2 kHz | 2 kHz (1 kHz in *1.1.1* lief unruhiger) |
 | **Drehzahlkorrektur** | — | Regelung über den Tacho (seit *1.1.1*), siehe unten |
 | **Freiblasender Volumenstrom** | — | 130 m³/h (über Stege blasend) / 135 m³/h, max. 98–102 Pa, 2,5 W |
 | **Volumenstrom eingebaut, Stufe 1–10** | 17–43 m³/h (VentoMaxx-Angaben) | 17–80 m³/h (Schätzung, siehe unten) |
@@ -91,7 +91,6 @@ Lüfters, und das dauert. Jede High-Phase ist dadurch einige Mikrosekunden kürz
 Die Zuluft-Seite (> 50 %) läuft langsamer, die Abluft-Seite (< 50 %) schneller. Auf einer PCB v2 lief Stufe 1 (Soll
 893 U/min) bei 2 kHz mit etwa 630 U/min Zuluft und 1200 U/min Abluft, die Zuluft lief teils gar nicht an. Die Firmware
 
-- steuert den AxiRev deshalb mit **1 kHz** an (der Flankenfehler ist dann ein halb so großer Teil der Periode),
 - lernt aus dem Tacho eine **Korrektur des Tastverhältnisses je Richtung** (höchstens ±6 Prozentpunkte, etwa 1 Punkt pro
   Sekunde, nur im eingeschwungenen Zustand unterhalb der vollen Drehzahl): Nach wenigen Sekunden laufen beide Richtungen mit
   der Solldrehzahl der Stufe, die Korrektur gilt auch für die anderen Stufen. Steht der Lüfter trotz Ansteuerung, wird er
