@@ -1,5 +1,5 @@
 {
-    "project_version": "1.1.0",
+    "project_version": "1.1.1",
     "project_date": "2026-12-04",
-    "project_description": "Selectable fan type: ebm-papst AxiRev 126 profile besides the original VentoMaxx fan."
+    "project_description": "AxiRev 126: tacho speed correction, 1 kHz PWM and measured fan RPM."
 }
