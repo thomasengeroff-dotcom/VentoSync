@@ -2535,7 +2535,7 @@ bool test_fan_speed_trim() {
   using namespace ventosync::fan;
 
   // PWM frequency and tacho per type
-  TEST_ASSERT(std::abs(pwm_frequency_hz(FanType::AXIREV_126) - 1000.0f) < 0.1f);
+  TEST_ASSERT(std::abs(pwm_frequency_hz(FanType::AXIREV_126) - 2000.0f) < 0.1f);  // 1 kHz ran less smoothly
   TEST_ASSERT(std::abs(pwm_frequency_hz(FanType::VENTOMAXX) - 2000.0f) < 0.1f);
   TEST_ASSERT(has_tacho(FanType::AXIREV_126));
   TEST_ASSERT(!has_tacho(FanType::VENTOMAXX));

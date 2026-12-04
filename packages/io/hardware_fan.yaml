@@ -29,7 +29,7 @@ output:
   # --- Fan PWM (Standard Output) ---
   - platform: ledc
     pin: GPIO19 # Pin D8
-    frequency: 2000Hz # original EBM-Papst fan; the AxiRev runs at 1 kHz (apply_fan_pwm_frequency() at boot)
+    frequency: 2000Hz # both fan types; per type via apply_fan_pwm_frequency() at boot (ventosync::fan::pwm_frequency_hz())
     id: fan_pwm_primary
     inverted:
       true # Compensates for hardware inversion by PMV16XNR MOSFET:
