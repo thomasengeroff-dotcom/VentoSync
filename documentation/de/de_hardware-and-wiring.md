@@ -84,7 +84,8 @@ das Maximum des Original-Lüfters). Drehzahlen über 2310 U/min nutzt das Profil
 - **12-V-Versorgung:** Der Lüfter läuft nur mit den 12 V des Traco-Netzteils. Wird die Platine nur über USB versorgt, läuft
   die Firmware, der Lüfter steht aber.
 - **Richtung:** Bläst das Gerät in seiner Zuluft-Phase hinaus, den Lüfter im Gehäuse umdrehen — nicht die Phase tauschen.
-- **Einbau:** Der AxiRev (Ø 126 mm) braucht im VentoMaxx-Gehäuse einen Adapter.
+- **Einbau:** Der AxiRev (Ø 126 mm) braucht im VentoMaxx-Gehäuse einen Adapter — ein 3D-druckbarer liegt in
+  [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/), siehe [Adapter AxiRev 126](de_axirev126-adapter.md).
 
 **Platinen-Kalibrierung des AxiRev (seit *1.1.3*).** Der AxiRev regelt seine Drehzahl selbst — aber auf das
 Tastverhältnis, das er *sieht*. Die Platine zieht die PWM-Leitung über einen MOSFET auf Masse; hochgezogen wird sie vom

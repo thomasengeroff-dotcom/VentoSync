@@ -360,6 +360,22 @@ Schließe das Lüfterkabel an die dedizierte **FAN**-Buchse auf dem PCB an. Das 
 | **PWM** | Weiß | Violett | PWM Steuersignal | Geschwindigkeits- & Richtungssignal vom ESP32-C6 (GPIO19) |
 | **TACH** | - | Weiß | Tacho-Impuls | *(Optional bei 4-Pin-Lüftern)* RPM-Drehzahlrückmeldung (GPIO20) |
 
+#### Adapter für den AxiRev 126 (3D-Druck)
+
+Der runde **ebm-papst AxiRev 126** (Ø 126 mm) passt nicht auf die Schraublöcher des Original-Lüfters (119 mm). Ein
+3D-gedruckter Adapter hält ihn mit den vier Original-Schrauben auf der Schale des Keramikkerns: Grundteil (125 × 125 mm)
+und Klemmring klemmen den Lüfter um 0,2 mm, Flachwände und zwei Nasen in seinen seitlichen Kerben verhindern, dass er sich
+beim Richtungswechsel verdreht, und zwei Kabelschlitze passen zu seinen Kabelaustritten. Der Adapter sitzt zur
+Schwingungsentkopplung auf Schaumgummi. Die Original-Lüfterschrauben sind zu kurz — vier **M4 × 75 mm Zylinderschrauben
+mit Innensechskant** verwenden. Noch offen: ein professionelles 4-adriges Kabel mit Steckverbinder zur **FAN**-Buchse (der
+Lüfter hat lose Einzellitzen), damit sich der Einschub mit dem Keramikkern zur Reinigung aus dem Wandgehäuse ziehen lässt.
+
+![AxiRev 126 im 3D-gedruckten Adapter](3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
+*AxiRev 126 im 3D-gedruckten Adapter auf dem Keramikkern (Prototyp-Druck).*
+
+OpenSCAD-Quelle und STLs: [`3D-Print/AxiRev126-Adapter/`](3D-Print/AxiRev126-Adapter/) — Maße, Lüfterdaten, Einbaulage
+und Montage: [Adapter AxiRev 126](documentation/de/de_axirev126-adapter.md).
+
 ---
 
 ### 💻 Entwicklungsumgebung (Linux `venv` & ESPHome-CLI)
@@ -653,6 +669,7 @@ Diese Dokumentation enthält:
 
 ```text
 VentoSync/
+├── 3D-Print/                  # 3D-Druckteile (Adapter für den AxiRev 126: OpenSCAD, STL, Ansichten)
 ├── .github/                   # CI/CD-Workflows (Build, Lint, CodeQL, Secret-Scan, Version Guard) + scripts/
 ├── components/                # Eigene ESPHome C++ Komponenten & Hilfsbibliotheken
 │   ├── helpers/               # Modulare C++ Header (PID-Regelung, ESP-NOW Sync, NTC-Filter)
