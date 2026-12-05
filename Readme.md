@@ -368,7 +368,9 @@ Connect the fan cable to the dedicated **FAN** header on the PCB. The PCB suppor
 The round **ebm-papst AxiRev 126** (Ø 126 mm) does not fit the screw holes of the original 119 mm fan. A 3D-printed adapter
 holds it on the shell of the ceramic core with the original four screws: base (125 × 125 mm) and retainer clamp the fan
 by 0.2 mm, flat walls and two keys in its side notches keep it from turning when it reverses, and two cable slots match
-its wire exits. The adapter sits on foam rubber for vibration decoupling.
+its wire exits. The adapter sits on foam rubber for vibration decoupling. The original fan screws are too short — use four
+**M4 × 65 mm hexagon socket head screws**. Still open: a professional 4-core cable with a plug-in connector to the
+**FAN** header (the fan has loose single wires).
 
 ![AxiRev 126 in the 3D-printed adapter](3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
 *AxiRev 126 in the 3D-printed adapter on the ceramic core (prototype print).*

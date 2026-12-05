@@ -4,8 +4,9 @@
 
 Der **ebm-papst AxiRev 126** (Typ AR126-00253, 12 V, 4-Pin-PWM mit Tacho) kann den Original-Lüfter des VentoMaxx
 (ebm-papst VarioPro 4412 F/2 GLL, 119 × 119 × 25 mm) ersetzen. Er ist rund (Ø 126 mm) und passt nicht auf die vier
-Schraublöcher des Original-Lüfters, deshalb hält ihn ein 3D-gedruckter Adapter. Der Adapter wird mit den vier
-Original-Schrauben auf die Schale des Keramikkerns geschraubt — genau wie der alte Lüfter.
+Schraublöcher des Original-Lüfters, deshalb hält ihn ein 3D-gedruckter Adapter. Der Adapter wird an den vier
+Schraubpunkten des alten Lüfters auf die Schale des Keramikkerns geschraubt — mit längeren Schrauben
+(**M4 × 65 mm, Innensechskant**).
 
 In der Firmware den Lüfter mit **Lüftertyp** = *ebm-papst AxiRev 126* auswählen — Stufenprofil und PWM-Kalibrierung
 siehe [Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp).
@@ -82,10 +83,12 @@ Damit liegt auch die Position der Lüfterkabel fest (siehe [Einbaulage & Kabelsc
 | Klemmring | **128 × 128 × 3 mm**, Öffnung Ø 118 mm | `retainer_t`, `airflow_d` |
 | TPU-Platte (optional) | 125 × 125 × 1,5 mm | `decouple_t` (0 = ohne) |
 | Grundteil + Klemmring | 32,2 mm (+ Schaumgummi oder TPU-Platte) | — |
+| Schrauben | 4 × **M4 × 65 mm**, Zylinderkopf mit Innensechskant (ISO 4762 / DIN 912) | — |
 
-**Schale des Keramikkerns:** quadratische Vertiefung 130 × 130 mm, 12 mm tief; die Original-Lüfterschrauben (≈ M4 /
-ST4,2) werden wiederverwendet. Weil der Aufbau höher ist als der alte Lüfter (25 mm), müssen die Schrauben um etwa die
-Mehrhöhe länger sein (32,2 mm + Schaumgummi − 25 mm).
+**Schale des Keramikkerns:** quadratische Vertiefung 130 × 130 mm, 12 mm tief.
+
+**Schrauben:** Der Aufbau ist höher als der alte Lüfter (25 mm), die Original-Lüfterschrauben sind deshalb zu kurz. Vier
+**M4 × 65 mm Zylinderschrauben mit Innensechskant** verwenden (z. B. ISO 4762 / DIN 912), verzinkt oder Edelstahl.
 
 **Material:** Grundteil und Klemmring aus ASA oder PETG (warme Luft, ausreichend UV-stabil), die optionale Platte aus
 TPU 95A. **Druckorientierung:** alle Teile flach, das Grundteil mit der Bodenplatte nach unten. Die Flachwände sind
@@ -141,7 +144,7 @@ dann gespiegelt bei +26° / +52° — und das Grundteil neu rendern.
 2. Grundteil auflegen, Bodenplatte nach unten.
 3. Lüfter mit der Rotorseite nach oben einlegen: Abflachungen an die Flachwände, Kerben auf die Nasen, Kabel in die
    Kabelschlitze.
-4. Klemmring auflegen und die vier Schrauben gleichmäßig anziehen, bis der Klemmring auf dem Lüfter aufliegt — nicht
+4. Klemmring auflegen und die vier Schrauben M4 × 65 mm gleichmäßig anziehen, bis der Klemmring auf dem Lüfter aufliegt — nicht
    überdrehen, die Klemmung beträgt nur 0,2 mm.
 5. **Lüftertyp** = *ebm-papst AxiRev 126* wählen. Bläst das Gerät in seiner Zuluftphase hinaus, muss der Lüfter
    umgedreht werden — nicht die Phase tauschen (siehe [Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp)).
@@ -168,6 +171,14 @@ Die in der `.scad` mit `(!)` markierten Werte stammen aus der Zeichnung oder sin
 - An den Kerbenseiten ist der Lüfter (Ø 126) 0,5 mm breiter als das Grundteil; dort gibt es keinen Aufnahmering, nur die
   Nasen.
 - Der Klemmring behält seine 128 mm: Er liegt oberhalb der Vertiefung der Schale.
+
+---
+
+## 🚧 Offene Punkte
+
+- **Kabel und Steckverbinder:** Der AxiRev hat vier lose Einzellitzen (AWG 26, 310 mm, verzinnte Enden). Eine
+  professionelle Lösung fehlt noch — ein 4-adriges Kabel mit einem richtigen Steckverbinder zwischen Lüfter und der
+  **FAN**-Buchse der Platine, damit sich der Lüfter ohne Neuverdrahtung tauschen lässt.
 
 ---
 

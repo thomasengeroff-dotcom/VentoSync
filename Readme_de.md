@@ -366,7 +366,9 @@ Der runde **ebm-papst AxiRev 126** (Ø 126 mm) passt nicht auf die Schraublöche
 3D-gedruckter Adapter hält ihn mit den vier Original-Schrauben auf der Schale des Keramikkerns: Grundteil (125 × 125 mm)
 und Klemmring klemmen den Lüfter um 0,2 mm, Flachwände und zwei Nasen in seinen seitlichen Kerben verhindern, dass er sich
 beim Richtungswechsel verdreht, und zwei Kabelschlitze passen zu seinen Kabelaustritten. Der Adapter sitzt zur
-Schwingungsentkopplung auf Schaumgummi.
+Schwingungsentkopplung auf Schaumgummi. Die Original-Lüfterschrauben sind zu kurz — vier **M4 × 65 mm Zylinderschrauben
+mit Innensechskant** verwenden. Noch offen: ein professionelles 4-adriges Kabel mit Steckverbinder zur **FAN**-Buchse (der
+Lüfter hat lose Einzellitzen).
 
 ![AxiRev 126 im 3D-gedruckten Adapter](3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
 *AxiRev 126 im 3D-gedruckten Adapter auf dem Keramikkern (Prototyp-Druck).*
