@@ -21,7 +21,7 @@ This document provides detailed specifications of the central hardware component
 
 | Component | Description | Documentation |
 | :--- | :--- | :--- |
-| **Fan** | The original VentoMaxx V-WRG units use the **EBM-PAPST 4412 F/2 GLL (VarioPro)** **3-Pin PWM** (without tachometer signal) fan. Alternatively, the more modern, fully reversible **ebm-papst AxiRev 126** (4-Pin PWM with tacho) can be used — select it with *Lüftertyp*, see [Fan types](#fan-types-lüftertyp). For this, however, you would have to handle the mounting via a 3D-printed adapter. *Wiring shown below.* | [Fan Component](https://esphome.io/components/fan/speed.html) |
+| **Fan** | The original VentoMaxx V-WRG units use the **EBM-PAPST 4412 F/2 GLL (VarioPro)** **3-Pin PWM** (without tachometer signal) fan. Alternatively, the more modern, fully reversible **ebm-papst AxiRev 126** (4-Pin PWM with tacho) can be used — select it with *Lüftertyp*, see [Fan types](#fan-types-lüftertyp). It is mounted with a 3D-printed adapter ([AxiRev 126 adapter](en_axirev126-adapter.md)). *Wiring shown below.* | [Fan Component](https://esphome.io/components/fan/speed.html) |
 | **SCD43** | Sensirion CO2 sensor (Real CO2 400-5000ppm, Temp, Hum) via I²C. Plug-in sensor board for H2 (PCB v1 and v2). Firmware with the SCD43 board as the only climate sensor: `ventosync_scd43_only.yaml` (PCB v1) / `ventosync_v2_scd43_only.yaml` (PCB v2); `ventosync.yaml` additionally expects the LD2450 | [SCD4X Component](https://esphome.io/components/sensor/scd4x.html) |
 | **SGP41 + SHT45** | Alternative plug-in sensor board for H2 (PCB v1 and v2, instead of the SCD43 board): Sensirion SGP41 VOC/NOx index + SHT45 temperature/humidity via I²C (0x59 / 0x44, **3.3 V only**). Firmware `ventosync_sgp41.yaml` (PCB v1) / `ventosync_v2_sgp41.yaml` (PCB v2) — the SHT45 provides room temperature/humidity, the VOC index is mapped to a CO2 equivalent for Smart-Automatik. | [SGP4x](https://esphome.io/components/sensor/sgp4x.html), [SHT4x](https://esphome.io/components/sensor/sht4x.html) |
 | **BMP390** / **BMP388** | Bosch high-precision barometric pressure sensor via I²C — BMP390 on PCB v1, BMP388 on PCB v2 (pin- and driver-compatible, same address 0x76; the BMP390 was not available at JLCPCB) | [BMP3XX Component](https://esphome.io/components/sensor/bmp3xx.html) |
@@ -83,7 +83,8 @@ the original fan, levels 7–10 up to 4200 rpm — today's level 10 was level 8 
 - **12 V supply:** the fan runs only on the 12 V from the Traco power supply. With the board powered over USB alone the
   firmware runs, but the fan stands still.
 - **Direction:** if the device blows out during its supply phase, turn the fan over in the housing — do not swap the phase.
-- **Mounting:** the AxiRev (Ø 126 mm) needs an adapter in the VentoMaxx housing.
+- **Mounting:** the AxiRev (Ø 126 mm) needs an adapter in the VentoMaxx housing — a 3D-printable one is in
+  [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/), see [AxiRev 126 adapter](en_axirev126-adapter.md).
 
 **AxiRev board calibration (since *1.1.3*).** The AxiRev regulates its speed itself — but to the duty cycle it *sees*.
 The board pulls the PWM line low through a MOSFET; the fan's internal pull-up raises it again, slowly. Every high phase is
