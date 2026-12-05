@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.4] - 2026-12-05
+
+### Changed
+
+- **AxiRev 126: quieter level profile.** The old levels 9 and 10 (3098 / 4200 rpm) were too loud in the unit. The 10 levels
+  are now spread evenly (≈ +11 % per level, `AXIREV_FLOW_M3H` in `fan_profile.h`) over the range of the old levels 1–8:
+  level 1 unchanged (893 rpm, 17 m³/h, 38.9 % / 65.2 %), level 10 = the old level 8 (2310 rpm, ≈ 44 m³/h, 27.4 % / 76.7 %,
+  `AXIREV_TOP_LEVEL_RPM`). The AxiRev now covers about the original fan's range (17–43 m³/h); its speeds above 2310 rpm are
+  no longer used. The board calibration of 1.1.3 stays unchanged.
+  New speeds (rpm): 893, 998, 1103, 1234, 1365, 1523, 1680, 1864, 2074, 2310.
+- The recovered-energy estimate uses the new volume flows (17–44 m³/h instead of 17–80 m³/h).
+- Mixed rooms (one original fan, one AxiRev): level 1 and level 10 now move about the same air; in between the AxiRev
+  moves up to ≈ 5 m³/h more (previously the same at levels 1–6 and much more at 7–10).
+- Unit test T-8i checks the new profile (even steps, level 10 = 2310 rpm, level-10 PWM).
+- Documentation: *Hardware & Wiring* (fan types, PWM table), *Heat recovery & efficiency*, `Lüftertyp` / `Lüfter PWM` in
+  the HA docs, the dashboard help text, READMEs.
+
 ## [1.1.3] - 2026-12-04
 
 ### Changed

@@ -50,35 +50,36 @@ or step 2 of the setup wizard. Default: the original fan. The setting is per dev
 | **PWM frequency** | 2 kHz | 2 kHz (1 kHz in *1.1.1* ran less smoothly) |
 | **Board calibration** | — | Characteristic shifted by +2.0 points (since *1.1.3*), see below |
 | **Free-air flow** | — | 130 m³/h (blowing over the struts) / 135 m³/h, max. 98–102 Pa, 2.5 W |
-| **Installed volume flow, level 1–10** | 17–43 m³/h (VentoMaxx data) | 17–80 m³/h (estimate, see below) |
+| **Installed volume flow, level 1–10** | 17–43 m³/h (VentoMaxx data) | 17–44 m³/h (estimate, see below) |
 | **Data sheet** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (product data sheet 8315100253, rev. 4.200) |
 
-**AxiRev profile:** levels 1–6 move the same air as the original fan, so the default Smart-Automatik range (2–7) behaves
-almost as before. From level 7 the levels rise by about 35 % each up to the AxiRev's full speed: level 8 ≈ the original's
-maximum, level 10 = 4200 rpm.
+**AxiRev profile (since *1.1.4*):** the 10 levels are spread evenly — each about 11 % faster than the one below — from
+893 rpm (level 1, 17 m³/h, the same air as the original's level 1) to 2310 rpm (level 10, ≈ 44 m³/h, about the original's
+maximum). The AxiRev's speeds above 2310 rpm are not used: in the unit they are too loud. (*1.1.0*–*1.1.3*: levels 1–6 as
+the original fan, levels 7–10 up to 4200 rpm — today's level 10 was level 8 then.)
 
 | Level | Original (m³/h) | AxiRev (m³/h, est.) | AxiRev rpm | AxiRev PWM extract / supply (calibrated) | Original PWM extract / supply |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | 17 | 17 | 893 | 38.9 % / 65.2 % | 30.0 % / 70.0 % |
-| 2 | 18 | 18 | 945 | 38.4 % / 65.7 % | 28.3 % / 71.7 % |
-| 3 | 20 | 20 | 1050 | 37.6 % / 66.5 % | 26.4 % / 73.6 % |
-| 4 | 21 | 21 | 1103 | 37.2 % / 66.9 % | 24.2 % / 75.8 % |
-| 5 | 22.5 | 22.5 | 1181 | 36.5 % / 67.6 % | 21.7 % / 78.3 % |
-| 6 | 24 | 24 | 1260 | 35.9 % / 68.2 % | 18.9 % / 81.1 % |
-| 7 | 29 | 32.5 | 1706 | 32.3 % / 71.8 % | 15.8 % / 84.2 % |
-| 8 | 34 | 44 | 2310 | 27.4 % / 76.7 % | 12.5 % / 87.5 % |
-| 9 | 38.5 | 59 | 3098 | 21.0 % / 83.1 % | 8.9 % / 91.1 % |
-| 10 | 43 | 80 | 4200 | 7.0 % / 97.1 % | 5.0 % / 95.0 % |
+| 2 | 18 | 19 | 998 | 38.0 % / 66.1 % | 28.3 % / 71.7 % |
+| 3 | 20 | 21 | 1103 | 37.2 % / 66.9 % | 26.4 % / 73.6 % |
+| 4 | 21 | 23.5 | 1234 | 36.1 % / 68.0 % | 24.2 % / 75.8 % |
+| 5 | 22.5 | 26 | 1365 | 35.0 % / 69.1 % | 21.7 % / 78.3 % |
+| 6 | 24 | 29 | 1523 | 33.8 % / 70.3 % | 18.9 % / 81.1 % |
+| 7 | 29 | 32 | 1680 | 32.5 % / 71.6 % | 15.8 % / 84.2 % |
+| 8 | 34 | 35.5 | 1864 | 31.0 % / 73.1 % | 12.5 % / 87.5 % |
+| 9 | 38.5 | 39.5 | 2074 | 29.3 % / 74.8 % | 8.9 % / 91.1 % |
+| 10 | 43 | 44 | 2310 | 27.4 % / 76.7 % | 5.0 % / 95.0 % |
 
 - **The AxiRev volume flows are an estimate, not a measurement.** The original fan's operating point (43 m³/h) gives the
   resistance of the unit (ceramic store, filter, hood); with the AxiRev's fan curve this yields 75–90 m³/h at 4200 rpm —
-  80 m³/h is assumed, and the flow scales with the speed. They only feed the recovered-energy estimate (Wh); the
+  80 m³/h is assumed, and the flow scales with the speed (2310 rpm → 44 m³/h). They only feed the recovered-energy estimate (Wh); the
   constants are in `components/ventilation_logic/fan_profile.h`.
-- **Noise:** at full speed the AxiRev is clearly louder (data sheet: 52–55 dB(A) free air at 4200 rpm). The default
-  Smart-Automatik maximum (level 7) stays at about 1700 rpm.
-- **Mixed rooms:** both fans move the same air at levels 1–6, so a push-pull pair with one fan of each type stays
-  balanced there; at levels 7–10 the AxiRev moves more. Use the same fan in all devices of a room, or limit
-  *Smart-Automatik Max Lüfterstufe* to 6 in a mixed room.
+- **Noise:** at full speed the AxiRev is clearly louder (data sheet: 52–55 dB(A) free air at 4200 rpm), which is why the
+  profile stops at 2310 rpm. The default Smart-Automatik maximum (level 7) runs at about 1680 rpm.
+- **Mixed rooms:** both fans move the same air at level 1 and almost the same at level 10 (44 / 43 m³/h); in between the
+  AxiRev moves up to about 5 m³/h more (level 6: 29 / 24 m³/h). A push-pull pair with one fan of each type is therefore
+  slightly unbalanced at the middle levels — use the same fan in all devices of a room.
 - **12 V supply:** the fan runs only on the 12 V from the Traco power supply. With the board powered over USB alone the
   firmware runs, but the fan stands still.
 - **Direction:** if the device blows out during its supply phase, turn the fan over in the housing — do not swap the phase.

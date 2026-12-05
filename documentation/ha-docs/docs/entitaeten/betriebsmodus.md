@@ -163,7 +163,7 @@ Drehzahl des Lüfters. **Negative Werte** bedeuten Abluft (Luft nach draußen), 
 | **Aktualisierung** | alle 2 s |
 | **Gültigkeit** | Gerät |
 
-Aktuelles PWM-Tastverhältnis des Lüftermotors: **50 % = Stillstand**, unter 50 % Abluft, über 50 % Zuluft. Mit dem Original-Lüfter entspricht Stufe 1 30 % / 70 %, Stufe 10 5 % / 95 %; mit dem ebm-papst AxiRev 126 (Einstellung [Lüftertyp](einrichtung-diagnose.md#raumzuordnung), seit 1.1.0) Stufe 1 38,9 % / 65,2 % und Stufe 10 7 % / 97 % (Datenblatt-Kennlinie plus Platinen-Kalibrierung von etwa +2 Prozentpunkten, seit 1.1.3). Stufenwechsel laufen über eine 5-Sekunden-Rampe.
+Aktuelles PWM-Tastverhältnis des Lüftermotors: **50 % = Stillstand**, unter 50 % Abluft, über 50 % Zuluft. Mit dem Original-Lüfter entspricht Stufe 1 30 % / 70 %, Stufe 10 5 % / 95 %; mit dem ebm-papst AxiRev 126 (Einstellung [Lüftertyp](einrichtung-diagnose.md#raumzuordnung), seit 1.1.0) Stufe 1 38,9 % / 65,2 % und Stufe 10 27,4 % / 76,7 % (2310 U/min, seit 1.1.4; Datenblatt-Kennlinie plus Platinen-Kalibrierung von etwa +2 Prozentpunkten, seit 1.1.3). Stufenwechsel laufen über eine 5-Sekunden-Rampe.
 
 ---
 

@@ -22,7 +22,7 @@
 //              level -> speed, estimated volume flow). Pure, unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-12-04
-// Modified:    2026-12-04
+// Modified:    2026-12-05
 // ==========================================================================
 #pragma once
 
@@ -41,9 +41,10 @@
 /// - **ebm-papst AxiRev 126** (AR126-00253 12V P/2, part no. 8315100253), data
 ///   sheet §3.1: 0–10 % / 90–100 % = 4200 rpm, linear down to 500 rpm at
 ///   40 % / 60 %, 500 rpm up to 45 % / 55 %, stop in between (active brake at
-///   50 %). Free-air flow 130 / 135 m³/h, 98–102 Pa. Its profile gives the same
-///   air as the original fan at levels 1–6 and opens up its extra capacity at
-///   levels 7–10 (level 8 ≈ the original's maximum, level 10 = full speed).
+///   50 %). Free-air flow 130 / 135 m³/h, 98–102 Pa. Its profile spreads the
+///   10 levels evenly (≈ +11 % per level) from 893 rpm (17 m³/h, as the
+///   original's level 1) to 2310 rpm (≈ 44 m³/h, the original's maximum).
+///   Its speeds above that are not used — too loud in the unit (since 1.1.4).
 ///
 /// The speed fraction (0–1) handed through the slew limiter and the software
 /// ramps is profile-specific: for the AxiRev it is rpm / 4200 (and therefore
@@ -181,15 +182,20 @@ constexpr std::array<float, 10> VENTOMAXX_FLOW_M3H = {17.0f, 18.0f, 20.0f, 21.0f
 /// 75–90 m³/h. Volume flow scales with the speed (fan laws), so
 /// rpm = 4200 × flow / AXIREV_INSTALLED_MAX_FLOW_M3H.
 constexpr float AXIREV_INSTALLED_MAX_FLOW_M3H = 80.0f;
-/// AxiRev profile: levels 1–6 as the original fan, 7–10 rise geometrically
-/// (× ~1.35 per level) to the full speed — level 8 ≈ the original maximum.
-/// Resulting speeds: 893, 945, 1050, 1103, 1181, 1260, 1706, 2310, 3098, 4200 rpm.
-constexpr std::array<float, 10> AXIREV_FLOW_M3H = {17.0f, 18.0f, 20.0f, 21.0f, 22.5f,
-                                                   24.0f, 32.5f, 44.0f, 59.0f, 80.0f};
+/// AxiRev profile (since 1.1.4): 10 geometric levels (× ~1.11 each, rounded to
+/// 0.5 m³/h) between 17 m³/h (level 1 = the original's level 1) and 44 m³/h
+/// (level 10 ≈ the original's maximum, 2310 rpm). The range above 2310 rpm
+/// (1.1.0–1.1.3: levels 9 and 10, up to 4200 rpm) is not used — too loud.
+/// Resulting speeds: 893, 998, 1103, 1234, 1365, 1523, 1680, 1864, 2074, 2310 rpm.
+constexpr std::array<float, 10> AXIREV_FLOW_M3H = {17.0f, 19.0f, 21.0f, 23.5f, 26.0f,
+                                                   29.0f, 32.0f, 35.5f, 39.5f, 44.0f};
+/// Highest speed a level commands [rpm] (level 10).
+constexpr float AXIREV_TOP_LEVEL_RPM = 2310.0f;
 /// @}
 
-static_assert(AXIREV_FLOW_M3H[9] == AXIREV_INSTALLED_MAX_FLOW_M3H,
-              "AxiRev level 10 must be the full speed");
+static_assert(AXIREV_FLOW_M3H[9] * AXIREV_MAX_RPM / AXIREV_INSTALLED_MAX_FLOW_M3H == AXIREV_TOP_LEVEL_RPM,
+              "AxiRev level 10 must be the top level speed");
+static_assert(AXIREV_TOP_LEVEL_RPM <= AXIREV_MAX_RPM, "AxiRev level 10 above the full speed");
 static_assert(AXIREV_FLOW_M3H[0] / AXIREV_INSTALLED_MAX_FLOW_M3H * AXIREV_MAX_RPM >= AXIREV_MIN_RPM,
               "AxiRev level 1 must not be below the minimum speed");
 
@@ -198,7 +204,7 @@ constexpr int level_index(int level) { return std::clamp(level, 1, 10) - 1; }
 
 /**
  * @brief   AxiRev: speed fraction (rpm / 4200) of a level (1–10).
- * @details Strictly increasing, level 10 = 1.0.
+ * @details Strictly increasing, level 1 ≈ 0.21, level 10 = 0.55 (2310 rpm).
  */
 inline float axirev_speed_for_level(int level) {
   return AXIREV_FLOW_M3H[level_index(level)] / AXIREV_INSTALLED_MAX_FLOW_M3H;
@@ -229,7 +235,7 @@ inline float axirev_target_rpm(float speed) {
  *          value except the stop.
  * @param[in] speed      Speed fraction rpm / 4200 (0–1).
  * @param[in] direction  0 = exhaust (Abluft), 1 = intake (Zuluft).
- * @return  Duty cycle (~0.07–0.97, 0.5 = stop).
+ * @return  Duty cycle (~0.07–0.97, 0.5 = stop; the levels use 27–39 % / 65–77 %).
  */
 inline float axirev_pwm(float speed, int direction) {
   if (!(speed >= STOP_SPEED)) return PWM_STOP;  // also NaN
