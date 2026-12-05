@@ -11,12 +11,12 @@
 #              docs-only changes skip unit tests, firmware builds, the YAML
 #              validation and CodeQL.
 # Created:     2026-10-16
-# Modified:    2026-10-16
+# Modified:    2026-12-05
 # ==========================================================================
 """CI change detection.
 
 Writes ``firmware=true|false`` to ``$GITHUB_OUTPUT``. ``false`` only when every
-changed file matches ``DOC_ONLY_PATTERNS`` (README, documentation, images, PCB
+changed file matches ``DOC_ONLY_PATTERNS`` (README, documentation, images, PCB and 3D-print
 files, HA examples). Anything unknown counts as a firmware change, and so does
 every situation the diff cannot be determined for (workflow_dispatch, schedule,
 new branch, rewritten history) — the safe default is always "build".
@@ -54,6 +54,7 @@ DOC_ONLY_PATTERNS = (
     "documentation/*",
     "images/*",
     "EasyEDA-Pro/*",
+    "3D-Print/*",
     "ha_integration_example/*",
     "ESPHome-VentoMaxx-Analyser/*",
     "*.png",

@@ -363,6 +363,19 @@ Connect the fan cable to the dedicated **FAN** header on the PCB. The PCB suppor
 | **PWM** | White | Violet | PWM Control | Speed & direction control signal from ESP32-C6 (GPIO19) |
 | **TACH** | - | White | Tachometer Pulse | *(Optional for 4-pin fans)* RPM feedback pulse counter (GPIO20) |
 
+#### AxiRev 126 Fan Adapter (3D Print)
+
+The round **ebm-papst AxiRev 126** (Ø 126 mm) does not fit the screw holes of the original 119 mm fan. A 3D-printed adapter
+holds it on the shell of the ceramic core with the original four screws: base (125 × 125 mm) and retainer clamp the fan
+by 0.2 mm, flat walls and two keys in its side notches keep it from turning when it reverses, and two cable slots match
+its wire exits. The adapter sits on foam rubber for vibration decoupling.
+
+![AxiRev 126 in the 3D-printed adapter](3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
+*AxiRev 126 in the 3D-printed adapter on the ceramic core (prototype print).*
+
+OpenSCAD source and STLs: [`3D-Print/AxiRev126-Adapter/`](3D-Print/AxiRev126-Adapter/) — dimensions, fan data,
+orientation and assembly: [AxiRev 126 adapter](documentation/en/en_axirev126-adapter.md).
+
 ---
 
 ### 💻 Development Environment (Linux `venv` & ESPHome CLI)
@@ -662,6 +675,7 @@ This documentation contains:
 
 ```text
 VentoSync/
+├── 3D-Print/                  # 3D-printable parts (AxiRev 126 fan adapter: OpenSCAD, STL, views)
 ├── .github/                   # CI/CD workflows (build, lint, CodeQL, secret scan, version guard) + scripts/
 ├── components/                # Custom ESPHome C++ external components & helper libraries
 │   ├── helpers/               # Modular C++ headers (PID logic, ESP-NOW sync, NTC filters)
