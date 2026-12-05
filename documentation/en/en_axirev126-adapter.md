@@ -173,8 +173,9 @@ Values marked with `(!)` in the `.scad` are taken from the drawing or estimated 
 ## 🚧 Open points
 
 - **Cable and connector:** the AxiRev comes with four loose single wires (AWG 26, 310 mm, tinned ends). A professional
-  solution is still open — a 4-core cable with a proper plug-in connector between fan and the board's **FAN** header,
-  so the fan can be exchanged without re-wiring.
+  solution is still open — a 4-core cable with a proper plug-in connector between the fan and the board's **FAN** header.
+  The connection must be separable so that the insert with the ceramic core can be pulled out of the wall housing for
+  cleaning.
 
 ---
 

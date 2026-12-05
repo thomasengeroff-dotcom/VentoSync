@@ -178,7 +178,8 @@ Die in der `.scad` mit `(!)` markierten Werte stammen aus der Zeichnung oder sin
 
 - **Kabel und Steckverbinder:** Der AxiRev hat vier lose Einzellitzen (AWG 26, 310 mm, verzinnte Enden). Eine
   professionelle Lösung fehlt noch — ein 4-adriges Kabel mit einem richtigen Steckverbinder zwischen Lüfter und der
-  **FAN**-Buchse der Platine, damit sich der Lüfter ohne Neuverdrahtung tauschen lässt.
+  **FAN**-Buchse der Platine. Die Verbindung muss sich trennen lassen, damit man den Einschub mit dem Keramikkern zur
+  Reinigung aus dem Wandgehäuse ziehen kann.
 
 ---
 
