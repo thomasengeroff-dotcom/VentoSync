@@ -369,7 +369,7 @@ The round **ebm-papst AxiRev 126** (Ø 126 mm) does not fit the screw holes of t
 holds it on the shell of the ceramic core with the original four screws: base (125 × 125 mm) and retainer clamp the fan
 by 0.2 mm, flat walls and two keys in its side notches keep it from turning when it reverses, and two cable slots match
 its wire exits. The adapter sits on foam rubber for vibration decoupling. The original fan screws are too short — use four
-**M4 × 65 mm hexagon socket head screws**. Still open: a professional 4-core cable with a plug-in connector to the
+**M4 × 75 mm hexagon socket head screws**. Still open: a professional 4-core cable with a plug-in connector to the
 **FAN** header (the fan has loose single wires), so the insert with the ceramic core can be pulled out of the wall
 housing for cleaning.
 

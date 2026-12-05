@@ -5,7 +5,7 @@
 The **ebm-papst AxiRev 126** (type AR126-00253, 12 V, 4-pin PWM with tacho) can replace the original VentoMaxx fan
 (ebm-papst VarioPro 4412 F/2 GLL, 119 × 119 × 25 mm). It is round (Ø 126 mm) and does not fit the four screw holes of the
 original fan, so it is held by a 3D-printed adapter. The adapter is screwed to the shell of the ceramic core at the
-four screw points of the old fan — with longer screws (**M4 × 65 mm, hexagon socket head**).
+four screw points of the old fan — with longer screws (**M4 × 75 mm, hexagon socket head**).
 
 Select the fan in the firmware with **Lüftertyp** = *ebm-papst AxiRev 126* — see
 [Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp) for the level profile and the PWM calibration.
@@ -82,12 +82,12 @@ This also fixes the position of the fan wires (see [Orientation & cable slots](#
 | Retainer | **128 × 128 × 3 mm**, opening Ø 118 mm | `retainer_t`, `airflow_d` |
 | TPU plate (optional) | 125 × 125 × 1.5 mm | `decouple_t` (0 = without) |
 | Base + retainer | 32.2 mm (+ foam or TPU plate) | — |
-| Screws | 4 × **M4 × 65 mm**, hexagon socket head (ISO 4762 / DIN 912) | — |
+| Screws | 4 × **M4 × 75 mm**, hexagon socket head (ISO 4762 / DIN 912) | — |
 
 **Shell of the ceramic core:** square recess 130 × 130 mm, 12 mm deep.
 
 **Screws:** the stack is higher than the old fan (25 mm), so the original fan screws are too short. Use four
-**M4 × 65 mm screws with hexagon socket head** (cylinder head, e.g. ISO 4762 / DIN 912), galvanised or stainless steel.
+**M4 × 75 mm screws with hexagon socket head** (cylinder head, e.g. ISO 4762 / DIN 912), galvanised or stainless steel.
 
 **Material:** base and retainer in ASA or PETG (warm air, UV-stable enough), the optional plate in TPU 95A.
 **Print orientation:** all parts flat, the base with the floor plate down. The flat walls are 0.8 mm thick — print them
@@ -142,7 +142,7 @@ then mirrored to +26° / +52° — and render the base again.
 1. Glue or place the foam (or the TPU plate) on the shell of the ceramic core.
 2. Put the base on it, floor plate down.
 3. Insert the fan with the rotor side up: flats on the flat walls, notches on the keys, wires in the cable slots.
-4. Put the retainer on top and tighten the four M4 × 65 mm screws evenly until the retainer rests on the fan — do not overtighten,
+4. Put the retainer on top and tighten the four M4 × 75 mm screws evenly until the retainer rests on the fan — do not overtighten,
    the clamping is only 0.2 mm.
 5. Select **Lüftertyp** = *ebm-papst AxiRev 126*. If the device blows out during its supply phase, the fan has to be
    turned over — do not swap the phase (see [Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)). With this

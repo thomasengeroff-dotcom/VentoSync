@@ -51,7 +51,7 @@ recess_r     = 4;      // (!) Eckenradius der Vertiefung
 side_buffer  = 1.0;    // Luft je Seite zur Wand der Vertiefung (Klemmring)
 base_shrink  = 3.0;    // Grundteil je Richtung so viel schmaler als der Klemmring
 hole_pitch   = 104.8;  // (!) Lochabstand Schrauben (4400er Serie)
-hole_d       = 4.5;    // Durchgangsloch für M4 × 65 mm, Innensechskant (ISO 4762)
+hole_d       = 4.5;    // Durchgangsloch für M4 × 75 mm, Innensechskant (ISO 4762)
 shaft_w      = 160;    // Innenmaß Lüftungsschacht (quadratisch)
 
 // --- AxiRev 126 ---------------------------------------------------------------
