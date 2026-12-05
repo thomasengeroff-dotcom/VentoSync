@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-04
+// Modified:    2026-12-05
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -2451,7 +2451,8 @@ bool test_fan_profiles() {
     }
   }
 
-  // AxiRev levels: strictly increasing, level 1 above the 500 rpm minimum, level 10 = full speed
+  // AxiRev levels: strictly increasing, level 1 above the 500 rpm minimum, level 10 = 2310 rpm
+  // (the old level 8 — the range above is too loud), evenly spread (each step +10–12 %)
   float prev = 0.0f;
   for (int level = 1; level <= 10; ++level) {
     const float v = VentilationLogic::calculate_fan_speed_from_intensity(level, FanType::AXIREV_126);
@@ -2459,11 +2460,13 @@ bool test_fan_profiles() {
     TEST_ASSERT(axirev_rpm_for_level(level) >= AXIREV_MIN_RPM);
     // speed fraction = flow / installed maximum (fan laws: flow ~ rpm)
     TEST_ASSERT(std::abs(v * AXIREV_INSTALLED_MAX_FLOW_M3H - volume_flow_m3h(level, FanType::AXIREV_126)) < 0.01f);
+    if (level > 1) TEST_ASSERT(v / prev > 1.10f && v / prev < 1.12f);
     prev = v;
   }
-  TEST_ASSERT(std::abs(axirev_speed_for_level(10) - 1.0f) < EPS);
+  TEST_ASSERT(std::abs(axirev_speed_for_level(10) - 0.55f) < EPS);
   TEST_ASSERT(std::abs(axirev_rpm_for_level(1) - 892.5f) < 0.5f);
-  TEST_ASSERT(std::abs(axirev_rpm_for_level(8) - 2310.0f) < 0.5f);
+  TEST_ASSERT(std::abs(axirev_rpm_for_level(10) - AXIREV_TOP_LEVEL_RPM) < 0.5f);
+  TEST_ASSERT(std::abs(AXIREV_TOP_LEVEL_RPM - 2310.0f) < 0.5f);
   TEST_ASSERT(std::abs(axirev_speed_for_level(0) - axirev_speed_for_level(1)) < EPS);    // clamped
   TEST_ASSERT(std::abs(axirev_speed_for_level(11) - axirev_speed_for_level(10)) < EPS);  // clamped
 
@@ -2496,8 +2499,13 @@ bool test_fan_profiles() {
   }
   TEST_ASSERT(std::abs(VentilationLogic::calculate_fan_pwm(axirev_speed_for_level(1), 0, FanType::AXIREV_126) -
                        (0.3682f + SX)) < 0.001f);
+  // Level 10 (2310 rpm): 27.4 % / 76.7 % — far from the saturated full-speed band
+  TEST_ASSERT(std::abs(VentilationLogic::calculate_fan_pwm(axirev_speed_for_level(10), 0, FanType::AXIREV_126) -
+                       0.2737f) < 0.001f);
+  TEST_ASSERT(std::abs(VentilationLogic::calculate_fan_pwm(axirev_speed_for_level(10), 1, FanType::AXIREV_126) -
+                       0.7674f) < 0.001f);
 
-  // Volume flow: original 17–43 m³/h; AxiRev as the original at levels 1–6, more above, 80 at 10
+  // Volume flow: original 17–43 m³/h; AxiRev 17–44 m³/h, level 1 as the original, never less
   auto flow_is = [](int level, FanType type, float expected) {
     return std::abs(volume_flow_m3h(level, type) - expected) < 0.001f;
   };
@@ -2506,11 +2514,12 @@ bool test_fan_profiles() {
   TEST_ASSERT(flow_is(1, FanType::VENTOMAXX, 17.0f));
   TEST_ASSERT(flow_is(10, FanType::VENTOMAXX, 43.0f));
   TEST_ASSERT(flow_is(12, FanType::VENTOMAXX, 43.0f));
-  TEST_ASSERT(flow_is(10, FanType::AXIREV_126, 80.0f));
+  TEST_ASSERT(flow_is(1, FanType::AXIREV_126, 17.0f));
+  TEST_ASSERT(flow_is(10, FanType::AXIREV_126, 44.0f));
   for (int level = 1; level <= 10; ++level) {
     const float orig = volume_flow_m3h(level, FanType::VENTOMAXX);
     const float axi = volume_flow_m3h(level, FanType::AXIREV_126);
-    TEST_ASSERT(level <= 6 ? std::abs(axi - orig) < 0.001f : axi > orig);
+    TEST_ASSERT(level == 1 ? std::abs(axi - orig) < 0.001f : axi > orig);
     if (level > 1) {
       TEST_ASSERT(axi > volume_flow_m3h(level - 1, FanType::AXIREV_126));
       TEST_ASSERT(orig > volume_flow_m3h(level - 1, FanType::VENTOMAXX));

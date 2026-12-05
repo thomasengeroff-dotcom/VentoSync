@@ -21,7 +21,7 @@
 // Description: Core ventilation math and logic utilities.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-04
+// Modified:    2026-12-05
 // ==========================================================================
 #pragma once
 
@@ -113,7 +113,7 @@ public:
    *          rpm / 4200 of the AxiRev profile (ventosync::fan, fan_profile.h).
    * @param[in] intensity  Fan intensity level (1–10).
    * @param[in] type       Installed fan (HA select "Lüftertyp").
-   * @return  Target speed fraction (0.1–1.0 resp. 0.21–1.0).
+   * @return  Target speed fraction (0.1–1.0 resp. 0.21–0.55).
    */
   static float calculate_fan_speed_from_intensity(int intensity, ventosync::fan::FanType type);
 
@@ -164,7 +164,7 @@ public:
 
   /**
    * @brief   True if a tacho reading is a real fan speed.
-   * @details A 4-pin fan reaches about 4200 RPM at level 10. Readings far
+   * @details A 4-pin fan reaches at most about 4200 RPM (AxiRev full speed). Readings far
    *          above that come from a floating or noisy tacho input (no fan or a
    *          3-pin fan) and must fall back to the virtual RPM model.
    * @param[in] raw_rpm  RPM from the pulse counter (unsigned).

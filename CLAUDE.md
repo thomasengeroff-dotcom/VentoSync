@@ -363,7 +363,7 @@ Complex YAML lambda logic is extracted into focused header files:
   - `defaults.h` (`ventosync::defaults`): factory defaults of the Smart-Automatik settings (see *Factory defaults*).
   - `fan_profile.h` (`ventosync::fan`): fan types — `FanType` (0 = VentoMaxx original, 1 = ebm-papst AxiRev 126 = option
     index of the per-device HA select `config_fan_type` "Lüftertyp", global `fan_type_val`, NVS, **not** room-wide), the AxiRev
-    data-sheet PWM characteristic, its level profile (levels 1–6 = the original's airflow, 7–10 up to full speed) and the
+    data-sheet PWM characteristic, its level profile (since 1.1.4: 10 geometric levels 893–2310 rpm = 17–44 m³/h; the range up to 4200 rpm is unused, too loud) and the
     volume flow per level and type. `VentilationLogic::calculate_fan_speed_from_intensity()` / `calculate_fan_pwm()` have
     overloads taking the type; the firmware calls them with `current_fan_type()` (`automation_helpers.h`). Keep
     `FAN_TYPE_NAMES` in sync with the select options; `default_fan_type` (core substitution) ↔ `DEFAULT_FAN_TYPE_INDEX`.

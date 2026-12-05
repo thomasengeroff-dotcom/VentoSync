@@ -51,35 +51,36 @@ Gerät und wird im NVS gespeichert.
 | **PWM-Frequenz** | 2 kHz | 2 kHz (1 kHz in *1.1.1* lief unruhiger) |
 | **Platinen-Kalibrierung** | — | Kennlinie um +2,0 Punkte verschoben (seit *1.1.3*), siehe unten |
 | **Freiblasender Volumenstrom** | — | 130 m³/h (über Stege blasend) / 135 m³/h, max. 98–102 Pa, 2,5 W |
-| **Volumenstrom eingebaut, Stufe 1–10** | 17–43 m³/h (VentoMaxx-Angaben) | 17–80 m³/h (Schätzung, siehe unten) |
+| **Volumenstrom eingebaut, Stufe 1–10** | 17–43 m³/h (VentoMaxx-Angaben) | 17–44 m³/h (Schätzung, siehe unten) |
 | **Datenblatt** | — | [PDF](../datasheets/ebm-papst_AxiRev126_AR126-00253_8315100253.pdf) (Produktdatenblatt 8315100253, Rev. 4.200) |
 
-**AxiRev-Profil:** Die Stufen 1–6 fördern so viel Luft wie der Original-Lüfter, der Standardbereich der Smart-Automatik (2–7)
-verhält sich also fast wie bisher. Ab Stufe 7 steigen die Stufen um je etwa 35 % bis zur vollen Leistung des AxiRev:
-Stufe 8 ≈ Maximum des Original-Lüfters, Stufe 10 = 4200 U/min.
+**AxiRev-Profil (seit *1.1.4*):** Die 10 Stufen sind gleichmäßig verteilt — jede etwa 11 % schneller als die darunter —
+von 893 U/min (Stufe 1, 17 m³/h, so viel Luft wie Stufe 1 des Original-Lüfters) bis 2310 U/min (Stufe 10, ≈ 44 m³/h, etwa
+das Maximum des Original-Lüfters). Drehzahlen über 2310 U/min nutzt das Profil nicht: Im Gerät sind sie zu laut.
+(*1.1.0*–*1.1.3*: Stufen 1–6 wie der Original-Lüfter, Stufen 7–10 bis 4200 U/min — die heutige Stufe 10 war damals Stufe 8.)
 
 | Stufe | Original (m³/h) | AxiRev (m³/h, geschätzt) | AxiRev U/min | AxiRev PWM Abluft / Zuluft (kalibriert) | Original PWM Abluft / Zuluft |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | 17 | 17 | 893 | 38,9 % / 65,2 % | 30,0 % / 70,0 % |
-| 2 | 18 | 18 | 945 | 38,4 % / 65,7 % | 28,3 % / 71,7 % |
-| 3 | 20 | 20 | 1050 | 37,6 % / 66,5 % | 26,4 % / 73,6 % |
-| 4 | 21 | 21 | 1103 | 37,2 % / 66,9 % | 24,2 % / 75,8 % |
-| 5 | 22,5 | 22,5 | 1181 | 36,5 % / 67,6 % | 21,7 % / 78,3 % |
-| 6 | 24 | 24 | 1260 | 35,9 % / 68,2 % | 18,9 % / 81,1 % |
-| 7 | 29 | 32,5 | 1706 | 32,3 % / 71,8 % | 15,8 % / 84,2 % |
-| 8 | 34 | 44 | 2310 | 27,4 % / 76,7 % | 12,5 % / 87,5 % |
-| 9 | 38,5 | 59 | 3098 | 21,0 % / 83,1 % | 8,9 % / 91,1 % |
-| 10 | 43 | 80 | 4200 | 7,0 % / 97,1 % | 5,0 % / 95,0 % |
+| 2 | 18 | 19 | 998 | 38,0 % / 66,1 % | 28,3 % / 71,7 % |
+| 3 | 20 | 21 | 1103 | 37,2 % / 66,9 % | 26,4 % / 73,6 % |
+| 4 | 21 | 23,5 | 1234 | 36,1 % / 68,0 % | 24,2 % / 75,8 % |
+| 5 | 22,5 | 26 | 1365 | 35,0 % / 69,1 % | 21,7 % / 78,3 % |
+| 6 | 24 | 29 | 1523 | 33,8 % / 70,3 % | 18,9 % / 81,1 % |
+| 7 | 29 | 32 | 1680 | 32,5 % / 71,6 % | 15,8 % / 84,2 % |
+| 8 | 34 | 35,5 | 1864 | 31,0 % / 73,1 % | 12,5 % / 87,5 % |
+| 9 | 38,5 | 39,5 | 2074 | 29,3 % / 74,8 % | 8,9 % / 91,1 % |
+| 10 | 43 | 44 | 2310 | 27,4 % / 76,7 % | 5,0 % / 95,0 % |
 
 - **Die AxiRev-Volumenströme sind geschätzt, nicht gemessen.** Aus dem Betriebspunkt des Original-Lüfters (43 m³/h) ergibt
   sich der Widerstand des Geräts (Keramikspeicher, Filter, Haube); mit der Kennlinie des AxiRev folgen daraus 75–90 m³/h bei
-  4200 U/min — angenommen sind 80 m³/h, der Volumenstrom skaliert mit der Drehzahl. Die Werte fließen nur in die Schätzung der
+  4200 U/min — angenommen sind 80 m³/h, der Volumenstrom skaliert mit der Drehzahl (2310 U/min → 44 m³/h). Die Werte fließen nur in die Schätzung der
   zurückgewonnenen Energie (Wh) ein; die Konstanten stehen in `components/ventilation_logic/fan_profile.h`.
-- **Geräusch:** Bei voller Drehzahl ist der AxiRev deutlich lauter (Datenblatt: 52–55 dB(A) freiblasend bei 4200 U/min).
-  Das Standard-Maximum der Smart-Automatik (Stufe 7) liegt bei etwa 1700 U/min.
-- **Gemischte Räume:** In den Stufen 1–6 fördern beide Lüfter gleich viel Luft, ein Push-Pull-Paar mit je einem Lüftertyp
-  bleibt dort ausgeglichen; in den Stufen 7–10 fördert der AxiRev mehr. Am besten in allen Geräten eines Raums denselben
-  Lüfter verwenden oder in einem gemischten Raum *Smart-Automatik Max Lüfterstufe* auf 6 begrenzen.
+- **Geräusch:** Bei voller Drehzahl ist der AxiRev deutlich lauter (Datenblatt: 52–55 dB(A) freiblasend bei 4200 U/min),
+  deshalb endet das Profil bei 2310 U/min. Das Standard-Maximum der Smart-Automatik (Stufe 7) liegt bei etwa 1680 U/min.
+- **Gemischte Räume:** In Stufe 1 fördern beide Lüfter gleich viel Luft, in Stufe 10 fast gleich viel (44 / 43 m³/h);
+  dazwischen fördert der AxiRev bis zu etwa 5 m³/h mehr (Stufe 6: 29 / 24 m³/h). Ein Push-Pull-Paar mit je einem Lüftertyp
+  ist in den mittleren Stufen also leicht unausgeglichen — am besten in allen Geräten eines Raums denselben Lüfter verwenden.
 - **12-V-Versorgung:** Der Lüfter läuft nur mit den 12 V des Traco-Netzteils. Wird die Platine nur über USB versorgt, läuft
   die Firmware, der Lüfter steht aber.
 - **Richtung:** Bläst das Gerät in seiner Zuluft-Phase hinaus, den Lüfter im Gehäuse umdrehen — nicht die Phase tauschen.
