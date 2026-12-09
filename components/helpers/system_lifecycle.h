@@ -21,7 +21,7 @@
 // Description: System-wide mode orchestration and lifecycle hooks.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-04
+// Modified:    2026-12-09
 // ==========================================================================
 #pragma once
 #include <esp_system.h>
@@ -286,7 +286,7 @@ inline void publish_room_settings_from_globals() {
   auto show = [](esphome::number::Number *n, float value) {
     if (n == nullptr) return;
     if (std::isnan(n->state) || std::abs(n->state - value) > 0.01f) {
-      ESP_LOGI("boot", "%s: %.0f -> %.0f (room setting)", n->get_name().c_str(), n->state, value);
+      ESP_LOGI("boot", "%s: %.0f -> %.0f (room setting)", LOG_STR_ARG(n->get_log_name()), n->state, value);
       n->publish_state(value);
     }
   };

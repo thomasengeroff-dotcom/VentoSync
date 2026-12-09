@@ -21,7 +21,7 @@
 // Description: Helper functions for climate monitoring and NTC filtering.
 // Author:      Thomas Engeroff
 // Created:     2025-03-29
-// Modified:    2026-10-16
+// Modified:    2026-12-09
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -88,7 +88,7 @@ inline void invalidate_stale_sensors(
   for (auto *s : sensors) {
     if (s == nullptr || std::isnan(s->state)) continue;
     ESP_LOGW("climate", "Sensor '%s' stale (driver errors) - publishing NaN",
-             s->get_name().c_str());
+             LOG_STR_ARG(s->get_log_name()));
     s->internal_send_state_to_frontend(NAN);
   }
 }

@@ -13,6 +13,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 - [🌙 Intelligenter Nacht- & Flüster-Schlafmodus](#-intelligenter-nacht--flüster-schlafmodus)
 - [🏠 Abwesenheits- & Außer-Haus-Logik](#-abwesenheits--außer-haus-logik)
 - [❄️ Frostschutz-Automatik](#️-frostschutz-automatik)
+- [💨 CO2-Rettung: Durchlüften statt Höchststufe](#-co2-rettung-durchlüften-statt-höchststufe)
 - [📅 Autarker Wochenzeitplan](#-autarker-wochenzeitplan)
 - [🔔 Erweiterte Alarm- & Filterüberwachung](#-erweiterte-alarm--filterüberwachung)
 - [🔄 Closed-Loop Drehzahlüberwachung](#-closed-loop-drehzahlüberwachung)
@@ -49,6 +50,24 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 ## ❄️ Frostschutz-Automatik
 
 * **Regenerator-Schutz bei Minusgraden**: Bei extremen Außentemperaturen kann Feuchtigkeit im Keramikspeicher gefrieren. Durch kontinuierliche Überwachung des äußeren NTC-Temperatursensors passt VentoSync die Zykluszeiten an oder deaktiviert kurzzeitig die Zuluft, um den Wärmetauscher aufzutauen.
+
+---
+
+## 💨 CO2-Rettung: Durchlüften statt Höchststufe
+
+> 💡 **Idee — noch nicht umgesetzt.**
+
+* **Problem**: In der `Smart-Automatik` erhöht der CO2-PID die Lüfterstufe schrittweise. Sinkt der CO2-Wert trotzdem nicht (viele Personen, kleiner Raum, nur ein Gerätepaar), laufen die Lüfter am Ende lange laut auf der höchsten Stufe, ohne einen gesunden Wert zu erreichen.
+* **Idee**: Schafft es die CO2-Regelung in der `Smart-Automatik` nicht, den CO2-Wert ausreichend zu senken, wird die alternierende Wärmerückgewinnung ausgesetzt und der Raum wird stattdessen **durchgelüftet** (`Durchlüften`, durchgehender Luftstrom in eine Richtung: ein Gerät bläst hinein, sein Partner hinaus). Den CO2-Wert wieder auf einen gesunden Wert zu senken hat dann Vorrang vor der Wärmerückgewinnung — der Energieverlust wird für diese begrenzte Zeit in Kauf genommen, und die Lüfter müssen nicht ewig laut auf der höchsten Stufe brummen.
+* **Mögliche Auslösung**: CO2 über dem Sollwert, während die Automatik bereits für eine einstellbare Zeit (z. B. 15–20 min) auf ihrer Höchststufe (`automatik_max_luefterstufe`) läuft **und** der CO2-Trend nicht spürbar fällt.
+* **Mögliches Ende**: zurück zur Wärmerückgewinnung, sobald CO2 deutlich unter den Sollwert gefallen ist (Hysterese, z. B. nach dem Muster des Klima-Notfalls 1500 → 1200 ppm) oder nach einer Höchstdauer; die Lüfterstufe fährt danach wie gewohnt wieder herunter.
+* **Offene Punkte**:
+  * Raumweite Entscheidung durch den Master (wie beim Sommer-Bypass, der die `Smart-Automatik` bereits auf `MODE_VENTILATION` laufen lässt), damit Push-Pull-Paare immer gegenläufig blasen.
+  * Ob Durchlüften tatsächlich einen höheren Luftwechsel erreicht — oder denselben Luftwechsel auf einer niedrigeren, leiseren Stufe — als der Wechselbetrieb (keine Umkehr-Rampen, keine Pendelluft im Regenerator); per Messung zu prüfen.
+  * Grenze bei Kälte: keine oder nur zeitlich begrenzte Rettung bei sehr niedrigen Außentemperaturen (Zugluft, Frost auf der Zuluftseite), Zusammenspiel mit dem geplanten Frostschutz.
+  * Zusammenspiel mit der Klima-Koordination (erzwungene Wärmerückgewinnung bei laufender Klimaanlage), dem Sommer-Bypass und der Stufen-Übersteuerung.
+  * Eigener Grund im Automatik-Status / in der Event-Entität, damit der Wechsel in Home Assistant sichtbar ist.
+
 
 ---
 

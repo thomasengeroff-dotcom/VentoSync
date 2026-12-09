@@ -13,6 +13,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 - [🌙 Intelligent Night & Silent Sleep Mode](#-intelligent-night--silent-sleep-mode)
 - [🏠 Away-From-Home Mode & Short-Term Absence Logic](#-away-from-home-mode--short-term-absence-logic)
 - [❄️ Frost Protection Automation](#️-frost-protection-automation)
+- [💨 CO2 Rescue: Cross-Ventilation Instead of Maximum Level](#-co2-rescue-cross-ventilation-instead-of-maximum-level)
 - [📅 Self-Sufficient On-Device Weekly Schedules](#-self-sufficient-on-device-weekly-schedules)
 - [🔔 Advanced Alarm & Filter Notification System](#-advanced-alarm--filter-notification-system)
 - [🔄 Closed-Loop Speed & RPM Monitoring](#-closed-loop-speed--rpm-monitoring)
@@ -49,6 +50,24 @@ This document outlines planned features, architectural concepts, and upcoming ha
 ## ❄️ Frost Protection Automation
 
 * **Thermal Core Regeneration**: At sub-zero outdoor temperatures, moisture inside the ceramic regenerator can freeze. By monitoring the outdoor NTC sensor, VentoSync will automatically lengthen exhaust cycles or temporarily deactivate intake flow to thaw the heat exchanger safely.
+
+---
+
+## 💨 CO2 Rescue: Cross-Ventilation Instead of Maximum Level
+
+> 💡 **Idea — not implemented yet.**
+
+* **Problem**: In `Smart-Automatik` the CO2 PID raises the fan level step by step. If the CO2 value still does not fall (many people in the room, small room, only one pair of units), the fans end up running loud at the maximum level for a long time without reaching a healthy value.
+* **Idea**: If CO2 regulation in `Smart-Automatik` cannot lower the CO2 value sufficiently, the alternating heat recovery is suspended and the room switches to **cross-ventilation** (`Durchlüften`, continuous one-way airflow: one unit blows in, its partner blows out). Lowering CO2 to a healthy value takes priority over heat recovery — the energy loss is accepted for this limited time, and the fans no longer have to hum at the highest level forever.
+* **Possible trigger**: CO2 above the setpoint while the automatic already runs at its maximum level (`automatik_max_luefterstufe`) for a configurable time (e.g. 15–20 min) **and** the CO2 trend does not fall noticeably.
+* **Possible exit**: back to heat recovery once CO2 has dropped clearly below the setpoint (hysteresis, e.g. the HVAC emergency pattern 1500 → 1200 ppm) or after a maximum duration; the fan level then ramps down again as usual.
+* **Points to clarify**:
+  * Room-wide decision by the Master (like the summer bypass, which already runs `Smart-Automatik` on top of `MODE_VENTILATION`), so push-pull pairs always blow in opposite directions.
+  * Whether cross-ventilation actually achieves a higher air exchange — or the same exchange at a lower, quieter level — than alternating operation (no reversal ramps, no pendulum air in the regenerator); to be verified by measurement.
+  * Cold-weather limit: no or a time-limited rescue at very low outdoor temperatures (cold draught, frost on the incoming side), interplay with the planned frost protection.
+  * Interplay with the HVAC coordination (enforced heat recovery while the AC runs), the summer bypass and the level override.
+  * Its own reason in the Automatik-Status / event entity, so the switch is visible in Home Assistant.
+
 
 ---
 

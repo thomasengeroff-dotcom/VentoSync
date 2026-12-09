@@ -383,14 +383,14 @@ und Montage: [Adapter AxiRev 126](documentation/de/de_axirev126-adapter.md).
 Für eine stabile Entwicklungsumgebung wird dringend empfohlen, ESPHome in einer **virtuellen Python-Umgebung** (`venv`) zu installieren. Dies vermeidet Konflikte mit systemweiten Paketen und ist die einzige offiziell unterstützte manuelle Installationsmethode unter Linux.
 
 ```bash
-# 1. Virtuelle Umgebung erstellen (ESPHome 2026.10 benötigt Python 3.12–3.14)
+# 1. Virtuelle Umgebung erstellen (ESPHome 2026.11 benötigt Python 3.12–3.15)
 python3 -m venv venv
 
 # 2. Umgebung aktivieren
 source venv/bin/activate
 
 # 3. ESPHome installieren (dieselbe Version wie die CI-/Release-Builds)
-pip install esphome==2026.10.2
+pip install esphome==2026.11.2
 ```
 
 *(Hinweis: Denke immer daran, `source venv/bin/activate` auszuführen, bevor du den Befehl `esphome` in einer neuen Terminal-Sitzung verwendest.)*
@@ -405,7 +405,7 @@ Um deine Entwicklungsumgebung auf dem neuesten Stand zu halten, verwende die fol
 # Sicherstellen, dass venv aktiv ist
 source venv/bin/activate
 # Auf die von der CI gepinnte Version aktualisieren (ESPHOME_VERSION in .github/workflows/build.yaml)
-pip install esphome==2026.10.2
+pip install esphome==2026.11.2
 ```
 
 `upload_all.sh` bricht ab, wenn die installierte ESPHome-Version davon abweicht (Übersteuern: `ALLOW_ESPHOME_MISMATCH=1`).
