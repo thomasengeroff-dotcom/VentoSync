@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.5] - 2026-12-09
+
+### Changed
+
+- **ESPHome 2026.11.2** — CI, YAML lint, `upload_all.sh` and the READMEs pin ESPHome `2026.11.2` (was `2026.10.2`).
+  None of the 2026.11 breaking changes applies to VentoSync (checked: ESP-IDF ≥ 5.1, `web_server` internal entities /
+  `allowed_origins`, non-blocking `http_request` actions, MQTT `on_json_message`, sub-device `relation:`). All variants
+  validate unchanged; ESP-IDF 5.5.6 (was 5.5.5). Python 3.12–3.15 (package metadata: `>=3.12,<3.16`). Relevant for VentoSync:
+  - **OTA:** native OTA falls back to a UDP data phase on a lossy link (esphome#20498); `old_key` lets an upload retry
+    with the previous key during a key rotation (esphome#19398).
+  - **ESP-NOW:** the `espnow` component still adds peers unencrypted — the HMAC frame authentication stays necessary.
+- `EntityBase::get_name()` is deprecated (removal planned for ESPHome 2027.5.0): the two log calls in `climate.h` and
+  `system_lifecycle.h` use `get_log_name()` instead.
+- Local builds: `upload_all.sh` aborts with ESPHome 2026.10.2 — update with `pip install esphome==2026.11.2`.
+
+No ESP-NOW protocol change — devices can be updated individually.
+
 ## [1.1.4] - 2026-12-05
 
 ### Changed
