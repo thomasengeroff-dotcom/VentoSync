@@ -1,5 +1,5 @@
 {
-    "project_version": "1.1.4",
-    "project_date": "2026-12-05",
-    "project_description": "AxiRev 126: 10 levels evenly spread over 893–2310 rpm (old levels 1–8); the loud speeds above are no longer used."
+    "project_version": "1.1.5",
+    "project_date": "2026-12-09",
+    "project_description": "ESPHome 2026.11.2 (was 2026.10.2); no behaviour change."
 }
