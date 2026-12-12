@@ -12,7 +12,7 @@ The **Window Guard** feature automatically pauses all ventilation units in a roo
 - ⏱️ **Smart Pause (5s Delay)**: The guard engages after 5 seconds of continuous "open" state to prevent accidental triggers when briefly checking a window. All VentoSync units in the room immediately stop their fans to prevent energy waste.
 - 🔄 **Automatic Resume**: The system preserves its current operating mode (e.g., Automatic, Heat Recovery, etc.) and resumes operation seamlessly as soon as all windows are closed.
 - 🔆 **Visual Feedback (35s Limit)**: A distinct pulsing pattern on the Master LED (1s ON, 2s OFF) indicates the "Paused by Window" state. To avoid light pollution at night, the pulsing starts after 5 seconds and stops after 35 seconds while the fan remains safely stopped.
-- 📊 **HA Status Entity**: A dedicated text sensor (`text_sensor.fenstersperre_aktiv`, `Ja` / `Nein`) provides real-time visibility of the lock status in Home Assistant.
+- 📊 **HA Status Entity**: A dedicated text sensor (`sensor.fenstersperre_aktiv`, `Ja` / `Nein`) provides real-time visibility of the lock status in Home Assistant.
 - 🎛️ **Per-Device Bypass Switch**: Includes an **"Ignore Window Guard" switch** (`switch.fenstersperre_ignorieren` / `switch.fenstersperre_ignorieren`) to bypass the lock for specific individual units if needed.
 
 ---
@@ -54,7 +54,7 @@ automation:
         continue_on_error: true
 ```
 
-The last pushed value is visible on each device as `binary_sensor.fenster_offen_ha_signal` ("Fenster offen (HA-Signal)", diagnostic); the resulting room-wide lock as the text sensor `text_sensor.fenstersperre_aktiv` ("Fenstersperre Aktiv": `Ja` / `Nein`).
+The last pushed value is visible on each device as `binary_sensor.fenster_offen_ha_signal` ("Fenster offen (HA-Signal)", diagnostic); the resulting room-wide lock as the text sensor `sensor.fenstersperre_aktiv` ("Fenstersperre Aktiv": `Ja` / `Nein`).
 
 > [!IMPORTANT]
 > **Migration from ≤ 0.10.21:** the firmware no longer imports `binary_sensor.ventosync_window_lock_room_<room_id>` (substitution `window_sensor_id` removed) — that entity was derived from the compile-time `room_id` (default `1`), so devices assigned to another room at runtime listened to room 1. Keep your group helper and add the automation above. Flash all devices of a room together (ESP-NOW protocol v10).

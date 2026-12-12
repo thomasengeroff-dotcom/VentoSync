@@ -54,7 +54,7 @@ Not all installed fans include a physical tachometer output (e.g., the 3-PIN ebm
 
 To simplify diagnostics and live monitoring of ESP-NOW multi-device synchronization, VentoSync provides a plain-text status sensor in Home Assistant:
 
-* `text_sensor.lufter_richtung` ("Lüfter Richtung"):
+* `sensor.lufter_richtung` ("Lüfter Richtung"):
   * 🟢 **"Zuluft (Rein)"** — supply air (in)
   * 🔵 **"Abluft (Raus)"** — exhaust air (out)
   * ⚫ **"Stillstand"** — standstill

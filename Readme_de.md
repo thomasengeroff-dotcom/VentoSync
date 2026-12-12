@@ -179,11 +179,11 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
 - ❄️🔥 **Klima-Koordination (Smart Climate Control)**: Solange die Raumklimaanlage aktiv ist, drosselt die `Smart-Automatik` auf eine reine CO2-Regelung (gelockertes Ziel 1200 ppm, Lüfter-Obergrenze Stufe 3, erzwungene Wärmerückgewinnung), damit die Lüftung keine heiße Außenluft importiert. CO2-Notfall (1500 ppm) und Schimmelschutz (70 % rH) stellen die volle Regelung automatisch wieder her; die Freigabe ist entprellt (120 s).
   > 👉 *Konzept, Zustandsautomat & HA-Template-Sensor: [📄 Intelligente Klimaanlagen-Koordination](documentation/de/de_smart-climate-control.md).*
 - 🔥 **NOx-Stoßlüftung (SGP41 + SHT45 Board)**: In der Smart-Automatik erhöht ein NOx-Ereignis (Gasherd, Kamin) die Lüftung des Raums für begrenzte Zeit auf die Automatik-Maximalstufe (Schwelle 20–100 in HA einstellbar, 10 min Nachlauf, max. 60 min). Sinkt das NOx nicht, während Außenluft hereingeblasen wird, kommt es von draußen, und die Stoßlüftung wird sofort abgebrochen. Raumweiter Schalter `NOx-Stoßlüftung`, standardmäßig aus.
-- 💬 **Automatik-Status & HA-Ereignis**: `text_sensor.automatik_status` erklärt, was der Lüfter macht und warum (z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`); `text_sensor.automatik_grund` liefert den Grund als Schlüssel, und die Ereignis-Entität `Lüftung Ereignis` löst bei jedem (stabilen) Grundwechsel und bei NOx-Abbrüchen aus — bereit für HA-Automationen.
+- 💬 **Automatik-Status & HA-Ereignis**: `sensor.automatik_status` erklärt, was der Lüfter macht und warum (z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`); `sensor.automatik_grund` liefert den Grund als Schlüssel, und die Ereignis-Entität `Lüftung Ereignis` löst bei jedem (stabilen) Grundwechsel und bei NOx-Abbrüchen aus — bereit für HA-Automationen.
   > 👉 *Details: [📄 Smart-Automatik Logik – Abschnitte 8 und 9](documentation/de/de_smart-automatic-logic.md#8-nox-stoßlüftung-sgp41--sht45-board-seit-01038).*
 
 - 🌟 **Erweiterte Komfort- & Schutzfunktionen**:
-  - 📈 **Phasen-Kontinuität & Sanftanlauf**: Proportionalskalierung bei Stufenwechseln und sanfte Geschwindigkeitsübergänge (~5%/s) für minimalen Verschleiß und leisen Betrieb.
+  - 📈 **Phasen-Kontinuität & Sanftanlauf**: Proportionalskalierung bei Stufenwechseln und sanfte Geschwindigkeitsübergänge (~10 % der vollen Geschwindigkeit pro Sekunde) für minimalen Verschleiß und leisen Betrieb.
   - 🔄 **Echtzeit-Diagnose**: Klartext-Richtungsanzeige (*Zuluft*, *Abluft*, *Stillstand*) und virtuelle Drehzahlberechnung (4200 RPM @ 100%).
   - 🌴 **Urlaubsmodus**: Automatischer Energiesparbetrieb mit konfigurierbarem Modus/Stufe bei längerer Abwesenheit.
   - 🔒 **Kindersicherung**: Sperrung der Gerätetasten über Home Assistant oder per Tastendruck (Modus-Taste 5s halten) mit LED-Feedback.
@@ -524,7 +524,7 @@ Details: [ESP-NOW-Kommunikation → Sicherheit](documentation/de/de_esp-now-comm
 
 ### 🌡️ Kalibrierung der NTC-Sensoren
 
-Die Konfiguration ist optimiert für den NTC-Thermistor **[ENTC-10K9777-02](https://www.reichelt.de/de/de/shop/produkt/thermistor_ntc_-40_bis_125_c-350474)** (10kΩ, B-Wert 3435). Falls du andere Sensoren verwendest, müssen die Werte für `b_constant` und `reference_resistance` im YAML-Code entsprechend angepasst werden.
+Die Konfiguration ist optimiert für den NTC-Thermistor **[ENTC-EI-10K9777-02](https://www.reichelt.de/de/de/shop/produkt/thermistor_ntc_-40_bis_125_c-350474)** (10 kΩ, B25/85 = 3976 K). Falls du andere Sensoren verwendest, müssen die Werte für `b_constant` und `reference_resistance` im YAML-Code entsprechend angepasst werden.
 
 ---
 
@@ -586,13 +586,13 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
   - `number.klima_koordination_co2_grenzwert` — Gelockerter CO2-Sollwert bei aktiver Klimaanlage, 800–1500 ppm (Standard: `1200`)
   - `number.klima_koordination_max_lufterstufe` — Lüfter-Obergrenze bei aktiver Klimaanlage, 1–5 (Standard: `3`)
   - `number.klima_koordination_co2_notfallgrenze` — CO2-Notfallgrenze, 1200–2000 ppm (Standard: `1500`)
-  - `text_sensor.klima_koordination_status` — Aktueller Koordinator-Zustand (Diagnose)
+  - `sensor.klima_koordination_status` — Aktueller Koordinator-Zustand (Diagnose)
   - `binary_sensor.klima_aktiv_ha_signal` — Zuletzt von Home Assistant gesendeter Klima-Status (Diagnose)
 - **NOx-Stoßlüftung** *(Konfiguration, SGP41 + SHT45 Board)*:
   - `switch.nox_stossluftung` — NOx-Stoßlüftung in der Smart-Automatik aktivieren, **raumweit** (Standard: aus)
   - `number.nox_stossluftung_schwelle` — NOx-Index, der die Stoßlüftung startet, 20–100 (Standard: `20`, nur auf Geräten mit SGP41-Board)
-- **Automatik-Status**: `text_sensor.automatik_status` (was der Lüfter macht und warum), `text_sensor.automatik_grund` (Grund-Schlüssel), `event.luftung_ereignis` (Grundwechsel, NOx-Abbrüche)
-  > Der Schalter und die drei Grenzwert-Slider gelten **raumweit**: Eine Änderung an einem beliebigen Gerät wird per ESP-NOW (Protokoll v14) an alle Geräte des Raums übertragen und muss daher nur einmal pro Raum gesetzt werden. Home Assistant sendet den Klima-Status mit der API-Action `set_ac_active` an mindestens ein Gerät pro Raum; auch er wird raumweit geteilt. *→ [Einrichtung in 📄 Klima-Koordination](documentation/de/de_smart-climate-control.md#️-home-assistant-einrichtung)*
+- **Automatik-Status**: `sensor.automatik_status` (was der Lüfter macht und warum), `sensor.automatik_grund` (Grund-Schlüssel), `event.luftung_ereignis` (Grundwechsel, NOx-Abbrüche)
+  > Der Schalter und die drei Grenzwert-Slider gelten **raumweit**: Eine Änderung an einem beliebigen Gerät wird per ESP-NOW an alle Geräte des Raums übertragen und muss daher nur einmal pro Raum gesetzt werden. Home Assistant sendet den Klima-Status mit der API-Action `set_ac_active` an mindestens ein Gerät pro Raum; auch er wird raumweit geteilt. *→ [Einrichtung in 📄 Klima-Koordination](documentation/de/de_smart-climate-control.md#️-home-assistant-einrichtung)*
 - **Urlaubsmodus** *(Konfiguration)*:
   - `select.urlaubsmodus_betriebsmodus` — Betriebsmodus bei aktivem Urlaubsmodus (Standard: `Stoßlüftung`)
   - `number.urlaubsmodus_intensitat` — Lüfterstufe bei aktivem Urlaubsmodus, 1–10 (Standard: `1`)
@@ -737,7 +737,7 @@ Jeder Merge in `master` veröffentlicht ein Firmware-Release; die Version wird p
 - **Version Guard**: Ein verpflichtender PR-Check (`.github/scripts/check_version.py`) prüft, dass die Version höher als auf `master` ist, zum obersten CHANGELOG-Eintrag passt und ihr Tag noch nicht existiert.
 - **CI-Builds**: Die Firmware-Varianten stehen an einer Stelle in `.github/variants.json`. Pull Requests führen die Unit-Tests, eine Konsistenzprüfung (Variantenliste, Werkseinstellungen YAML ↔ C++), die YAML-Validierung aller Varianten und die Firmware-Builds von `ventosync-full` und `ventosync-v2-sgp41` aus; nach dem Merge werden alle 13 Varianten gebaut.
 - **Release**: Der Merge erzeugt das GitHub-Release `v<version>` mit `.ota.bin` / `.factory.bin` und einem OTA-Manifest pro Variante; die Release-Notes sind der oberste CHANGELOG-Abschnitt. Ein bestehender Tag wird nie überschrieben.
-- **OTA & Transparenz**: Die Geräte finden Updates über ihr Varianten-Manifest (`update.firmware_update`); die Version wird in Home Assistant (`text_sensor.projektversion`) und im lokalen Web-Dashboard angezeigt.
+- **OTA & Transparenz**: Die Geräte finden Updates über ihr Varianten-Manifest (`update.firmware_update`); die Version wird in Home Assistant (`sensor.projektversion`) und im lokalen Web-Dashboard angezeigt.
 - **Lokale Builds**: `version_bump.py` erhöht die Version nur bei lokalen Builds (`esphome compile`, `upload_all.sh`) — solche Erhöhungen werden nie committet.
 
 ---

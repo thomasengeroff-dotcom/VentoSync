@@ -6,7 +6,7 @@
 Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventosync.yaml` und ihre Packages), nach Themen gruppiert.
 
 > [!IMPORTANT]
-> **Entitäts-IDs:** Home Assistant bildet die Entitäts-ID aus **Gerätename + Entitätsname** (Umlaute werden zu einfachen Buchstaben: `ü` → `u`). Die IDs unten sind **ohne Geräte-Präfix** angegeben — bei einem Gerät „Wohnzimmer“ heißt der Modus-Select `select.wohnzimmer_luftermodus`, nicht `select.luftermodus`. Die Namen in Anführungszeichen sind die in HA angezeigten Entitätsnamen; die YAML-ID wird nur beim Bearbeiten der Firmware benötigt.
+> **Entitäts-IDs:** Home Assistant bildet die Entitäts-ID aus **Gerätename + Entitätsname** (Umlaute werden zu einfachen Buchstaben: `ü` → `u`). Die IDs unten sind **ohne Geräte-Präfix** angegeben — bei einem Gerät „Wohnzimmer“ heißt der Modus-Select `select.wohnzimmer_luftermodus`, nicht `select.luftermodus`. Die Namen in Anführungszeichen sind die in HA angezeigten Entitätsnamen; die YAML-ID wird nur beim Bearbeiten der Firmware benötigt. ESPHome-Text-Sensoren (`text_sensor` im YAML) legt Home Assistant in der Domain **`sensor`** an — daher `sensor.automatik_status`, nicht `text_sensor.automatik_status`.
 >
 > Entitäten, die fehlende Hardware voraussetzen, sind in den reduzierten Varianten ausgeblendet (`internal: true`): Klimasensoren ohne Sensorboard (SCD43 / SGP41 + SHT45), NTC- und Effizienzsensoren in `nosensor`.
 
@@ -30,7 +30,7 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Typ:* Sensor (%)
   * *Dokumentation:* Aktuelles PWM-Tastverhältnis (50 % = Stillstand, < 50 % Abluft, > 50 % Zuluft). Die Werte je Stufe
     hängen vom `select.luftertyp` ab.
-* **`text_sensor.lufter_richtung`** („Lüfter Richtung“, YAML-ID `direction_display`)
+* **`sensor.lufter_richtung`** („Lüfter Richtung“, YAML-ID `direction_display`)
   * *Typ:* Textsensor
   * *Dokumentation:* Aktuelle Luftrichtung: `Zuluft (Rein)`, `Abluft (Raus)` oder `Stillstand`.
 * **`number.durchluften_dauer_min`** („Durchlüften Dauer (min)“, YAML-ID `vent_timer`)
@@ -82,7 +82,7 @@ Modifikator für die `Smart-Automatik`, solange die Raumklimaanlage aktiv ist. V
 * **`number.klima_koordination_co2_notfallgrenze`** („Klima-Koordination: CO2 Notfallgrenze“, YAML-ID `hvac_emergency_co2`)
   * *Typ:* Number (1200–2000 ppm, Standard 1500), Konfiguration, raumweit
   * *Dokumentation:* CO2-Wert, ab dem die normale Automatik unabhängig vom Klima-Status greift (mindestens 100 ppm über dem gelockerten Sollwert).
-* **`text_sensor.klima_koordination_status`** („Klima-Koordination Status“, YAML-ID `hvac_status`)
+* **`sensor.klima_koordination_status`** („Klima-Koordination Status“, YAML-ID `hvac_status`)
   * *Typ:* Textsensor (Diagnose)
   * *Dokumentation:* `Deaktiviert`, `Inaktiv (kein Smart-Automatik)`, `Bereit (Klima aus)`, `Aktiv (gedrosselt)`, `Notfall (CO2)`, `Notfall (Feuchte)`, `Ausgesetzt (kein CO2-Wert im Raum)`.
 * **`binary_sensor.klima_aktiv_ha_signal`** („Klima aktiv (HA-Signal)“, YAML-ID `hvac_ac_active`)
@@ -96,7 +96,7 @@ Raumweiter Lüftungsstopp, solange ein Fenster offen ist. Einrichtung: [📄 Fen
 * **`binary_sensor.fenster_offen_ha_signal`** („Fenster offen (HA-Signal)“, YAML-ID `window_locked`)
   * *Typ:* Binary-Sensor (Diagnose)
   * *Dokumentation:* Zuletzt von HA per API-Action `set_window_open` gesendeter Fensterstatus (läuft nach 15 min ab → gilt als geschlossen). Fensterstatus der Peers wird ebenfalls berücksichtigt.
-* **`text_sensor.fenstersperre_aktiv`** („Fenstersperre Aktiv“, YAML-ID `window_guard_status`)
+* **`sensor.fenstersperre_aktiv`** („Fenstersperre Aktiv“, YAML-ID `window_guard_status`)
   * *Typ:* Textsensor (`Ja` / `Nein`)
   * *Dokumentation:* Resultierende raumweite Sperre (greift nach 5 s „offen“).
 * **`switch.fenstersperre_ignorieren`** („Fenstersperre ignorieren“, YAML-ID `ignore_window_guard_switch`)
@@ -107,15 +107,15 @@ Raumweiter Lüftungsstopp, solange ein Fenster offen ist. Einrichtung: [📄 Fen
 
 ### Kombinierte & berechnete Werte
 * **`sensor.effektiver_co2_wert`** („Effektiver CO2 Wert“, YAML-ID `effective_co2`) — CO2 für die Regelung: SCD43 (NDIR); in den `sgp41`-Varianten das CO2-Äquivalent des SGP41-VOC-Index.
-* **`text_sensor.co2_bewertung`** („CO2 Bewertung“, YAML-ID `effective_co2_bewertung`) — qualitative Einstufung des CO2-Werts.
+* **`sensor.co2_bewertung`** („CO2 Bewertung“, YAML-ID `effective_co2_bewertung`) — qualitative Einstufung des CO2-Werts.
 * **`sensor.wrg_effizienz`** („WRG Effizienz“, YAML-ID `heat_recovery_efficiency`) — gemessener WRG-Wirkungsgrad (%), siehe [Wärmerückgewinnung & Effizienz](de_heat-recovery-and-efficiency.md).
 * **`sensor.wrg_effizienz_zyklus`** („WRG Effizienz (Zyklus)“) / **`sensor.wrg_energie_zyklus`** („WRG Energie (Zyklus)“) — Wirkungsgrad und rückgewonnene Energie (Wh) des letzten Push-Pull-Zyklus.
 * **`sensor.temp_zuluft_nach_wrg`** („Temp. Zuluft (nach WRG)“, YAML-ID `temp_zuluft_wrg`, seit 0.10.51) — Temperatur der Luft, die nach dem Keramikspeicher in den Raum strömt: Mittelwert des Innen-NTC über die letzte Zuluft-Phase, aktualisiert am Ende jeder Zuluft-Phase im WRG-Betrieb (auch Smart-Automatik), in den übrigen Modi *unbekannt*. Zusammen mit Außen- und Abluft zeigt sie, was die Wärmerückgewinnung bringt, siehe [Wärmerückgewinnung & Effizienz](de_heat-recovery-and-efficiency.md#zulufttemperatur-nach-wrg).
-* **`text_sensor.wrg_referenz_messpunkt`** („WRG Referenz-Messpunkt“, YAML-ID `wrg_reference_sensor`) — welcher Sensor aktuell die Raumtemperatur-Referenz liefert.
+* **`sensor.wrg_referenz_messpunkt`** („WRG Referenz-Messpunkt“, YAML-ID `wrg_reference_sensor`) — welcher Sensor aktuell die Raumtemperatur-Referenz liefert.
 
 ### Automatik-Status & Ereignis (seit 0.10.38)
-* **`text_sensor.automatik_status`** („Automatik-Status“, YAML-ID `automatik_status`) — was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`. Siehe [Smart-Automatik Logik §9](de_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-ereignis-seit-01038).
-* **`text_sensor.automatik_grund`** („Automatik-Grund“, YAML-ID `automatik_grund`) — Grund als stabiler Schlüssel: `aus`, `urlaub`, `fenster`, `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
+* **`sensor.automatik_status`** („Automatik-Status“, YAML-ID `automatik_status`) — was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`. Siehe [Smart-Automatik Logik §9](de_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-ereignis-seit-01038).
+* **`sensor.automatik_grund`** („Automatik-Grund“, YAML-ID `automatik_grund`) — Grund als stabiler Schlüssel: `aus`, `urlaub`, `fenster`, `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
 * **`event.luftung_ereignis`** („Lüftung Ereignis“, YAML-ID `lueftung_ereignis`) — HA-Ereignis-Entität: löst mit dem neuen Grund-Schlüssel aus, sobald er 30 s besteht, und sofort mit `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer`, wenn eine NOx-Stoßlüftung abgebrochen wird.
 
 ### NOx-Stoßlüftung (seit 0.10.38)
@@ -168,9 +168,9 @@ Die Panel-LEDs selbst steuert die Firmware; sie sind **keine** Light-Entitäten 
 * **`button.auf_standardwerte_zurucksetzen`** („Auf Standardwerte zurücksetzen“, Konfiguration) — setzt Stockwerk-, Raum- und Geräte-ID sowie die Phase zurück; das Web-Dashboard bietet danach wieder den Einrichtungs-Assistenten an (0.10.56).
 * **`button.force_espnow_discovery`** („Force ESPNOW Discovery“, Diagnose) — sucht nach Peers des Raums.
 * **`number.sync_intervall`** („Sync Intervall“, YAML-ID `sync_interval_config`) — Heartbeat-Intervall des Masters über ESP-NOW (1–5 min, Standard 1; bis *0.11.2* 1–360 min — bei längeren Intervallen liefen Peers zwischen zwei Heartbeats ab, größere gespeicherte oder empfangene Werte werden auf 5 min gesenkt).
-* **`text_sensor.gerate_konfiguration`** („Geräte-Konfiguration“), **`sensor.id_stockwerk`**, **`sensor.id_raum`**, **`sensor.id_gerat`** — aktive IDs und Phase (Diagnose).
-* **`text_sensor.esp_now_peers`** („ESP-NOW Peers“) und **`switch.esp_now_peerprufung`** („ESP-NOW Peerprüfung“) — bekannte Peers des Raums; die Peerprüfung übersteht seit *1.0.0* einen Neustart.
-* System: `sensor.wlan_signal`, `sensor.wlan_kanal`, `sensor.laufzeit`, `sensor.freier_speicher_ram`, `sensor.watchdog_restarts`, `sensor.internal_esp32_c6_temperature`, `text_sensor.ip_adresse`, `text_sensor.wlan_ssid`, `text_sensor.esphome_version`, `text_sensor.projektversion`, `update.firmware_update`.
+* **`sensor.gerate_konfiguration`** („Geräte-Konfiguration“), **`sensor.id_stockwerk`**, **`sensor.id_raum`**, **`sensor.id_gerat`** — aktive IDs und Phase (Diagnose).
+* **`sensor.esp_now_peers`** („ESP-NOW Peers“) und **`switch.esp_now_peerprufung`** („ESP-NOW Peerprüfung“) — bekannte Peers des Raums; die Peerprüfung übersteht seit *1.0.0* einen Neustart.
+* System: `sensor.wlan_signal`, `sensor.wlan_kanal`, `sensor.laufzeit`, `sensor.freier_speicher_ram`, `sensor.watchdog_restarts`, `sensor.internal_esp32_c6_temperature`, `sensor.ip_adresse`, `sensor.wlan_ssid`, `sensor.esphome_version`, `sensor.projektversion`, `update.firmware_update`.
   `sensor.watchdog_restarts` („Watchdog Restarts“) zählt die vom Brain-Freeze-Watchdog erzwungenen Neustarts
   (Hauptschleife 10 min still); im NVS gespeichert, alle 60 s veröffentlicht.
 

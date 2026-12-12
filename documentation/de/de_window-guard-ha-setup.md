@@ -12,7 +12,7 @@ Die **Fenstersperre (Window Guard)** pausiert automatisch alle Lüftungsgeräte 
 - ⏱️ **Smart Pause (5s Verzögerung)**: Die Sperre greift erst nach 5 Sekunden durchgehender Fenster-Öffnung, um kurzes Lüften oder Nachschauen abzufedern. Alle VentoSync-Geräte im Raum stoppen sofort ihre Lüfter.
 - 🔄 **Automatisches Fortsetzen**: Das System behält seinen aktuellen Betriebsmodus (z. B. Automatik oder Manuell) bei und nimmt den Betrieb nahtlos wieder auf, sobald alle Fenster geschlossen sind.
 - 🔆 **Visuelles Feedback (35s Limit)**: Ein markantes Pulsieren der Master-LED (1s An, 2s Aus) signalisiert den Zustand "Pause durch Fenster". Zur Vermeidung von Lichtstörungen nachts stoppt das Pulsieren nach 35 Sekunden, während der Lüfter weiterhin sicher gestoppt bleibt.
-- 📊 **HA Status-Entität**: Ein dedizierter Textsensor (`text_sensor.fenstersperre_aktiv`, `Ja` / `Nein`) bietet direkte Sichtbarkeit des Sperrstatus in Home Assistant.
+- 📊 **HA Status-Entität**: Ein dedizierter Textsensor (`sensor.fenstersperre_aktiv`, `Ja` / `Nein`) bietet direkte Sichtbarkeit des Sperrstatus in Home Assistant.
 - 🎛️ **Individueller Bypass-Schalter**: Über den Schalter **"Fenstersperre ignorieren"** (`switch.fenstersperre_ignorieren` / `switch.fenstersperre_ignorieren`) können einzelne Geräte bei Bedarf von der Raumsperre ausgenommen werden.
 
 ---
@@ -54,7 +54,7 @@ automation:
         continue_on_error: true
 ```
 
-Der zuletzt gesendete Wert ist auf jedem Gerät als `binary_sensor.fenster_offen_ha_signal` („Fenster offen (HA-Signal)", Diagnose) sichtbar; die daraus resultierende raumweite Sperre als Textsensor `text_sensor.fenstersperre_aktiv` („Fenstersperre Aktiv": `Ja` / `Nein`).
+Der zuletzt gesendete Wert ist auf jedem Gerät als `binary_sensor.fenster_offen_ha_signal` („Fenster offen (HA-Signal)", Diagnose) sichtbar; die daraus resultierende raumweite Sperre als Textsensor `sensor.fenstersperre_aktiv` („Fenstersperre Aktiv": `Ja` / `Nein`).
 
 > [!IMPORTANT]
 > **Umstieg von ≤ 0.10.21:** Die Firmware importiert `binary_sensor.ventosync_window_lock_room_<room_id>` nicht mehr (Substitution `window_sensor_id` entfernt) — diese Entität wurde aus der Compile-Zeit-`room_id` (Standard `1`) gebildet, sodass zur Laufzeit einem anderen Raum zugeordnete Geräte auf Raum 1 hörten. Den Gruppen-Helfer behalten und die obige Automation anlegen. Alle Geräte eines Raums gemeinsam flashen (ESP-NOW-Protokoll v10).

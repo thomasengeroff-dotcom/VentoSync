@@ -15,7 +15,7 @@ neun Leuchtanzeigen und die Blinkcodes. Einrichtung, Home Assistant und das Web-
 ## 📑 Inhalt
 
 1. [Das Wichtigste in Kürze](#-das-wichtigste-in-kürze)
-2. [Bedienfeld im Überblick](#-bedienfeld-im-überblick)
+2. [Bedienfeld im Überblick](#️-bedienfeld-im-überblick)
 3. [Die Tasten](#-die-tasten)
 4. [Die Betriebsmodi](#-die-betriebsmodi)
 5. [Die Lüfterstufe (1–10)](#-die-lüfterstufe-110)
@@ -25,7 +25,7 @@ neun Leuchtanzeigen und die Blinkcodes. Einrichtung, Home Assistant und das Web-
 9. [Mehrere Geräte in einem Raum](#-mehrere-geräte-in-einem-raum)
 10. [Einschalten, Neustart und Stromausfall](#-einschalten-neustart-und-stromausfall)
 11. [Sonderzustände, die das Gerät von selbst einnimmt](#-sonderzustände-die-das-gerät-von-selbst-einnimmt)
-12. [Fehlerbehebung](#-fehlerbehebung)
+12. [Fehlerbehebung](#️-fehlerbehebung)
 13. [Sicherheitshinweise](#️-sicherheitshinweise)
 
 ---
@@ -243,7 +243,7 @@ gerade gedimmt ist.
 | Muster | Bedeutung | Ursache | Was tun? |
 | :--- | :--- | :--- | :--- |
 | **2× lang** (je 0,5 s), dann 5 s Pause | **Verbindung zu Partnergerät verloren** | Ein Gerät desselben Raums hat sich seit über 3 Minuten nicht gemeldet (z. B. stromlos, defekt, außer Reichweite). Nur aktiv, wenn die „ESP-NOW Peerprüfung“ in Home Assistant eingeschaltet ist (ab Werk an); frühestens 3 Minuten nach dem Start. | Prüfen, ob alle Geräte des Raums Strom haben (Power-LED leuchtet?). Ggf. das betroffene Gerät neu starten (Power > 10 s). Wird ein Gerät dauerhaft nicht mehr betrieben, die Peerprüfung in Home Assistant abschalten. |
-| **3× lang** (je 0,5 s), dann 5 s Pause | **WLAN-Verbindung verloren** | Das Gerät ist seit über 30 Sekunden weder mit dem WLAN noch mit Home Assistant verbunden. | Router / WLAN prüfen. Die Lüftung läuft **normal weiter**, auch die Abstimmung der Geräte im Raum funktioniert ohne WLAN. Kommt das Gerät gar nicht mehr ins WLAN, öffnet es einen eigenen Hotspot zur Neueinrichtung (siehe [Fehlerbehebung](#-fehlerbehebung)). |
+| **3× lang** (je 0,5 s), dann 5 s Pause | **WLAN-Verbindung verloren** | Das Gerät ist seit über 30 Sekunden weder mit dem WLAN noch mit Home Assistant verbunden. | Router / WLAN prüfen. Die Lüftung läuft **normal weiter**, auch die Abstimmung der Geräte im Raum funktioniert ohne WLAN. Kommt das Gerät gar nicht mehr ins WLAN, öffnet es einen eigenen Hotspot zur Neueinrichtung (siehe [Fehlerbehebung](#️-fehlerbehebung)). |
 | **4× sehr schnell** (je 0,1 s), dann 2 s Pause, **volle Helligkeit** | **Hitzewarnung** | Die Temperatur im Gerät liegt bei **50–60 °C** (Netzteil-Grenzbereich). | Ursache für die Wärme suchen (direkte Sonne auf das Innenteil, Heizung, verdeckte Lüftungsschlitze). Die Warnung erlischt automatisch unter 48 °C. **Ab 60 °C schaltet das Gerät zum Schutz ab** (siehe unten). |
 | **Langsames Pulsieren** (1 s an, 2 s aus) | **Fenster offen – Lüftung pausiert** | Home Assistant meldet ein offenes Fenster im Raum; nach 5 s stoppen alle Lüfter des Raums. Das Pulsieren erscheint nur ca. **30 Sekunden** lang (danach aus, um nachts nicht zu stören) – die Pause bleibt aber bestehen. | Fenster schließen – die Lüftung läuft automatisch im eingestellten Modus weiter. |
 | **Dauerhaft schwach an** | **Kein Fehler** – dieses Gerät ist der **Master** des Raums | – | – |
