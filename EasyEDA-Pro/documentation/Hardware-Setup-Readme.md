@@ -16,7 +16,7 @@ Dieses Dokument spezifiziert die Hardware-Komponenten, die Verkabelung für den 
 * **Logic Power (5V/MCU Supply)**: **Diodes Inc. AP63205WU-7** (12V -> 5V, 2A)
   * *Versorgung*: Speist den XIAO ESP32C6 (via 5V Pin).
 * **Peripheral Power (3.3V Buck)**: **Diodes Inc. AP63203WU-7** (12V -> 3.3V, 2A)
-  * *Versorgung*: Speist alle Sensoren (BME680), PCA9685 PWM Driver und Front-Panel LEDs.
+  * *Versorgung*: Speist alle Sensoren (Sensorboard an H2, BMP390, NTCs), PCA9685 PWM Driver und Front-Panel LEDs.
   * *Hinweis*: Der interne 3.3V LDO des ESP32 wird **nicht** genutzt (Pin open).
 * **Sicherung**: 1,6A Slow Blow (Träge), z.B.: <https://www.mouser.de/ProductDetail/Littelfuse/021501.6HXP?qs=qI%252BDxnNls1%252B5BKXaCJ2cdg%3D%3D>
 * **Varistor**: S10K275 (Überspannungsschutz Eingang)
@@ -43,11 +43,11 @@ Dieses Dokument spezifiziert die Hardware-Komponenten, die Verkabelung für den 
   * *Größe*: 126mm (Benötigt ggf. mechanische Anpassung).
   * *Interface*: **Universal-Interface im 4-Pin Mode** (Direktes PWM, Tacho, 12V Dauerplus).
   * *Vorteil*: Extrem leise Umschaltung und optimierte Strömungskennlinie für Pendellüfter.
-* **BME680**: ⚠️ *NICHT IN BOM* - Bosch Umweltsensor (I2C) - Temperatur, Feuchte, Druck, IAQ --> kann extern angeschlossen werden oder jeder andere I2C Sensor verwendet werden.
+* **BME680**: ⚠️ *NICHT IN BOM* - Bosch Umweltsensor (I2C) - Temperatur, Feuchte, Druck, IAQ --> wird seit Firmware 0.11.0 nicht mehr unterstützt (Raumklima kommt vom Sensorboard an H2).
 * **Front-Panel**: 9 LEDs (via PCA9685) und 3 Buttons (via MCP23017) über 14-Pin FFC Connector.
 * **LED Driver**: **PCA9685PW** (I2C, 0x40) - 16-Kanal PWM Driver für dimmbare LEDs.
-* **SCD41**: ⚠️ *NICHT IN BOM* - CO2 Sensor (I2C, 0x62) über 4-Pin Header H2. --> kann extern angeschlossen werden oder jeder andere I2C Sensor verwendet werden.
-* **NTC-Sensorik**: 2x 10kΩ NTC (Beta 3435)
+* **SCD43** (früher SCD41): ⚠️ *NICHT IN BOM* - CO2-Sensorboard (I2C, 0x62) über 4-Pin Header H2. Alternativ passt das SGP41 + SHT45-Board (0x59 / 0x44) auf denselben Header.
+* **NTC-Sensorik**: 2x 10kΩ NTC ENTC-EI-10K9777-02 (B25/85 = 3976 K)
   * *Beschaltung*: 10kΩ 0.1% Referenzwiderstand + 100nF Filter + 3.3V Zener/TVS
 
 ## 1. Detaillierte BOM (Bill of Materials)
@@ -112,14 +112,14 @@ Status: **Final (22.02.2026)** - ✅ Verified (Passend zur Schematic: `EasyEDA-P
 
 | XIAO Pin | GPIO | Funktion | Type | Status | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **D0** | GPIO0 | **NTC_OUT_SIG** | Analog | ✅ OK | NTC Außen (Abluft) als ADC1_CH0. |
-| **D1** | GPIO1 | **NTC_IN_SIG** | Analog | ✅ OK | NTC Innen (Zuluft) als ADC1_CH1. |
+| **D0** | GPIO0 | **NTC_OUT_SIG** | Analog | ✅ OK | NTC Außen (Firmware: `temp_zuluft`, „Temp. Zuluft (Außen)“) als ADC1_CH0. |
+| **D1** | GPIO1 | **NTC_IN_SIG** | Analog | ✅ OK | NTC Innen (Firmware: `temp_abluft`, „Temp. Abluft (Innen)“) als ADC1_CH1. |
 | **D2** | GPIO2 | **MCP23017_RESET** | Output | ✅ OK | Reset-Signal für den I/O Expander. |
 | **D3** | GPIO21 | **PCA9685_OE** | Output | ✅ OK | Output Enable für LED Driver (Active Low). |
 | **D4** | GPIO22 | **I2C SDA** | I2C | ✅ OK | Native Hardware I2C SDA. |
 | **D5** | GPIO23 | **I2C SCL** | I2C | ✅ OK | Native Hardware I2C SCL. |
-| **D6** | GPIO16 | **RADAR_RX** | UART RX | ⚠️ Check | UART RX für MR24HPC1 (Logger muss auf USB!). |
-| **D7** | GPIO17 | **RADAR_TX** | UART TX | ⚠️ Check | UART TX für MR24HPC1 (Logger muss auf USB!). |
+| **D6** | GPIO16 | **RADAR_RX** | UART TX | ⚠️ Check | ESP-TX → RX des Radars (Firmware: HLK-LD2450, ursprünglich MR24HPC1; Logger muss auf USB!). |
+| **D7** | GPIO17 | **RADAR_TX** | UART RX | ⚠️ Check | ESP-RX ← TX des Radars (Firmware: HLK-LD2450, ursprünglich MR24HPC1; Logger muss auf USB!). |
 | **D8** | GPIO19 | **FAN_PWM** | Output | ✅ OK | PWM Signal für den Hauptlüfter. |
 | **D9** | GPIO20 | **FAN_TACHO** | Input | ✅ OK | Tacho Signal vom Lüfter (Pullup über 3.3V). |
 | **D10** | GPIO18 | **Unbelegt (NC)** | - | ✅ OK | Reserviert / Nicht verbunden. |

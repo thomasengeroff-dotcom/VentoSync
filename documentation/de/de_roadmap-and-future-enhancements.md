@@ -10,12 +10,12 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 ## 📑 Übersicht der geplanten Erweiterungen
 
 - [🎛️ Intuitive Gruppensteuerung & Single-Tile UI](#️-intuitive-gruppensteuerung--single-tile-ui)
-- [🌙 Intelligenter Nacht- & Flüster-Schlafmodus](#-intelligenter-nacht--flüster-schlafmodus)
-- [🏠 Abwesenheits- & Außer-Haus-Logik](#-abwesenheits--außer-haus-logik)
+- [🌙 Intelligenter Nacht- & Flüster-Schlafmodus](#-intelligenter-nacht---flüster-schlafmodus)
+- [🏠 Abwesenheits- & Außer-Haus-Logik](#-abwesenheits---außer-haus-logik)
 - [❄️ Frostschutz-Automatik](#️-frostschutz-automatik)
 - [💨 CO2-Rettung: Durchlüften statt Höchststufe](#-co2-rettung-durchlüften-statt-höchststufe)
 - [📅 Autarker Wochenzeitplan](#-autarker-wochenzeitplan)
-- [🔔 Erweiterte Alarm- & Filterüberwachung](#-erweiterte-alarm--filterüberwachung)
+- [🔔 Erweiterte Alarm- & Filterüberwachung](#-erweiterte-alarm---filterüberwachung)
 - [🔄 Closed-Loop Drehzahlüberwachung](#-closed-loop-drehzahlüberwachung)
 - [🌬️ Aerodynamische Rückwärts-Kompensation](#️-aerodynamische-rückwärts-kompensation)
 - [🧠 KI-gestützte vorausschauende Lüftungssteuerung](#-ki-gestützte-vorausschauende-lüftungssteuerung)

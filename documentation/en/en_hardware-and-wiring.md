@@ -167,14 +167,14 @@ The system is based on the [Seeed XIAO ESP32C6](https://wiki.seeedstudio.com/xia
 
 | XIAO Pin | GPIO | Function | Remark |
 | :--- | :--- | :--- | :--- |
-| **D0** | GPIO0 | [ADC Input](https://esphome.io/components/sensor/adc.html) | NTC Outside (Exhaust Air) |
-| **D1** | GPIO1 | [ADC Input](https://esphome.io/components/sensor/adc.html) | NTC Inside (Supply Air) |
+| **D0** | GPIO0 | [ADC Input](https://esphome.io/components/sensor/adc.html) | NTC Outside (`temp_zuluft`, "Temp. Zuluft (Außen)") |
+| **D1** | GPIO1 | [ADC Input](https://esphome.io/components/sensor/adc.html) | NTC Inside (`temp_abluft`, "Temp. Abluft (Innen)") |
 | **D2** | GPIO2 | Output | **MCP23017 Reset** |
 | **D3** | GPIO21 | Output | **PCA9685 OE** (Output Enable) |
 | **D4** | GPIO22 | [I2C SDA](https://esphome.io/components/i2c.html) | SCD43, BMP390, PCA9685, MCP23017 |
 | **D5** | GPIO23 | [I2C SCL](https://esphome.io/components/i2c.html) | SCD43, BMP390, PCA9685, MCP23017 |
-| **D6** | GPIO16 | [UART RX](https://esphome.io/components/uart.html) | **HLK-LD2450 Radar RX** |
-| **D7** | GPIO17 | [UART TX](https://esphome.io/components/uart.html) | **HLK-LD2450 Radar TX** |
+| **D6** | GPIO16 | [UART TX](https://esphome.io/components/uart.html) | → **HLK-LD2450 Radar RX** |
+| **D7** | GPIO17 | [UART RX](https://esphome.io/components/uart.html) | ← **HLK-LD2450 Radar TX** |
 | **D8** | GPIO19 | [PWM Output](https://esphome.io/components/output/ledc.html) | **Fan PWM Primary** |
 | **D9** | GPIO20 | [Pulse Counter](https://esphome.io/components/sensor/pulse_counter.html) | **Fan Tach** (Pullup via 3V3) |
 | **D10** | GPIO18 | - | Not connected (NC) |

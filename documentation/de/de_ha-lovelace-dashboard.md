@@ -25,8 +25,6 @@ Dieses Dokument beschreibt das modulare Lovelace-Dashboard für **VentoSync**-Ge
   - [6. Switches](#6-switches)
 - [Entity-Referenz](#entity-referenz)
 - [Geräte hinzufügen](#geräte-hinzufügen)
-- [Anpassungen](#anpassungen)
-- [Fehlerbehebung](#fehlerbehebung)
 
 ---
 

@@ -3,7 +3,7 @@
 [![Language: EN](https://img.shields.io/badge/Language-EN-red.svg)](../en/en_ventomaxx-comparison.md)
 
 
-Dieser Vergleich basiert auf der Analyse der VentoMaxx Bedienungsanleitung (`MA-BA_Endmontage_V1_V3-WRG_DE_2502.pdf`) und dem aktuellen Funktionsumfang der VentoSync ESPHome-Firmware (Stand: April 2026).
+Dieser Vergleich basiert auf der Analyse der VentoMaxx Bedienungsanleitung (`MA-BA_Endmontage_V1_V3-WRG_DE_2502.pdf`) und dem aktuellen Funktionsumfang der VentoSync ESPHome-Firmware (Stand: Dezember 2026).
 
 ## 🏆 Zusammenfassung
 
@@ -25,7 +25,7 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 
 | Feature | VentoMaxx V-WRG (Original) | VentoSync (Dieses Projekt) | Vorteil VentoSync |
 | :--- | :--- | :--- | :--- |
-| **Wärmerückgewinnung (WRG)** | Statischer Zyklus: **70 Sek.** (fix) | **Dynamischer Zyklus**: 50s – 90s (je nach Stufe/Temp) | ✅ **Höhere Effizienz** durch angepasste Zykluszeiten |
+| **Wärmerückgewinnung (WRG)** | Statischer Zyklus: **70 Sek.** (fix) | **Dynamischer Zyklus**: 70 s (Stufe 1) … 50 s (Stufe 10) je Richtung | ✅ **Höhere Effizienz** durch angepasste Zykluszeiten |
 | **Querlüftung (Sommer)** | ✅ Ja | ✅ Ja (via App/Panel/Automatik) | ⚖️ Gleichwertig |
 | **Auto-Sommerbetrieb** | ❌ Nein (manuell umschalten) | ✅ **Automatische Querlüftung** wenn Außentemp. < Innentemp. (NTC + ESP-NOW Gruppendaten) | ✅ **Kein manuelles Umschalten nötig** |
 | **Stoßlüftung** | 15 Min. in eine Richtung, dann 105 Min. Pause | ✅ Ja (gleicher 15/105-min-Zyklus in eine Richtung; Stufe frei wählbar 1–10, raumweit synchronisiert) | ✅ **Flexibler** |
@@ -35,10 +35,11 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 | **Automatik (Feuchte)** | Schwellwerte fest: 55%, 65%, 75% r.F. | ✅ **PID-Regler** mit konfigurierbarem Grenzwert (40-100%), Outdoor-Feuchte-Vergleich, Deadband-Hysterese (±2%) | ✅ **Präzise & leise** mit Präzisionssensor + Outdoor-Check |
 | **Anwesenheit** | ❌ Nein | ✅ **mmWave-Radar (HLK-LD2450)**: raumweiter Stufen-Versatz (-5 … +5) bei Anwesenheit (manuelle Modi) | ✅ **Bedarfsgerecht** durch Code Anpassung jeder beliebige Anwesenheitssensor integrierbar |
 | **Fenstersperre** | ❌ Nein | ✅ **Window Guard**: Lüftung wird nach 5s Zeitverzögerung bei offenem Fenster angehalten (raumweit via ESP-NOW) und setzt bei geschlossenen Fenstern automatisch im vorigen Modus fort | ✅ **Energieersparnis & Geräuschreduktion** |
-| **Sanftanlauf** | ✅ fest implementiert | ✅ **Slew-Rate Limiter**: Sanfte Übergänge (~5%/s) bei Drehzahländerungen | ⚖️ Gleichwertig |
+| **Sanftanlauf** | ✅ fest implementiert | ✅ **Slew-Rate Limiter**: Sanfte Übergänge (~10 % der vollen Geschwindigkeit pro Sekunde) bei Drehzahländerungen, 5-s-Rampe bei Richtungswechseln | ⚖️ Gleichwertig |
 | **Phasen-Kontinuität** | ✅ fest implementiert | ✅ **Intelligente Skalierung**: Nahtlose Fortführung bei Intensitätswechseln | ⚖️ Gleichwertig, aber in VentoSync in Home Assistant konfigurierbar |
 | **Kindersicherung** | ❌ Nein | ✅ **Child Lock**: Tasten via HA sperrbar, lokaler Override durch 5s Halten der Modus-Taste | ✅ **Sicherheit** auch für Mietwohnungen einsetzbar |
 | **Urlaubsmodus** | ❌ Nein | ✅ **Vacation Mode**: Zentraler Energiesparmodus mit Auto-Wiederherstellung | ✅ **Komfort** |
+| **Nachtmodus** | ❌ Nein (manuell abschalten) | 📋 Geplant: zeitgesteuerte Drosselung/Dimmung | ✅ **Komfort** (in Planung) |
 
 ---
 
@@ -68,7 +69,7 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 | **Kommunikation** | Kabelgebunden (über Stromnetz), eventuell Phasenkoppler nötig | **ESP-NOW Funk** (Ausfallsicher, kein Router nötig, 2.4GHz Unicast) | ✅ **Keine Phasenkoppler nötig** |
 | **Versionierung** | Manuell / Keine | ✅ **Patch-Level-Auto-Update**: Vollautomatisches Tracking der Firmware-Version | ✅ **Zukunftssicher & Transparent & Open-Source** |
 | **Synchronisierung** | Master/Slave (DIP-Schalter) | **Mesh-Netzwerk** (Auto-Discovery, PID-Demand-Sync, Settings-Mirroring), Device mit ID 1 ist Master | ✅ **Echtzeit + Drahtlos** |
-| **Stromverbrauch** | Standby < 1W | Standby **~0.5W** / Stufe 1: **2.7W** / Stufe 10: **5.0W** | ✅ **Extrem Sparsam** trotz erhöhtem Funktionsumfang |
+| **Stromverbrauch** | Standby < 1W | Standby **~0.5W** / Stufe 1: **2,7–2,9 W** / Stufe 10: **5,0–6,0 W** | ✅ **Extrem Sparsam** trotz erhöhtem Funktionsumfang |
 
 ---
 
@@ -83,6 +84,7 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 | **Dashboard** | ❌ Nein | ✅ **Lokal (Async Webserver)**: High-End UI mit **Tailwind CSS** | ✅ **Premium UX** |
 | **Daten-Visualisierung**| ❌ Nein | ✅ **Echtzeit-Graphen**: Chart.js für CO2, Temp, Feuchte, RPM | ✅ **Transparenz** |
 | **Automatik-Status** | ❌ Nein | ✅ **Text in HA**: was die Lüftung macht und warum (z. B. „CO2 erhöht: 1150 ppm → Stufe 5“) + HA-Ereignisse | ✅ **Nachvollziehbar** |
+| **Einstellungs-Sync** | ❌ Nein (jedes Gerät einzeln) | ✅ **Automatisch via ESP-NOW**: alle raumweiten Einstellungen werden im Raum synchronisiert | ✅ **Einmal einstellen, überall aktiv** |
 | **Gruppensteuerung** | Master/Slave über Kabel | ✅ **ESP-NOW Group Controller**: Alle Geräte als eine Einheit im HA Dashboard | ✅ **Intuitiv + kabellos** |
 | **Netzwerk-Visualisierung** | ❌ Nein | ✅ **ESP-NOW Live-Ansicht**: Status aller Peers im Dashboard | ✅ **Echtzeit-Monitoring** |
 | **Updates** | ❌ Nein (Hardware-Tausch nötig) | ✅ **OTA-Updates** (Over-the-Air) | ✅ **Zukunftssicher** |

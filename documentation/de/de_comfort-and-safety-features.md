@@ -54,7 +54,7 @@ Nicht alle verbauten Lüfter verfügen über ein physisches Tachosignal (z. B. d
 
 Für eine einfache Diagnose und Überwachung der ESP-NOW-Gruppensynchronisation stellt VentoSync eine Klartext-Sensor-Entität in Home Assistant bereit:
 
-* `text_sensor.lufter_richtung` („Lüfter Richtung“):
+* `sensor.lufter_richtung` („Lüfter Richtung“):
   * 🟢 **„Zuluft (Rein)“**
   * 🔵 **„Abluft (Raus)“**
   * ⚫ **„Stillstand“**

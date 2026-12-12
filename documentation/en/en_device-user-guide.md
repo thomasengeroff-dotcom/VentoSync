@@ -18,7 +18,7 @@ Mode names are given in German as they appear on the device's Home Assistant and
 ## 📑 Contents
 
 1. [Quick Reference](#-quick-reference)
-2. [Control Panel Overview](#-control-panel-overview)
+2. [Control Panel Overview](#️-control-panel-overview)
 3. [The Buttons](#-the-buttons)
 4. [Operating Modes](#-operating-modes)
 5. [Fan Level (1–10)](#-fan-level-110)
@@ -28,7 +28,7 @@ Mode names are given in German as they appear on the device's Home Assistant and
 9. [Several Units in One Room](#-several-units-in-one-room)
 10. [Power-Up, Restart and Power Failure](#-power-up-restart-and-power-failure)
 11. [States the Unit Enters on Its Own](#-states-the-unit-enters-on-its-own)
-12. [Troubleshooting](#-troubleshooting)
+12. [Troubleshooting](#️-troubleshooting)
 13. [Safety Notes](#️-safety-notes)
 
 ---
@@ -243,7 +243,7 @@ appear on **every** unit (not only the Master) and regardless of whether the pan
 | Pattern | Meaning | Cause | What to do |
 | :--- | :--- | :--- | :--- |
 | **2× long** (0.5 s each), then 5 s pause | **Lost connection to a partner unit** | A unit of the same room has not reported for more than 3 minutes (e.g. no power, defective, out of range). Only active when "ESP-NOW Peerprüfung" (peer check) is switched on in Home Assistant (on by default); at the earliest 3 minutes after start-up. | Check that all units of the room have power (Power LED lit?). Restart the affected unit if necessary (Power > 10 s). If a unit is permanently out of service, switch off the peer check in Home Assistant. |
-| **3× long** (0.5 s each), then 5 s pause | **Wi-Fi connection lost** | The unit has been connected to neither Wi-Fi nor Home Assistant for more than 30 seconds. | Check router / Wi-Fi. Ventilation **continues normally**; coordination between the units of the room also works without Wi-Fi. If the unit cannot rejoin the Wi-Fi at all, it opens its own hotspot for reconfiguration (see [Troubleshooting](#-troubleshooting)). |
+| **3× long** (0.5 s each), then 5 s pause | **Wi-Fi connection lost** | The unit has been connected to neither Wi-Fi nor Home Assistant for more than 30 seconds. | Check router / Wi-Fi. Ventilation **continues normally**; coordination between the units of the room also works without Wi-Fi. If the unit cannot rejoin the Wi-Fi at all, it opens its own hotspot for reconfiguration (see [Troubleshooting](#️-troubleshooting)). |
 | **4× very fast** (0.1 s each), then 2 s pause, **full brightness** | **Overheating warning** | The temperature inside the unit is **50–60 °C** (power supply limit range). | Find the heat source (direct sun on the indoor unit, heating, covered vents). The warning clears automatically below 48 °C. **At 60 °C the unit shuts down for protection** (see below). |
 | **Slow pulse** (1 s on, 2 s off) | **Window open – ventilation paused** | Home Assistant reports an open window in the room; after 5 s all fans of the room stop. The pulse is shown for only about **30 seconds** (then off so it does not disturb at night) – the pause itself continues. | Close the window – ventilation resumes automatically in the selected mode. |
 | **Permanently dim on** | **No error** – this unit is the room's **Master** | – | – |

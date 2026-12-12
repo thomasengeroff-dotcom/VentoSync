@@ -19,7 +19,7 @@ almost every room, which makes it a natural place for proxy coverage.
 - [How it works](#-how-it-works)
 - [Switching it on and off](#-switching-it-on-and-off)
 - [The firmware size problem](#-the-firmware-size-problem)
-- [Installation](#-installation)
+- [Installation](#️-installation)
 - [Radio coexistence with Wi-Fi and ESP-NOW](#-radio-coexistence-with-wi-fi-and-esp-now)
 - [Limitations & FAQ](#-limitations--faq)
 
