@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6] - 2026-12-15
+
+### Security / Stability
+
+- **ESPHome 2026.11.3** — CI, YAML lint, `upload_all.sh` and the READMEs pin ESPHome `2026.11.3` (was `2026.11.2`).
+  This is ESPHome's [security update](https://esphome.io/blog/2026/12/11/critical-security-update-in-esphome-2026-11-3/) for
+  critical vulnerabilities in the Python library `orjson`, used by the ESPHome Device Builder (dashboard), the Desktop App
+  and the container. **Device firmware is not affected** — according to ESPHome no device has to be flashed because of it.
+  If you run the Device Builder (e.g. as a Home Assistant app), update it to 2026.11.3 and Home Assistant to 2026.12.2.
+- Firmware-relevant fixes in 2026.11.3: Wi-Fi preferences are created once at setup instead of on every enable
+  (esphome#23821); the task watchdog timeout is raised while BLE is torn down (esphome#23438, only `nosensor-btproxy`).
+
+### Changed
+
+- Local builds: `upload_all.sh` aborts with ESPHome 2026.11.2 — update with `pip install esphome==2026.11.3`.
+
+No ESP-NOW protocol change — devices can be updated individually.
+
 ## [1.1.5] - 2026-12-09
 
 ### Changed
