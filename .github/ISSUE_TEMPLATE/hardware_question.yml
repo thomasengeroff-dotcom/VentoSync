@@ -1,0 +1,46 @@
+name: Hardware question / Hardware-Frage
+description: PCB, wiring, sensor boards, fans or compatibility. / Platine, Verdrahtung, Sensoren, Lüfter, Kompatibilität.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > ⚠️ The PCB is connected to **230 V mains**. Installation must only be done by a qualified electrician.
+        > Die Platine hängt am **230-V-Netz**. Einbau nur durch eine Elektrofachkraft.
+
+        Please check the [hardware & wiring guide](https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/en/en_hardware-and-wiring.md) first.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Getting a PCB
+        - PCB assembly / BOM
+        - Wiring / installation
+        - Sensor boards (SCD43, SGP41 + SHT45, radar, NTC)
+        - Fans (VentoMaxx original, AxiRev 126, others)
+        - Compatibility with other ventilation units
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: pcb
+    attributes:
+      label: PCB revision
+      options:
+        - PCB v1.0 (Seeed XIAO ESP32-C6)
+        - PCB v2.0 (ESP32-C6-MINI-1U)
+        - Not built yet
+        - Other
+  - type: input
+    id: unit
+    attributes:
+      label: Ventilation unit
+      placeholder: "VentoMaxx V-WRG …"
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: Photos of the board or wiring help a lot.
+    validations:
+      required: true

@@ -1,0 +1,36 @@
+name: Feature request / Funktionswunsch
+description: Suggest an idea or improvement. / Eine Idee oder Verbesserung vorschlagen.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Deutsch oder Englisch, beides ist willkommen. Please describe the problem first, then your idea.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What situation is not handled well today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How should VentoSync behave? Which mode, button, dashboard or Home Assistant entity is involved?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Affected areas
+      options:
+        - label: Ventilation logic / operating modes
+        - label: Room sync (ESP-NOW, several devices)
+        - label: Home Assistant entities
+        - label: Local web dashboard
+        - label: Control panel (buttons / LEDs)
+        - label: Hardware / sensors
