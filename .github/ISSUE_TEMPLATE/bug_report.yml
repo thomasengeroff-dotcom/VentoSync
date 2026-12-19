@@ -1,0 +1,101 @@
+name: Bug report / Fehlerbericht
+description: Something does not work as expected. / Etwas funktioniert nicht wie erwartet.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Deutsch oder Englisch, beides ist willkommen.
+        Please check the [open issues](https://github.com/thomasengeroff-dotcom/VentoSync/issues) first.
+        **Security issues:** please do not report them here, see [SECURITY.md](https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: "`sensor.projektversion` in Home Assistant or the local web dashboard, e.g. 1.1.5"
+      placeholder: "1.1.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Firmware variant
+      options:
+        - ventosync-full (SCD43 + radar)
+        - ventosync-scd43-only
+        - ventosync-radar-only
+        - ventosync-ntconly
+        - ventosync-nosensor
+        - ventosync-sgp41
+        - ventosync-v2-scd43-only
+        - ventosync-v2-sgp41
+        - ventosync-v2-nosensor
+        - ventosync-nosensor-btproxy
+        - ventosync-nosensor-mqtt
+        - Own build / other
+    validations:
+      required: true
+  - type: dropdown
+    id: pcb
+    attributes:
+      label: PCB revision
+      options:
+        - PCB v1.0 (Seeed XIAO ESP32-C6)
+        - PCB v2.0 (ESP32-C6-MINI-1U)
+        - Other / breadboard
+    validations:
+      required: true
+  - type: dropdown
+    id: fan
+    attributes:
+      label: Fan type (Lüftertyp)
+      options:
+        - VentoMaxx original
+        - ebm-papst AxiRev 126
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Room setup
+      description: Number of devices in the room, device ID / phase of the affected device, Home Assistant or standalone
+      placeholder: "2 devices, affected device ID 2 / phase B, with Home Assistant"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Operating mode when it happened
+      options:
+        - Smart-Automatik
+        - Wärmerückgewinnung
+        - Durchlüften
+        - Stoßlüftung
+        - Aus
+        - Urlaubsmodus (vacation mode) active
+        - Not mode related
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Switch to …
+        2. Press the … button
+        3. …
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Excerpt from `esphome logs <variant>.yaml` or the ESPHome device log in Home Assistant. Remove Wi-Fi names, IPs and keys if you like."
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots / additional context
+      description: Dashboard or Home Assistant screenshots, photos of LEDs, measurements.
