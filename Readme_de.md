@@ -79,6 +79,7 @@ Achtung: Diese Lösung ist nicht kompatibel mit der VentoMaxx ZR-WRG Serie, da d
 - [🙏 Danksagungen / Credits](#-danksagungen--credits)
 - [⚠️ Sicherheitshinweise](#️-sicherheitshinweise)
 - [⚖️ Rechtlicher Haftungsausschluss](#️-rechtlicher-haftungsausschluss)
+- [🤝 Mitmachen & Sicherheit](#-mitmachen--sicherheit)
 - [📜 Lizenz](#-lizenz)
 
 ---
@@ -764,6 +765,12 @@ Ein besonderer Dank gilt **[patrickcollins12](https://github.com/patrickcollins1
 Dieses Projekt ist eine unabhängige Open-Source-Entwicklung. Es steht in **keiner** Verbindung zu der **VentoMaxx GmbH** und wird von dieser weder unterstützt noch empfohlen. Die Verwendung des Markennamens „VentoMaxx“ dient ausschließlich Identifikations- und Kompatibilitätszwecken.
 
 Obwohl alle Anstrengungen unternommen wurden, um die Sicherheit und Funktionalität dieser Firmware und des zugehörigen PCB-Designs zu gewährleisten, übernimmt der Endbenutzer die volle Verantwortung für die Installation, Verkabelung und Nutzung. Modifikationen an Ihrem Lüftungsgerät können zum Erlöschen der Garantie führen und sollten nur von qualifiziertem Fachpersonal durchgeführt werden.
+
+---
+
+## 🤝 Mitmachen & Sicherheit
+
+Fehlerberichte, Messwerte von echten Geräten und Pull Requests sind willkommen — bitte die Issue-Formulare nutzen und vorher [CONTRIBUTING.md](CONTRIBUTING.md) lesen (Englisch; Issues dürfen auf Deutsch sein). Sicherheitslücken bitte vertraulich melden, wie in [SECURITY.md](SECURITY.md) beschrieben, nie als öffentliches Issue.
 
 ---
 

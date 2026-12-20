@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/thomasengeroff-dotcom/VentoSync/security/advisories/new
+    about: Please report security issues privately, not as a public issue (see SECURITY.md).
+  - name: Documentation (English)
+    url: https://github.com/thomasengeroff-dotcom/VentoSync/tree/master/documentation/en
+    about: Setup guides, Home Assistant entities, operating modes and hardware wiring.
+  - name: Dokumentation (Deutsch)
+    url: https://github.com/thomasengeroff-dotcom/VentoSync/tree/master/documentation/de
+    about: Einrichtung, Home-Assistant-Entitäten, Betriebsmodi und Verdrahtung.
