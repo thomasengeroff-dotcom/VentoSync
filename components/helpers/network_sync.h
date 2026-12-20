@@ -562,17 +562,17 @@ inline void sync_settings_to_peers() {
  *          ui_controls.yaml; setting-specific side effects (PID setpoint,
  *          re-evaluation) follow there.
  *
- * @param[in] global  The setting's global (int).
- * @param[in] number  Its HA number entity.
- * @param[in] x       The value from HA.
- * @param[in] range   HA slider range (ventosync::settings).
+ * @param[out] global  The setting's global value — `id(global)` in a YAML
+ *                     lambda is the value itself (int&), not the component.
+ * @param[in]  number  Its HA number entity.
+ * @param[in]  x       The value from HA.
+ * @param[in]  range   HA slider range (ventosync::settings).
  * @return  The applied value.
  */
-template <typename Global>
-inline int set_room_number(Global *global, esphome::template_::TemplateNumber *number, float x,
+inline int set_room_number(int &global, esphome::template_::TemplateNumber *number, float x,
                            ventosync::settings::Range range) {
   const int value = range.clamp(std::isfinite(x) ? std::lround(x) : range.min);
-  if (global != nullptr) global->value() = value;
+  global = value;
   if (number != nullptr) number->publish_state(static_cast<float>(value));
   sync_settings_to_peers();
   return value;
