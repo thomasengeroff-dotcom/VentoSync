@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6] - 2026-12-20
+
+Refactoring from the tech-debt review (phases 1–3): one registry for the room-wide settings, the Smart-Automatik level
+decision as a tested pure function, Chart.js pinned. Little visible behaviour change; the fixes are listed under *Fixed*.
+
+### Fixed
+
+- **Room-wide values from other devices only inside the HA slider ranges.** `handle_config_sync()` took over the
+  Smart-Automatik CO2 setpoint from 400 to 5000 ppm (slider 400–2000) and the humidity setpoint from 0 % (slider 40–100):
+  a peer could set a value Home Assistant cannot show, and the PID setpoint followed it. Now every room-wide number uses
+  its slider range — also the min / max level (1–3 / 5–10, before only 1–10), the Durchlüften duration (0–120 min, before
+  up to 1440) and the LED brightness (5–100 %). Values from the sliders were always inside, so rooms with only 1.1.x
+  devices see no difference.
+- **Dashboard: "ESP-NOW Peerprüfung" no longer tagged RAUMWEIT** — it is set per device and was never shared.
+
+### Changed
+
+- **Registry of the room-wide settings** (`components/ventilation_logic/room_settings.h`, `ventosync::settings`): key,
+  HA entity and slider range of every room-wide setting in one table. It drives the peer adoption (`adopt_room_number()`,
+  which replaces ~150 lines of repeated blocks in `handle_config_sync()`), the local `set_action`s in `ui_controls.yaml`
+  (`set_room_number()`: clamp, store, publish, send; no C-style casts any more), the dashboard's RAUMWEIT / PRÜFEN badges
+  (new `/meta` key `room_wide`; the page no longer keeps its own flags) and a new CI check: `ci_config.py check` fails if a
+  range differs from its YAML slider or an entity is missing.
+- **Smart-Automatik level decision as one pure function** (`ventosync::auto_level::decide()` in `auto_level.h`):
+  NOx boost, hold on missing demand data, level window / Smart Climate Control cap, Master following, demand mapping,
+  level override and soft ramp. `evaluate_auto_mode()` (213 → ~150 lines) only collects the inputs and applies the result;
+  the order and every rule are unchanged.
+- **Web dashboard: Chart.js pinned** to 4.6.3 (`dist/chart.umd.min.js`) with a Subresource Integrity hash — a new
+  Chart.js release can no longer break the charts or run unreviewed code in the device's page. Same version as before
+  (the unversioned URL served 4.6.3).
+- Unit tests T-8k (registry: ranges, adoption, keys) and T-8l (scenarios of the level decision: NaN hold, NOx boost,
+  AC cap and its lift, Master following, override with cap / emergency / NOx).
+
+No ESP-NOW protocol change — devices can be updated individually.
+
 ## [1.1.5] - 2026-12-09
 
 ### Changed

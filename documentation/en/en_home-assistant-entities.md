@@ -10,6 +10,9 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
 >
 > Entities depending on missing hardware are hidden in the reduced variants (`internal: true`): climate sensors without a sensor board (SCD43 / SGP41 + SHT45), NTC and efficiency sensors in `nosensor`.
 
+> [!NOTE]
+> **Room-wide** settings are shared by all devices of the room over ESP-NOW. A device takes over a value from another device only inside the range listed here (the HA slider range); since *1.1.6* this applies to every room-wide number, before that the CO2 setpoint was taken over up to 5000 ppm and the humidity setpoint from 0 %. The list of room-wide settings and their ranges is `components/ventilation_logic/room_settings.h`.
+
 ## 1. Control & Operating Mode
 
 * **`fan.ventosync_hrv`** ("VentoSync HRV", YAML ID `ventosync_hrv_fan`)

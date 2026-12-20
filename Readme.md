@@ -240,7 +240,7 @@ You do not need a smart home server to use VentoSync: Each ventilation unit host
   <img src="documentation/screenshots/wrg-dashboard2.png" alt="WRG Dashboard: devices in the room, 24 h history and statistics" width="48%" />
 </p>
 
-> 👉 *The dashboard is the device's web page at `http://<device-ip>/` (since 0.10.55 it replaces the native ESPHome page; the "Visit" link in Home Assistant opens it). The page is fully styled without internet access, e.g. in the fallback hotspot (since 0.10.57); only the charts need internet (Chart.js). For all dashboard features and the ESP-NOW live visualization, see [📄 Local Web Dashboard Guide](documentation/en/en_local-web-dashboard.md).*
+> 👉 *The dashboard is the device's web page at `http://<device-ip>/` (since 0.10.55 it replaces the native ESPHome page; the "Visit" link in Home Assistant opens it). The page is fully styled without internet access, e.g. in the fallback hotspot (since 0.10.57); only the charts need internet (Chart.js, a fixed version checked by its integrity hash since 1.1.6). For all dashboard features and the ESP-NOW live visualization, see [📄 Local Web Dashboard Guide](documentation/en/en_local-web-dashboard.md).*
 
 ## 📡 ESP-NOW: Wireless Autonomy
 
@@ -510,7 +510,7 @@ Since 0.10.31, direct uploads to the device (`esphome run` / `esphome upload`, `
 
 #### 🌐 Web Dashboard Access (no login by default)
 
-The web dashboard (`http://<device-ip>/`) has **no login**: anyone in the same network can read the values and change the mode, fan level and room-wide settings. The LAN is the trust boundary, as for the API (see above).
+The web dashboard (`http://<device-ip>/`) has **no login**: anyone in the same network can read the values and change the mode, fan level and room-wide settings. The LAN is the trust boundary, as for the API (see above). Room-wide values received from another device are only taken over inside the HA slider ranges (all room-wide numbers since 1.1.6).
 
 - **Enable a login** in your own build: uncomment the `auth:` block under `web_server:` in `packages/base/esp32c6_common.yaml` and add `webuser` / `webpw` to `secrets.yaml`. It protects the dashboard and all its endpoints (`/`, `/ui`, `/state`, `/stream`, `/history`, `/meta`, `/set`). The release binaries keep it off, because they are built without secrets.
 - **Flood protection** (since 0.10.42): the dashboard queues at most 16 pending changes; further `/set` requests get HTTP 503 until the queue is drained (every 100 ms), and values longer than 32 characters are rejected.

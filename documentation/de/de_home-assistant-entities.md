@@ -10,6 +10,9 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
 >
 > Entitäten, die fehlende Hardware voraussetzen, sind in den reduzierten Varianten ausgeblendet (`internal: true`): Klimasensoren ohne Sensorboard (SCD43 / SGP41 + SHT45), NTC- und Effizienzsensoren in `nosensor`.
 
+> [!NOTE]
+> **Raumweite** Einstellungen teilen alle Geräte des Raums per ESP-NOW. Ein Gerät übernimmt einen Wert von einem anderen Gerät nur innerhalb des hier genannten Bereichs (HA-Slider-Bereich); seit *1.1.6* gilt das für jede raumweite Zahl, vorher wurde der CO2-Grenzwert bis 5000 ppm und der Feuchte-Grenzwert ab 0 % übernommen. Die Liste der raumweiten Einstellungen mit ihren Bereichen steht in `components/ventilation_logic/room_settings.h`.
+
 ## 1. Steuerung & Betriebsmodus
 
 * **`fan.ventosync_hrv`** („VentoSync HRV“, YAML-ID `ventosync_hrv_fan`)
