@@ -1,5 +1,5 @@
 {
-    "project_version": "1.1.5",
-    "project_date": "2026-12-09",
-    "project_description": "ESPHome 2026.11.2 (was 2026.10.2); no behaviour change."
+    "project_version": "1.1.6",
+    "project_date": "2026-12-20",
+    "project_description": "Refactoring: room-wide settings registry (slider ranges for peer values), pure Smart-Automatik level decision, Chart.js pinned."
 }
