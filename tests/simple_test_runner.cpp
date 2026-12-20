@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-05
+// Modified:    2026-12-20
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -35,6 +35,7 @@
 #include "../components/ventilation_logic/summer_bypass.h"
 #include "../components/ventilation_logic/history.h"
 #include "../components/ventilation_logic/fan_profile.h"
+#include "../components/ventilation_logic/room_settings.h"
 #include "../components/ventilation_group/ventilation_packet.h"
 #include <cassert>
 #include <cmath>
@@ -2560,6 +2561,182 @@ bool test_fan_calibration() {
   return true;
 }
 
+// ============================================================
+// T-8k: Room-wide settings registry (room_settings.h)
+// ============================================================
+bool test_room_settings() {
+  namespace rs = ventosync::settings;
+
+  // Peer adoption uses the HA slider ranges (CO2 400-2000 ppm, humidity 40-100 %)
+  TEST_ASSERT(rs::AUTO_CO2_THRESHOLD.min == 400 && rs::AUTO_CO2_THRESHOLD.max == 2000);
+  TEST_ASSERT(rs::AUTO_HUMIDITY_THRESHOLD.min == 40 && rs::AUTO_HUMIDITY_THRESHOLD.max == 100);
+  TEST_ASSERT(!rs::should_adopt(5000, 1000, rs::AUTO_CO2_THRESHOLD));  // accepted up to 1.1.5
+  TEST_ASSERT(!rs::should_adopt(2050, 1000, rs::AUTO_CO2_THRESHOLD));
+  TEST_ASSERT(rs::should_adopt(2000, 1000, rs::AUTO_CO2_THRESHOLD));
+  TEST_ASSERT(rs::should_adopt(400, 1000, rs::AUTO_CO2_THRESHOLD));
+  TEST_ASSERT(!rs::should_adopt(399, 1000, rs::AUTO_CO2_THRESHOLD));
+  TEST_ASSERT(!rs::should_adopt(1000, 1000, rs::AUTO_CO2_THRESHOLD));  // unchanged
+  TEST_ASSERT(!rs::should_adopt(0, 60, rs::AUTO_HUMIDITY_THRESHOLD));   // accepted up to 1.1.5
+  TEST_ASSERT(!rs::should_adopt(39, 60, rs::AUTO_HUMIDITY_THRESHOLD));
+  TEST_ASSERT(rs::should_adopt(40, 60, rs::AUTO_HUMIDITY_THRESHOLD));
+  TEST_ASSERT(!rs::should_adopt(101, 60, rs::AUTO_HUMIDITY_THRESHOLD));
+  // Min / max level only inside their own sliders (1-3 / 5-10)
+  TEST_ASSERT(!rs::should_adopt(4, 2, rs::AUTO_MIN_FAN_LEVEL));
+  TEST_ASSERT(!rs::should_adopt(4, 7, rs::AUTO_MAX_FAN_LEVEL));
+  TEST_ASSERT(rs::should_adopt(-5, 0, rs::AUTO_PRESENCE));
+  TEST_ASSERT(!rs::should_adopt(121, 30, rs::VENT_TIMER));
+  TEST_ASSERT(rs::should_adopt(0, 30, rs::VENT_TIMER));  // 0 = continuous
+
+  // Local values (HA, dashboard) are clamped into the slider range
+  TEST_ASSERT(rs::AUTO_CO2_THRESHOLD.clamp(5000) == 2000);
+  TEST_ASSERT(rs::AUTO_CO2_THRESHOLD.clamp(-1) == 400);
+  TEST_ASSERT(rs::AUTO_HUMIDITY_THRESHOLD.clamp(10) == 40);
+  TEST_ASSERT(rs::LED_MAX_BRIGHTNESS.clamp(80) == 80);
+
+  // Room-wide keys (dashboard RAUMWEIT badge via /meta)
+  TEST_ASSERT(rs::is_room_wide("auto_co2_threshold"));
+  TEST_ASSERT(rs::is_room_wide("hvac_enabled"));
+  TEST_ASSERT(rs::is_room_wide("luefter_modus"));
+  TEST_ASSERT(!rs::is_room_wide("peer_check"));  // per device (badge was wrong up to 1.1.5)
+  TEST_ASSERT(!rs::is_room_wide("child_lock"));
+  TEST_ASSERT(!rs::is_room_wide("nox_boost_threshold"));  // threshold per device
+  TEST_ASSERT(!rs::is_room_wide("config_room_id"));
+
+  // range_of(): empty range for switches / selects / unknown keys
+  constexpr rs::Range sw = rs::range_of("hvac_enabled");
+  constexpr rs::Range unknown = rs::range_of("no_such_key");
+  TEST_ASSERT(sw.min > sw.max && unknown.min > unknown.max);
+
+  // Every entry: unique key, NUMBER entries with a valid range
+  constexpr size_t N = rs::COUNT;
+  for (size_t i = 0; i < N; i++) {
+    const auto &e = rs::ROOM_SETTINGS[i];
+    TEST_ASSERT(!e.key.empty() && !e.yaml_id.empty());
+    if (e.kind == rs::Kind::NUMBER) TEST_ASSERT(e.range.min < e.range.max);
+    for (size_t j = i + 1; j < N; j++) TEST_ASSERT(e.key != rs::ROOM_SETTINGS[j].key);
+  }
+  return true;
+}
+
+// ============================================================
+// T-8l: Smart-Automatik level decision chain (auto_level.h decide())
+// ============================================================
+bool test_auto_level_decide() {
+  namespace al = ventosync::auto_level;
+  const uint8_t ECO = esphome::MODE_ECO_RECOVERY;
+  const auto base = [&]() {
+    al::Inputs in;
+    in.demand = 0.0f;
+    in.user_min = 2;
+    in.user_max = 7;
+    in.hvac_min = 1;
+    in.hvac_max = 3;
+    in.current_level = 4;
+    in.mode = ECO;
+    return in;
+  };
+
+  // No demand data: hold, ramp state untouched
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = NAN;
+    const al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(d.hold && d.target_level == 4 && !ramp.initialized);
+  }
+  // NOx boost: demand 1.0 even without sensor data -> towards the max level
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = NAN;
+    in.nox_active = true;
+    const al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(!d.hold && d.demand == 1.0f && d.target_level == 5);  // ramp ±1
+  }
+  // Demand mapping inside the user's window, ramped
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = 1.0f;
+    in.current_level = 7;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 7);
+    in.demand = 0.0f;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 6);
+    in.current_level = 2;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 2);  // never below the min level
+  }
+  // Smart Climate Control cap: window 1-3, running at 6 -> ramps down
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = 0.9f;
+    in.hvac_restrict = true;
+    in.current_level = 6;
+    const al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(d.window.ac_cap && d.window.min_level == 1 && d.window.max_level == 3);
+    TEST_ASSERT(d.target_level == 5);
+    // A weak NOx event keeps the cap, a strong one lifts it
+    in.nox_active = true;
+    TEST_ASSERT(al::decide(in, ramp).window.ac_cap);
+    in.nox_strong = true;
+    in.current_level = 7;
+    const al::Decision lifted = al::decide(in, ramp);
+    TEST_ASSERT(!lifted.window.ac_cap && lifted.window.max_level == 7 && lifted.target_level == 7);
+  }
+  // Slave follows a fresh Master (not its own demand), clamped into the window
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = 1.0f;
+    in.current_level = 6;
+    in.master_level = 4;
+    const al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(d.following_master && d.target_level == 5);
+    in.master_level = 9;
+    in.current_level = 7;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 7);  // clamped to the max level
+    in.hvac_restrict = true;                               // AC state not yet in the Master's heartbeat
+    TEST_ASSERT(al::decide(in, ramp).target_level == 6);   // local cap 3, ramped
+  }
+  // Level override replaces the automatic, outside its window too
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.current_level = 7;
+    in.override_active = true;
+    in.override_level = 8;
+    const al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(d.target_level == 8 && !d.override_emergency);
+    // ... but the AC cap clamps it
+    in.hvac_restrict = true;
+    in.current_level = 3;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 3);
+  }
+  // Override + health emergency / NOx boost: the automatic may go higher
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = 1.0f;
+    in.current_level = 2;
+    in.override_active = true;
+    in.override_level = 2;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 2);  // override holds level 2
+    in.health_emergency = true;
+    al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(d.override_emergency && d.target_level == 3);  // towards 7, ramped
+    in.health_emergency = false;
+    in.nox_active = true;
+    d = al::decide(in, ramp);
+    TEST_ASSERT(d.override_emergency && d.target_level == 3);
+  }
+  // Swapped user window is ordered
+  {
+    const al::Window w = al::level_window(7, 2, false, 1, 3, false, false);
+    TEST_ASSERT(w.min_level == 2 && w.max_level == 7 && !w.ac_cap);
+  }
+  return true;
+}
+
 int main() {
   std::cout << "Running VentilationLogic Tests..." << std::endl;
 
@@ -2735,6 +2912,8 @@ int main() {
     {"T-8h: Packets of another room are not adopted", test_is_same_room},
     {"T-8i: Fan types (VentoMaxx original, AxiRev 126 profile)", test_fan_profiles},
     {"T-8j: AxiRev board calibration and PWM frequency", test_fan_calibration},
+    {"T-8k: Room-wide settings registry (slider ranges, keys)", test_room_settings},
+    {"T-8l: Smart-Automatik level decision chain", test_auto_level_decide},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {

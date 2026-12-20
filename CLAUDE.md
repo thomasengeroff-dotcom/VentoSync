@@ -259,7 +259,11 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   `static_assert` keeps two heartbeats inside `PEER_TIMEOUT_MS`; clamped on input, boot restore and peer adoption). **Peer timeout:** `PEER_TIMEOUT_MS = 900000` (15 min)
   for mode/level following and the dashboard.
 - **Room-wide settings** (sliders incl. the summer cooling threshold, HVAC switch, vacation preset): a change is sent as `MSG_STATE` (`sync_settings_to_peers()`),
-  applied in `handle_config_sync()` only inside the HA slider ranges, and re-asserted by the Master heartbeat.
+  applied in `handle_config_sync()` only inside the HA slider ranges, and re-asserted by the Master heartbeat. The list and the
+  ranges live in **one registry**, `components/ventilation_logic/room_settings.h` (`ventosync::settings::ROOM_SETTINGS`): peers'
+  numbers go through `adopt_room_number()`, local `set_action`s through `set_room_number()` (both `network_sync.h`), `/meta`
+  `room_wide` feeds the dashboard's RAUMWEIT badges, and `ci_config.py check` compares each range with its YAML slider. Never
+  hard-code a range or a room-wide flag elsewhere.
 - **Level from a peer** (`handle_state_sync()`): decided by `ventosync::packet::level_to_adopt()` — by the packet's mode
   (a packet that switches the room out of Smart-Automatik arrives while the receiver still runs it) and compared with
   `fan_intensity_level`, never with `VentilationController::current_fan_intensity` (`on_packet_received()` has already
@@ -315,7 +319,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::config`, `ventosync::espnow`, `ventosync::ha_fan`, `ventosync::health`, `ventosync::hrv`,
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
-`ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`.
+`ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -357,7 +361,12 @@ Complex YAML lambda logic is extracted into focused header files:
   - `auto_status.h` (`ventosync::auto_status`): Automatik-Status reason/text (`describe()`), keys, `ReasonTracker`.
   - `espnow_auth.h` (`ventosync::espnow_auth`): SHA-256 / HMAC-SHA256, frame trailer `seal()` / `verify()`, `ReplayGuard`.
   - `auto_level.h` (`ventosync::auto_level`): Smart-Automatik soft ramp (`ramp_level()`, ±1 / ±2 after a mode
-    change) and `master_level()` (slaves follow a fresh Master).
+    change), `master_level()` (slaves follow a fresh Master), `level_window()` and `decide()` — the level decision of
+    `evaluate_auto_mode()` as one pure function (NOx boost, NaN hold, window / AC cap, Master following, demand mapping,
+    level override, ramp). `evaluate_auto_mode()` only collects the `Inputs` and applies the `Decision`; put new level
+    rules into `decide()` with a T-8l scenario, not into the glue.
+  - `room_settings.h` (`ventosync::settings`): registry of the room-wide settings (dashboard key, YAML entity, slider
+    range), see *Room-wide settings* in the ESP-NOW section.
   - `summer_bypass.h` (`ventosync::summer`): summer bypass `decide()` (thresholds, hysteresis, AC lock) and
     `RemeasureGuard`; owns the `SUMMER_*` constants.
   - `history.h` (`ventosync::history`): dashboard 24 h history `Recorder` (5-min averages, RAM ring buffer, `GET /history`).
@@ -397,7 +406,9 @@ Complex YAML lambda logic is extracted into focused header files:
   and on the Master's `MSG_STATUS_RESPONSE` carrying the room-wide settings (`handle_config_sync()`, like its heartbeat),
   so a new slave shows — and never overwrites — the room's values. Steps 3/4 are data-driven (`WIZ_GROUPS`: groups, rows
   with a room-wide flag → **RAUMWEIT** / orange **PRÜFEN** badge, optional `when`, e.g. NOx only with `nox_index`); the
-  summary reuses the groups. Keep a row's room-wide flag in sync with `SETTINGS`.
+  summary reuses the groups. RAUMWEIT / PRÜFEN come from `/meta` `room_wide` (`roomWide()`), never from a flag in the rows.
+  Chart.js is pinned (version + SRI hash in `dashboard.html`); to update it, take the sha384 of `dist/chart.umd.min.js` from the
+  npm tarball.
 
 ### Type Safety & Best Practices
 
@@ -528,7 +539,7 @@ Triggered on push and pull request to `master`:
     `v<version.json>`, `.ota.bin`, `.factory.bin`, `manifest-<variant>.json`; release notes = first section
     of `CHANGELOG.md`. **Skipped if the tag already exists** (never silently overwrites a release).
 - **`lint.yaml`**: `ci_config.py check` (variant list ↔ files / `firmware_variant` / CLAUDE.md table, YAML
-  `default_*` substitutions ↔ C++ defaults; runs on every change), `build_css.sh --check` (dashboard stylesheet up to
+  `default_*` substitutions ↔ C++ defaults, `room_settings.h` ranges ↔ YAML sliders; runs on every change), `build_css.sh --check` (dashboard stylesheet up to
   date) and `esphome config` validation of **all** variants
   of `variants.json` incl. the generated MQTT one (dummy secrets) — catches YAML errors of the variants that PRs no
   longer compile.

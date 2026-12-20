@@ -237,7 +237,7 @@ Für VentoSync ist kein Home Assistant oder Smart-Home-Server zwingend erforderl
   <img src="documentation/screenshots/wrg-dashboard2.png" alt="WRG Dashboard: Geräte im Raum, 24-h-Verlauf und Statistik" width="48%" />
 </p>
 
-> 👉 *Das Dashboard ist die Webseite des Geräts unter `http://<geräte-ip>/` (seit 0.10.55 anstelle der nativen ESPHome-Seite; der „Besuchen“-Link in Home Assistant öffnet es). Die Seite ist auch ohne Internetzugang vollständig gestaltet, z. B. im Fallback-Hotspot (seit 0.10.57); nur die Diagramme brauchen Internet (Chart.js). Vollständige Funktionsübersicht und ESP-NOW Live-Visualisierung siehe [📄 Lokales Web-Dashboard Guide](documentation/de/de_local-web-dashboard.md).*
+> 👉 *Das Dashboard ist die Webseite des Geräts unter `http://<geräte-ip>/` (seit 0.10.55 anstelle der nativen ESPHome-Seite; der „Besuchen“-Link in Home Assistant öffnet es). Die Seite ist auch ohne Internetzugang vollständig gestaltet, z. B. im Fallback-Hotspot (seit 0.10.57); nur die Diagramme brauchen Internet (Chart.js, seit 1.1.6 eine feste Version, per Integritäts-Hash geprüft). Vollständige Funktionsübersicht und ESP-NOW Live-Visualisierung siehe [📄 Lokales Web-Dashboard Guide](documentation/de/de_local-web-dashboard.md).*
 
 ## 📡 ESP-NOW: Kabellose Autonomie
 
@@ -507,7 +507,7 @@ Seit 0.10.31 sind direkte Uploads auf das Gerät (`esphome run` / `esphome uploa
 
 #### 🌐 Zugriff auf das Web-Dashboard (standardmäßig ohne Login)
 
-Das Web-Dashboard (`http://<geräte-ip>/`) hat **keinen Login**: Jeder im selben Netzwerk kann die Werte lesen und Modus, Lüfterstufe und raumweite Einstellungen ändern. Das LAN ist die Vertrauensgrenze, wie bei der API (siehe oben).
+Das Web-Dashboard (`http://<geräte-ip>/`) hat **keinen Login**: Jeder im selben Netzwerk kann die Werte lesen und Modus, Lüfterstufe und raumweite Einstellungen ändern. Das LAN ist die Vertrauensgrenze, wie bei der API (siehe oben). Raumweite Werte von anderen Geräten werden nur innerhalb der HA-Slider-Bereiche übernommen (seit 1.1.6 für alle raumweiten Zahlen).
 
 - **Login aktivieren** im eigenen Build: den `auth:`-Block unter `web_server:` in `packages/base/esp32c6_common.yaml` einkommentieren und `webuser` / `webpw` in `secrets.yaml` eintragen. Er schützt das Dashboard und alle seine Endpunkte (`/`, `/ui`, `/state`, `/stream`, `/history`, `/meta`, `/set`). Die Release-Binaries lassen ihn aus, weil sie ohne Secrets gebaut werden.
 - **Schutz gegen Überflutung** (seit 0.10.42): Das Dashboard hält höchstens 16 offene Änderungen vor; weitere `/set`-Anfragen bekommen HTTP 503, bis die Warteschlange abgearbeitet ist (alle 100 ms), und Werte mit mehr als 32 Zeichen werden abgelehnt.

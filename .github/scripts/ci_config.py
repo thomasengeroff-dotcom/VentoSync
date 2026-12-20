@@ -10,7 +10,7 @@
 # Description: Single source for the firmware variant list (.github/variants.json)
 #              and consistency checks between YAML and C++ defaults.
 # Created:     2026-10-18
-# Modified:    2026-12-04
+# Modified:    2026-12-20
 # ==========================================================================
 """CI configuration helper (dependency-free, Python >= 3.8).
 
@@ -28,7 +28,10 @@ Subcommands (run from the repository root):
                     - generated variant files are not tracked by git,
                     - default_* / hvac_default_* substitutions in
                       packages/base/ventosync_core.yaml equal the C++
-                      constants (defaults.h, hvac_coordinator.h, fan_profile.h, ...).
+                      constants (defaults.h, hvac_coordinator.h, fan_profile.h, ...),
+                    - every room-wide setting of room_settings.h names an
+                      existing YAML entity, and the range of every NUMBER entry
+                      equals that entity's min_value / max_value.
 
 ``upload_all.sh`` is intentionally not generated: it only lists the devices
 the maintainer updates manually.
@@ -81,6 +84,66 @@ def substitution(text: str, key: str) -> str | None:
 def cpp_constant(path: Path, name: str) -> str | None:
     m = re.search(rf"constexpr\s+\w+\s+{re.escape(name)}\s*=\s*([-0-9.]+)f?\s*;", path.read_text(encoding="utf-8"))
     return m.group(1) if m else None
+
+
+ROOM_SETTINGS_H = ROOT / "components" / "ventilation_logic" / "room_settings.h"
+ROOM_SETTING_RE = re.compile(
+    r'\{"(\w+)",\s*"(\w+)",\s*Kind::(NUMBER|SWITCH|SELECT),\s*\{(-?\d+),\s*(-?\d+)\}\}')
+
+
+def room_settings() -> list[tuple[str, str, str, int, int]]:
+    """Entries of ROOM_SETTINGS in room_settings.h: (key, yaml_id, kind, min, max)."""
+    text = ROOM_SETTINGS_H.read_text(encoding="utf-8")
+    body = text[text.index("ROOM_SETTINGS[] = {"):]
+    body = body[:body.index("};")]
+    return [(k, y, kind, int(lo), int(hi)) for k, y, kind, lo, hi in ROOM_SETTING_RE.findall(body)]
+
+
+def yaml_entity_blocks() -> dict[str, str]:
+    """YAML entity id -> text of its list item (``- platform: ...`` block),
+    over all packages/**/*.yaml. Plain text scan, like substitution()."""
+    blocks: dict[str, str] = {}
+    for path in sorted((ROOT / "packages").rglob("*.yaml")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            m = re.match(r"^(\s*)- platform:", line)
+            if not m:
+                continue
+            indent = len(m.group(1))
+            block = [line]
+            for nxt in lines[i + 1:]:
+                if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= indent:
+                    break
+                block.append(nxt)
+            text = "\n".join(block)
+            ident = re.search(rf"^\s{{{indent + 2}}}id:\s*(\w+)", text, re.MULTILINE)
+            if ident:
+                blocks.setdefault(ident.group(1), text)
+    return blocks
+
+
+def check_room_settings(errors: list[str]) -> int:
+    """room_settings.h <-> YAML sliders. Returns the number of entries."""
+    entries = room_settings()
+    if not entries:
+        errors.append(f"{ROOM_SETTINGS_H.relative_to(ROOT)}: no ROOM_SETTINGS entries found")
+        return 0
+    blocks = yaml_entity_blocks()
+    for key, yaml_id, kind, lo, hi in entries:
+        block = blocks.get(yaml_id)
+        if block is None:
+            errors.append(f"room_settings.h: {key}: YAML entity '{yaml_id}' not found in packages/")
+            continue
+        if kind != "NUMBER":
+            continue
+        mn = re.search(r"^\s+min_value:\s*(-?[\d.]+)", block, re.MULTILINE)
+        mx = re.search(r"^\s+max_value:\s*(-?[\d.]+)", block, re.MULTILINE)
+        if not mn or not mx:
+            errors.append(f"room_settings.h: {key}: '{yaml_id}' has no literal min_value / max_value")
+        elif not (same_number(mn.group(1), str(lo)) and same_number(mx.group(1), str(hi))):
+            errors.append(f"range mismatch: {key} = {lo}..{hi} (room_settings.h) vs "
+                          f"{mn.group(1)}..{mx.group(1)} (YAML '{yaml_id}')")
+    return len(entries)
 
 
 def variant_table_files(markdown: str) -> set[str]:
@@ -205,10 +268,12 @@ def cmd_check() -> int:
         elif not same_number(yaml_val, cpp_val):
             errors.append(f"default mismatch: {key} = {yaml_val} (YAML) vs {const} = {cpp_val} ({header})")
 
+    n_room = check_room_settings(errors)
+
     for e in errors:
         print(f"::error::{e}")
     if not errors:
-        print(f"OK: {len(variants)} variants, {len(DEFAULTS)} defaults consistent")
+        print(f"OK: {len(variants)} variants, {len(DEFAULTS)} defaults, {n_room} room-wide settings consistent")
     return 1 if errors else 0
 
 

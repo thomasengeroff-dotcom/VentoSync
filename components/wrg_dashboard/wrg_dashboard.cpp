@@ -21,12 +21,13 @@
 // Description: Web server component for the room ventilation dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-11-05
+// Modified:    2026-12-20
 // ==========================================================================
 
 #include "wrg_dashboard.h"
 #include "esphome/components/ventilation_group/ventilation_group.h"
 #include "esphome/components/ventilation_logic/room_fusion.h"
+#include "esphome/components/ventilation_logic/room_settings.h"
 #include "esphome/components/ventilation_logic/ventilation_logic.h"
 #include "esphome/core/application.h"
 #include "esphome/core/hal.h"
@@ -663,8 +664,9 @@ float WrgDashboard::room_humidity_() const { return sensor_value(this->scd41_hum
  * @details numbers: [min, max, step] from the entity traits, selects: their
  *          options, texts: [min, max] length in bytes, buttons: their keys,
  *          defaults: the factory values of the `defaults:` option (setup
- *          wizard; a select's default is its option index) — so the UI never
- *          duplicates the YAML ranges and defaults.
+ *          wizard; a select's default is its option index), room_wide: the
+ *          keys of the room-wide settings (room_settings.h) — so the UI never
+ *          duplicates the YAML ranges, defaults and the room-wide list.
  */
 std::string WrgDashboard::build_meta_json_() {
   JsonDocument doc;
@@ -694,6 +696,10 @@ std::string WrgDashboard::build_meta_json_() {
 #endif
   JsonObject defaults = doc["defaults"].to<JsonObject>();
   for (const auto &d : this->defaults_) defaults[d.first] = d.second;
+  // Keys of the room-wide settings (RAUMWEIT badges), from the registry the
+  // ESP-NOW adoption uses — the page keeps no list of its own.
+  JsonArray room_wide = doc["room_wide"].to<JsonArray>();
+  for (const auto &rs : ventosync::settings::ROOM_SETTINGS) room_wide.add(std::string(rs.key));
   std::string out;
   serializeJson(doc, out);
   return out;

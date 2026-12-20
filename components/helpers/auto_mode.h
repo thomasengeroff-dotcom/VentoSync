@@ -22,7 +22,7 @@
 //              Final refactored version addressing all safety and maintainability concerns.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-11-05
+// Modified:    2026-12-20
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -946,10 +946,12 @@ inline void evaluate_auto_mode(bool force) {
 
   // 4b. NOx boost (gas hob, fireplace; room-wide switch, SGP41 devices):
   //     full demand -> the automatic ramps to its maximum level. A strong
-  //     event (index >= 150) also lifts the Smart Climate Control cap below.
+  //     event (index >= 150) also lifts the Smart Climate Control cap.
   bool nox_strong = false, nox_from_peer = false;
   const bool nox_active = auto_mode::room_nox_active(now, nox_strong, nox_from_peer);
-  const bool lift_ac_cap = nox_active && nox_strong;
+  const ventosync::auto_level::Window window = ventosync::auto_level::level_window(
+      automatik_min_fan_level->value(), automatik_max_fan_level->value(), hvac.restrict_levels, hvac.min_level,
+      hvac.max_level, nox_active, nox_strong);
 
   // Snapshot for the "Automatik-Status" text (completed live in update_auto_status()).
   {
@@ -972,7 +974,7 @@ inline void evaluate_auto_mode(bool force) {
     st.emergency_humidity = hvac.state == ventosync::hvac::State::EMERGENCY_HUMIDITY;
     st.emergency_co2 = hvac.state == ventosync::hvac::State::EMERGENCY_CO2 ||
                        (v->level_override.active(now) && override_state::co2_guard.latched);
-    st.ac_cap = hvac.restrict_levels && !lift_ac_cap;
+    st.ac_cap = window.ac_cap;
     st.ac_max_level = hvac.max_level;
     auto_status_state::has_demand_snapshot = true;
   }
@@ -982,93 +984,62 @@ inline void evaluate_auto_mode(bool force) {
              (nox_active && nox_from_peer) ? " (anderes Gerät)" : "");
     auto_mode_state::last_nox_active = nox_active;
   }
-  if (nox_active) demand = 1.0f;
 
-  // FIXED: If demand is NAN (e.g., all sensors offline/unstable), we abort to hold the last state
-  if (std::isnan(demand)) {
-     ESP_LOGV("auto_mode", "Demand is NAN, skipping update to hold last state.");
-     return;
-  }
-  
-  // 5. Calculate target level with hysteresis and ramping
-  int min_l = static_cast<int>(automatik_min_fan_level->value());
-  int max_l = static_cast<int>(automatik_max_fan_level->value());
-  if (hvac.restrict_levels && !lift_ac_cap) {
-    // Smart Climate Control: hard cap while the AC is active (lifted by a
-    // strong NOx event like by the CO2 emergency). The minimum is
-    // deliberately Level 1 (DIN 1946-6 base ventilation) — below the user's
-    // normal moisture-protection minimum, because the AC handles dehumidification.
-    min_l = hvac.min_level;
-    max_l = hvac.max_level;
-  }
-  if (min_l > max_l) std::swap(min_l, max_l);
-  
-  int target_level = min_l;
-
-  // AUTHORITY RULE: In Auto Mode, Slaves should follow the Master's discrete intensity.
-  // This prevents the "jumping" behavior where nodes fight over level boundaries.
-  // v->peers is updated in process_espnow_packet_local() from every packet;
-  // maximum staleness PEER_TIMEOUT_MS (auto_level.h, unit-tested).
-  bool slave_following_master = false;
-  if (!is_master()) { // I am a Slave
-    const auto master = ventosync::auto_level::master_level(v->peers, now, PEER_TIMEOUT_MS, MASTER_DEVICE_ID);
-    if (master.has_value()) {
-      target_level = *master;
-      slave_following_master = true;
-    }
+  // No demand data (all sensors offline / unstable, no NOx boost): hold the
+  // last level. Checked before override_emergency(), which updates the
+  // override's CO2 guard only in a regulating evaluation.
+  if (!nox_active && std::isnan(demand)) {
+    ESP_LOGV("auto_mode", "Demand is NAN, skipping update to hold last state.");
+    return;
   }
 
-  if (slave_following_master) {
-    // Enforce the local window too. Room-wide settings and the room-wide AC
-    // state make it identical to the Master's; it only differs transiently
-    // (e.g. until the next heartbeat carries a changed AC state).
-    target_level = std::clamp(target_level, min_l, max_l);
-  } else {
-    // I am the Master OR the Master is offline -> level from demand.
-    // Pure + unit-tested; the result is always inside [min_l, max_l], so a
-    // shrinking window (Smart Climate Control cap) is enforced via the ramp.
-    target_level = VentilationLogic::calculate_auto_target_level(demand, current_level, min_l, max_l);
+  // 5. Level decision (auto_level.h, pure + unit-tested): window, Master
+  //    following (slaves only — maximum staleness PEER_TIMEOUT_MS), demand
+  //    mapping with hysteresis, level override (Level button, room-wide,
+  //    30-300 min; the AC cap clamps it, a health emergency lets the
+  //    automatic go higher), soft ramp (±1 per 10 s, ±2 after a mode change).
+  ventosync::auto_level::Inputs in;
+  in.demand = demand;
+  in.nox_active = nox_active;
+  in.nox_strong = nox_strong;
+  in.hvac_restrict = hvac.restrict_levels;
+  in.hvac_min = hvac.min_level;
+  in.hvac_max = hvac.max_level;
+  in.user_min = automatik_min_fan_level->value();
+  in.user_max = automatik_max_fan_level->value();
+  in.current_level = current_level;
+  in.mode = static_cast<uint8_t>(current_mode);
+  if (!is_master()) {
+    in.master_level = ventosync::auto_level::master_level(v->peers, now, PEER_TIMEOUT_MS, MASTER_DEVICE_ID);
   }
+  in.override_active = v->level_override.active(now);
+  in.override_level = v->level_override.level;
+  in.health_emergency = auto_mode::override_emergency(now, hvac);
+  const ventosync::auto_level::Decision d = ventosync::auto_level::decide(in, auto_mode_state::ramp);
+  if (d.hold) return;
 
-  // 5b. Level override (Level button, room-wide, 30–300 min): the user's level
-  //     replaces the automatic — also on slaves, so a press on a slave is not
-  //     pulled back to the Master's stale level before its heartbeat. Safety
-  //     wins: the Smart Climate Control cap clamps it, a health emergency
-  //     lets the automatic go higher. The automatic min/max window does not
-  //     apply to the override.
-  const bool emergency = auto_mode::override_emergency(now, hvac) || nox_active;
-  if (v->level_override.active(now)) {
-    const int auto_level = target_level;
-    target_level = ventosync::auto_override::resolve_level(v->level_override.level, auto_level,
-                                                           hvac.restrict_levels && !lift_ac_cap, min_l, max_l,
-                                                           emergency);
-    if (emergency != auto_mode_state::last_override_emergency) {
-      ESP_LOGI("auto_mode", "Level override %s (emergency)", emergency ? "lifted: automatic may go higher"
-                                                                       : "restored");
-      auto_mode_state::last_override_emergency = emergency;
-    }
+  if (in.override_active && d.override_emergency != auto_mode_state::last_override_emergency) {
+    ESP_LOGI("auto_mode", "Level override %s (emergency)", d.override_emergency ? "lifted: automatic may go higher"
+                                                                                 : "restored");
+    auto_mode_state::last_override_emergency = d.override_emergency;
   }
-
-  // Soft Ramping: ±1 level per evaluation cycle (10 s), ±2 right after the
-  // operating mode changed (auto_level.h, unit-tested).
-  target_level = ventosync::auto_level::ramp_level(current_level, target_level,
-                                                   static_cast<uint8_t>(current_mode), auto_mode_state::ramp);
 
   // 6. Commit State Updates
+  const int target_level = d.target_level;
   if (current_level != target_level) {
-    if (slave_following_master) {
-       ESP_LOGD("auto_mode", "Slave following Master level: %d (Local demand: %.2f)", target_level, demand);
+    if (d.following_master) {
+       ESP_LOGD("auto_mode", "Slave following Master level: %d (Local demand: %.2f)", target_level, d.demand);
     }
-    
+
     fan_intensity_level->value() = target_level;
     fan_intensity_display->publish_state(target_level);
     v->current_fan_intensity = target_level;
-    
+
     fan_speed_update->execute();
     update_leds->execute();
-    
-    ESP_LOGI("auto_mode", "Automatic level %s %d -> %d (demand=%.2f)", 
-             slave_following_master ? "synced" : "ramped", current_level, target_level, demand);
+
+    ESP_LOGI("auto_mode", "Automatic level %s %d -> %d (demand=%.2f)",
+             d.following_master ? "synced" : "ramped", current_level, target_level, d.demand);
   }
 }
 
