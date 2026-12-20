@@ -18,20 +18,28 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 //
 // File:        auto_level.h
-// Description: Pure Smart-Automatik level helpers: soft ramp and following
-//              the Master's level. No ESPHome dependencies — unit-tested.
+// Description: Pure Smart-Automatik level decision: level window (Smart
+//              Climate Control cap, NOx boost), following the Master's level,
+//              level override, soft ramp. No ESPHome dependencies — unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-18
-// Modified:    2026-10-18
+// Modified:    2026-12-20
 // ==========================================================================
 #pragma once
 
+#include "level_override.h"
+#include "ventilation_logic.h"
+
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 
 /// @file auto_level.h
-/// @brief Step 5/6 of evaluate_auto_mode() (auto_mode.h) as pure functions.
+/// @brief Steps 4b-6 of evaluate_auto_mode() (auto_mode.h) as pure functions:
+///        from the fused demand to the level applied in this evaluation.
+///        `decide()` chains them; auto_mode.h only collects the inputs and
+///        applies the result.
 namespace ventosync {
 namespace auto_level {
 
@@ -89,6 +97,112 @@ inline std::optional<int> master_level(const Peers &peers, uint32_t now_ms, uint
     }
   }
   return std::nullopt;
+}
+
+/// Level window of the automatic in this evaluation.
+struct Window {
+  int min_level;
+  int max_level;
+  bool ac_cap;  ///< Smart Climate Control cap applied (AC running, not lifted).
+};
+
+/**
+ * @brief   The level window: the user's Smart-Automatik min/max, replaced by
+ *          the Smart Climate Control window while the AC runs.
+ *
+ * @details A strong NOx event lifts the AC cap (like the CO2 emergency inside
+ *          the coordinator). The window is always ordered (min <= max).
+ *
+ * @param[in] user_min, user_max   Smart-Automatik min / max level settings.
+ * @param[in] hvac_restrict        Coordinator decision: restrict the levels.
+ * @param[in] hvac_min, hvac_max   Coordinator window while restricted.
+ * @param[in] nox_active           Room-wide NOx boost running.
+ * @param[in] nox_strong           ... with a strong event (index >= 150).
+ */
+inline Window level_window(int user_min, int user_max, bool hvac_restrict, int hvac_min, int hvac_max,
+                           bool nox_active, bool nox_strong) {
+  const bool ac_cap = hvac_restrict && !(nox_active && nox_strong);
+  Window w{ac_cap ? hvac_min : user_min, ac_cap ? hvac_max : user_max, ac_cap};
+  if (w.min_level > w.max_level) std::swap(w.min_level, w.max_level);
+  return w;
+}
+
+/// Inputs of one Smart-Automatik level decision (snapshot of evaluate_auto_mode()).
+struct Inputs {
+  float demand = NAN;          ///< Fused room demand 0..1 (NaN = no data; 0 during the mode-switch hold-off).
+  bool nox_active = false;     ///< Room-wide NOx boost running (demand forced to 1.0).
+  bool nox_strong = false;     ///< Strong NOx event (lifts the AC cap).
+  bool hvac_restrict = false;  ///< Smart Climate Control restricts the levels.
+  int hvac_min = 1;            ///< Coordinator window while restricted.
+  int hvac_max = 10;
+  int user_min = 1;            ///< Smart-Automatik min / max level settings.
+  int user_max = 10;
+  int current_level = 1;       ///< Level the fan runs at now.
+  uint8_t mode = 0;            ///< Current VentilationMode (for the ramp).
+  std::optional<int> master_level;  ///< Fresh Master level — slaves only (std::nullopt on the Master).
+  bool override_active = false;     ///< Room-wide level override running.
+  int override_level = 0;
+  bool health_emergency = false;    ///< CO2 / humidity emergency (coordinator, override CO2 guard).
+};
+
+/// Result of one Smart-Automatik level decision.
+struct Decision {
+  bool hold = false;          ///< No demand data: keep the current level, change nothing.
+  float demand = NAN;         ///< Demand used (1.0 while the NOx boost runs).
+  Window window{1, 10, false};
+  bool following_master = false;     ///< Level taken from the Master (slave).
+  bool override_emergency = false;   ///< Override active and an emergency lets the automatic go higher.
+  int target_level = 1;              ///< Level to apply now (after the ramp).
+};
+
+/**
+ * @brief   One Smart-Automatik level decision (steps 4b-5 of evaluate_auto_mode()).
+ *
+ * @details Order — each step is unit-tested on its own, the chain here:
+ *          1. NOx boost forces the demand to 1.0; no demand data (NaN) holds
+ *             the level (the ramp state is not touched).
+ *          2. Level window (level_window()).
+ *          3. Slave with a fresh Master: the Master's level, clamped into the
+ *             window. Otherwise the level from the demand
+ *             (VentilationLogic::calculate_auto_target_level(), hysteresis).
+ *          4. Level override: the user's level replaces it — the AC cap clamps
+ *             it, a health emergency or the NOx boost lets the automatic go
+ *             higher (auto_override::resolve_level()).
+ *          5. Soft ramp (ramp_level()).
+ *
+ * @param[in]     in    Snapshot of the inputs.
+ * @param[in,out] ramp  Ramp state (kept across evaluations).
+ */
+inline Decision decide(const Inputs &in, RampState &ramp) {
+  Decision d;
+  d.demand = in.nox_active ? 1.0f : in.demand;
+  d.window = level_window(in.user_min, in.user_max, in.hvac_restrict, in.hvac_min, in.hvac_max,
+                          in.nox_active, in.nox_strong);
+  if (std::isnan(d.demand)) {
+    d.hold = true;
+    d.target_level = in.current_level;
+    return d;
+  }
+
+  int target;
+  if (in.master_level.has_value()) {
+    // Room-wide settings and AC state make the window identical to the
+    // Master's; it only differs transiently (until the next heartbeat).
+    target = std::clamp(*in.master_level, d.window.min_level, d.window.max_level);
+    d.following_master = true;
+  } else {
+    target = VentilationLogic::calculate_auto_target_level(d.demand, in.current_level, d.window.min_level,
+                                                           d.window.max_level);
+  }
+
+  if (in.override_active) {
+    d.override_emergency = in.health_emergency || in.nox_active;
+    target = auto_override::resolve_level(in.override_level, target, d.window.ac_cap, d.window.min_level,
+                                          d.window.max_level, d.override_emergency);
+  }
+
+  d.target_level = ramp_level(in.current_level, target, in.mode, ramp);
+  return d;
 }
 
 }  // namespace auto_level
