@@ -21,10 +21,11 @@
 // Description: ESP-NOW peer synchronization and state mirroring.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-11-03
+// Modified:    2026-12-20
 // ==========================================================================
 #pragma once
 #include "globals.h"
+#include "esphome/components/ventilation_logic/room_settings.h"
 
 #include <cmath>
 #include <cstdio>
@@ -553,6 +554,31 @@ inline void sync_settings_to_peers() {
 }
 
 /**
+ * @brief   Applies a room-wide number set on this device (HA, dashboard).
+ *
+ * @details Rounds and clamps the value into the setting's HA slider range
+ *          (room_settings.h), stores the global, publishes the HA number and
+ *          sends the change to the room. Used by the `set_action`s of
+ *          ui_controls.yaml; setting-specific side effects (PID setpoint,
+ *          re-evaluation) follow there.
+ *
+ * @param[in] global  The setting's global (int).
+ * @param[in] number  Its HA number entity.
+ * @param[in] x       The value from HA.
+ * @param[in] range   HA slider range (ventosync::settings).
+ * @return  The applied value.
+ */
+template <typename Global>
+inline int set_room_number(Global *global, esphome::template_::TemplateNumber *number, float x,
+                           ventosync::settings::Range range) {
+  const int value = range.clamp(std::isfinite(x) ? std::lround(x) : range.min);
+  if (global != nullptr) global->value() = value;
+  if (number != nullptr) number->publish_state(static_cast<float>(value));
+  sync_settings_to_peers();
+  return value;
+}
+
+/**
  * @brief   Sends a MSG_STATE that sync_settings_to_peers() had to defer.
  *
  * @note    Called every second (logic_automation.yaml).
@@ -869,100 +895,77 @@ inline void handle_status_request(const esphome::VentilationPacket *pkt, const u
 }
 
 /**
+ * @brief   Adopts a room-wide number setting received from a peer.
+ *
+ * @details Only a value inside the setting's HA slider range (room_settings.h)
+ *          that differs from the local one is taken over: the global is
+ *          stored and the HA number published.
+ *
+ * @param[in] global    The setting's global (int).
+ * @param[in] number    Its HA number entity.
+ * @param[in] received  The value from the packet.
+ * @param[in] range     HA slider range (ventosync::settings).
+ * @return  True if the value was adopted.
+ */
+template <typename Global>
+inline bool adopt_room_number(Global *global, esphome::template_::TemplateNumber *number, long received,
+                              ventosync::settings::Range range) {
+  if (global == nullptr || number == nullptr) return false;
+  if (!ventosync::settings::should_adopt(received, global->value(), range)) return false;
+  global->value() = static_cast<int>(received);
+  number->publish_state(static_cast<float>(received));
+  return true;
+}
+
+/**
  * @brief   Synchronizes configuration fields from a received packet.
  * @details Updates local Home Assistant template entities (thresholds,
  *          timers, brightness) to match the group leader (Master).
  * @param[in] pkt  Pointer to the parsed VentilationPacket.
  */
 inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
-  // The packet was range-checked by ventosync::packet::parse() (levels 1-10,
-  // sync interval 1-1440, vent timer <= 1440) — only ranges parse() does not
-  // cover (HA slider / setting ranges) are checked here.
+  // The packet was range-checked by ventosync::packet::parse() (wire format);
+  // every value is adopted only inside its HA slider range (room_settings.h),
+  // so a peer can never push a value the UI could not represent.
   bool dirty = false;
   auto *v = ventilation_ctrl;
   if (v == nullptr) return;
 
-  // 1. Automatik Min/Max levels (Sliders)
-  if (automatik_min_fan_level != nullptr &&
-      automatik_min_luefterstufe != nullptr &&
-      pkt->automatik_min_fan_level != automatik_min_fan_level->value()) {
-    automatik_min_fan_level->value() = pkt->automatik_min_fan_level;
-    automatik_min_luefterstufe->publish_state(pkt->automatik_min_fan_level);
-    dirty = true;
-  }
+  namespace rs = ventosync::settings;
 
-  if (automatik_max_fan_level != nullptr &&
-      automatik_max_luefterstufe != nullptr &&
-      pkt->automatik_max_fan_level != automatik_max_fan_level->value()) {
-    automatik_max_fan_level->value() = pkt->automatik_max_fan_level;
-    automatik_max_luefterstufe->publish_state(pkt->automatik_max_fan_level);
-    dirty = true;
-  }
-
-  // 2. Thresholds
-  if (auto_co2_threshold_val != nullptr && auto_co2_threshold != nullptr &&
-      pkt->auto_co2_threshold_val >= 400 &&
-      pkt->auto_co2_threshold_val <= 5000 &&
-      pkt->auto_co2_threshold_val != auto_co2_threshold_val->value()) {
-    auto_co2_threshold_val->value() = pkt->auto_co2_threshold_val;
-    auto_co2_threshold->publish_state(pkt->auto_co2_threshold_val);
+  // 1. Smart-Automatik window, thresholds and presence offset (HA sliders)
+  dirty |= adopt_room_number(automatik_min_fan_level, automatik_min_luefterstufe,
+                             pkt->automatik_min_fan_level, rs::AUTO_MIN_FAN_LEVEL);
+  dirty |= adopt_room_number(automatik_max_fan_level, automatik_max_luefterstufe,
+                             pkt->automatik_max_fan_level, rs::AUTO_MAX_FAN_LEVEL);
+  if (adopt_room_number(auto_co2_threshold_val, auto_co2_threshold, pkt->auto_co2_threshold_val,
+                        rs::AUTO_CO2_THRESHOLD)) {
     if (pid_co2 != nullptr) {
       auto call = pid_co2->make_call();
-      call.set_target_temperature(pkt->auto_co2_threshold_val);
+      call.set_target_temperature(static_cast<float>(auto_co2_threshold_val->value()));
       call.perform();
     }
     dirty = true;
   }
-
-  if (auto_humidity_threshold_val != nullptr &&
-      auto_humidity_threshold != nullptr &&
-      pkt->auto_humidity_threshold_val <= 100 &&
-      pkt->auto_humidity_threshold_val !=
-          auto_humidity_threshold_val->value()) {
-    auto_humidity_threshold_val->value() = pkt->auto_humidity_threshold_val;
-    auto_humidity_threshold->publish_state(pkt->auto_humidity_threshold_val);
+  if (adopt_room_number(auto_humidity_threshold_val, auto_humidity_threshold,
+                        pkt->auto_humidity_threshold_val, rs::AUTO_HUMIDITY_THRESHOLD)) {
     if (pid_humidity != nullptr) {
       auto call = pid_humidity->make_call();
-      call.set_target_temperature(pkt->auto_humidity_threshold_val);
+      call.set_target_temperature(static_cast<float>(auto_humidity_threshold_val->value()));
       call.perform();
     }
     dirty = true;
   }
+  dirty |= adopt_room_number(auto_presence_val, auto_presence_slider, pkt->auto_presence_val, rs::AUTO_PRESENCE);
 
-  if (auto_presence_val != nullptr && auto_presence_slider != nullptr &&
-      pkt->auto_presence_val >= -5 && pkt->auto_presence_val <= 5 &&
-      pkt->auto_presence_val != auto_presence_val->value()) {
-    auto_presence_val->value() = pkt->auto_presence_val;
-    auto_presence_slider->publish_state(pkt->auto_presence_val);
-    dirty = true;
-  }
+  // 2. Smart Climate Control thresholds (room-wide, same authority rule)
+  dirty |= adopt_room_number(hvac_co2_threshold_val, hvac_co2_threshold, pkt->hvac_co2_threshold,
+                             rs::HVAC_CO2_THRESHOLD);
+  dirty |= adopt_room_number(hvac_emergency_co2_val, hvac_emergency_co2, pkt->hvac_emergency_co2,
+                             rs::HVAC_EMERGENCY_CO2);
+  dirty |= adopt_room_number(hvac_max_fan_level_val, hvac_max_fan_level, pkt->hvac_max_fan_level,
+                             rs::HVAC_MAX_FAN_LEVEL);
 
-  // 2b. Smart Climate Control (room-wide, same authority rule).
-  //     Only values inside the HA slider ranges are adopted (shared
-  //     constants in hvac_coordinator.h) — a peer can never push a value the
-  //     UI could not represent.
-  using namespace ventosync::hvac;
-  if (hvac_co2_threshold_val != nullptr && hvac_co2_threshold != nullptr &&
-      in_range(pkt->hvac_co2_threshold, CO2_THRESHOLD_MIN_PPM, CO2_THRESHOLD_MAX_PPM) &&
-      pkt->hvac_co2_threshold != hvac_co2_threshold_val->value()) {
-    hvac_co2_threshold_val->value() = pkt->hvac_co2_threshold;
-    hvac_co2_threshold->publish_state(pkt->hvac_co2_threshold);
-    dirty = true;
-  }
-  if (hvac_emergency_co2_val != nullptr && hvac_emergency_co2 != nullptr &&
-      in_range(pkt->hvac_emergency_co2, EMERGENCY_CO2_MIN_PPM, EMERGENCY_CO2_MAX_PPM) &&
-      pkt->hvac_emergency_co2 != hvac_emergency_co2_val->value()) {
-    hvac_emergency_co2_val->value() = pkt->hvac_emergency_co2;
-    hvac_emergency_co2->publish_state(pkt->hvac_emergency_co2);
-    dirty = true;
-  }
-  if (hvac_max_fan_level_val != nullptr && hvac_max_fan_level != nullptr &&
-      in_range(pkt->hvac_max_fan_level, MAX_FAN_LEVEL_CONFIG_MIN, MAX_FAN_LEVEL_CONFIG_MAX) &&
-      pkt->hvac_max_fan_level != hvac_max_fan_level_val->value()) {
-    hvac_max_fan_level_val->value() = pkt->hvac_max_fan_level;
-    hvac_max_fan_level->publish_state(pkt->hvac_max_fan_level);
-    dirty = true;
-  }
   // Room-wide enable switch (protocol v10). The switch entity mirrors the
   // global via its lambda; publish immediately for a responsive HA UI.
   const bool peer_hvac_enabled = (pkt->room_flags & esphome::ROOM_FLAG_HVAC_ENABLED) != 0;
@@ -985,30 +988,25 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
     dirty = true;
   }
 
-  // 2c. Level override duration (room-wide setting, protocol v12). Only
-  //     values inside the HA number range are adopted.
-  if (auto_override_duration_val != nullptr && auto_override_duration != nullptr &&
-      ventosync::auto_override::valid_duration_min(pkt->auto_override_duration_min) &&
-      pkt->auto_override_duration_min != auto_override_duration_val->value()) {
-    auto_override_duration_val->value() = pkt->auto_override_duration_min;
-    auto_override_duration->publish_state(pkt->auto_override_duration_min);
-  }
+  // 3. Level override duration (protocol v12). Applies to the next override
+  //    only, so it does not re-evaluate the automatic.
+  adopt_room_number(auto_override_duration_val, auto_override_duration, pkt->auto_override_duration_min,
+                    rs::AUTO_OVERRIDE_DURATION);
 
-  // 2d. Vacation preset (room-wide setting, protocol v14; range-checked by parse()).
+  // 4. Vacation preset (protocol v14; range-checked by parse(), 1-10 = slider).
   vacation_adopt_preset(pkt);
 
-  // 2e. Summer cooling threshold (room-wide setting, protocol v15; range-checked
-  //     by parse()). Re-evaluates Smart-Automatik so the bypass follows at once.
-  if (summer_cooling_threshold != nullptr && auto_summer_cooling_threshold != nullptr &&
-      pkt->summer_cooling_threshold != summer_cooling_threshold->value()) {
-    summer_cooling_threshold->value() = pkt->summer_cooling_threshold;
-    auto_summer_cooling_threshold->publish_state(pkt->summer_cooling_threshold);
+  // 5. Summer cooling threshold (protocol v15). Re-evaluates Smart-Automatik
+  //    so the bypass follows at once.
+  if (adopt_room_number(summer_cooling_threshold, auto_summer_cooling_threshold, pkt->summer_cooling_threshold,
+                        rs::SUMMER_COOLING_THRESHOLD)) {
     ESP_LOGI("auto_mode", "Sommerkühlung Schwelle %d°C (room-wide sync from device %d)",
              pkt->summer_cooling_threshold, pkt->device_id);
     dirty = true;
   }
 
-  // 3. System Timers (older firmware sends up to 360 min — keep the slider range)
+  // 6. System timers. Older firmware sends sync intervals up to 360 min:
+  //    clamped into the slider range instead of being dropped.
   const int sync_min = ventosync::room::clamp_sync_interval_min(static_cast<float>(pkt->sync_interval_min));
   if (sync_interval_config != nullptr &&
       v->sync_interval_ms != static_cast<uint32_t>(sync_min) * 60000u) {
@@ -1019,17 +1017,17 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
 
   // Note: vent_timer intentionally does not set dirty because it does not
   // affect auto-mode evaluation (only the ventilation duration timer).
-  if (vent_timer != nullptr &&
-      static_cast<uint32_t>(pkt->vent_timer_min * 60 * 1000) !=
-          v->state_machine.ventilation_duration_ms) {
-    v->state_machine.ventilation_duration_ms = pkt->vent_timer_min * 60 * 1000;
+  const uint32_t vent_ms = static_cast<uint32_t>(pkt->vent_timer_min) * 60u * 1000u;
+  if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&
+      vent_ms != v->state_machine.ventilation_duration_ms) {
+    v->state_machine.ventilation_duration_ms = vent_ms;
     vent_timer->publish_state(pkt->vent_timer_min);
   }
 
-  // 4. UI Settings (LED Brightness)
-  if (max_led_brightness != nullptr && led_max_brightness_config != nullptr &&
-      update_leds != nullptr && pkt->max_led_brightness >= 0.05f &&
-      pkt->max_led_brightness <= 1.0f &&
+  // 7. LED brightness (fraction on the wire, percent on the slider)
+  const long led_pct = std::isfinite(pkt->max_led_brightness) ? std::lround(pkt->max_led_brightness * 100.0f) : -1;
+  if (max_led_brightness != nullptr && led_max_brightness_config != nullptr && update_leds != nullptr &&
+      rs::LED_MAX_BRIGHTNESS.contains(led_pct) &&
       std::abs(pkt->max_led_brightness - max_led_brightness->value()) > 0.01f) {
     max_led_brightness->value() = pkt->max_led_brightness;
     led_max_brightness_config->publish_state(pkt->max_led_brightness * 100.0f);

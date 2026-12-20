@@ -10,7 +10,7 @@
                edit this file directly, then run tailwind/build_css.sh.
   Author:      Thomas Engeroff
   Created:     2026-03-09
-  Modified:    2026-12-05
+  Modified:    2026-12-20
 -->
 <html lang="de" class="dark">
 <head>
@@ -20,7 +20,12 @@
   <!-- Replaced by the committed dashboard.css at build time (__init__.py), so the page needs no
        internet; regenerate it with tailwind/build_css.sh after changing classes. -->
   <link rel="stylesheet" href="dashboard.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js pinned with Subresource Integrity: a new release on the CDN can neither break the
+       charts nor run unreviewed code in the device's origin (POST /set). Update: change the version,
+       recompute the hash from the npm tarball (sha384 of dist/chart.umd.min.js). -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+          integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE"
+          crossorigin="anonymous"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     input[type=range]::-webkit-slider-thumb {
@@ -279,36 +284,37 @@
             </div>`;
     }
 
-    // Settings rows: [type (n = number, t = toggle, s = select, x = text), /state key, label, unit, room-wide].
+    // Settings rows: [type (n = number, t = toggle, s = select, x = text), /state key, label, unit].
+    // The RAUMWEIT badge comes from /meta (room_wide, the device's registry of room-wide settings).
     // Limits, text lengths and select options come from /meta (the YAML entity definitions).
     const SETTINGS = {
-      grp_control: [['n', 'vent_timer', 'Durchlüften-Dauer', 'min (0 = unbegrenzt)', 1],
-                    ['t', 'child_lock', 'Kindersicherung (Tasten sperren)', '', 0],
-                    ['t', 'bt_proxy', 'Bluetooth Proxy (experimentell)', '', 0]],
-      grp_auto: [['n', 'automatik_min_luefterstufe', 'Min. Stufe', '', 1],
-                 ['n', 'automatik_max_luefterstufe', 'Max. Stufe', '', 1],
-                 ['n', 'auto_co2_threshold', 'CO2-Grenzwert', 'ppm', 1],
-                 ['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%', 1],
-                 ['n', 'auto_presence_slider', 'Anwesenheit-Anpassung (manuelle Modi)', 'Stufen', 1],
-                 ['n', 'auto_override_duration', 'Übersteuerung Dauer', 'min', 1],
-                 ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung Schwelle', '°C', 1]],
-      grp_hvac: [['t', 'hvac_enabled', 'Klima-Koordination aktiv', '', 1],
-                 ['n', 'hvac_co2_threshold', 'CO2-Grenzwert (Klima an)', 'ppm', 1],
-                 ['n', 'hvac_max_fan_level', 'Max. Stufe (Klima an)', '', 1],
-                 ['n', 'hvac_emergency_co2', 'CO2-Notfallgrenze', 'ppm', 1]],
-      grp_nox: [['t', 'nox_boost', 'NOx-Stoßlüftung aktiv', '', 1],
-                ['n', 'nox_boost_threshold', 'Schwelle (dieses Gerät)', 'Index', 0]],
-      grp_vac: [['s', 'vacation_mode', 'Betriebsmodus', '', 1],
-                ['n', 'vacation_intensity', 'Intensität', '', 1]],
-      grp_net: [['n', 'sync_interval_config', 'ESP-NOW Sync-Intervall', 'min', 1],
-                ['t', 'peer_check', 'ESP-NOW Peerprüfung (Master-LED ohne Peers)', '', 1]],
-      grp_device: [['x', 'device_name', 'Gerätename', '', 0],
-                   ['n', 'config_floor_id', 'Stockwerk-ID', '', 0],
-                   ['n', 'config_room_id', 'Raum-ID', '', 0],
-                   ['n', 'config_device_id', 'Geräte-ID', '', 0],
-                   ['s', 'config_phase', 'Geräte-Phase', '', 0],
-                   ['s', 'fan_type', 'Lüftertyp', '', 0],
-                   ['t', 'ignore_window_guard', 'Fenstersperre ignorieren', '', 0]],
+      grp_control: [['n', 'vent_timer', 'Durchlüften-Dauer', 'min (0 = unbegrenzt)'],
+                    ['t', 'child_lock', 'Kindersicherung (Tasten sperren)', ''],
+                    ['t', 'bt_proxy', 'Bluetooth Proxy (experimentell)', '']],
+      grp_auto: [['n', 'automatik_min_luefterstufe', 'Min. Stufe', ''],
+                 ['n', 'automatik_max_luefterstufe', 'Max. Stufe', ''],
+                 ['n', 'auto_co2_threshold', 'CO2-Grenzwert', 'ppm'],
+                 ['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%'],
+                 ['n', 'auto_presence_slider', 'Anwesenheit-Anpassung (manuelle Modi)', 'Stufen'],
+                 ['n', 'auto_override_duration', 'Übersteuerung Dauer', 'min'],
+                 ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung Schwelle', '°C']],
+      grp_hvac: [['t', 'hvac_enabled', 'Klima-Koordination aktiv', ''],
+                 ['n', 'hvac_co2_threshold', 'CO2-Grenzwert (Klima an)', 'ppm'],
+                 ['n', 'hvac_max_fan_level', 'Max. Stufe (Klima an)', ''],
+                 ['n', 'hvac_emergency_co2', 'CO2-Notfallgrenze', 'ppm']],
+      grp_nox: [['t', 'nox_boost', 'NOx-Stoßlüftung aktiv', ''],
+                ['n', 'nox_boost_threshold', 'Schwelle (dieses Gerät)', 'Index']],
+      grp_vac: [['s', 'vacation_mode', 'Betriebsmodus', ''],
+                ['n', 'vacation_intensity', 'Intensität', '']],
+      grp_net: [['n', 'sync_interval_config', 'ESP-NOW Sync-Intervall', 'min'],
+                ['t', 'peer_check', 'ESP-NOW Peerprüfung (Master-LED ohne Peers)', '']],
+      grp_device: [['x', 'device_name', 'Gerätename', ''],
+                   ['n', 'config_floor_id', 'Stockwerk-ID', ''],
+                   ['n', 'config_room_id', 'Raum-ID', ''],
+                   ['n', 'config_device_id', 'Geräte-ID', ''],
+                   ['s', 'config_phase', 'Geräte-Phase', ''],
+                   ['s', 'fan_type', 'Lüftertyp', ''],
+                   ['t', 'ignore_window_guard', 'Fenstersperre ignorieren', '']],
     };
     // Device action buttons, shown when /meta lists the key: [key, label, confirmation]
     const ACTIONS = [['force_discovery', 'ESP-NOW Discovery starten', ''],
@@ -320,8 +326,9 @@
     function renderSettings() {
       for (const [grp, rows] of Object.entries(SETTINGS)) {
         rows.forEach(([, k, label]) => { LABELS[k] = label; });
-        document.getElementById(grp).innerHTML = rows.map(([t, k, label, unit, rw]) => {
-          const badge = rw ? ' <span class="text-[10px] font-semibold text-accent/80">RAUMWEIT</span>' : '';
+        document.getElementById(grp).innerHTML = rows.map(([t, k, label, unit]) => {
+          // Shown by loadMeta() for the keys of /meta room_wide
+          const badge = ` <span data-rw="${k}" class="hidden text-[10px] font-semibold text-accent/80">RAUMWEIT</span>`;
           let ctl;
           if (t === 'n') {
             ctl = `<span class="flex items-center gap-2 shrink-0"><input type="number" id="${k}" data-num="${k}" onchange="sendSet('${k}', this.value, this)" class="${INPUT_CLS} w-20 text-center"><span class="text-xs text-gray-500">${unit}</span></span>`;
@@ -351,6 +358,8 @@
 
     // Limits of the writable settings (/meta, built once by the device)
     let META = null;
+    // 1 if the key is a room-wide setting (/meta room_wide = room_settings.h), else 0
+    const roomWide = k => (META && (META.room_wide || []).includes(k)) ? 1 : 0;
     async function loadMeta() {
       try {
         const res = await fetchT('/meta');
@@ -368,6 +377,7 @@
           const el = document.getElementById(k);
           if (el) el.maxLength = max;  // characters; sendSet() checks the bytes (umlauts = 2)
         }
+        document.querySelectorAll('[data-rw]').forEach(el => el.classList.toggle('hidden', !roomWide(el.dataset.rw)));
         if ((META.buttons || []).includes('filter_reset')) {
           document.getElementById('btn_filter_reset').classList.remove('hidden');
         }
@@ -991,40 +1001,40 @@
     const WIZ_LAST = WIZ_TITLES.length - 1;
     const WIZ_ID_KEYS = ['config_floor_id', 'config_room_id', 'config_device_id'];
     // Settings of steps 3 and 4, grouped as on the summary. Rows: [type (n = number,
-    // t = toggle, s = select), /state key, label, unit, room-wide, explanation];
+    // t = toggle, s = select), /state key, label, unit, explanation] (room-wide: roomWide());
     // a row is shown when /state has its key, a group only when `when` holds;
     // `brief` names the group on the welcome step, `intro` explains it.
     const WIZ_GROUPS = [
       {step: 3, title: 'Betriebsmodus', rows: [
-        ['s', 'luefter_modus', 'Betriebsmodus', '', 1,
+        ['s', 'luefter_modus', 'Betriebsmodus', '',
          '<b class="text-gray-300">Smart-Automatik</b> (empfohlen) regelt die Stufe nach CO2 und Feuchte – mit dem eigenen Sensor oder dem eines anderen Geräts im Raum. Ohne Klimasensor im Raum: <b class="text-gray-300">Wärmerückgewinnung</b> auf fester Stufe.']]},
       {step: 3, title: 'Lüfterstufen der Smart-Automatik', rows: [
-        ['n', 'automatik_min_luefterstufe', 'Min. Stufe', '', 1,
+        ['n', 'automatik_min_luefterstufe', 'Min. Stufe', '',
          'Schwächer lüftet die Automatik nie. Stufe 1–2 hält den Mindestluftwechsel zum Feuchteschutz (DIN 1946-6) auch in leeren Räumen.'],
-        ['n', 'automatik_max_luefterstufe', 'Max. Stufe', '', 1,
+        ['n', 'automatik_max_luefterstufe', 'Max. Stufe', '',
          'Stärker lüftet die Automatik nie – begrenzt das Geräusch, z. B. 5 im Schlafzimmer.'],
-        ['n', 'auto_override_duration', 'Übersteuerung Dauer', 'min', 1,
+        ['n', 'auto_override_duration', 'Übersteuerung Dauer', 'min',
          'So lange gilt eine von Hand gewählte Stufe (Level-Taste oder Regler) in der Smart-Automatik; danach regelt die Automatik wieder.']]},
       {step: 3, title: 'Grenzwerte der Smart-Automatik', rows: [
-        ['n', 'auto_co2_threshold', 'CO2-Grenzwert', 'ppm', 1,
+        ['n', 'auto_co2_threshold', 'CO2-Grenzwert', 'ppm',
          'Sollwert der CO2-Regelung: darüber erhöht die Automatik die Stufe. 1000 ppm entspricht der Pettenkofer-Zahl (gute Raumluft); niedriger = frischere Luft, aber häufiger höhere Stufen.'],
-        ['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%', 1,
+        ['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%',
          'Sollwert der Feuchte-Regelung (relative Luftfeuchte): darüber lüftet die Automatik stärker. 60 % beugt Schimmel vor. Ist die Außenluft feuchter als die Raumluft (Außenfeuchte aus Home Assistant), wird dafür nicht gelüftet.'],
-        ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung ab', '°C', 1,
+        ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung ab', '°C',
          'Ist es innen wärmer als dieser Wert und draußen kühler, lüftet die Automatik ohne Wärmerückgewinnung (Durchlüften) und kühlt mit Außenluft.']]},
       {step: 4, title: 'Klima-Koordination', rows: [
-        ['t', 'hvac_enabled', 'Klima-Koordination aktiv', '', 1,
+        ['t', 'hvac_enabled', 'Klima-Koordination aktiv', '',
          'Für Räume mit Klimaanlage: Meldet Home Assistant, dass sie läuft (Aktion <i>set_ac_active</i>, z. B. per Automation), begrenzt die Smart-Automatik die Stufe und toleriert mehr CO2, damit die gekühlte Luft nicht hinausgelüftet wird. Bei CO2-Notfall oder Schimmelgefahr lüftet sie trotzdem. Grenzwerte unter <i>Einstellungen → Klima-Koordination</i>; ohne Klimaanlage aus lassen.']]},
       {step: 4, title: 'NOx-Stoßlüftung', when: d => d.nox_index !== undefined, rows: [
-        ['t', 'nox_boost', 'NOx-Stoßlüftung aktiv', '', 1,
+        ['t', 'nox_boost', 'NOx-Stoßlüftung aktiv', '',
          'Mit dem SGP41-Sensorboard: Liegt der NOx-Index 60 s lang über der Schwelle (z. B. beim Kochen mit Gas oder durch Kerzen), lüftet der ganze Raum mit der Max. Stufe der Smart-Automatik, bis der Wert 10 min lang unter der halben Schwelle liegt (höchstens 60 min). Sinkt der Index beim Hereinlüften nicht, kommt das NOx von draußen – dann bricht sie ab. Wirkt nur in der Smart-Automatik.']]},
       {step: 4, title: 'Urlaubsmodus', intro: 'Startet, wenn in Home Assistant der Urlaubsmodus eingeschaltet wird (Schalter <i>input_boolean.ventosync_vacation_mode</i>); danach stellt der Master Modus und Stufe von vorher wieder her. Ohne Home Assistant ohne Wirkung.', rows: [
-        ['s', 'vacation_mode', 'Betriebsmodus', '', 1,
+        ['s', 'vacation_mode', 'Betriebsmodus', '',
          'In diesem Modus lüftet der Raum während des Urlaubs. Stoßlüftung (15 min Lüften alle 2 h) spart Strom und hält trotzdem einen Mindestluftwechsel.'],
-        ['n', 'vacation_intensity', 'Intensität', '', 1,
+        ['n', 'vacation_intensity', 'Intensität', '',
          'Lüfterstufe während des Urlaubs; Stufe 1–2 genügt meist für den Feuchteschutz.']]},
       {step: 4, title: 'Bedienung am Gerät', brief: 'Kindersicherung', rows: [
-        ['t', 'child_lock', 'Kindersicherung (Tasten sperren)', '', 0,
+        ['t', 'child_lock', 'Kindersicherung (Tasten sperren)', '',
          'Sperrt die Tasten am Gerät, z. B. im Kinderzimmer; Home Assistant und dieses Dashboard bedienen es weiter. Am Gerät selbst schaltet die Modus-Taste, 5 s gehalten, die Sperre um.']]},
     ];
     // Markers: 1 = RAUMWEIT (comes from the Master), 0 = PRÜFEN (this device only)
@@ -1199,8 +1209,8 @@
         const html = groups.map(g => wizGroup(g.title, (g.intro ? `<p class="text-xs text-gray-500">${g.intro}</p>` : '') +
           g.rows.map(r => {
             const df = wizDefault(r);
-            return wizRow(r[2], wizControl(r, d), r[5] + (df !== undefined
-              ? ` <span class="text-gray-400">Standard: ${sanitizeHTML(String(df))}${r[0] === 'n' && r[3] ? ' ' + r[3] : ''}.</span>` : ''), r[4]);
+            return wizRow(r[2], wizControl(r, d), r[4] + (df !== undefined
+              ? ` <span class="text-gray-400">Standard: ${sanitizeHTML(String(df))}${r[0] === 'n' && r[3] ? ' ' + r[3] : ''}.</span>` : ''), roomWide(r[1]));
           }).join(''))).join('');
         const defaults = step === 3 || groups.some(g => g.rows.some(r => wizDefault(r) !== undefined));
         return `<div id="wiz_role"></div>${html}
@@ -1298,7 +1308,7 @@
             (d.fan_type === undefined ? '' : line('Lüftertyp', fmtTxt(d.fan_type), 0)) +
             (d.device_name === undefined ? '' : line('Gerätename', fmtTxt(deviceName(d.device_name)), 0)) +
             line('Weitere Geräte im Raum', String(peers.length))) +
-          [3, 4].flatMap(s => wizGroups(s, d)).map(g => block(g.title, g.rows.map(r => line(r[2], value(r), r[4])).join(''))).join('');
+          [3, 4].flatMap(s => wizGroups(s, d)).map(g => block(g.title, g.rows.map(r => line(r[2], value(r), roomWide(r[1]))).join(''))).join('');
       }
       wizEl('wiz_next').disabled = blocked;
     }

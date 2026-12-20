@@ -21,13 +21,16 @@
 # Description: Web UI and physical control entities for ventilation.
 # Author:      Thomas Engeroff
 # Created:     2026-03-07
-# Modified:    2026-11-02
+# Modified:    2026-12-20
 # ==========================================================================
 
 
 
 # ---------------------------------------------------------
 # UI CONTROLS (Home Assistant)
+# Room-wide numbers: their slider ranges are registered in
+# components/ventilation_logic/room_settings.h (peer adoption range, CI-checked
+# by ci_config.py) and their set_actions go through set_room_number().
 # ---------------------------------------------------------
 number:
   - platform: template
@@ -96,7 +99,7 @@ number:
     set_action:
       then:
         - lambda: |-
-            id(max_led_brightness) = x / 100.0f;
+            id(max_led_brightness) = ventosync::settings::LED_MAX_BRIGHTNESS.clamp(std::lround(x)) / 100.0f;
             id(update_leds).execute();
             sync_settings_to_peers();
             ESP_LOGI("ui", "Max LED brightness set to %.2f", id(max_led_brightness));
@@ -116,9 +119,9 @@ number:
     set_action:
       then:
         - lambda: |-
-            id(automatik_min_fan_level) = (int)x;
-            sync_settings_to_peers();
-            ESP_LOGI("co2_auto", "Min fan level set to %d", (int)x);
+            const int level = set_room_number(id(automatik_min_fan_level), id(automatik_min_luefterstufe), x,
+                                              ventosync::settings::AUTO_MIN_FAN_LEVEL);
+            ESP_LOGI("co2_auto", "Min fan level set to %d", level);
 
   # Auto Mode: Max Fan Level (noise limiter)
   - platform: template
@@ -135,9 +138,9 @@ number:
     set_action:
       then:
         - lambda: |-
-            id(automatik_max_fan_level) = (int)x;
-            sync_settings_to_peers();
-            ESP_LOGI("co2_auto", "Max fan level set to %d", (int)x);
+            const int level = set_room_number(id(automatik_max_fan_level), id(automatik_max_luefterstufe), x,
+                                              ventosync::settings::AUTO_MAX_FAN_LEVEL);
+            ESP_LOGI("co2_auto", "Max fan level set to %d", level);
 
   # Auto Mode CO2 Threshold
   - platform: template
@@ -151,12 +154,11 @@ number:
     lambda: "return id(auto_co2_threshold_val);"
     set_action:
       - lambda: |-
-          id(auto_co2_threshold_val) = (int)x;
-          id(auto_co2_threshold).publish_state(x);
+          const int ppm = set_room_number(id(auto_co2_threshold_val), id(auto_co2_threshold), x,
+                                          ventosync::settings::AUTO_CO2_THRESHOLD);
           auto call = id(pid_co2).make_call();
-          call.set_target_temperature(x);
+          call.set_target_temperature(static_cast<float>(ppm));
           call.perform();
-          sync_settings_to_peers();
 
   # Auto Mode Humidity Threshold
   - platform: template
@@ -170,12 +172,11 @@ number:
     lambda: "return id(auto_humidity_threshold_val);"
     set_action:
       - lambda: |-
-          id(auto_humidity_threshold_val) = (int)x;
-          id(auto_humidity_threshold).publish_state(x);
+          const int rh = set_room_number(id(auto_humidity_threshold_val), id(auto_humidity_threshold), x,
+                                         ventosync::settings::AUTO_HUMIDITY_THRESHOLD);
           auto call = id(pid_humidity).make_call();
-          call.set_target_temperature(x);
+          call.set_target_temperature(static_cast<float>(rh));
           call.perform();
-          sync_settings_to_peers();
 
   # -- Presence (Radar) Slider Behavior --
   - platform: template
@@ -189,13 +190,12 @@ number:
     lambda: "return id(auto_presence_val);"
     set_action:
       - lambda: |-
-          id(auto_presence_val) = x;
-          id(auto_presence_slider).publish_state(x);
-          sync_settings_to_peers();
+          set_room_number(id(auto_presence_val), id(auto_presence_slider), x, ventosync::settings::AUTO_PRESENCE);
           evaluate_auto_mode(); // Force re-eval
 
   # Auto Mode: Summer Cooling Indoor Temperature Threshold.
   # ROOM-WIDE (ESP-NOW v15). Range must match THRESHOLD_MIN_C / THRESHOLD_MAX_C
+  # (and room_settings.h)
   # in components/ventilation_logic/summer_bypass.h.
   - platform: template
     name: "Smart-Automatik: Sommerkühlung Schwelle"
@@ -209,14 +209,12 @@ number:
     lambda: "return id(summer_cooling_threshold);"
     set_action:
       - lambda: |-
-          id(summer_cooling_threshold) = std::clamp(static_cast<int>(x),
-              ventosync::summer::THRESHOLD_MIN_C, ventosync::summer::THRESHOLD_MAX_C);
-          id(auto_summer_cooling_threshold).publish_state(id(summer_cooling_threshold));
-          sync_settings_to_peers();
-          ESP_LOGI("auto_mode", "Sommerkühlung Schwelle auf %d°C gesetzt", id(summer_cooling_threshold));
+          const int celsius = set_room_number(id(summer_cooling_threshold), id(auto_summer_cooling_threshold), x,
+                                              ventosync::settings::SUMMER_COOLING_THRESHOLD);
+          ESP_LOGI("auto_mode", "Sommerkühlung Schwelle auf %d°C gesetzt", celsius);
 
   # Auto Mode: Level override duration (Level button in Smart-Automatik).
-  # ROOM-WIDE (ESP-NOW v12). Range must match MIN/MAX_DURATION_MIN in
+  # ROOM-WIDE (ESP-NOW v12). Range must match room_settings.h and MIN/MAX_DURATION_MIN in
   # components/ventilation_logic/level_override.h. Applies to the next
   # override; a running one keeps its remaining time.
   - platform: template
@@ -231,11 +229,9 @@ number:
     lambda: "return id(auto_override_duration_val);"
     set_action:
       - lambda: |-
-          id(auto_override_duration_val) = std::clamp(static_cast<int>(x),
-              ventosync::auto_override::MIN_DURATION_MIN, ventosync::auto_override::MAX_DURATION_MIN);
-          id(auto_override_duration).publish_state(id(auto_override_duration_val));
-          sync_settings_to_peers();
-          ESP_LOGI("auto_mode", "Übersteuerung Dauer auf %d min gesetzt", id(auto_override_duration_val));
+          const int minutes = set_room_number(id(auto_override_duration_val), id(auto_override_duration), x,
+                                              ventosync::settings::AUTO_OVERRIDE_DURATION);
+          ESP_LOGI("auto_mode", "Übersteuerung Dauer auf %d min gesetzt", minutes);
 
 
   # ---------------------------------------------------------
@@ -266,10 +262,9 @@ number:
     lambda: "return id(hvac_co2_threshold_val);"
     set_action:
       - lambda: |-
-          id(hvac_co2_threshold_val) = (int)x;
-          id(hvac_co2_threshold).publish_state(x);
-          ESP_LOGI("hvac", "HVAC CO2 setpoint set to %d ppm (room-wide)", (int)x);
-          sync_settings_to_peers();
+          const int ppm = set_room_number(id(hvac_co2_threshold_val), id(hvac_co2_threshold), x,
+                                          ventosync::settings::HVAC_CO2_THRESHOLD);
+          ESP_LOGI("hvac", "HVAC CO2 setpoint set to %d ppm (room-wide)", ppm);
           evaluate_auto_mode();
 
   # HVAC: Hard fan level cap while the AC is active
@@ -285,10 +280,9 @@ number:
     lambda: "return id(hvac_max_fan_level_val);"
     set_action:
       - lambda: |-
-          id(hvac_max_fan_level_val) = (int)x;
-          id(hvac_max_fan_level).publish_state(x);
-          ESP_LOGI("hvac", "HVAC max fan level set to %d (room-wide)", (int)x);
-          sync_settings_to_peers();
+          const int level = set_room_number(id(hvac_max_fan_level_val), id(hvac_max_fan_level), x,
+                                            ventosync::settings::HVAC_MAX_FAN_LEVEL);
+          ESP_LOGI("hvac", "HVAC max fan level set to %d (room-wide)", level);
           evaluate_auto_mode();
 
   # HVAC: CO2 level at which normal automatic regulation resumes (health guard).
@@ -306,10 +300,9 @@ number:
     lambda: "return id(hvac_emergency_co2_val);"
     set_action:
       - lambda: |-
-          id(hvac_emergency_co2_val) = (int)x;
-          id(hvac_emergency_co2).publish_state(x);
-          ESP_LOGI("hvac", "HVAC emergency CO2 set to %d ppm (room-wide)", (int)x);
-          sync_settings_to_peers();
+          const int ppm = set_room_number(id(hvac_emergency_co2_val), id(hvac_emergency_co2), x,
+                                          ventosync::settings::HVAC_EMERGENCY_CO2);
+          ESP_LOGI("hvac", "HVAC emergency CO2 set to %d ppm (room-wide)", ppm);
           evaluate_auto_mode();
 
   # Vacation Mode: Fan intensity level when vacation mode is active.
