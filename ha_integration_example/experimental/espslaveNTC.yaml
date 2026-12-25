@@ -24,22 +24,22 @@ logger:
 # Enable Home Assistant API
 api:
   encryption:
-    key: "KO8uDxKiHXOwURP1/lGMg3bXMjQPneZlZxRL0Tp2ZL4="
+    key: "ZXhhbXBsZS1rZXktZG8tbm90LXVzZS0wMDAwMDAwMDA="
 
 ota:
   - platform: esphome
-    password: "6e8eb193dc4126ea5d77b966fd27b921"
+    password: "example-ota-password"
 
 wifi:
   # ssid: !secret wifi_ssid
   # password: !secret wifi_password
-  ssid: SpeedyX_IoT
-  password: Volvo!TE%2021Sab
+  ssid: "Example-WiFi"
+  password: "example-wifi-password"
 
   # Enable fallback hotspot (captive portal) in case wifi connection fails
   ap:
-    ssid: "Esptest Fallback Hotspot"
-    password: "2o3QonHKlsIl"
+    ssid: "Example Fallback Hotspot"
+    password: "example-ap-password"
 
 # ---------------------------------------------------------
 # ESP-NOW Configuration

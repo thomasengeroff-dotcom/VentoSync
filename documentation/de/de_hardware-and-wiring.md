@@ -15,6 +15,7 @@ Dieses Dokument bietet detaillierte Spezifikationen der zentralen Hardware-Kompo
 | :--- | :--- |
 | **MCU** | **PCB v2.0:** Modul ESP32-C6-MINI-1U-H4 direkt auf der Platine. **PCB v1.0:** [Seeed Studio XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) (beide RISC-V, WiFi 6, Zigbee/Matter ready) |
 | **Power** | TRACO POWER TMPS 10-112 (230V AC zu 12V DC, 10W) <br>– **Premium-Wahl:** Zertifiziert nach **EN 60335-1** (Haushaltsgeräte) und **EN 62368-1** (IT/Industrie). Die Wahl fiel auf dieses High-End-Modul von Traco Power (Schweiz), da es durch seine doppelte Isolierung (**Schutzklasse II**) und hohe Isolationsspannung (4kV) maximale Sicherheit bietet. Im Gegensatz zu günstigen Netzteilen erfüllt es die strengen EMV-Anforderungen der **Klasse B** ohne externe Filter und ist für den wartungsfreien Dauerbetrieb (>10 Jahre) in Wohnräumen ausgelegt. |
+| **Netzsicherung** | Feinsicherung 5×20 mm, **1,6 A träge**, 250 V, im Halter FH1. Die „10 A“ in der BOM sind nur der Nennwert des **Halters** — keine 10-A-Sicherung einsetzen. |
 | **DC/DC** | Diodes Inc. AP63205 (12V->5V) & AP63203 (12V->3.3V) <br>– **Eigenentwicklung:** Diese zwei professionellen Abwärtswandler (Buck Converter) wurden für eine hocheffiziente Energiewandlung (bis zu 94% Effizienz) direkt auf dem PCB implementiert. Sie gewährleisten eine extrem stabile Spannungsversorgung für MCU und Sensorik bei minimaler Wärmeentwicklung – ein wesentlicher Faktor für die Langzeitstabilität des Systems im Dauerbetrieb. |
 
 ### Aktoren & Sensoren
@@ -187,7 +188,7 @@ Blockschaltbild der aktuellen **PCB v2.0** (ESP32-C6-MINI-1U-H4, GPIO-Nummern de
 
 ```mermaid
 graph TD
-    MAINS["230V AC"] -->|"Sicherung FH1"| TRACO["Traco TMPS10-112 (230V→12V)"]
+    MAINS["230V AC"] -->|"Sicherung FH1 (1,6 A träge)"| TRACO["Traco TMPS10-112 (230V→12V)"]
     TRACO --> AP5V["AP63205 (12V→5V)"]
     TRACO -->|"Dioden-ODER"| AP3V["AP63203 (→3.3V)"]
     USBC["USB-C"] -->|"Dioden-ODER"| AP3V

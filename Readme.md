@@ -346,6 +346,7 @@ The custom VentoSync PCB is designed to drop directly into the original **VentoM
 #### Housing Installation & Cable Routing
 
 - **Form Factor**: The board slides directly into the original housing guide rails.
+- **Mains Fuse**: Holder FH1 takes a 5×20 mm fuse, **1.6 A slow-blow** (250 V).
 - **Antenna Placement**: Ensure the external antenna (the firmware uses no on-board PCB antenna) is oriented freely towards the room for optimal Wi-Fi and ESP-NOW range.
 - **Sensor Cable Routing**: Route the 14-pin FFC cable to the front control panel and attach the optional sensor board (SCD43 or SGP41 + SHT45) at header **H2** (facing the intake air path). On PCB v2.0 its pins are soldered directly into the H2 holes — mind the orientation, see [Custom Circuit Board](#️-custom-circuit-board---pcb).
 
