@@ -27,8 +27,10 @@ Four fixes for rooms with several devices, found with the new ESP-NOW device sim
 
 ### Added
 
-- **ESP-NOW device simulation** (`tests/device_sim/`): several complete devices run the real firmware helpers over a
-  simulated radio, 49 tests, also in CI. `tests/coverage.sh` reports the coverage of the native tests.
+- **Device simulation** (`tests/device_sim/`): complete devices run the real firmware code over a simulated ESP-NOW radio.
+  170 tests of the communication, the Smart-Automatik, the hardware helpers and the dashboard server.
+- **Tests of the dashboard page** in a browser (`tests/dashboard/`) and of the CI scripts (`tests/python/`).
+- **CI fails below 90 % test coverage** of the C++ code (`tests/coverage.sh`) and of the page's script.
 
 No ESP-NOW protocol change — devices can be updated individually; update all devices of a room to get all fixes.
 

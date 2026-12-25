@@ -9,7 +9,7 @@
 // Description: Interface between the test process and one simulated VentoSync device.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -114,6 +114,19 @@ struct Sensors {
   int unix_time = 0;                                 ///< SNTP, 0 = no internet
 };
 
+/// Stands for dashboard.html, which the build gzips into the flash.
+inline constexpr unsigned char DASHBOARD_PAGE[] = {0x1f, 0x8b, 0x08, 0x00, 0x42};
+
+struct HttpRequest {
+  std::string method, path;
+  std::map<std::string, std::string> headers, params;
+};
+struct HttpResponse {
+  int status = 0;  ///< 0 = no handler for this address
+  std::string type, body;
+  std::map<std::string, std::string> headers;
+};
+
 class Device {
  public:
   virtual ~Device() = default;
@@ -146,6 +159,12 @@ class Device {
   virtual void select_vacation_mode(const std::string &option) = 0;  ///< HA select "Urlaubsmodus Betriebsmodus"
   virtual void freeze_controller() = 0;     ///< The controller's loop() is never called again
   virtual void discover() = 0;              ///< HA button "Force ESPNOW Discovery"
+
+  // Web dashboard
+  virtual HttpResponse http(const HttpRequest &request) = 0;
+  /// Like http(); `fd` is the client's end of the connection, -1 if the server did not keep it open.
+  /// `send_buffer` limits how many bytes the device can send at once (0 = no limit).
+  virtual HttpResponse http_stream(const HttpRequest &request, int &fd, int send_buffer) = 0;
 
   // Wire access for forged / damaged packets
   virtual Bytes build_packet(int type) = 0;  ///< Unsealed VentilationPacket

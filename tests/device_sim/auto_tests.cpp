@@ -9,7 +9,7 @@
 // Description: Smart-Automatik tests: demand, limits, AC, summer, NOx, override, whole days.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 
 #include "room.h"
@@ -454,7 +454,7 @@ SIM_TEST(ac_emergency_limit_below_the_relaxed_target_keeps_a_distance) {
   r.master()->set_switch("hvac", true);
   r.master()->set_number("hvac_co2_threshold", 1500);
   r.master()->set_number("hvac_emergency_co2", 1200);
-  r.sense_all([](Sensors &s) { s.co2 = 1450; });
+  r.sense_all([](Sensors &s) { s.co2 = 1550; });
   r.set_ac(true);
   r.go(10 * MINUTE);
   CHECK_EQ(r.master().state().hvac_status, "Aktiv (gedrosselt)");

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Coverage of all native tests (unit tests + ESP-NOW device simulation) as one report.
+# Coverage of all native tests (unit tests + device simulation) as one report; fails below 90 % of the lines.
 # Needs gcovr (pip install gcovr). Extra arguments go to gcovr, e.g. --html-details out.html
 #   ./tests/coverage.sh
-# components/wrg_dashboard/ and the YAML lambdas are not compiled by any native test and
-# therefore do not appear in the report.
+# The YAML lambdas are not compiled by any native test and therefore do not appear in the report;
+# the script of dashboard.html has its own report and threshold in tests/dashboard/page.test.mjs.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -26,4 +26,4 @@ for part in "$OUT" "${DEVICE_SIM_OUT}_coverage"; do
         --merge-mode-functions=separate --json "$part/coverage.json"
 done
 gcovr -r . -a "$OUT/coverage.json" -a "${DEVICE_SIM_OUT}_coverage/coverage.json" \
-      --merge-mode-functions=separate --print-summary "$@"
+      --merge-mode-functions=separate --print-summary --fail-under-line 90 "$@"

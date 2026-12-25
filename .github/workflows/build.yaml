@@ -153,12 +153,25 @@ jobs:
           set -euo pipefail
           ./simple_test
 
-      # Several complete devices over a simulated ESP-NOW radio (tests/device_sim/)
-      - name: ESP-NOW Device Simulation
+      # Several complete devices over a simulated ESP-NOW radio, Smart-Automatik and
+      # dashboard server (tests/device_sim/)
+      - name: Device Simulation
         if: env.FIRMWARE == 'true'
         run: ./tests/device_sim/run.sh
 
-      # Report only, no threshold yet
+      # dashboard.html in the runner's Chrome, with the JSON answers the simulation just
+      # wrote; fails below 90 % coverage of the page's script
+      - name: Dashboard Page Tests
+        if: env.FIRMWARE == 'true'
+        env:
+          PLAYWRIGHT_MODULE: /tmp/playwright/node_modules/playwright-core
+          BROWSER_CHANNEL: chrome
+        run: |
+          set -euo pipefail
+          npm install --silent --no-audit --no-fund --prefix /tmp/playwright playwright-core@1.63.0
+          node --test --test-reporter=spec tests/dashboard/page.test.mjs
+
+      # Fails below 90 % of the C++ lines in components/ (threshold in coverage.sh)
       - name: Test Coverage
         if: env.FIRMWARE == 'true'
         run: |

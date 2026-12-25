@@ -71,7 +71,7 @@ VentoSync/
 │   ├── io/                    # Fan PWM, buttons, PCA9685/MCP23017 hardware pinouts
 │   ├── sensors/               # Drivers & mocks for SCD4x, SGP41/SHT45, Radar, BMP390, NTCs
 │   └── ui/                    # On-device front panel controls & diagnostic entities
-├── tests/                     # Native C++ unit tests (simple_test_runner.cpp) & hardware test guide
+├── tests/                     # Unit tests, device simulation, dashboard page & Python script tests, hardware test guide
 ├── ventosync*.yaml            # Variant entry points (see Hardware Variants)
 ├── upload_all.sh              # Multi-device batch compilation & OTA flash script (bumps version locally)
 ├── version_bump.py            # Local build version bump (disabled in CI)
@@ -181,9 +181,14 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-f
     components/ventilation_group/ventilation_state_machine.cpp \
     -Icomponents && ./simple_test && rm -f simple_test
 
-# ESP-NOW simulation: several devices running the real helpers (also in CI) and coverage report (needs gcovr)
+# Device simulation: one or several devices running the real components (also in CI; filters e.g. auto_, web_) and
+# coverage report (needs gcovr, fails below 90 % of the lines)
 ./tests/device_sim/run.sh [name filter]
 ./tests/coverage.sh
+
+# Dashboard page in a browser (needs Playwright and a previous run of the simulation), CI scripts and version_bump.py
+node --test tests/dashboard/page.test.mjs
+python3 -m unittest discover tests/python
 ```
 
 Always validate before uploading. CI pins ESPHome to `2026.11.2` (needs Python 3.12–3.15) — use the same version
@@ -538,8 +543,9 @@ Triggered on push and pull request to `master`:
   of the `no-release` label — a firmware PR labelled `no-release` is still compiled. Adding a docs-only
   directory: extend `DOC_ONLY_PATTERNS`.
 - **`build.yaml`**
-  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above), the ESP-NOW
-    device simulation and a coverage report in the job summary (no threshold).
+  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above), the device
+    simulation, the dashboard page tests (Chrome) and the coverage report in the job summary. Fails below 90 % of the C++
+    lines (`coverage.sh`) or of the page's script (`page.test.mjs`).
   - *Build* matrix from `.github/variants.json` (`ci_config.py matrix`, computed in the *Detect Changes* job):
     **pull requests build the `"pr": true` variants `ventosync-full`** (required check `Build ventosync-full`) **and
     `ventosync-v2-sgp41`** (PCB v2.0 board package + the only variant with the SGP41/SHT45 drivers); the size-critical
@@ -552,7 +558,7 @@ Triggered on push and pull request to `master`:
     of `CHANGELOG.md`. **Skipped if the tag already exists** (never silently overwrites a release).
 - **`lint.yaml`**: `ci_config.py check` (variant list ↔ files / `firmware_variant` / CLAUDE.md table, YAML
   `default_*` substitutions ↔ C++ defaults, `room_settings.h` ranges ↔ YAML sliders; runs on every change), `build_css.sh --check` (dashboard stylesheet up to
-  date) and `esphome config` validation of **all** variants
+  date), the Python tests (`tests/python/`) and `esphome config` validation of **all** variants
   of `variants.json` incl. the generated MQTT one (dummy secrets) — catches YAML errors of the variants that PRs no
   longer compile.
 - **`codeql.yaml`**: CodeQL analysis of the C/C++ code (`build-mode: none`, `security-extended` +

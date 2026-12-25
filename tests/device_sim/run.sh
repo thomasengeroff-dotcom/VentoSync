@@ -20,11 +20,11 @@ mkdir -p "$OUT/tmp"
 
 # Every ESPHome / ESP-IDF header the firmware includes resolves to the fakes,
 # the project's own components to the real files.
-grep -hoE '#include ["<](esp[^">]*|driver/[^">]*|freertos/[^">]*)[">]' \
-    components/helpers/*.h components/ventilation_group/*.h | sed -E 's/#include ["<]//; s/[">]$//' | sort -u |
+grep -hoE '#include ["<](ArduinoJson\.h|esp[^">]*|driver/[^">]*|freertos/[^">]*)[">]' \
+    components/helpers/*.h components/ventilation_group/*.h components/wrg_dashboard/*.{h,cpp} | sed -E 's/#include ["<]//; s/[">]$//' | sort -u |
 while read -r header; do
   case "$header" in
-    esphome/components/ventilation_*) target="$PWD/${header#esphome/}" ;;
+    esphome/components/ventilation_* | esphome/components/wrg_dashboard/*) target="$PWD/${header#esphome/}" ;;
     *) target=fake_esphome.h ;;
   esac
   mkdir -p "$OUT/include/$(dirname "$header")"
@@ -34,16 +34,19 @@ INC=(-I"$OUT/include" -I"$SRC/fakes" -Icomponents/helpers -Icomponents/ventilati
 
 # -fno-gnu-unique: otherwise all loaded copies would share their inline globals.
 "$CXX" "${FLAGS[@]}" "${INC[@]}" -fPIC -fvisibility=hidden -fno-gnu-unique -c "$SRC/device.cpp" -o "$OUT/device.o" &
+"$CXX" "${FLAGS[@]}" "${INC[@]}" -fPIC -fvisibility=hidden -fno-gnu-unique -c components/wrg_dashboard/wrg_dashboard.cpp \
+    -o "$OUT/wrg_dashboard.o" &
 for f in ventilation_logic/ventilation_logic ventilation_group/ventilation_state_machine; do
   "$CXX" "${FLAGS[@]}" -Icomponents -fPIC -fvisibility=hidden -fno-gnu-unique -c "components/$f.cpp" \
       -o "$OUT/$(basename "$f").o" &
 done
-for f in main espnow_tests auto_tests unit_tests; do
+for f in main espnow_tests auto_tests unit_tests dashboard_tests; do
   "$CXX" "${FLAGS[@]}" -Icomponents "-DSIM_OUT_DIR=\"$OUT\"" -c "$SRC/$f.cpp" -o "$OUT/$f.o" &
 done
 for job in $(jobs -p); do wait "$job"; done
 
-"$CXX" "${FLAGS[@]}" -shared -Wl,-Bsymbolic -o "$OUT/device.so" "$OUT/device.o" "$OUT/ventilation_logic.o" \
-    "$OUT/ventilation_state_machine.o"
-"$CXX" "${FLAGS[@]}" -o "$OUT/sim_tests" "$OUT/main.o" "$OUT/espnow_tests.o" "$OUT/auto_tests.o" "$OUT/unit_tests.o" -ldl
+"$CXX" "${FLAGS[@]}" -shared -Wl,-Bsymbolic -o "$OUT/device.so" "$OUT/device.o" "$OUT/wrg_dashboard.o" \
+    "$OUT/ventilation_logic.o" "$OUT/ventilation_state_machine.o"
+"$CXX" "${FLAGS[@]}" -o "$OUT/sim_tests" "$OUT/main.o" "$OUT/espnow_tests.o" "$OUT/auto_tests.o" "$OUT/unit_tests.o" \
+    "$OUT/dashboard_tests.o" -ldl
 "$OUT/sim_tests" "$@"
