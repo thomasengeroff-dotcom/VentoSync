@@ -180,6 +180,10 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-f
     components/ventilation_logic/ventilation_logic.cpp \
     components/ventilation_group/ventilation_state_machine.cpp \
     -Icomponents && ./simple_test && rm -f simple_test
+
+# ESP-NOW simulation: several devices running the real helpers (also in CI) and coverage report (needs gcovr)
+./tests/device_sim/run.sh [name filter]
+./tests/coverage.sh
 ```
 
 Always validate before uploading. CI pins ESPHome to `2026.11.2` (needs Python 3.12–3.15) — use the same version
@@ -187,7 +191,9 @@ locally; `upload_all.sh` aborts on a mismatch (override `ALLOW_ESPHOME_MISMATCH=
 **ESPHome upgrade:** change `ESPHOME_VERSION` in `.github/workflows/build.yaml`, `.github/workflows/lint.yaml` and
 `upload_all.sh`, plus the version in this file and both READMEs; validate all variants (see `lint.yaml`).
 Pure logic belongs in `components/ventilation_logic/` (no ESPHome dependencies) so it can be unit-tested;
-`components/helpers/` is only compiled by ESPHome and has no native tests.
+`components/helpers/` is tested natively only through the device simulation in `tests/device_sim/`, whose `device.cpp`
+repeats the YAML wiring (entities, intervals, set_actions, codegen setters): change it together with `packages/`.
+Fixing a `SIM_KNOWN_BUG` makes the run fail until the macro is changed to `SIM_TEST`.
 
 ---
 
@@ -527,7 +533,8 @@ Triggered on push and pull request to `master`:
   of the `no-release` label — a firmware PR labelled `no-release` is still compiled. Adding a docs-only
   directory: extend `DOC_ONLY_PATTERNS`.
 - **`build.yaml`**
-  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above).
+  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above), the ESP-NOW
+    device simulation and a coverage report in the job summary (no threshold).
   - *Build* matrix from `.github/variants.json` (`ci_config.py matrix`, computed in the *Detect Changes* job):
     **pull requests build the `"pr": true` variants `ventosync-full`** (required check `Build ventosync-full`) **and
     `ventosync-v2-sgp41`** (PCB v2.0 board package + the only variant with the SGP41/SHT45 drivers); the size-critical

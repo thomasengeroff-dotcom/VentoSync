@@ -153,6 +153,21 @@ jobs:
           set -euo pipefail
           ./simple_test
 
+      # Several complete devices over a simulated ESP-NOW radio (tests/device_sim/)
+      - name: ESP-NOW Device Simulation
+        if: env.FIRMWARE == 'true'
+        run: ./tests/device_sim/run.sh
+
+      # Report only, no threshold yet
+      - name: Test Coverage
+        if: env.FIRMWARE == 'true'
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/gcovr
+          /tmp/gcovr/bin/pip install --quiet gcovr==8.9
+          PATH="/tmp/gcovr/bin:$PATH" ./tests/coverage.sh --markdown /tmp/coverage.md
+          cat /tmp/coverage.md >> "$GITHUB_STEP_SUMMARY"
+
   # ==================================================================
   # JOB 2 – FIRMWARE BUILD (MATRIX)
   # The variants come from .github/variants.json (ci_config.py matrix) —

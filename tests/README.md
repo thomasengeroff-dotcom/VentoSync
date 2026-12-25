@@ -2,6 +2,9 @@
 
 This directory contains the automated testing environment for the VentoSync firmware. Since the ventilation control logic is complex (PID control, boost ventilation cycles, phase synchronization), we use a native C++ simulation environment to validate the core logic independently of the ESP32 hardware and the ESPHome framework.
 
+The communication between several devices (ESP-NOW, mode switching, reboots, packet loss) is tested by the
+[device simulation](device_sim/README.md): `./tests/device_sim/run.sh`. `./tests/coverage.sh` reports the coverage of both.
+
 ## Architecture
 
 The testing environment is based on a "mocking" approach:

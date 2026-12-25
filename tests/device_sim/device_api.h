@@ -1,0 +1,128 @@
+// ==========================================================================
+// VentoSync HRV – ESPHome Custom Component
+// https://github.com/thomasengeroff-dotcom/VentoSync
+//
+// Copyright (c) 2026 Thomas Engeroff
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// File:        device_api.h
+// Description: Interface between the test process and one simulated VentoSync device.
+// Author:      Thomas Engeroff
+// Created:     2026-12-25
+// Modified:    2026-12-25
+// ==========================================================================
+#pragma once
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+/// Every simulated device is one privately loaded copy of the device library, so
+/// it owns its `inline` globals and function-local statics like a real ESP32.
+/// Test process and device talk only through the two interfaces below.
+namespace sim {
+
+using Mac = std::array<uint8_t, 6>;
+using Bytes = std::vector<uint8_t>;
+
+/// What the hardware and ESP-IDF provide to the firmware (implemented by the test process).
+class Host {
+ public:
+  virtual ~Host() = default;
+  virtual uint32_t millis() = 0;     ///< Device uptime, wraps like the real one.
+  virtual uint32_t random() = 0;     ///< Deterministic.
+  virtual Mac mac() = 0;
+  virtual int reset_reason() = 0;    ///< esp_reset_reason_t
+  virtual void restart() = 0;        ///< esp_restart()
+  virtual void radio_send(const Mac &dest, const Bytes &frame, std::function<void(int)> ack) = 0;
+  virtual bool nvs_load(const std::string &key, Bytes &value) = 0;
+  virtual void nvs_save(const std::string &key, const Bytes &value) = 0;
+  virtual void log(char level, const char *tag, const std::string &text) = 0;
+};
+
+/// Observable state of a device: what the user, Home Assistant and the peers see.
+struct Snapshot {
+  int mode = 0;              ///< esphome::VentilationMode
+  int mode_index = 0;        ///< 0 = Smart-Automatik … 4 = Aus
+  bool auto_active = false;
+  std::string mode_select;   ///< HA select "Lüftermodus"
+  int level = 0;             ///< fan_intensity_level (drives the PWM)
+  int level_cached = 0;      ///< VentilationController::current_fan_intensity (sent to peers)
+  float level_display = NAN;
+  bool fan_on = false;
+  float pwm = 0.5f;
+  bool direction_in = false;
+  bool direction_switch = false;
+  uint32_t cycle_pos_ms = 0;
+  uint32_t cycle_ms = 0;
+  uint32_t remaining_ms = 0;
+  int override_level = 0;
+  uint32_t override_remaining_ms = 0;
+  int vacation_state = 0;
+  int pre_vacation_mode = 0;
+  int pre_vacation_level = 0;
+  bool window_paused = false;
+  float local_demand = NAN;
+  float room_co2 = NAN;
+  int device_id = 0, floor_id = 0, room_id = 0;
+  size_t peers = 0;          ///< VentilationController::peers (dashboard, fusion)
+  size_t peer_cache = 0;     ///< Unicast targets
+  std::string peers_nvs;
+  std::string auto_reason;
+  std::vector<int> peer_ids;
+  std::vector<std::string> peer_names;
+};
+
+/// Sensor values as the drivers would publish them (NaN = not fitted).
+struct Sensors {
+  float co2 = NAN, humidity = NAN, room_temp = NAN;
+  float outdoor_humidity = NAN, ntc_out = NAN, ntc_in = NAN;
+  float nox_index = NAN;
+  bool presence = false;
+  bool summer = false;
+};
+
+class Device {
+ public:
+  virtual ~Device() = default;
+  virtual void boot() = 0;
+  virtual void tick() = 0;  ///< One pass of the ESPHome main loop.
+  virtual void receive(const Mac &src, const Bytes &frame, bool broadcast) = 0;
+  virtual Snapshot snapshot() = 0;
+  virtual void set_sensors(const Sensors &s) = 0;
+  virtual void set_wifi(bool connected) = 0;
+  virtual void set_api(bool connected) = 0;
+
+  // User actions, wired like the YAML packages do it
+  virtual void select_mode(const std::string &mode) = 0;  ///< HA select
+  virtual void press_mode() = 0;
+  virtual void press_power() = 0;
+  virtual void press_level() = 0;
+  virtual void hold_level_step() = 0;
+  virtual void toggle_child_lock_combo() = 0;
+  virtual void ha_fan(const std::string &action, const std::string &value) = 0;
+  virtual void set_number(const std::string &id, float value) = 0;
+  virtual float number(const std::string &id) = 0;  ///< Displayed state of the HA number
+  virtual int global(const std::string &id) = 0;    ///< Value behind it
+  virtual void set_switch(const std::string &id, bool on) = 0;
+  virtual void set_name(const std::string &name) = 0;
+  virtual void set_phase(bool phase_a) = 0;
+  virtual void set_vacation(bool on) = 0;
+  virtual void push_window(bool open) = 0;  ///< HA API action set_window_open
+  virtual void push_ac(bool active) = 0;    ///< HA API action set_ac_active
+  virtual void discover() = 0;              ///< HA button "Force ESPNOW Discovery"
+
+  // Wire access for forged / damaged packets
+  virtual Bytes build_packet(int type) = 0;  ///< Unsealed VentilationPacket
+};
+
+/// Room key used by all simulated devices unless a test sets another one.
+inline constexpr const char *ROOM_KEY_HEX =
+    "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+
+using CreateFn = Device *(*)(Host *, const char *key_hex);
+
+}  // namespace sim
