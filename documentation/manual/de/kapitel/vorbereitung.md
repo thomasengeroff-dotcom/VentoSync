@@ -30,15 +30,19 @@ Alle Geräte eines Raums brauchen **dieselbe Firmware-Version**, die Varianten d
     USB nur anschließen, solange die Platine **nicht** mit dem Stromnetz verbunden ist. Die Platine bekommt den Strom dabei
     über das USB-Kabel. Am einfachsten geht das auf dem Tisch, vor dem Einbau.
 
-1. Auf der Projektseite `github.com/thomasengeroff-dotcom/VentoSync` unter *Releases* die Datei
-   **`<Variante>.factory.bin`** herunterladen, zum Beispiel `ventosync-v2-scd43-only.factory.bin`.
-2. Die Platine per USB-C mit dem Computer verbinden.
-3. Die Datei mit einem Web-Flasher aufspielen, zum Beispiel `web.esphome.io` in Chrome oder Edge.
+1. Am Computer in **Chrome oder Edge** die Installationsseite öffnen:
+   `thomasengeroff-dotcom.github.io/VentoSync/install/`
+2. Platine **PCB v2.0** und die vorhandene Sensorplatine auswählen.
+3. Die Platine per USB-C verbinden und *Verbinden und installieren* wählen.
 4. Findet der Computer die Platine nicht: Taste **BOOT** halten, kurz **RESET** drücken, dann BOOT loslassen.
-5. Das WLAN gleich am Tisch einrichten, siehe [WLAN verbinden](#wlan). Danach das USB-Kabel abziehen.
+5. Nach der Installation im selben Dialog das eigene WLAN eintragen. Wer das überspringt, richtet es später ein,
+   siehe [WLAN verbinden](#wlan).
+6. *Visit Device* öffnet das Web-Dashboard mit dem [Einrichtungs-Assistenten](#assistent). Danach das USB-Kabel abziehen.
+
+!!! vorsicht "VORSICHT: Nur für neue Platinen"
+    Die Installationsseite löscht alle Einstellungen auf der Platine. Eingerichtete Geräte stattdessen über das
+    Netzwerk [aktualisieren](#update).
 
 !!! hinweis "Eigene Firmware bauen"
-    Wer Home Assistant nutzt, baut die Firmware am besten selbst mit eigenen Schlüsseln (`api_encryption_key` und
-    `espnow_key` in der Datei `secrets.yaml`). In der öffentlichen Firmware sind die Schlüssel für alle Geräte gleich
-    und lassen sich auslesen. Alle Geräte eines Raums brauchen denselben `espnow_key`. Die Anleitung dazu steht in der
+    Für die meisten Anlagen ist das nicht nötig. Wer die Firmware ändern oder MQTT nutzen möchte, findet die Anleitung in der
     Datei `Readme_de.md` des Projekts.

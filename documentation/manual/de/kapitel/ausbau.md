@@ -17,7 +17,7 @@ Wird ein Raum nur teilweise zurückgebaut, arbeiten Originalgeräte und VentoSyn
 
 ## Weitergabe {: #weitergabe }
 
-Auf der Platine sind die WLAN-Zugangsdaten gespeichert, in selbst gebauter Firmware auch die eigenen Schlüssel. Vor der
+Auf der Platine sind die WLAN-Zugangsdaten gespeichert, dazu die Schlüssel für Raum und Home Assistant. Vor der
 Weitergabe den Speicher am Computer über USB vollständig löschen, zum Beispiel mit
 `esptool --chip esp32c6 erase-flash`, und die Firmware neu aufspielen.
 

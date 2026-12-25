@@ -28,6 +28,6 @@
 | Alle LEDs blinken **3× schnell** | Kindersicherung ist an. Modus-Taste 5 Sekunden halten. |
 | Alle LEDs dunkel, auch Power | Kein Strom, Sicherung defekt oder Schutzabschaltung wegen Hitze (60 Minuten). |
 | Elektronik läuft, Lüfter steht | Betriebsart *Aus*, Pause der Stoßlüftung, offenes Fenster, oder nur USB angeschlossen. |
-| Geräte finden sich nicht | Gleiche Stockwerk- und Raum-ID? Unterschiedliche Geräte-ID? Gleiche Firmware-Version und gleicher Schlüssel? |
+| Geräte finden sich nicht | Gleiche Stockwerk- und Raum-ID? Unterschiedliche Geräte-ID? Gleiche Firmware-Version und gleicher Raumschlüssel? |
 
 Alle Funktionen, Einstellungen und die vollständige Fehlersuche beschreibt das **Benutzerhandbuch**.

@@ -7,12 +7,14 @@ brauchen.
 
 1. In Home Assistant *Einstellungen → Geräte & Dienste* öffnen. Neue Geräte erscheinen dort meist von selbst.
 2. Andernfalls *Integration hinzufügen → ESPHome* wählen und die IP-Adresse eintragen.
-3. Den Verschlüsselungsschlüssel `api_encryption_key` aus der eigenen `secrets.yaml` eingeben.
-4. Das Gerät einem Bereich zuordnen.
+3. Das Gerät hinzufügen und einem Bereich zuordnen. Ein Schlüssel wird nicht abgefragt.
 
-!!! hinweis "Selbst gebaute Firmware nötig"
-    Der Schlüssel der öffentlichen Firmware wird nicht veröffentlicht. Für Home Assistant deshalb eine Firmware mit eigenem
-    Schlüssel bauen, siehe [Firmware aufspielen](#firmware-aufspielen).
+Home Assistant legt beim ersten Verbinden für jedes Gerät selbst einen Schlüssel fest. Danach ist die Verbindung verschlüsselt,
+und nur dieses Home Assistant hat Zugriff.
+
+!!! hinweis "Umstieg von Firmware 1.1 oder älter"
+    Nach dem Update bittet Home Assistant **einmal je Gerät** um die Bestätigung, dass die Verschlüsselung entfernt wurde. Bis
+    dahin ist das Gerät dort nicht verfügbar. Die Lüftung läuft weiter, Entitäten und Automationen bleiben erhalten.
 
 ## Bedienung {: #ha-bedienung }
 

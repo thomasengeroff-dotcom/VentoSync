@@ -19,7 +19,7 @@ durch den warmen Speicher in den Raum. Zwei Geräte arbeiten im Gegentakt, damit
 | Regelung nach Luftfeuchte | Sensorplatine und Außenfeuchte aus Home Assistant |
 | Sommerkühlung | Temperaturwerte und Freigabe aus Home Assistant |
 | Abstimmung mehrerer Geräte per Funk | gleiche Stockwerk-ID und Raum-ID |
-| Web-Dashboard im Browser | WLAN |
+| Web-Dashboard im Browser, Updates ohne Ausbau | WLAN |
 | Messung der Wärmerückgewinnung | zwei Temperaturfühler |
 | NOx-Stoßlüftung | Sensorplatine SGP41 + SHT45 |
 | Fenstersperre, Klima-Koordination, Urlaubsmodus | Home Assistant |

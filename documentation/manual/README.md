@@ -25,9 +25,8 @@ Commit the rebuilt PDFs together with the changed sources. CI does not build the
 | Colours, font, font size | variables in `:root` at the top of `stil/handbuch.css` (applies to both PDFs and the drawings) |
 | Page layout, boxes, tables | `stil/handbuch.css` |
 | Text | `de/kapitel/*.md` (chapters used by both PDFs exist only once) |
-| Chapter order, titles, date, draft note | `de/dokumente.json` |
+| Chapter order, titles, date, draft note, firmware version the texts were checked against (`firmware`) | `de/dokumente.json` |
 | Drawings | `figuren/*.svg` (`{{akzent}}` etc. are replaced by the CSS colours) |
-| Firmware version on the cover | taken from `version.json` |
 
 ## Additional Markdown syntax
 

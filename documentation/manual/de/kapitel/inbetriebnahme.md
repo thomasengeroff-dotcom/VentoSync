@@ -2,7 +2,8 @@
 
 ## WLAN verbinden {: #wlan }
 
-Ein Gerät ohne WLAN-Daten öffnet ein eigenes WLAN.
+Dieser Abschnitt entfällt, wenn das WLAN schon bei der Installation eingetragen wurde. Ein Gerät ohne WLAN-Daten öffnet
+ein eigenes WLAN.
 
 1. Etwa zwei Minuten nach dem Einschalten am Smartphone das WLAN **`ventosync Hotspot`** wählen.
 2. Passwort: **`ventosync`**. Bei selbst gebauter Firmware gilt der Wert `appw` aus der `secrets.yaml`.
@@ -42,7 +43,7 @@ beginnen, das Master werden soll.
 <div class="zwei" markdown="1">
 <div markdown="1">
 
-1. **Raum zuordnen:** Stockwerk-ID und Raum-ID eintragen.
+1. **Raum zuordnen:** Stockwerk-ID und Raum-ID eintragen, auf Wunsch einen [Raumschlüssel](#raumschluessel).
 2. **Gerät im Raum:** Der Assistent sucht 8 Sekunden lang nach anderen Geräten und schlägt Geräte-ID und Phase vor.
    Hier auch den **Lüftertyp** wählen und auf Wunsch einen Namen vergeben.
 3. **Betrieb und Smart-Automatik:** Betriebsart, Lüfterstufen und Grenzwerte. Die Werkseinstellungen passen für den Anfang.
@@ -59,7 +60,18 @@ Werte mit **RAUMWEIT** gelten für alle Geräte des Raums. Werte mit **PRÜFEN**
 </div>
 </div>
 
-## Funktion prüfen {: #pruefen }
+## Raumschlüssel {: #raumschluessel }
+
+Der Raumschlüssel verhindert, dass sich ein fremdes VentoSync in der Nähe mit gleicher Stockwerk- und Raum-ID dem Raum
+anschließt, zum Beispiel in der Nachbarwohnung. Er ist freiwillig, in Mehrfamilienhäusern aber zu empfehlen.
+
+1. Am ersten Gerät im Assistenten auf *Erzeugen* klicken oder einen eigenen Schlüssel mit 12 bis 32 Zeichen eintragen.
+2. Den Schlüssel **notieren**. Er wird später nicht mehr angezeigt.
+3. An allen weiteren Geräten des Raums **denselben** Schlüssel eintragen. Bis dahin ignorieren sich die Geräte.
+
+Nachträglich geht das unter *Gerätekonfiguration* im Web-Dashboard. Der Schlüssel bleibt bei Updates erhalten.
+
+## Funktion prüfen {: #pruefen .neue-seite }
 
 1. In der Smart-Automatik **pulsiert** die linke Modus-LED langsam.
 2. Ein Blatt Papier vor den Luftauslass halten: Die Luftrichtung wechselt etwa jede Minute, dazwischen läuft der Lüfter kurz aus.

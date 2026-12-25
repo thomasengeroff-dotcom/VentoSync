@@ -28,13 +28,14 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Schwaches Signal, Abbrüche | Antennenstecker und Lage der Antenne prüfen lassen; sie darf nicht auf Metall liegen. |
 | Dashboard nicht erreichbar | IP-Adresse im Router nachsehen. Smartphone und Gerät müssen im selben Netz sein, nicht im Gäste-WLAN. |
 | Diagramme fehlen | Der Browser braucht dafür Internetzugang. Alles andere funktioniert ohne. |
+| Home Assistant ohne Backup neu eingerichtet, Gerät lehnt ab | Im Web-Dashboard unter *Gerätekonfiguration* auf *Home-Assistant-Schlüssel zurücksetzen* klicken, dann neu einbinden. |
 
 ## Mehrere Geräte {: #st-raum }
 
 | Problem | Abhilfe |
 |---|---|
 | Geräte finden sich nicht | Gleiche Stockwerk-ID und Raum-ID einstellen, beide mindestens 1. |
-| | Gleiche Firmware-Version und gleichen `espnow_key` verwenden. |
+| | Gleiche Firmware-Version und gleichen [Raumschlüssel](#raumschluessel) verwenden. |
 | | *ESP-NOW Discovery starten* unter *Gerätekonfiguration* drücken. |
 | | Alle Geräte müssen im selben WLAN sein, damit sie denselben Funkkanal nutzen. |
 | Geräte folgen einander nicht | Genau ein Gerät braucht die Geräte-ID 1, jede andere ID nur einmal vergeben. |

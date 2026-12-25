@@ -108,10 +108,9 @@ Der Markenname dient nur der Angabe der Kompatibilität.</div>
 
 def main() -> int:
     config = json.loads((ROOT / "de" / "dokumente.json").read_text(encoding="utf-8"))
-    version_info = json.loads((REPO / "version.json").read_text(encoding="utf-8"))
     year, month, _ = config["stand"].split("-")
     for document in config["dokumente"]:
-        target = build(document, version_info["project_version"], f"{MONTHS[int(month) - 1]} {year}")
+        target = build(document, config["firmware"], f"{MONTHS[int(month) - 1]} {year}")
         print(f"{target.relative_to(REPO)} ({target.stat().st_size // 1024} KB)")
     return 0
 

@@ -26,7 +26,7 @@ Jedes Gerät hat eine eigene Bedienseite. Sie braucht nur einen Browser im selbe
 | Bereich | Inhalt |
 |---|---|
 | Automatik-Status | was die Lüftung gerade tut und warum; darunter Hinweise wie Fenster offen, Urlaub, Restzeit |
-| Gerät & System | Name, Raum, Phase, Firmware, WLAN-Signal, letzter Neustart, Filter |
+| Gerät & System | Name, Raum, Phase, Firmware und Updates, WLAN-Signal, letzter Neustart, Filter |
 | Aktuelle Sensordaten | Temperaturen, Drehzahl, Luftrichtung, Wirkungsgrad |
 | Luftqualität | *Dieses Gerät*: eigene Messung. *Raum*: Werte, mit denen die Automatik rechnet |
 | Verbundene Geräte | alle anderen Geräte des Raums, mit Link auf deren Dashboard |

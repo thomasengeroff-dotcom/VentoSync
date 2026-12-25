@@ -33,19 +33,21 @@ am Bedienfeld.
 Alle Geräte eines Raums **direkt nacheinander** aktualisieren. Mit unterschiedlichen Versionen verstehen sich die Geräte unter
 Umständen nicht.
 
-!!! gefahr "GEFAHR: Update über USB"
-    Vor dem Anschließen des USB-Kabels das Gerät vom Stromnetz trennen. Den Ausbau der Platine übernimmt eine Elektrofachkraft.
+!!! hinweis "Selbst gebaute Firmware"
+    Mit `esphome run <Variante>.yaml --device <IP-Adresse>` übertragen. Ein Update aus dem Dashboard oder aus Home Assistant ersetzt
+    die eigene Firmware durch die öffentliche.
 
 <div class="zwei" markdown="1">
 <div markdown="1">
 
-**Öffentliche Firmware:** Ist das Gerät mit Home Assistant verbunden, dort bei *Firmware Update* auf *Aktualisieren*
-klicken. Sonst die neue Datei wie bei der ersten Installation über USB aufspielen.
+**Im Web-Dashboard:** Die Kachel *Gerät & System* zeigt neue Versionen. Auf *Update installieren* klicken und bestätigen.
 
-**Selbst gebaute Firmware:** Mit `esphome run <Variante>.yaml --device <IP-Adresse>` übertragen. Das Update aus Home Assistant
-hier **nicht** verwenden, weil es die eigenen Schlüssel ersetzt.
+**In Home Assistant:** Bei *Firmware Update* auf *Aktualisieren* klicken.
 
-WLAN-Daten und Einstellungen bleiben beim Update über das Netzwerk erhalten. Während des Updates den Strom nicht ausschalten.
+Das Update dauert ein bis zwei Minuten. In dieser Zeit regelt das Gerät nicht, danach startet es neu. Alle Einstellungen
+bleiben erhalten. Den Strom währenddessen nicht ausschalten.
+
+Updates werden nie von selbst installiert. Das Gerät braucht dafür Internetzugang.
 
 </div>
 <div markdown="1">

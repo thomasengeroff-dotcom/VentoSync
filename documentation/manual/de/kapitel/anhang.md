@@ -31,6 +31,7 @@
 | Geräte-ID | 1 | 1 bis 25 | Gerät |
 | Phase | A | A, B | Gerät |
 | Lüftertyp | VentoMaxx Original | Original, AxiRev 126 | Gerät |
+| Raumschlüssel | Standard der Firmware | 12 bis 32 Zeichen, im Raum überall gleich | Gerät |
 | Gerätename | leer | bis 31 Zeichen, Umlaute zählen doppelt | Gerät |
 
 ## Einbauprotokoll {: #protokoll }
