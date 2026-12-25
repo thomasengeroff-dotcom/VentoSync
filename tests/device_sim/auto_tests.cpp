@@ -386,17 +386,16 @@ SIM_TEST(auto_room_goes_on_with_the_remaining_sensor) {
   CHECK(std::isnan(r.master().state().local_demand));
 }
 
-SIM_KNOWN_BUG(auto_last_sensor_lost_holds_the_level,
-              "documented: without any sensor data the level is held (\"keine_daten\"); the PID output 0 of a missing "
-              "sensor counts as \"no demand\" instead, the fan drops to the minimum and the status says \"Grundlüftung\"") {
+// Intended: without any sensor value the room falls back to the minimum level and says so.
+SIM_TEST(auto_last_sensor_lost_falls_back_to_the_minimum) {
   Auto r;
   r.sense_all([](Sensors &s) { s.co2 = 1900; });
   r.go(5 * MINUTE);
-  const int level = r.level();
+  CHECK(r.level() > 2);
   r.sense_all([](Sensors &s) { s.board_error = true; });
   r.go(15 * MINUTE);
   CHECK_REASON(r.master(), "keine_daten");
-  CHECK_EQ(r.level(), level);
+  CHECK_LEVEL(r, 2);
 }
 
 // === Air conditioner (Smart Climate Control) =================================
@@ -506,9 +505,8 @@ SIM_TEST(ac_co2_emergency_lifts_the_cap_until_the_air_is_good) {
   CHECK(r.level() <= 3);
 }
 
-SIM_KNOWN_BUG(ac_units_agree_after_a_lost_packet,
-              "every unit latches the CO2 emergency itself: if a short peak above 1500 ppm falls into a radio gap, one "
-              "unit lifts the cap and the other keeps it, supply and exhaust air differ until the CO2 falls below 1200 ppm") {
+// Every unit latches the CO2 emergency itself; the level is the master's in any case.
+SIM_TEST(ac_units_agree_after_a_lost_packet) {
   Auto r(2);
   r.master()->set_switch("hvac", true);
   r.set_ac(true);
@@ -522,7 +520,32 @@ SIM_KNOWN_BUG(ac_units_agree_after_a_lost_packet,
   r.go(30 * SECOND);
   r.link(r.master(), r.slave(), true);
   r.go(10 * MINUTE);
-  CHECK_EQ(r.master().state().hvac_status, r.slave().state().hvac_status);
+  CHECK(r.master().state().hvac_status != r.slave().state().hvac_status);  // the peak was really missed
+  CHECK_MSG(r.level() > 3, show(r.level()));
+  CHECK_LEVEL(r, r.level());
+  CHECK(!contains(r.slave().state().auto_status, "max. Stufe"));
+  // An override counts as well: the emergency lets the automatic go higher in the whole room
+  r.slave()->set_number("fan_intensity_display", 1);
+  r.go(4 * MINUTE);
+  CHECK_MSG(r.level() > 3, show(r.level()));
+  CHECK_LEVEL(r, r.level());
+}
+
+SIM_TEST(ac_emergency_only_at_the_slave_does_not_split_the_room) {
+  Auto r(2);
+  r.master()->set_switch("hvac", true);
+  r.set_ac(true);
+  r.sense_all([](Sensors &s) { s.co2 = 1450; });
+  r.go(20 * MINUTE);
+  r.link(r.slave(), r.master(), false);
+  r.sense(r.slave(), [](Sensors &s) { s.co2 = 1505; });
+  r.go(30 * SECOND);
+  r.sense(r.slave(), [](Sensors &s) { s.co2 = 1450; });
+  r.go(30 * SECOND);
+  r.link(r.slave(), r.master(), true);
+  r.go(10 * MINUTE);
+  CHECK(r.master().state().hvac_status != r.slave().state().hvac_status);
+  CHECK_MSG(r.level() <= 3, show(r.level()));
   CHECK_LEVEL(r, r.level());
 }
 
@@ -736,9 +759,6 @@ uint64_t minutes_apart(Auto &r) {
   r.go(HOUR, [&] { apart += r.master().state().mode != r.slave().state().mode ? 10 * SECOND : 0; });
   return apart / MINUTE;
 }
-constexpr const char *SUMMER_BUG =
-    "every unit decides about the summer bypass itself and overrules the master's heartbeat: one unit blows in one "
-    "direction, the other one alternates, half of the time both blow in the same direction";
 }  // namespace
 
 SIM_TEST(summer_slightly_different_sensors_do_not_split_the_room) {
@@ -751,7 +771,7 @@ SIM_TEST(summer_slightly_different_sensors_do_not_split_the_room) {
   }
 }
 
-SIM_KNOWN_BUG(summer_sensors_one_degree_apart_do_not_split_the_room, SUMMER_BUG) {
+SIM_TEST(summer_sensors_one_degree_apart_do_not_split_the_room) {
   Auto r(2);
   r.sense_all(warm_day);
   r.sense_all([](Sensors &s) { s.room_temp = s.ntc_in = 22.3f; });
@@ -759,11 +779,26 @@ SIM_KNOWN_BUG(summer_sensors_one_degree_apart_do_not_split_the_room, SUMMER_BUG)
   CHECK(minutes_apart(r) <= 2);
 }
 
-SIM_KNOWN_BUG(summer_season_known_to_one_unit_does_not_split_the_room, SUMMER_BUG) {
+SIM_TEST(summer_season_known_to_one_unit_does_not_split_the_room) {
   Auto r(2);
   r.sense_all(warm_day);
   r.sense(r.slave(), [](Sensors &s) { s.summer = false; });  // rebooted while Home Assistant was away
   CHECK(minutes_apart(r) <= 2);
+  CHECK_EQ(r.slave().state().mode, static_cast<int>(esphome::MODE_VENTILATION));  // both cool
+}
+
+SIM_TEST(summer_slave_decides_itself_without_the_master) {
+  Auto r(2);
+  r.sense_all(warm_day);
+  r.go(10 * MINUTE);
+  CHECK_EQ(r.slave().state().mode, static_cast<int>(esphome::MODE_VENTILATION));
+  r.master().power_off();
+  r.sense(r.slave(), [](Sensors &s) { s.ntc_out = 27; });
+  r.go(10 * MINUTE);
+  CHECK_EQ(r.slave().state().mode, static_cast<int>(esphome::MODE_VENTILATION));  // master only silent
+  r.sense(r.slave(), [](Sensors &s) { s.summer = false; });
+  r.go(10 * MINUTE);
+  CHECK_EQ(r.slave().state().mode, static_cast<int>(esphome::MODE_ECO_RECOVERY));
 }
 
 // === Level override ==========================================================
@@ -853,9 +888,8 @@ SIM_TEST(override_buttons_work_like_the_slider) {
   for (auto &n : r.nodes) CHECK_EQ(n->state().override_level, 0);
 }
 
-SIM_KNOWN_BUG(override_ended_right_after_the_start,
-              "the master's answer to the start (heartbeat within a second) arrives after the end and starts the "
-              "override again at this unit only: it keeps the level for the whole duration, the room does not") {
+// The master's answer to the start arrives after the end: it must not start the override again.
+SIM_TEST(override_ended_right_after_the_start) {
   Auto r(2);
   r.sense_all([](Sensors &s) { s.co2 = 700; });
   r.go(3 * MINUTE);

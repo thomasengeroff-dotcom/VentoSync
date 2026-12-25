@@ -21,7 +21,7 @@
 # Description: External data points imported from Home Assistant.
 # Author:      Thomas Engeroff
 # Created:     2026-04-21
-# Modified:    2026-09-23
+# Modified:    2026-12-25
 # ==========================================================================
 
 sensor:
@@ -66,16 +66,13 @@ binary_sensor:
     device_class: running
     entity_category: diagnostic
 
-  # Vacation Mode (Urlaubsmodus) - HA State
+  # Vacation Mode (Urlaubsmodus) - HA State. Read by vacation_sync_with_ha()
+  # every second; on_press / on_release would miss the first state after a boot.
   - platform: homeassistant
     name: "Urlaubsmodus Sensor"
     id: vacation_mode_ha
     entity_id: ${vacation_sensor_id}
     internal: true
-    on_press:
-      - script.execute: handle_vacation_mode_on
-    on_release:
-      - script.execute: handle_vacation_mode_off
 
 # ---------------------------------------------------------
 # API ACTIONS (called by Home Assistant)

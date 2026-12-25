@@ -36,6 +36,7 @@ Zur Schonung der Motorelektronik und zur akustischen Optimierung werden alle Dre
 
 * **Rampen-Geschwindigkeit**: **10 % der vollen Geschwindigkeit pro Sekunde** — beim Original-Lüfter ≈ 2,8 % PWM pro Sekunde, von Stufe 1 auf Stufe 10 in etwa 9 s.
 * **Sanfte Richtungsumkehr**: Beim Richtungswechsel (Wärmerückgewinnung) sowie zu Beginn und am Ende jedes Stoßlüftungs-Durchgangs wird der Lüfter über eine sanfte 5-Sekunden-Brems- und Anlauframpe geführt.
+* **Moduswechsel mitten in einer Phase** *(seit 1.1.10)*: Kehrt ein Moduswechsel die gewünschte Richtung um, bremst der Lüfter zuerst bis zum Stillstand ab und läuft dann in der neuen Richtung an (jeweils höchstens 5 s), statt sofort von voller Abluft auf volle Zuluft umzuschalten. Der Wechsel auf `Aus` stoppt den Lüfter sofort.
 * **Vorteil**: Verhindert Stromspitzen auf der 12V-Schiene und eliminiert störende Lastwechselgeräusche im Wohnraum.
 
 ---
@@ -68,7 +69,7 @@ Der Urlaubsmodus ist ein konfigurierbarer Energiesparmodus für längere Abwesen
 ### Funktionsweise
 1. **Aktivierung (raumweit)**: Der **Master** (Geräte-ID 1) jedes Raums sichert seinen aktuellen Betriebsmodus und seine Lüfterstufe und schaltet den Raum in den konfigurierten Urlaubsmodus (Standard: *Stoßlüftung auf Stufe 1*). Die übrigen Geräte übernehmen Modus und Stufe des Masters per ESP-NOW — sie schalten nicht selbst um, sodass kein Gerät versehentlich den Urlaubszustand als „vorherigen“ Zustand sichert.
 2. **Wiederherstellung**: Beim Deaktivieren stellt der Master den gesicherten Modus und die Stufe für den ganzen Raum wieder her.
-3. **Ohne erreichbaren Master** schaltet und stellt ein Gerät den Urlaubsmodus selbst her. Der Urlaubszustand wird dauerhaft gespeichert (`vacation_state`); ein Neustart oder ein wiederholter Auslöser während des Urlaubs überschreibt den gesicherten Zustand nie.
+3. **Ohne erreichbaren Master** schaltet und stellt ein Gerät den Urlaubsmodus selbst her. Der Urlaubszustand wird dauerhaft gespeichert (`vacation_state`); ein Neustart oder ein wiederholter Auslöser während des Urlaubs überschreibt den gesicherten Zustand nie. Wird der Helper umgeschaltet, während ein Gerät aus ist, wirkt das nach dessen Neustart (seit 1.1.8).
 
 > [!NOTE]
 > Geräte, die sich beim Update auf 0.10.27 bereits im Urlaubsmodus befinden, kennen den laufenden Urlaub noch nicht: den Helper einmal aus- und wieder einschalten oder den Modus nach dem Urlaub manuell zurückstellen.

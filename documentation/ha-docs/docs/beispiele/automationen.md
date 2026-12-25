@@ -329,6 +329,23 @@ Meldet, wenn der CO2-Wert 15 Minuten über 1400 ppm bleibt — etwa weil die Kli
           {{ states('sensor.ventosync_wohnzimmer_automatik_status') }}
 ```
 
+### Sensorausfall
+
+Seit 1.1.9. Bei den `sgp41`-Varianten heißt die Entität `binary_sensor.…_voc_sensor_storung`.
+
+```yaml
+- alias: "VentoSync: CO2-Sensor ausgefallen"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.ventosync_wohnzimmer_co2_sensor_storung
+      from: "off"
+      to: "on"
+  actions:
+    - action: notify.notify
+      data:
+        message: "Wohnzimmer: Der CO2-Sensor liefert keine Werte mehr."
+```
+
 ### Gerät nicht erreichbar
 
 ```yaml

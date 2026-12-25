@@ -21,7 +21,7 @@
 // Description: Core ventilation math and logic utilities.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-05
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -76,6 +76,12 @@ public:
    * @return  Ramp factor (0.0 to 1.0).
    */
   static float calculate_ramp_down(int iteration);
+  /**
+   * @brief   Moves a value towards its target by at most `max_step`.
+   * @details Used on the signed fan speed (+ supply, - extract air), so a
+   *          change of direction passes through standstill.
+   */
+  static float approach(float current, float target, float max_step);
 
   /**
    * @brief   Cycles fan intensity level 1→2→…→10→1.

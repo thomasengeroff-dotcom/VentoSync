@@ -189,7 +189,7 @@ All devices in a room find each other automatically upon startup or room change 
   > 👉 *Details: [📄 Smart automatic Mode – sections 8 and 9](documentation/en/en_smart-automatic-logic.md#8-nox-boost-sgp41--sht45-board-since-01038).*
 
 - 🌟 **Advanced Comfort & Protection Features**:
-  - 📈 **Phase Continuity & Soft Start**: Proportional cycle scaling during speed changes and smooth speed transitions (~10 % of full speed per second) for minimal wear and quiet operation.
+  - 📈 **Phase Continuity & Soft Start**: Proportional cycle scaling during speed changes and smooth speed transitions (~10 % of full speed per second, direction changes always through standstill) for minimal wear and quiet operation.
   - 🔄 **Real-Time Diagnostics**: Plain-text airflow direction (*Supply Air*, *Exhaust Air*, *Standstill*) and fan speed (original fan: calculated, 4200 RPM @ 100%; AxiRev 126: measured by the tacho).
   - 🌴 **Vacation Mode**: Automated energy-saving mode with configurable presets during extended absences.
   - 🔒 **Child Protection Mode**: Locks physical panel buttons via Home Assistant or holding the Mode button for 5s with LED feedback.
@@ -600,11 +600,12 @@ All functions are fully integrated into Home Assistant. Changes on the panel are
   - `switch.nox_stossluftung` — Enable the NOx boost in Smart-Automatik, **room-wide** (default: off)
   - `number.nox_stossluftung_schwelle` — NOx index that starts the boost, 20–100 (default: `20`, only on devices with the SGP41 board)
 - **Automatik-Status**: `sensor.automatik_status` (what the fan does and why), `sensor.automatik_grund` (reason key), `event.luftung_ereignis` (reason changes, NOx aborts)
+- **Sensor failure** *(1.1.9, variants with a sensor board)*: `binary_sensor.co2_sensor_storung` (SCD43) / `binary_sensor.voc_sensor_storung` (SGP41)
 - **Diagnostics**: Display of RPM, temperature, humidity, and **CO2 content (ppm)**
 - **Vacation Mode** *(Configuration)*:
   - `select.urlaubsmodus_betriebsmodus` — Operating mode when vacation is active (default: `Stoßlüftung`)
   - `number.urlaubsmodus_intensitat` — Fan intensity when vacation is active, 1–10 (default: `1`)
-  > Both are **room-wide** (ESP-NOW protocol v14) — a change on any device is taken over by the whole room. The **Master** (device ID 1) applies and restores the vacation mode for the room, the other devices take over its mode and level.
+  > Both are **room-wide** (ESP-NOW protocol v14) — a change on any device is taken over by the whole room. The **Master** (device ID 1) applies and restores the vacation mode for the room, the other devices take over its mode and level. A helper switched while a device was off takes effect after its restart (since 1.1.8).
 
 👉 **Tip:** A detailed overview of all available Home Assistant entities, including their technical names (`ID`) and functions, can be found in the document **[Entities_Documentation.md](documentation/en/en_home-assistant-entities.md)**. A detailed Home Assistant guide in the style of developers.home-assistant.io — every entity with ranges and scope (room / device), API actions, events, example automations and dashboard cards — is available in **[documentation/ha-docs](documentation/ha-docs/docs/intro.md)** (Docusaurus site, German only).
 

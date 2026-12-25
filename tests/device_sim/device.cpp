@@ -118,6 +118,7 @@ ENTITY(esphome::ntc::NTC, temp_zuluft);
 ENTITY(esphome::ntc::NTC, temp_abluft);
 ENTITY(esphome::homeassistant::HomeassistantSensor, outdoor_humidity);
 ENTITY(esphome::homeassistant::HomeassistantBinarySensor, sommerbetrieb);
+ENTITY(esphome::homeassistant::HomeassistantBinarySensor, vacation_mode_ha);
 ENTITY(esphome::binary_sensor::BinarySensor, radar_presence);
 ENTITY(tpl::TemplateBinarySensor, window_locked);
 ENTITY(tpl::TemplateBinarySensor, hvac_ac_active);
@@ -378,6 +379,7 @@ class SimDevice final : public sim::Device {
       process_pending_broadcast();
       flush_deferred_settings_sync();
     });
+    every(1000, [] { vacation_sync_with_ha(); });
     every(1000, [] { for (auto *g : esphome::globals::restoring) g->store(); });
     every(1000, [] { fan_speed_update->execute(); });
     every(3000, [] { ha_fan_sync_state(); });
@@ -563,7 +565,7 @@ class SimDevice final : public sim::Device {
     const int phase_b = phase_a ? 0 : 1;
     esphome::Preference("config_phase").save(&phase_b);
   }
-  void set_vacation(bool on) override { on ? activate_vacation_mode() : deactivate_vacation_mode(); }
+  void set_vacation(bool on) override { vacation_mode_ha->publish_state(on); }
   void push_window(bool open) override { window_on_ha_state(open); }
   void push_ac(bool active) override { hvac_on_ha_ac_state(active); }
   void select_fan_type(const std::string &option) override { set_fan_type(option); }
@@ -761,6 +763,9 @@ class SimDevice final : public sim::Device {
       sgp41_nox_index->publish_state(sensors_.nox_index);
     }
     invalidate_stale_sensors(&board_, {scd41_co2, scd41_temperature, scd41_humidity}, board_ok_ms_);
+    // Only the variants with a sensor board have the failure sensor.
+    had_co2_ = had_co2_ || !std::isnan(sensors_.co2);
+    if (had_co2_) update_air_sensor_fault(scd41_co2->state, "CO2-Sensor");
   }
   /// on_value_range of logic_safety.yaml: warning from 50 °C, all-clear below 48 °C.
   void check_board_temperature() {
@@ -831,6 +836,7 @@ class SimDevice final : public sim::Device {
   esphome::Component board_;  ///< Driver of the sensor board at H2 (SCD43 or SGP41 + SHT45)
   sim::Sensors sensors_;
   uint32_t board_ok_ms_ = 0, co2_ok_ms_ = 0;
+  bool had_co2_ = false;
   std::array<uint32_t, 2> ntc_ok_ms_{};
   bool last_was_supply_ = false;
   float efficiency_ = NAN, energy_wh_ = NAN, supply_temp_ = NAN;

@@ -1,5 +1,5 @@
 {
-    "project_version": "1.1.7",
-    "project_date": "2026-12-25",
-    "project_description": "Bug fixes: Durchlüften timer after a restart, returning Master joins the room, HA fan card commands, vacation end without Master."
+    "project_version": "1.1.10",
+    "project_date": "2026-12-26",
+    "project_description": "Fixes for rooms with several devices (summer cooling, AC emergency, level override), ramped mode changes and the fan type in the dashboard."
 }

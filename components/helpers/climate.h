@@ -21,7 +21,7 @@
 // Description: Helper functions for climate monitoring and NTC filtering.
 // Author:      Thomas Engeroff
 // Created:     2025-03-29
-// Modified:    2026-12-09
+// Modified:    2026-12-25
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -91,6 +91,32 @@ inline void invalidate_stale_sensors(
              LOG_STR_ARG(s->get_log_name()));
     s->internal_send_state_to_frontend(NAN);
   }
+}
+
+/**
+ * @brief   Tracks a failure of this device's CO2 / VOC sensor.
+ *
+ * @details Called every 10 s by the sensor board packages (sensor_SCD41.yaml,
+ *          sensor_SGP41_SHT45.yaml) and by nothing else: variants without a
+ *          sensor board never report a failure. Feeds the HA binary sensor
+ *          `air_sensor_fault` and the "Automatik-Status" text.
+ *
+ * @param[in] value  Raw CO2 value or VOC CO2 equivalent (NaN = none).
+ * @param[in] name   Sensor name for the status text (string literal).
+ *
+ * @return  true while the sensor counts as failed (5 min without a value).
+ */
+inline bool update_air_sensor_fault(float value, const char *name) {
+  const bool fault = auto_status_state::sensor_fault.update(!std::isnan(value), millis());
+  if (fault != (auto_status_state::failed_sensor != nullptr)) {
+    if (fault) {
+      ESP_LOGW("climate", "%s failed: no valid value for 5 min", name);
+    } else {
+      ESP_LOGI("climate", "%s delivers values again", name);
+    }
+  }
+  auto_status_state::failed_sensor = fault ? name : nullptr;
+  return fault;
 }
 
 // =====================================================================

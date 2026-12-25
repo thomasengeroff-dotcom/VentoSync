@@ -24,7 +24,7 @@ Jedes VentoSync-Gerät hat eine [Event-Entität](https://www.home-assistant.io/i
 | `co2_notfall` | der CO2-Notfall der Klima-Koordination greift oder das CO2 während einer Übersteuerung die `CO2 Notfallgrenze` erreicht | 30 s |
 | `schimmelschutz` | der Schimmelschutz der Klima-Koordination greift | 30 s |
 | `uebersteuerung` | eine Übersteuerung beginnt | 30 s |
-| `keine_daten` | kein Bedarf berechenbar ist (ohne Messwerte im Raum kommt normalerweise `grundlueftung`) | 30 s |
+| `keine_daten` | der CO2- oder VOC-Sensor dieses Geräts ausgefallen ist und kein anderes Gerät im Raum CO2 misst (seit 1.1.9) | 30 s |
 | `co2` | die Automatik wegen CO2 lüftet | 30 s |
 | `feuchte` | die Automatik wegen Feuchte lüftet | 30 s |
 | `grundlueftung` | die Automatik keinen Bedarf mehr sieht | 30 s |
@@ -84,7 +84,7 @@ Home Assistant zeigt die Ereignisse im Logbuch und auf der Entitätsseite. Mit e
   'aus': 'Lüftung aus', 'urlaub': 'Urlaubsmodus', 'fenster': 'Fenster offen – pausiert',
   'manuell': 'Manueller Betrieb', 'nox': 'NOx-Stoßlüftung', 'co2_notfall': 'CO2-Notfall',
   'schimmelschutz': 'Schimmelschutz', 'uebersteuerung': 'Übersteuerung',
-  'keine_daten': 'Keine Sensordaten', 'co2': 'CO2 erhöht', 'feuchte': 'Feuchte erhöht',
+  'keine_daten': 'Sensor ausgefallen', 'co2': 'CO2 erhöht', 'feuchte': 'Feuchte erhöht',
   'grundlueftung': 'Grundlüftung', 'nox_abbruch_aussenluft': 'NOx von draußen – abgebrochen',
   'nox_abbruch_max_dauer': 'NOx-Stoßlüftung beendet (60 min)' } %}
 {{ texte.get(state_attr('event.ventosync_wohnzimmer_luftung_ereignis', 'event_type'), 'unbekannt') }}

@@ -21,7 +21,7 @@
 // Description: Hardware fan speed and direction management.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-04
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -265,7 +265,8 @@ inline float calculate_virtual_fan_rpm(float raw_rpm) {
  * @details Dispatches calculated cycle timings and ramping speeds to hardware.
  *          Implements "Soft-start" (Sanftanlauf) via a slew-rate limiter
  *          (~10% per second) to reduce mechanical stress on the motor and
- *          minimize audible noise transitions.
+ *          minimize audible noise transitions. The signed output never turns
+ *          the direction at speed (see step 4).
  */
 inline void update_fan_logic() {
   if (fan_intensity_level == nullptr) return;
@@ -315,6 +316,7 @@ inline void update_fan_logic() {
 
   float speed = current_smoothed_speed;
   int direction = (fan_direction != nullptr && fan_direction->state) ? 1 : 0;
+  bool stopped = false;
 
   // 3. Hardware Ramping Application
   if (ventilation_ctrl != nullptr) {
@@ -322,6 +324,7 @@ inline void update_fan_logic() {
     speed *= state.ramp_factor;
     // Read direction consistently from calculated state, not just stale pseudo-state
     direction = state.direction_in ? 1 : 0;
+    stopped = !state.fan_enabled;
 
     // Simplification of ramping logs
     const bool is_actively_ramping = state.ramp_factor > RAMPING_LOWER_BOUND && state.ramp_factor < RAMPING_UPPER_BOUND;
@@ -339,8 +342,27 @@ inline void update_fan_logic() {
     }
   }
 
-  // 4. Dispatch Physical Update
-  set_fan_logic(speed, direction);
+  // 4. Signed output limiter: a mode change (or phase correction) in the middle
+  //    of a phase can turn the wanted direction or ramp factor at once. The motor
+  //    then ramps through standstill, at the rate of the normal direction change
+  //    (full speed in RAMP_DURATION_MS), which therefore passes unchanged.
+  //    A stop by the state machine (Aus, Stoßlüftung pause) acts at once.
+  const float wanted = direction == 1 ? speed : -speed;
+  // Without a ramp this function runs only now and then: the first step of a
+  // ramp must not make up for the time since the last call.
+  if (!fan_output_ramping) dt = std::min<uint32_t>(dt, 100);
+  if (stopped) {
+    fan_output_speed = 0.0f;
+  } else {
+    fan_output_speed = VentilationLogic::approach(
+        fan_output_speed, wanted,
+        static_cast<float>(dt) / static_cast<float>(esphome::VentilationStateMachine::RAMP_DURATION_MS));
+  }
+  fan_output_ramping = !stopped && fan_output_speed != wanted;
+  if (fan_output_speed != 0.0f) direction = fan_output_speed > 0.0f ? 1 : 0;
+
+  // 5. Dispatch Physical Update
+  set_fan_logic(std::abs(fan_output_speed), direction);
 }
 
 /**

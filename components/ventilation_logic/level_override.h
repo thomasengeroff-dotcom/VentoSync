@@ -21,7 +21,7 @@
 // Description: Pure logic of the temporary Smart-Automatik level override.
 // Author:      Thomas Engeroff
 // Created:     2026-10-11
-// Modified:    2026-10-11
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -48,6 +48,9 @@
 ///  - Each device counts the remaining time down on its own clock; adopting
 ///    a packet never restarts the countdown, so re-sending cannot extend it.
 ///  - A mode change ends it (`cycle_operating_mode()`).
+///  - After an explicit end, heartbeats cannot start it again for
+///    `RESTART_BLOCK_MS`: the Master's answer to the start may still be on its
+///    way and would restart the override on this device only.
 ///  - Safety wins: the Smart Climate Control cap clamps the level, and a
 ///    health emergency (CO2 / mold guard) lets the automatic raise the level
 ///    above it — see `resolve_level()`.
@@ -82,6 +85,11 @@ inline uint32_t duration_ms_from_min(int minutes) {
 /// re-aligned (packet latency, heartbeat jitter).
 constexpr uint32_t REALIGN_TOLERANCE_MS = 5000u;
 
+/// After an explicit end, a start from a heartbeat / status response is ignored
+/// for this time (packets that were sent before the end reached the sender).
+/// Longer than the settings rate limit + retry, much shorter than a heartbeat.
+constexpr uint32_t RESTART_BLOCK_MS = 5000u;
+
 /// @brief True for a valid fan level (1–10).
 inline bool valid_level(int level) { return level >= 1 && level <= 10; }
 
@@ -95,6 +103,8 @@ struct LevelOverride {
   uint8_t level = 0;        ///< Override level 1–10, 0 = inactive.
   uint32_t start_ms = 0;    ///< millis() at which the countdown started.
   uint32_t duration_ms = 0; ///< Countdown length from `start_ms`.
+  bool ended = false;       ///< Ended by an interaction, see `end()`.
+  uint32_t ended_ms = 0;    ///< millis() of that end.
 
   /// @brief Starts (or restarts) the override at `new_level` for `duration`.
   /// @return false if `new_level` is not a valid fan level (nothing changes).
@@ -103,6 +113,7 @@ struct LevelOverride {
     level = static_cast<uint8_t>(new_level);
     start_ms = now_ms;
     duration_ms = std::min(duration, MAX_DURATION_MS);
+    ended = false;
     return true;
   }
 
@@ -111,6 +122,20 @@ struct LevelOverride {
     level = 0;
     start_ms = 0;
     duration_ms = 0;
+  }
+
+  /// @brief Ends the override by an interaction (this device or MSG_STATE):
+  ///        heartbeats already on their way must not start it again.
+  void end(uint32_t now_ms) {
+    clear();
+    ended = true;
+    ended_ms = now_ms;
+  }
+
+  /// @brief True shortly after `end()` — starts from heartbeats are ignored.
+  bool restart_blocked(uint32_t now_ms) {
+    if (ended && static_cast<uint32_t>(now_ms - ended_ms) >= RESTART_BLOCK_MS) ended = false;
+    return ended;
   }
 
   /// @brief True while a level is set and the countdown has not elapsed.
@@ -150,7 +175,8 @@ struct LevelOverride {
    *          is taken over with the sender's remaining time. The same level
    *          only re-aligns the countdown when it deviates by more than
    *          `REALIGN_TOLERANCE_MS` — never a visible change. Out-of-range
-   *          levels are ignored (corrupt or foreign packet).
+   *          levels are ignored (corrupt or foreign packet). Shortly after an
+   *          explicit end only MSG_STATE can start an override again.
    *
    * @return  true if the visible state changed (started, level changed or
    *          ended) — the caller then applies the level and refreshes LEDs.
@@ -159,10 +185,15 @@ struct LevelOverride {
     if (wire_lvl == 0 || wire_remaining == 0) {
       if (!allow_cancel) return false;
       const bool was_active = active(now_ms);
-      clear();
+      if (was_active) {
+        end(now_ms);
+      } else {
+        clear();
+      }
       return was_active;
     }
     if (!valid_level(wire_lvl)) return false;
+    if (!allow_cancel && restart_blocked(now_ms)) return false;
 
     const uint32_t remote_ms =
         std::min<uint32_t>(static_cast<uint32_t>(wire_remaining) * 1000u, MAX_DURATION_MS);

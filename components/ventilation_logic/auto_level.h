@@ -23,7 +23,7 @@
 //              level override, soft ramp. No ESPHome dependencies — unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-18
-// Modified:    2026-12-20
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -99,6 +99,43 @@ inline std::optional<int> master_level(const Peers &peers, uint32_t now_ms, uint
   return std::nullopt;
 }
 
+/**
+ * @brief   The VentilationMode a fresh Master runs in Smart-Automatik (heat
+ *          recovery or summer bypass).
+ *
+ * @details Slaves take it over instead of deciding about the summer bypass
+ *          themselves: slightly different temperatures or a missing HA season
+ *          at one device would otherwise split the room (one device blows in
+ *          one direction while the other one alternates). Templated over the
+ *          peer container (PeerState: + current_mode, current_mode_index).
+ *
+ * @param[in] auto_index  UI mode index of Smart-Automatik.
+ * @return  The mode, or std::nullopt without a fresh Master in Smart-Automatik.
+ */
+template <typename Peers>
+inline std::optional<uint8_t> master_mode(const Peers &peers, uint32_t now_ms, uint32_t timeout_ms,
+                                          uint8_t master_id, uint8_t auto_index) {
+  for (const auto &peer : peers) {
+    if (peer.device_id == master_id && now_ms - peer.last_seen_ms < timeout_ms) {
+      if (peer.current_mode_index != auto_index) return std::nullopt;
+      return peer.current_mode;
+    }
+  }
+  return std::nullopt;
+}
+
+/**
+ * @brief   True if the Master runs above this device's Smart Climate Control
+ *          cap, i.e. it has lifted the cap (CO2 / humidity emergency).
+ *
+ * @details The emergencies are latched per device. After a lost packet one
+ *          device can miss a short peak; the Master decides for the room, so
+ *          a slave never holds its own cap against the Master's level.
+ */
+inline bool master_lifts_cap(std::optional<int> master, bool ac_cap, int cap_max) {
+  return master.has_value() && ac_cap && *master > cap_max;
+}
+
 /// Level window of the automatic in this evaluation.
 struct Window {
   int min_level;
@@ -151,6 +188,7 @@ struct Decision {
   float demand = NAN;         ///< Demand used (1.0 while the NOx boost runs).
   Window window{1, 10, false};
   bool following_master = false;     ///< Level taken from the Master (slave).
+  bool master_lifted_cap = false;    ///< The Master runs above the AC cap: cap lifted here too.
   bool override_emergency = false;   ///< Override active and an emergency lets the automatic go higher.
   int target_level = 1;              ///< Level to apply now (after the ramp).
 };
@@ -162,8 +200,10 @@ struct Decision {
  *          1. NOx boost forces the demand to 1.0; no demand data (NaN) holds
  *             the level (the ramp state is not touched).
  *          2. Level window (level_window()).
- *          3. Slave with a fresh Master: the Master's level, clamped into the
- *             window. Otherwise the level from the demand
+ *          3. Slave with a fresh Master: the Master's level as it is — the
+ *             Master has already applied the room's window; a level above the
+ *             AC cap means it has lifted the cap (master_lifts_cap()).
+ *             Otherwise the level from the demand
  *             (VentilationLogic::calculate_auto_target_level(), hysteresis).
  *          4. Level override: the user's level replaces it — the AC cap clamps
  *             it, a health emergency or the NOx boost lets the automatic go
@@ -186,16 +226,20 @@ inline Decision decide(const Inputs &in, RampState &ramp) {
 
   int target;
   if (in.master_level.has_value()) {
-    // Room-wide settings and AC state make the window identical to the
-    // Master's; it only differs transiently (until the next heartbeat).
-    target = std::clamp(*in.master_level, d.window.min_level, d.window.max_level);
+    d.master_lifted_cap = master_lifts_cap(in.master_level, d.window.ac_cap, d.window.max_level);
+    if (d.master_lifted_cap) d.window = level_window(in.user_min, in.user_max, false, 0, 0, false, false);
+    target = std::clamp(*in.master_level, 1, 10);
     d.following_master = true;
   } else {
     target = VentilationLogic::calculate_auto_target_level(d.demand, in.current_level, d.window.min_level,
                                                            d.window.max_level);
   }
 
-  if (in.override_active) {
+  if (d.master_lifted_cap) {
+    // The Master's level already contains the room's override, raised by the
+    // emergency: applying the override again could only leave that level.
+    d.override_emergency = in.override_active;
+  } else if (in.override_active) {
     d.override_emergency = in.health_emergency || in.nox_active;
     target = auto_override::resolve_level(in.override_level, target, d.window.ac_cap, d.window.min_level,
                                           d.window.max_level, d.override_emergency);

@@ -21,7 +21,7 @@
 // Description: Definitions for the ventilation group component.
 // Author:      Thomas Engeroff
 // Created:     2026-01-28
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -67,6 +67,7 @@ static constexpr uint8_t MASTER_DEVICE_ID = 1;
 void update_fan_logic();
 float get_current_target_speed();
 extern float current_smoothed_speed;
+extern bool fan_output_ramping;
 
 // Forward declaration of the ESP-NOW queue drain function (defined in
 // network_sync.h). Must be declared here because this component header
@@ -417,7 +418,7 @@ public:
     HardwareState state = state_machine.get_target_state(now);
 
     // Check if we need to actively update fan slew-rate target
-    bool is_slewing = false;
+    bool is_slewing = fan_output_ramping;
     float current_target = get_current_target_speed();
     if (std::abs(current_target - current_smoothed_speed) > 0.01f) {
       is_slewing = true;
@@ -528,9 +529,15 @@ public:
    *          room was off — its own state applies. User changes (MSG_STATE) are
    *          never held back.
    */
-  bool is_holding_state() {
+  bool is_holding_state() { return is_asking_room() && device_id == MASTER_DEVICE_ID; }
+
+  /**
+   * @brief   True after a boot (any device) until the room answered the status
+   *          request or STATE_HOLD_MS passed without an answer.
+   */
+  bool is_asking_room() {
     if (state_hold_ && (is_state_synced || millis() - state_hold_start_ms_ >= STATE_HOLD_MS)) state_hold_ = false;
-    return state_hold_ && device_id == MASTER_DEVICE_ID;
+    return state_hold_;
   }
 
   /**

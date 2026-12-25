@@ -186,7 +186,7 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
   > 👉 *Details: [📄 Smart-Automatik Logik – Abschnitte 8 und 9](documentation/de/de_smart-automatic-logic.md#8-nox-stoßlüftung-sgp41--sht45-board-seit-01038).*
 
 - 🌟 **Erweiterte Komfort- & Schutzfunktionen**:
-  - 📈 **Phasen-Kontinuität & Sanftanlauf**: Proportionalskalierung bei Stufenwechseln und sanfte Geschwindigkeitsübergänge (~10 % der vollen Geschwindigkeit pro Sekunde) für minimalen Verschleiß und leisen Betrieb.
+  - 📈 **Phasen-Kontinuität & Sanftanlauf**: Proportionalskalierung bei Stufenwechseln und sanfte Geschwindigkeitsübergänge (~10 % der vollen Geschwindigkeit pro Sekunde, Richtungswechsel immer über den Stillstand) für minimalen Verschleiß und leisen Betrieb.
   - 🔄 **Echtzeit-Diagnose**: Klartext-Richtungsanzeige (*Zuluft*, *Abluft*, *Stillstand*) und Drehzahl (Original-Lüfter: berechnet, 4200 RPM @ 100%; AxiRev 126: per Tacho gemessen).
   - 🌴 **Urlaubsmodus**: Automatischer Energiesparbetrieb mit konfigurierbarem Modus/Stufe bei längerer Abwesenheit.
   - 🔒 **Kindersicherung**: Sperrung der Gerätetasten über Home Assistant oder per Tastendruck (Modus-Taste 5s halten) mit LED-Feedback.
@@ -597,10 +597,11 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
   - `switch.nox_stossluftung` — NOx-Stoßlüftung in der Smart-Automatik aktivieren, **raumweit** (Standard: aus)
   - `number.nox_stossluftung_schwelle` — NOx-Index, der die Stoßlüftung startet, 20–100 (Standard: `20`, nur auf Geräten mit SGP41-Board)
 - **Automatik-Status**: `sensor.automatik_status` (was der Lüfter macht und warum), `sensor.automatik_grund` (Grund-Schlüssel), `event.luftung_ereignis` (Grundwechsel, NOx-Abbrüche)
+- **Sensorausfall** *(1.1.9, Varianten mit Sensorboard)*: `binary_sensor.co2_sensor_storung` (SCD43) / `binary_sensor.voc_sensor_storung` (SGP41)
 - **Urlaubsmodus** *(Konfiguration)*:
   - `select.urlaubsmodus_betriebsmodus` — Betriebsmodus bei aktivem Urlaubsmodus (Standard: `Stoßlüftung`)
   - `number.urlaubsmodus_intensitat` — Lüfterstufe bei aktivem Urlaubsmodus, 1–10 (Standard: `1`)
-  > Beide gelten **raumweit** (ESP-NOW-Protokoll v14) — eine Änderung an einem beliebigen Gerät übernimmt der ganze Raum. Der **Master** (Geräte-ID 1) schaltet und stellt den Urlaubsmodus für den Raum wieder her, die übrigen Geräte übernehmen Modus und Stufe.
+  > Beide gelten **raumweit** (ESP-NOW-Protokoll v14) — eine Änderung an einem beliebigen Gerät übernimmt der ganze Raum. Der **Master** (Geräte-ID 1) schaltet und stellt den Urlaubsmodus für den Raum wieder her, die übrigen Geräte übernehmen Modus und Stufe. Wird der Helper umgeschaltet, während ein Gerät aus ist, wirkt das nach dessen Neustart (seit 1.1.8).
 - **Diagnose**: Anzeige von RPM, Temperatur, Feuchte und **CO2-Gehalt (ppm)**
 
 👉 **Tipp:** Eine detaillierte Übersicht aller verfügbaren Home Assistant Entitäten inklusive ihrer technischen Namen (`ID`) und Funktion findest du im Dokument **[Entities_Documentation.md](documentation/de/de_home-assistant-entities.md)**. Eine ausführliche Home-Assistant-Dokumentation im Stil von developers.home-assistant.io — alle Entitäten mit Wertebereichen und Gültigkeit (Raum / Gerät), API-Actions, Events sowie Beispiel-Automationen und Dashboard-Karten — liegt unter **[documentation/ha-docs](documentation/ha-docs/docs/intro.md)** (Docusaurus-Site, auf Deutsch).

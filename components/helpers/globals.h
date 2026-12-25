@@ -21,7 +21,7 @@
 // Description: Global component pointers and constants.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -323,6 +323,8 @@ extern esphome::homeassistant::HomeassistantSensor
     *const outdoor_humidity; ///< Outdoor Humidity (HA)
 extern esphome::homeassistant::HomeassistantBinarySensor
     *const sommerbetrieb; ///< Summer mode gate (HA: season + outdoor temp > 18°C)
+extern esphome::homeassistant::HomeassistantBinarySensor
+    *const vacation_mode_ha; ///< Vacation helper (HA toggle), read by vacation_sync_with_ha()
 extern esphome::template_::TemplateBinarySensor
     *const window_locked; ///< Diagnostic: window state last pushed by HA (API action set_window_open)
 /// @}
@@ -402,6 +404,10 @@ namespace auto_status_state {
   inline ventosync::auto_status::Inputs last;
   inline bool has_demand_snapshot = false;
   inline ventosync::auto_status::ReasonTracker tracker;
+  /// Own CO2 / VOC sensor, fed by the sensor board packages only
+  /// (update_air_sensor_fault()); failed_sensor stays nullptr without a board.
+  inline ventosync::auto_status::SensorFault sensor_fault;
+  inline const char *failed_sensor = nullptr;
 }
 /// @}
 
@@ -487,6 +493,8 @@ extern esphome::globals::RestoringGlobalStringComponent<std::string, 255>
 inline float last_fan_pwm_level = 0.5f; // Default: Stop
 inline float current_smoothed_speed = 0.0f; // Track active slew-rate mapped speed
 inline uint32_t last_slew_update_ms = 0;    // Timestamp of last slew step
+inline float fan_output_speed = 0.0f;       // Signed speed at the motor (+ supply, - extract air)
+inline bool fan_output_ramping = false;     // Motor output still on its way to the wanted speed / direction
 /// @}
 
 /// @name NTC Stabilization State

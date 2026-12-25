@@ -5,6 +5,62 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.10] - 2026-12-26
+
+Five fixes for errors found with the device simulation, most of them in rooms with several devices.
+
+### Fixed
+
+- **Summer cooling no longer splits the room.** Every device decided about the summer bypass itself. With temperatures one
+  degree apart, or `Sommerbetrieb` known to one device only, one device blew in one direction while the other one alternated.
+  The Master now decides and the slaves take its mode over; a slave decides itself only without a reachable Master.
+  Rooms in which `Sommerbetrieb` reaches only a slave no longer cool: enable the Home Assistant connection of the Master.
+- **CO2 emergency with a running air conditioner.** After a lost packet one device could lift the fan cap while the other kept
+  it, until the CO2 fell below the setpoint. Slaves now always run the Master's level, and the Master sends every
+  level change at once instead of with the next heartbeat.
+- **An override ended within about a second of its start** was restarted on that device by the Master's answer and
+  held its level for the full duration. Heartbeats can no longer start an override for 5 s after its end.
+- **A device whose fan kept its level against an override** (health emergency) broadcast the override level instead of its real one.
+- **Mode change in the middle of a phase.** The fan switched from full extract to full supply air at once. It now slows down to
+  standstill and accelerates in the new direction, at most 5 s each. Switching to `Aus` still stops it immediately.
+- **Web dashboard: the original fan can be selected again.** `VentoMaxx Original (ebm-papst 4412)` was rejected as too long, so
+  the way back from the AxiRev was only possible in Home Assistant.
+
+No ESP-NOW protocol change — devices can be updated individually; update all devices of a room to get all fixes.
+
+## [1.1.9] - 2026-12-25
+
+### Fixed
+
+- **A failed CO2 or VOC sensor is no longer shown as "Grundlüftung: kein Bedarf".** Without a sensor value the PID outputs 0,
+  which looked like good air. A device whose sensor board has failed now shows `CO2-Sensor ausgefallen → Stufe 2` (`sgp41`
+  variants: `VOC-Sensor ausgefallen`; `Automatik-Grund` and event `keine_daten`), as long as no other device in the room
+  measures CO2. Rooms that never had a sensor board still show `Grundlüftung`. The fan level does not change.
+
+### Added
+
+- **Binary sensor `CO2-Sensor Störung`** (SCD43 variants) / **`VOC-Sensor Störung`** (`sgp41` variants): on when this device's
+  sensor delivers no valid value for 5 minutes, i.e. about 7 minutes after a failure in operation. It also reports when another
+  device keeps the room regulated. A device that runs a sensor variant without a sensor board shows a permanent failure — flash
+  the matching variant.
+
+No ESP-NOW protocol change — devices can be updated individually.
+
+## [1.1.8] - 2026-12-25
+
+### Fixed
+
+- **Vacation mode switched while a device was off.** ESPHome does not run `on_press` / `on_release` for the first helper
+  state after a boot. A device that was without power or restarting when the vacation ended therefore stayed in vacation
+  mode; one that missed the start did not enter it. Every device now compares the helper with its stored vacation state
+  once per second (`vacation_sync_with_ha()`), after a boot as soon as the room has answered (at most 15 s).
+- A device that returns after the end of the vacation restores the saved mode and level only if the room is still in the
+  vacation state. If the room has already moved on, it keeps the room's current mode and level.
+- A Master that returns to a vacation started without it takes over the saved state of the leading device,
+  so the end of the vacation restores the state from before it.
+
+No ESP-NOW protocol change — devices can be updated individually; update all devices of a room to get all fixes.
+
 ## [1.1.7] - 2026-12-25
 
 Four fixes for rooms with several devices, found with the new ESP-NOW device simulation.

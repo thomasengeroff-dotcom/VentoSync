@@ -66,9 +66,9 @@ graph TD
     subgraph Level_Commit [Stufen-Festlegung]
     Master -- Ja --> CalcLevel[Stufe aus Bedarf + Hysterese berechnen]
     Master -- Nein --> Follow[Diskrete Stufe des Masters übernehmen]
-    CalcLevel --> Clamp
-    Follow --> Clamp[Auf das lokale Stufenfenster begrenzen]
-    Clamp --> Ramp[Sanfte Rampe: max. +/- 1 pro 10s]
+    CalcLevel --> Clamp[Auf das lokale Stufenfenster begrenzen]
+    Clamp --> Ramp
+    Follow --> Ramp[Sanfte Rampe: max. +/- 1 pro 10s]
     end
 
     Ramp --> Final([PWM anwenden & Peers benachrichtigen])
@@ -116,13 +116,14 @@ Das obige Ergebnis ist der Bedarf der **lokalen** Sensoren. Darüber hinaus übe
 **Moduswechsel-Holdoff**:
 Direkt nach dem Umschalten **in** die Smart-Automatik sind die PID-Ausgänge noch einige Zyklen lang veraltet (der Proportionalanteil des Reglers überschreibt die von `system_lifecycle.h` auf null gesetzten Werte). Für `MODE_SWITCH_HOLDOFF_MS` (15 s) wird der Bedarf deshalb auf `0` gezwungen, sodass die Automatik zuerst die Mindeststufe ansteuert, statt auf einen veralteten Bedarf zu springen.
 
-**Gar keine Daten**: Liefern weder die lokalen Sensoren noch ein Peer einen Wert, läuft der Lüfter auf der **Mindeststufe** (`Smart-Automatik Min Lüfterstufe`): Der CO2-PID gibt ohne Sensorwert `0` aus, also „kein Bedarf“. Nur wenn der Bedarf selbst `NaN` wäre, bräche der Zyklus ohne Änderung der Stufe ab (Sicherheitsnetz).
+**Gar keine Daten**: Liefern weder die lokalen Sensoren noch ein Peer einen Wert, läuft der Lüfter auf der **Mindeststufe** (`Smart-Automatik Min Lüfterstufe`): Der CO2-PID gibt ohne Sensorwert `0` aus, also „kein Bedarf“. Nur wenn der Bedarf selbst `NaN` wäre, bräche der Zyklus ohne Änderung der Stufe ab (Sicherheitsnetz). Hat das Gerät ein Sensorboard, dessen CO2- bzw. VOC-Sensor ausgefallen ist, zeigt der Status seit 1.1.9 `CO2-Sensor ausgefallen → Stufe 2` (Schlüssel `keine_daten`) statt `Grundlüftung`; in Räumen ohne Sensorboard bleibt es bei `Grundlüftung`.
 
 ### 4. Sommerkühlung (Bypass-Simulation)
 Da dezentrale Geräte bauartbedingt keine mechanische Bypass-Klappe besitzen, simuliert die Logik einen Bypass durch Deaktivierung des Reversierzyklus.
 - **Bedingung**: Raumtemperatur > Schwelle (Slider, Standard 22°C) UND Außentemperatur < (Raum - 1.5°C) UND HA „Sommerbetrieb“ ist AKTIV UND keine aktive Klimaanlage (Klima-Koordination).
 - **Freigabe**: „Sommerbetrieb“ AUS, oder Außen ≥ Raum − 0,5°C, oder Raum < Schwelle − 0,5°C.
 - **Aktion**: Wechsel in `MODE_VENTILATION` (Durchlüften / unidirektionaler Luftstrom, ohne Timer).
+- **Raumweit** *(seit 1.1.10)*: Der Master entscheidet, Slaves übernehmen seinen Modus (`ventosync::auto_level::master_mode()`). Um ein Grad abweichende Temperaturen oder ein fehlender „Sommerbetrieb“ an einem Gerät teilen den Raum nicht mehr. Nur ein Slave ohne erreichbaren Master (15 min) entscheidet selbst. „Sommerbetrieb“ muss deshalb beim Master ankommen.
 - **Innentemperatur**: Sensorboard an H2 (SCD43 oder SHT45), sonst der Innen-NTC, sonst ein Peer bzw. der letzte Messwert (≤ 30 min). Der BMP390 auf der Hauptplatine wird nie verwendet — er misst die Platine bzw. das Netzteil (10–15 K über dem Raum; bis 0.11.0 hielt er den Bypass dauerhaft an).
 - **Temperaturen**: Bei unidirektionalem Luftstrom ist nur der NTC im eigenen Luftstrom messbar (ansaugend: außen, ausblasend: innen). Der andere Wert kommt von einem Peer, sonst aus der letzten eigenen Messung (≤ 30 min); fehlt er weiterhin, kehrt `guard_summer_bypass()` in die Wärmerückgewinnung zurück und sperrt den Wiedereintritt 5 min lang (`ventosync::summer::REMEASURE_MS`) zum Nachmessen.
 - **Vorteil**: Zieht kühle Nachtluft effizient ein, ohne sie im Keramik-Wärmespeicher aufzuheizen.
@@ -130,7 +131,7 @@ Da dezentrale Geräte bauartbedingt keine mechanische Bypass-Klappe besitzen, si
 ### 5. Master/Slave-Synchronisierung (Raum-Autorität)
 Um zu verhindern, dass verschiedene Lüfter im selben Raum mit unterschiedlichen Drehzahlen laufen (was Druckungleichgewichte erzeugt), nutzt das System eine **Autoritätsregel**:
 - **Master (ID=1)**: Berechnet die diskrete Zielstufe (1–10) aus dem Raumbedarf (lokal + fusionierter Peer-Bedarf) über `VentilationLogic::calculate_auto_target_level()`.
-- **Slaves (ID > 1)**: Spiegeln die diskrete Stufe des Masters, statt eine eigene aus ihrem Bedarf zu berechnen — begrenzen sie aber weiterhin auf **ihr eigenes Stufenfenster** `[min, max]`. Da Fenstereinstellungen und Klima-Status raumweit gelten, ist dieses Fenster normalerweise identisch mit dem des Masters; es weicht nur vorübergehend ab, etwa bis der nächste Heartbeat einen geänderten Klima-Status überträgt.
+- **Slaves (ID > 1)**: Übernehmen die diskrete Stufe des Masters, statt sie aus dem eigenen Bedarf zu berechnen. Der Master hat das Stufenfenster des Raums bereits angewendet und sendet jede Stufenänderung sofort. Liegt seine Stufe über der Obergrenze der Klima-Koordination, hat er diese aufgehoben (Gesundheitsnotfall), und der Slave hält seine eigene Obergrenze nicht dagegen *(seit 1.1.10)*.
 - **Master offline**: Kam innerhalb von `PEER_TIMEOUT_MS` (15 min) kein Paket von Gerät ID 1, berechnet der Slave die Stufe wieder selbst aus dem Bedarf, damit der Raum weiter geregelt wird.
 - **Soft-Ramping**: Alle Geräte wenden einen maximalen Übergang von **+/- 1 Stufe pro 10 Sekunden** an (±2 im Zyklus direkt nach einem Moduswechsel), für leise und motorschonende Drehzahländerungen. Ein schrumpfendes Fenster — etwa die Obergrenze der Klima-Koordination — wird deshalb mit einer Stufe pro Zyklus angefahren, nicht in einem Sprung.
 
@@ -151,6 +152,7 @@ Ein Druck auf die **Stufen-Taste (+)** (kurz oder gedrückt halten) in der Smart
 - **Zielstufe**: Die gewählte Stufe ersetzt die berechnete — auch auf Slaves (sonst würde ein Slave bis zum nächsten Heartbeat auf die alte Master-Stufe zurückgezogen). Das Automatik-Fenster `[min, max]` gilt für die Übersteuerung **nicht**.
 - **Sicherheit hat Vorrang** (`resolve_level()`): Die Obergrenze der Klima-Koordination begrenzt die Übersteuerung. Bei einem Gesundheitsnotfall darf die Automatik höher lüften (Maximum aus Übersteuerung und Automatik-Stufe): CO2-Notfall bzw. Schimmelschutz der Klima-Koordination oder der eigene CO2-Wächter der Übersteuerung (`Co2Guard`: raumweiter Max-CO2 ≥ `hvac_emergency_co2`, Freigabe ≤ `auto_co2_threshold`), der auch ohne Klima-Koordination greift.
 - **Raumweit (Protokoll v12)**: `auto_override_level` + `auto_override_remaining_s` (+ Einstellung `auto_override_duration_min`) in jedem Paket. `MSG_STATE` eines beliebigen Geräts wird vollständig übernommen (inkl. „keine Übersteuerung“); der Master-Heartbeat und die Status-Antwort beim Booten starten bzw. synchronisieren eine Übersteuerung nur, beenden sie aber nie — ein neu gestartetes Gerät kann die Übersteuerung des Raums so nicht abbrechen.
+- **Beenden** *(seit 1.1.10)*: Nach einem ausdrücklichen Ende können Heartbeats die Übersteuerung 5 s lang nicht wieder starten (`RESTART_BLOCK_MS`). Vorher konnte die Antwort des Masters auf den Start nach dem Ende eintreffen und sie auf einem Gerät neu starten.
 - **Countdown**: Jedes Gerät zählt mit seiner eigenen Uhr herunter; eine Übernahme startet den Countdown nie neu (Abweichungen > 5 s werden nachgezogen). Nach Ablauf regelt die Automatik mit der normalen Rampe (±1 Stufe pro Zyklus) von der Übersteuerungsstufe aus weiter.
 - **Ende**: Ablauf, Moduswechsel (`cycle_operating_mode()`, auch erneutes Wählen der Smart-Automatik) oder Verlassen der Smart-Automatik. Die Übersteuerung liegt nur im RAM.
 - **Anzeige**: `LED_WRG` pulsiert schnell (Effekt `Automatik Override`); HA-Sensor `Automatik-Übersteuerung Restzeit` (min, 0 = Automatik regelt, bei jeder Änderung sofort veröffentlicht); Hinweis im Web-Dashboard unter dem Stufen-Slider (`/state`-Schlüssel `auto_override_min`).

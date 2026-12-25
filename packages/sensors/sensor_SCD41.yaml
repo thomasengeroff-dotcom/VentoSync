@@ -22,7 +22,7 @@
 #              Includes CO2, temperature, humidity, and calibration.
 # Author:      Thomas Engeroff
 # Created:     2026-03-05
-# Modified:    2026-10-26
+# Modified:    2026-12-25
 # ==========================================================================
 
 sensor:
@@ -67,3 +67,13 @@ interval:
           invalidate_stale_sensors(id(scd41_sensor),
               {id(scd41_co2), id(scd41_temperature), id(scd41_humidity)},
               last_ok_ms);
+          id(air_sensor_fault).publish_state(update_air_sensor_fault(id(scd41_co2).state, "CO2-Sensor"));
+
+# Failure of the CO2-Sensor (no value for 5 min). Exists only in variants with a
+# sensor board, so a room that never had a sensor reports nothing.
+binary_sensor:
+  - platform: template
+    name: "CO2-Sensor Störung"
+    id: air_sensor_fault
+    device_class: problem
+    entity_category: diagnostic
