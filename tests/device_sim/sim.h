@@ -28,7 +28,9 @@
 
 namespace sim {
 
-inline std::string device_library, temp_dir;  ///< Set by main()
+/// Build directory with device.so and tmp/, fixed by run.sh at compile time: a library
+/// path from the command line would let the caller load any code.
+constexpr const char *OUT_DIR = SIM_OUT_DIR;
 
 constexpr uint64_t SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
 constexpr Mac BROADCAST = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -185,8 +187,8 @@ inline void Node::power_on(uint32_t uptime, int reset_reason) {
   booted_at = world_.now;
   restart_requested = false;
   // A private copy of the library = fresh RAM. It stays loaded until the process ends.
-  const std::string path = temp_dir + "/device" + std::to_string(++copies) + ".so";
-  std::filesystem::copy_file(device_library, path, std::filesystem::copy_options::overwrite_existing);
+  const std::string path = std::string(OUT_DIR) + "/tmp/device" + std::to_string(++copies) + ".so";
+  std::filesystem::copy_file(std::string(OUT_DIR) + "/device.so", path, std::filesystem::copy_options::overwrite_existing);
   void *lib = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
   if (lib == nullptr) throw std::runtime_error(dlerror());
   std::filesystem::remove(path);
@@ -231,16 +233,16 @@ template<typename T> std::string show(const T &v) {
 }  // namespace sim
 
 #define SIM_TEST(name)                               \
-  static void name();                                \
+  void name();                                       \
   static ::sim::Register register_##name(#name, name); \
-  static void name()
+  void name()
 
 /// Wanted behaviour the firmware does not have yet. The run reports it as [BUG ] and
 /// fails as soon as the test passes, so a fix has to turn it into a SIM_TEST.
 #define SIM_KNOWN_BUG(name, text)                          \
-  static void name();                                      \
+  void name();                                             \
   static ::sim::Register register_##name(#name, name, text); \
-  static void name()
+  void name()
 
 #define CHECK_MSG(cond, msg)                                                                        \
   do {                                                                                              \

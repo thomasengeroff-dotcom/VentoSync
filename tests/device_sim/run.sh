@@ -38,10 +38,10 @@ for f in ventilation_logic/ventilation_logic ventilation_group/ventilation_state
   "$CXX" "${FLAGS[@]}" -Icomponents -fPIC -fvisibility=hidden -fno-gnu-unique -c "components/$f.cpp" \
       -o "$OUT/$(basename "$f").o" &
 done
-"$CXX" "${FLAGS[@]}" -Icomponents -c "$SRC/espnow_tests.cpp" -o "$OUT/espnow_tests.o" &
+"$CXX" "${FLAGS[@]}" -Icomponents "-DSIM_OUT_DIR=\"$OUT\"" -c "$SRC/espnow_tests.cpp" -o "$OUT/espnow_tests.o" &
 for job in $(jobs -p); do wait "$job"; done
 
 "$CXX" "${FLAGS[@]}" -shared -Wl,-Bsymbolic -o "$OUT/device.so" "$OUT/device.o" "$OUT/ventilation_logic.o" \
     "$OUT/ventilation_state_machine.o"
 "$CXX" "${FLAGS[@]}" -o "$OUT/espnow_tests" "$OUT/espnow_tests.o" -ldl
-"$OUT/espnow_tests" "$OUT/device.so" "$OUT/tmp" "$@"
+"$OUT/espnow_tests" "$@"

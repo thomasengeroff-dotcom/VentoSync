@@ -788,10 +788,7 @@ SIM_TEST(attack_random_frames_and_flood) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 3) return 2;
-  device_library = argv[1];
-  temp_dir = argv[2];
-  const std::string filter = argc > 3 ? argv[3] : "";
+  const std::string filter = argc > 1 ? argv[1] : "";
   int failed = 0, bugs = 0, count = 0;
   for (const Test &t : tests) {
     if (std::string(t.name).find(filter) == std::string::npos) continue;
