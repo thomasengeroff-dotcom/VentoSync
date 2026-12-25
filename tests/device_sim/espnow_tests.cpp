@@ -72,6 +72,87 @@ SIM_TEST(pairing_late_unit_joins_running_room) {
   CHECK_EQ(a.state().peer_cache, 1u);
 }
 
+// The room key set in the dashboard replaces the key of the (public) firmware.
+SIM_TEST(room_key_separates_neighbours_with_the_same_ids) {
+  Room r(2);
+  Node &neighbour = r.add(3, true);  // same floor and room ID, release firmware with the same key
+  neighbour.power_on();
+  r.run(20 * SECOND);
+  r.master()->select_mode(MODES[WRG]);
+  r.run(3 * SECOND);
+  CHECK_EQ(neighbour.state().mode_index, int(WRG));  // the problem
+
+  r.master()->set_room_key("Wohnzimmer Familie A");
+  r.slave()->set_room_key("Wohnzimmer Familie A");
+  r.run(20 * SECOND);
+  CHECK_EQ(r.master().state().peers, 1u);
+  CHECK_EQ(r.slave().state().peers, 1u);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(3 * SECOND);
+  CHECK_EQ(r.slave().state().mode_index, int(VENT));
+  CHECK_EQ(neighbour.state().mode_index, int(WRG));
+  neighbour->select_mode(MODES[AUS]);
+  r.run(2 * MINUTE);
+  CHECK_EQ(r.master().state().mode_index, int(VENT));
+  CHECK_EQ(r.slave().state().mode_index, int(VENT));
+}
+
+SIM_TEST(room_key_survives_a_reboot_and_can_be_removed) {
+  Room r(2);
+  for (auto &n : r.nodes) (*n)->set_room_key("Wohnzimmer Familie A");
+  r.run(20 * SECOND);
+  for (auto &n : r.nodes) {
+    n->power_off();
+    r.run(5 * SECOND);
+    n->power_on();
+    r.run(20 * SECOND);
+    CHECK(n->logged("room key set by the user"));
+    CHECK_EQ(n->state().peers, 1u);
+  }
+  // Only one unit goes back to the key of the firmware: they separate, no crash, no mix
+  r.slave()->set_room_key("");
+  r.run(20 * SECOND);
+  CHECK_EQ(r.slave().state().peers, 0u);
+  r.master()->set_room_key("");
+  r.run(20 * SECOND);
+  CHECK_EQ(r.master().state().peers, 1u);
+  CHECK_EQ(r.slave().state().peers, 1u);
+}
+
+// A room is changed one unit after the other; the units find each other again without a reboot.
+SIM_TEST(room_key_changed_one_unit_after_the_other) {
+  Room r(3);
+  for (auto &n : r.nodes) {
+    (*n)->set_room_key("Wohnzimmer Familie A");
+    r.run(3 * MINUTE);
+  }
+  for (auto &n : r.nodes) CHECK_EQ(n->state().peers, 2u);
+  r.slave(1)->select_mode(MODES[STOSS]);
+  r.run(3 * SECOND);
+  CHECK_MODE(r, STOSS);
+}
+
+SIM_TEST(room_key_of_a_self_built_firmware_matches_the_passphrase) {
+  World w;
+  const auto key = ventosync::room_key::derive("a-self-built-room-key");
+  std::string hex;
+  for (uint8_t b : key) {
+    char digits[3];
+    std::snprintf(digits, sizeof(digits), "%02x", b);
+    hex += digits;
+  }
+  Node &built = w.add(1, true, 1, 1, hex);
+  Node &release = w.add(2, false);
+  built.power_on();
+  release.power_on();
+  w.run(20 * SECOND);
+  CHECK_EQ(release.state().peers, 0u);
+  release->set_room_key("a-self-built-room-key");
+  w.run(20 * SECOND);
+  CHECK_EQ(release.state().peers, 1u);
+  CHECK_EQ(built.state().peers, 1u);
+}
+
 SIM_TEST(pairing_ignores_other_room_floor_and_key) {
   World w;
   Node &a = w.add(1, true);

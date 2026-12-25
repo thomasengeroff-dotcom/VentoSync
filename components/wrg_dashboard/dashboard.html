@@ -85,6 +85,14 @@
         <div class="border-t border-gray-700 pt-3 space-y-1 text-sm">
           <div class="flex justify-between"><span class="text-gray-400">Firmware:</span> <span id="sys_version">--</span></div>
           <div class="flex justify-between"><span class="text-gray-400">Variante:</span> <span id="sys_variant">--</span></div>
+          <!-- GitHub release updates, shown when /state reports "update" -->
+          <div id="fw_box" class="hidden bg-black/20 rounded-lg p-3 my-2 space-y-2">
+            <div id="fw_text" class="text-gray-300"></div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn_firmware_install" onclick="firmwareInstall()" class="hidden text-sm font-medium bg-accent/10 hover:bg-accent/20 text-accent border border-accent/40 rounded-lg px-3 py-1.5 transition-colors">Update installieren</button>
+              <button id="btn_firmware_check" onclick="sendSet('firmware_check', 1, this)" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Nach Updates suchen</button>
+            </div>
+          </div>
           <div class="flex justify-between gap-2"><span class="text-gray-400">Hostname:</span> <span id="sys_host" class="truncate">--</span></div>
           <div class="flex justify-between"><span class="text-gray-400">Laufzeit:</span> <span id="sys_uptime">--</span></div>
           <div class="flex justify-between"><span class="text-gray-400">Letzter Neustart:</span> <span id="sys_reset">--</span></div>
@@ -179,6 +187,18 @@
               <summary class="flex justify-between items-center cursor-pointer select-none list-none text-sm text-gray-400 hover:text-gray-300 font-medium mb-2 border-b border-gray-700 pb-1">Gerätekonfiguration<span class="flex items-center justify-center w-7 h-7 shrink-0 rounded-full bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-accent transition-transform group-open/dev:rotate-180" aria-hidden="true"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
               <p class="text-xs text-gray-500 mb-3">Geräte mit gleichem Stockwerk und Raum bilden einen Raum; Gerät 1 ist der Master. Im Raum sollten gleich viele Geräte Phase A und Phase B haben (Paar: eines A, eines B).</p>
               <div id="grp_device" class="space-y-3"></div>
+              <!-- Shown when /state reports room_key_custom -->
+              <div id="room_key_box" class="hidden bg-gray-800/50 p-3 rounded-lg border border-gray-700/50 mt-3 space-y-2">
+                <div class="flex justify-between items-center gap-3"><span class="text-sm text-gray-300">Raumschlüssel (ESP-NOW)</span><span id="room_key_state" class="text-sm text-gray-400 text-right">--</span></div>
+                <div class="flex flex-wrap gap-2">
+                  <input type="text" id="room_key" autocomplete="off" spellcheck="false" placeholder="neuer Schlüssel" class="bg-gray-700 border border-gray-600 text-white text-sm rounded focus:ring-accent focus:border-accent block p-1.5 w-56 min-w-0">
+                  <button onclick="roomKeyFill('room_key')" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Erzeugen</button>
+                  <button id="btn_room_key" onclick="roomKeySave()" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Speichern</button>
+                  <button id="btn_room_key_clear" onclick="roomKeyClear()" class="hidden text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Entfernen</button>
+                </div>
+                <p class="text-xs text-gray-500">Schützt den Funk zwischen den Geräten eines Raums. Auf allen Geräten des Raums denselben Schlüssel eintragen (12 bis 32 Zeichen, Groß- und Kleinschreibung zählt) und notieren: Er wird nicht wieder angezeigt.</p>
+                <div id="room_key_warn" class="empty:hidden"></div>
+              </div>
               <div id="device_actions" class="flex flex-wrap gap-2 mt-3"></div>
             </details>
           </div>
@@ -318,11 +338,14 @@
     };
     // Device action buttons, shown when /meta lists the key: [key, label, confirmation]
     const ACTIONS = [['force_discovery', 'ESP-NOW Discovery starten', ''],
+                     ['api_key_reset', 'Home-Assistant-Schlüssel zurücksetzen',
+                      'Nur nötig, wenn dein Home Assistant neu aufgesetzt wurde und das Gerät nicht mehr verbinden kann.\n\nDer Schlüssel wird gelöscht. Das nächste Home Assistant, das sich verbindet, legt einen neuen fest. Fortfahren?'],
                      ['restart', 'Gerät neu starten', 'Gerät jetzt neu starten? Die Lüftung stoppt für einige Sekunden.']];
     const INPUT_CLS = 'bg-gray-700 border border-gray-600 text-white text-sm rounded focus:ring-accent focus:border-accent block p-1.5';
     // Names of the writable keys for the feedback messages
     const LABELS = {luefter_modus: 'Lüfter Modus', fan_intensity_display: 'Lüfter Intensität', filter_reset: 'Filterwechsel',
-                    setup_done: 'Einrichtung'};
+                    setup_done: 'Einrichtung', room_key: 'Raumschlüssel', firmware_check: 'Suche nach Updates',
+                    firmware_install: 'Update'};
     function renderSettings() {
       for (const [grp, rows] of Object.entries(SETTINGS)) {
         rows.forEach(([, k, label]) => { LABELS[k] = label; });
@@ -377,6 +400,7 @@
           const el = document.getElementById(k);
           if (el) el.maxLength = max;  // characters; sendSet() checks the bytes (umlauts = 2)
         }
+        document.getElementById('room_key').maxLength = ((META.texts || {}).room_key || [0, 32])[1];
         document.querySelectorAll('[data-rw]').forEach(el => el.classList.toggle('hidden', !roomWide(el.dataset.rw)));
         if ((META.buttons || []).includes('filter_reset')) {
           document.getElementById('btn_filter_reset').classList.remove('hidden');
@@ -634,6 +658,92 @@
       document.getElementById('master_badge').classList.toggle('hidden', !data.is_master);
     }
 
+    // ---------- Firmware update ----------
+    // The device does not answer while it writes the new firmware and then restarts,
+    // so the page remembers what it asked for: {to, at (ms)}
+    let FW_JOB = null;
+    const FW_JOB_MS = 5 * 60 * 1000;
+    const FW_STALE_ERROR_MS = 15 * 1000;  // an error reported this soon is the one of the previous attempt
+    let PAGE_VERSION = null;
+    function renderUpdate(data) {
+      const u = data.update, version = (data.sys || {}).version;
+      // This page belongs to the firmware: another version needs its own page
+      if (PAGE_VERSION && version && version !== PAGE_VERSION) { location.reload(); return; }
+      PAGE_VERSION = version || PAGE_VERSION;
+      document.getElementById('fw_box').classList.toggle('hidden', !u);
+      if (!u) return;
+      const age = FW_JOB ? Date.now() - FW_JOB.at : 0;
+      if (age > FW_JOB_MS || (u.error && age > FW_STALE_ERROR_MS)) FW_JOB = null;
+      const busy = u.state === 'installing' || !!FW_JOB;
+      const available = u.state === 'available' && !busy;
+      const latest = sanitizeHTML(String(u.latest || ''));
+      const notes = /^https:\/\//.test(u.url || '')
+        ? ` <a href="${sanitizeHTML(u.url)}" target="_blank" rel="noopener" class="text-accent hover:underline">Was ist neu? ↗</a>` : '';
+      const lines = [];
+      if (busy) {
+        lines.push(`Version ${latest || sanitizeHTML((FW_JOB || {}).to || '')} wird installiert${u.progress ? ` (${Math.round(u.progress)} %)` : ''} … Das dauert ein bis zwei Minuten. Bitte nicht ausschalten; das Gerät startet danach neu.`);
+      } else if (available) {
+        lines.push(`<b class="text-accent">Version ${latest} ist verfügbar.</b>${notes}`);
+      } else if (u.state === 'current') {
+        lines.push('Die Firmware ist aktuell.');
+      } else if (!u.error) {
+        lines.push('Noch nicht nach Updates gesucht.');
+      }
+      if (u.error && !busy) {
+        lines.push(`<span class="text-warn">${available ? 'Die Installation' : 'Die Suche nach Updates'} ist fehlgeschlagen. Hat das Gerät Zugang zum Internet?</span>`);
+      }
+      document.getElementById('fw_text').innerHTML = lines.join('<br>');
+      document.getElementById('btn_firmware_install').classList.toggle('hidden', !available);
+      document.getElementById('btn_firmware_check').classList.toggle('hidden', busy);
+    }
+    async function firmwareInstall() {
+      const to = STATE.update.latest;
+      if (!confirm(`Version ${to} jetzt installieren?\n\nDie Lüftung steht dabei ein bis zwei Minuten still, alle Einstellungen bleiben erhalten. Alle Geräte eines Raums sollten dieselbe Version haben.`)) return;
+      if (await sendSet('firmware_install', 1, document.getElementById('btn_firmware_install'), true)) {
+        FW_JOB = {to: to, at: Date.now()};
+        renderUpdate(STATE);
+      }
+    }
+
+    // ---------- Room key (ESP-NOW) ----------
+    const ROOM_KEY_MIN = 12;  // bytes, room_key.h; the maximum comes from /meta texts
+    const ROOM_KEY_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';  // without I, O, 0, 1; 32 characters = 5 bits each
+    // 80 random bits as XXXX-XXXX-XXXX-XXXX
+    function newRoomKey() {
+      const chars = [...crypto.getRandomValues(new Uint8Array(16))].map(b => ROOM_KEY_CHARS[b % 32]).join('');
+      return chars.match(/.{4}/g).join('-');
+    }
+    function roomKeyFill(id) {
+      const el = document.getElementById(id);
+      el.value = newRoomKey();
+      el.select();
+    }
+    // Problem of an entered key as text, or '' (the key itself is never shown again)
+    function roomKeyError(key) {
+      const bytes = new TextEncoder().encode(key).length, max = ((META.texts || {}).room_key || [0, 32])[1];
+      return bytes < ROOM_KEY_MIN || bytes > max ? `Raumschlüssel: bitte ${ROOM_KEY_MIN} bis ${max} Zeichen eingeben (Umlaute zählen doppelt).` : '';
+    }
+    const ROOM_KEY_MISMATCH = 'In Funkreichweite sendet ein Gerät mit gleicher Stockwerk- und Raum-ID, aber einem anderen Raumschlüssel. Gehört es zu diesem Raum, trage dort denselben Schlüssel ein.';
+    function renderRoomKey(data) {
+      const custom = data.room_key_custom;
+      document.getElementById('room_key_box').classList.toggle('hidden', custom === undefined);
+      document.getElementById('room_key_state').textContent = custom ? 'eigener Schlüssel' : 'Standard der Firmware';
+      document.getElementById('btn_room_key_clear').classList.toggle('hidden', !custom);
+      document.getElementById('room_key_warn').innerHTML = data.room_key_mismatch ? wizHint(ROOM_KEY_MISMATCH, 'warn') : '';
+    }
+    async function roomKeySave() {
+      const el = document.getElementById('room_key'), key = el.value.trim(), problem = roomKeyError(key);
+      if (problem) { flash(el, false); toast(problem, 'err'); return; }
+      if (await sendSet('room_key', key, el, true)) {
+        el.value = '';
+        toast('Raumschlüssel gespeichert – auf allen Geräten des Raums denselben eintragen', 'ok');
+      }
+    }
+    async function roomKeyClear() {
+      if (!confirm('Eigenen Raumschlüssel entfernen? Das Gerät nutzt dann wieder den Standard der Firmware und erreicht nur noch Geräte ohne eigenen Schlüssel.')) return;
+      if (await sendSet('room_key', '', document.getElementById('btn_room_key_clear'), true)) toast('Raumschlüssel entfernt', 'ok');
+    }
+
     // Shows each settings row whose key /state reports and syncs its value
     // (not while the user edits it); hides groups without visible rows.
     function renderSettingValues(data) {
@@ -867,6 +977,8 @@
 
         renderStatus(data);
         renderSystem(data);
+        renderUpdate(data);
+        renderRoomKey(data);
         renderSettingValues(data);
         renderPeers(data);
         renderAutoRoom(data);
@@ -1184,6 +1296,11 @@
             und teilen ihre Sensorwerte per ESP-NOW – direkt von Gerät zu Gerät, ohne WLAN-Router. Geräte anderer Räume beeinflussen sich nicht.</p>
           ${wizRow('Stockwerk-ID', wizInput('wiz_floor', 'config_floor_id', d.config_floor_id, '', 1), '', 0)}
           ${wizRow('Raum-ID', wizInput('wiz_room', 'config_room_id', d.config_room_id, '', 1), '', 0)}
+          ${d.room_key_custom === undefined ? '' : wizRow('Raumschlüssel', `<span class="flex items-center gap-2 min-w-0">
+              <input type="text" id="wiz_room_key" maxlength="${((META.texts || {}).room_key || [0, 32])[1]}" autocomplete="off" spellcheck="false"
+                placeholder="${d.room_key_custom ? 'gesetzt – leer = unverändert' : 'optional'}" class="${INPUT_CLS} w-56 min-w-0">
+              <button onclick="roomKeyFill('wiz_room_key')" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors shrink-0">Erzeugen</button></span>`,
+              'Empfohlen, wenn Nachbarn ebenfalls VentoSync nutzen könnten: Nur Geräte mit demselben Schlüssel hören aufeinander. Beim ersten Gerät „Erzeugen“ antippen und den Schlüssel notieren (er wird nicht wieder angezeigt), bei den weiteren denselben eintragen. Ohne Eingabe gilt der Standard der Firmware, der öffentlich ist.', 0)}
           <p class="text-xs text-gray-500">Die Nummern sind frei wählbar, müssen aber auf allen Geräten eines Raums gleich sein und sich von
             anderen Räumen unterscheiden – z. B. Stockwerk 1 = Erdgeschoss, Raum 2 = Wohnzimmer. 0 ist hier nicht möglich: Mit Stockwerk
             oder Raum 0 sendet das Gerät keine Suchrufe nach anderen Geräten. Nach „Weiter“ sucht das Gerät die übrigen Geräte dieses Raums.</p>`;
@@ -1273,8 +1390,9 @@
           msgs.push(wizHint('Im Raum wurde kein Master (Gerät 1) gefunden. Jeder Raum braucht genau ein Gerät mit ID 1 – ist es eingeschaltet und auf denselben Raum eingestellt?', 'warn'));
         }
         if (!scanning && !peers.length) {
-          msgs.push(wizHint('Gehören weitere Geräte zu diesem Raum, prüfe: eingeschaltet, dieselbe Stockwerk- und Raum-ID, mit derselben Firmware (gleicher ESP-NOW-Schlüssel) geflasht? Ein Einzelgerät bekommt die ID 1.'));
+          msgs.push(wizHint('Gehören weitere Geräte zu diesem Raum, prüfe: eingeschaltet, dieselbe Stockwerk- und Raum-ID, derselbe Raumschlüssel und dieselbe Firmware-Version? Ein Einzelgerät bekommt die ID 1.'));
         }
+        if (!scanning && d.room_key_mismatch) msgs.push(wizHint(ROOM_KEY_MISMATCH, 'warn'));
         wizEl('wiz_dev_msg').innerHTML = msgs.join('');
         const nb = peers.filter(p => p.phase_cfg === 'B').length;
         wizEl('wiz_phase_msg').innerHTML = (!scanning && peers.length) ? wizHint(
@@ -1307,6 +1425,7 @@
             line('Phase', fmtTxt(d.phase), 0) +
             (d.fan_type === undefined ? '' : line('Lüftertyp', fmtTxt(d.fan_type), 0)) +
             (d.device_name === undefined ? '' : line('Gerätename', fmtTxt(deviceName(d.device_name)), 0)) +
+            (d.room_key_custom === undefined ? '' : line('Raumschlüssel', d.room_key_custom ? 'eigener Schlüssel' : 'Standard der Firmware', 0)) +
             line('Weitere Geräte im Raum', String(peers.length))) +
           [3, 4].flatMap(s => wizGroups(s, d)).map(g => block(g.title, g.rows.map(r => line(r[2], value(r), roomWide(r[1]))).join(''))).join('');
       }
@@ -1343,6 +1462,12 @@
         if (step === 1) {
           const floor = wizNum('wiz_floor', 'config_floor_id', 1), room = wizNum('wiz_room', 'config_room_id', 1);
           if (floor === null || room === null) return;
+          const keyEl = wizEl('wiz_room_key'), key = keyEl ? keyEl.value.trim() : '';
+          if (key) {
+            const problem = roomKeyError(key);
+            if (problem) { flash(keyEl, false); wizError(problem); return; }
+            if (!await sendSet('room_key', key, keyEl, true)) return;
+          }
           const moved = !same(floor, d.config_floor_id) || !same(room, d.config_room_id);
           if (!same(floor, d.config_floor_id) && !await sendSet('config_floor_id', floor, wizEl('wiz_floor'))) return;
           if (!same(room, d.config_room_id) && !await sendSet('config_room_id', room, wizEl('wiz_room'))) return;

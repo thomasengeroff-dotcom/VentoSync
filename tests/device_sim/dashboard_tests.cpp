@@ -314,7 +314,7 @@ SIM_TEST(web_buttons) {
   Node &n = r.master();
   n.sensors.unix_time = 1790000000;
   n->set_sensors(n.sensors);
-  CHECK_EQ(meta(n).keys("buttons").size(), 3u);
+  CHECK_EQ(meta(n).keys("buttons").size(), 5u);
   n->select_mode(MODES[WRG]);
   r.step_ms = SECOND;
   r.run(9 * HOUR);
@@ -355,6 +355,65 @@ SIM_TEST(web_meta_describes_limits_defaults_and_room_wide_settings) {
     CHECK_MSG(value >= m.number("numbers." + key + ".0") && value <= m.number("numbers." + key + ".1"), key);
   }
   CHECK_EQ(m.number("texts.device_name.1"), 31);
+}
+
+SIM_TEST(web_room_key_is_write_only) {
+  Room r(1);
+  Node &n = r.master();
+  CHECK_EQ(meta(n).number("texts.room_key.1"), 32);
+  CHECK(state(r, n).at("room_key_custom") == "false");
+  CHECK_EQ(set(n, "room_key", "K7QM-3XFP-9TRW-2HND").status, 200);
+  r.run(2 * SECOND);
+  CHECK(state(r, n).at("room_key_custom") == "true");
+  CHECK(get(n, "/state").body.find("K7QM") == std::string::npos);
+  CHECK(get(n, "/meta").body.find("K7QM") == std::string::npos);
+  CHECK(!n.logged("K7QM"));
+  for (const auto &[key, value] : n.nvs) {
+    CHECK_MSG(std::string(value.begin(), value.end()).find("K7QM") == std::string::npos, key);
+  }
+  CHECK_EQ(set(n, "room_key", "zu kurz").status, 200);  // rejected by the firmware
+  r.run(2 * SECOND);
+  CHECK(n.logged("Room key rejected"));
+  CHECK(state(r, n).at("room_key_custom") == "true");
+  CHECK_EQ(set(n, "room_key", "").status, 200);
+  r.run(2 * SECOND);
+  CHECK(state(r, n).at("room_key_custom") == "false");
+}
+
+SIM_TEST(web_api_key_can_be_reset) {
+  Room r(1);
+  Node &n = r.master();
+  n.nvs["api_key"] = Bytes(32, 0x55);  // set by a Home Assistant that is gone
+  CHECK_EQ(set(n, "api_key_reset", "1").status, 200);
+  r.run(2 * SECOND);
+  CHECK(n.nvs.at("api_key") == Bytes(sizeof(int), 0));
+}
+
+SIM_TEST(web_firmware_update) {
+  Room r(1);
+  Node &n = r.master();
+  auto check = [&](const std::string &latest) {
+    n.sensors.latest_firmware = latest;
+    n->set_sensors(n.sensors);
+    CHECK_EQ(set(n, "firmware_check", "1").status, 200);
+    r.run(2 * SECOND);
+    return state(r, n);
+  };
+  CHECK(state(r, n).at("update.state") == "unknown");
+  CHECK_EQ(set(n, "firmware_install", "1").status, 200);  // nothing to install
+  r.run(2 * SECOND);
+  CHECK(state(r, n).at("update.state") == "unknown");
+  CHECK(check("").at("update.error") == "true");  // GitHub not reachable
+  Json s = check("1.2.3");
+  CHECK(s.at("update.state") == "current");
+  CHECK(s.at("update.error") == "false");
+  s = check("1.3.0");
+  CHECK(s.at("update.state") == "available");
+  CHECK(s.at("update.latest") == "1.3.0");
+  CHECK(s.at("update.url").find("/releases/tag/v1.3.0") != std::string::npos);
+  CHECK_EQ(set(n, "firmware_install", "1").status, 200);
+  r.run(2 * SECOND);
+  CHECK(state(r, n).at("update.state") == "installing");
 }
 
 // === Displayed values ==========================================================
@@ -669,8 +728,8 @@ SIM_TEST(web_fixtures_for_the_page) {
   };
   state(r, n);
   save("state_new", get(n, "/state"));  // no sensors, wizard not finished
-  n.sensors = {.co2 = 1200, .humidity = 48, .room_temp = 21.5f, .outdoor_humidity = 80, .ntc_out = 3, .ntc_in = 21, .nox_index = 12};
-  peer.sensors = {.co2 = 950, .humidity = 51, .room_temp = 20.5f, .presence = true};
+  n.sensors = {.co2 = 1200, .humidity = 48, .room_temp = 21.5f, .outdoor_humidity = 80, .ntc_out = 3, .ntc_in = 21, .nox_index = 12, .latest_firmware = {}};
+  peer.sensors = {.co2 = 950, .humidity = 51, .room_temp = 20.5f, .presence = true, .latest_firmware = {}};
   n->set_sensors(n.sensors);
   peer->set_sensors(peer.sensors);
   peer->set_name("<b>Bad</b> & \"Süd\"");

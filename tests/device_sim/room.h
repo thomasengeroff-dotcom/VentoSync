@@ -15,6 +15,7 @@
 
 #include "sim.h"
 #include "ventilation_group/ventilation_packet.h"
+#include "ventilation_logic/room_key.h"
 
 using namespace sim;
 

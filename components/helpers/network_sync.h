@@ -21,10 +21,11 @@
 // Description: ESP-NOW peer synchronization and state mirroring.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 #include "globals.h"
+#include "esphome/components/ventilation_logic/room_key.h"
 #include "esphome/components/ventilation_logic/room_settings.h"
 
 #include <cmath>
@@ -251,6 +252,36 @@ namespace espnow_auth_state {
   /// HMAC known-answer test: 0 = not run, 1 = passed, -1 = failed.
   inline int8_t self_test_result = 0;
   constexpr uint32_t DROP_LOG_INTERVAL_MS = 60000;
+  /// Key compiled into the firmware (espnow_key), used without a room key of the user.
+  inline ventosync::espnow_auth::Key firmware_key{};
+  /// True while the user's room key (room_key.h) replaces the firmware's key.
+  inline bool custom_room_key = false;
+  /// Last frame that names our floor and room but was signed with another key.
+  inline uint32_t last_foreign_key_ms = 0;
+  inline bool foreign_key_seen = false;
+  constexpr uint32_t FOREIGN_KEY_HOLD_MS = 180000;  // at least two default heartbeats
+}
+
+/// NVS slot of the user's room key (ventosync::room_key::Stored).
+inline esphome::ESPPreferenceObject room_key_preference() {
+  return esphome::global_preferences->make_preference<ventosync::room_key::Stored>(
+      esphome::fnv1_hash("ventosync_room_key"), true);
+}
+
+/**
+ * @brief   Replaces the firmware's ESP-NOW key by the stored room key, if any.
+ * @details Runs once per boot, before the first frame is sent or verified.
+ */
+inline void room_key_load() {
+  if (ventilation_ctrl == nullptr) return;
+  espnow_auth_state::firmware_key = ventilation_ctrl->espnow_auth_key;
+  ventosync::room_key::Stored stored;
+  auto pref = room_key_preference();
+  if (!pref.load(&stored) || stored.active == 0) return;
+  ventilation_ctrl->espnow_auth_key = stored.key;
+  ventilation_ctrl->espnow_auth_key_set = true;
+  espnow_auth_state::custom_room_key = true;
+  ESP_LOGI("espnow_auth", "Using the room key set by the user");
 }
 
 /**
@@ -259,6 +290,7 @@ namespace espnow_auth_state {
  */
 inline bool espnow_auth_key_ready() {
   if (espnow_auth_state::self_test_result == 0) {
+    room_key_load();
     const bool ok = ventosync::espnow_auth::self_test();
     espnow_auth_state::self_test_result = ok ? 1 : -1;
     if (!ok) ESP_LOGE("espnow_auth", "HMAC-SHA256 self-test FAILED — ESP-NOW disabled");
@@ -270,6 +302,44 @@ inline bool espnow_auth_key_ready() {
     espnow_auth_state::missing_key_logged = true;
   }
   return false;
+}
+
+/**
+ * @brief Sets or removes the user's ESP-NOW room key (room_key.h).
+ *
+ * Stored in NVS (derived key only) and used at once. The peers known so far
+ * have the previous key, so the room is discovered again; devices that still
+ * use another key are ignored until they get the same one.
+ *
+ * @param passphrase  12-32 bytes; empty = back to the key of the firmware
+ *
+ * @note Called from the set_action of room_key_text (device_config.yaml). The
+ *       passphrase is never logged.
+ */
+inline void update_room_key(const std::string &passphrase) {
+  const bool custom = !passphrase.empty();
+  if (custom && !ventosync::room_key::is_valid(passphrase)) {
+    ESP_LOGW("config", "Room key rejected: %u-%u bytes required",
+         static_cast<unsigned>(ventosync::room_key::MIN_LENGTH),
+         static_cast<unsigned>(ventosync::room_key::MAX_LENGTH));
+    return;
+  }
+  espnow_auth_key_ready();  // the firmware's key must be known before it is replaced
+
+  ventosync::room_key::Stored stored;
+  stored.active = custom ? 1 : 0;
+  if (custom) stored.key = ventosync::room_key::derive(passphrase);
+  auto pref = room_key_preference();
+  if (!pref.save(&stored) || !esphome::global_preferences->sync()) {
+    ESP_LOGE("config", "Room key could not be saved — unchanged");
+    return;
+  }
+  auto *v = get_controller();
+  v->espnow_auth_key = custom ? stored.key : espnow_auth_state::firmware_key;
+  espnow_auth_state::custom_room_key = custom;
+  espnow_auth_state::foreign_key_seen = false;
+  ESP_LOGI("config", "Room key %s", custom ? "set" : "removed (key of the firmware active)");
+  invalidate_peer_cache_and_rediscover();
 }
 
 /**
@@ -311,6 +381,26 @@ inline bool espnow_seal_frame(std::vector<uint8_t> &frame) {
 }
 
 /**
+ * @brief   Remembers a frame with a wrong tag that names our floor and room.
+ * @details Its content is not trusted: it only drives the dashboard hint "a
+ *          device of this room uses another room key".
+ */
+inline void note_foreign_key(const std::vector<uint8_t> &frame, uint32_t now) {
+  if (frame.size() != sizeof(esphome::VentilationPacket) + ventosync::espnow_auth::TRAILER_SIZE) return;
+  ventosync::packet::ParseResult result;
+  const auto pkt = ventosync::packet::parse(frame.data(), sizeof(esphome::VentilationPacket), result);
+  if (!pkt || !ventosync::packet::is_same_room(*pkt, ventilation_ctrl->floor_id, ventilation_ctrl->room_id)) return;
+  espnow_auth_state::foreign_key_seen = true;
+  espnow_auth_state::last_foreign_key_ms = now;
+}
+
+/// True while a device of this room was recently heard with another key.
+inline bool is_foreign_room_key_heard() {
+  return espnow_auth_state::foreign_key_seen &&
+         millis() - espnow_auth_state::last_foreign_key_ms < espnow_auth_state::FOREIGN_KEY_HOLD_MS;
+}
+
+/**
  * @brief   Verifies a received frame (tag + replay) and strips the trailer.
  *
  * @details Every rejected frame is counted; a summary warning is logged at
@@ -337,7 +427,8 @@ inline bool espnow_open_frame(const std::vector<uint8_t> &frame, const uint8_t *
   if (verdict == ea::Verdict::TOO_SHORT) {
     reason = "unsigned (firmware < 0.10.43?)";
   } else if (verdict == ea::Verdict::BAD_TAG) {
-    reason = "bad tag (other espnow_key, firmware < 0.10.43 or forged)";
+    reason = "bad tag (other room key / espnow_key, firmware < 0.10.43 or forged)";
+    note_foreign_key(frame, now);
   } else if (!espnow_auth_state::replay_guard.accept(src_mac, ctr, now)) {
     reason = "replayed / outdated counter";
   }
