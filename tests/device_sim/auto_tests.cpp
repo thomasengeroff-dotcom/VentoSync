@@ -560,7 +560,7 @@ SIM_TEST(ac_compressor_cycling_does_not_move_the_fan) {
   r.go(5 * MINUTE);
   r.clear_trace();
   for (int i = 0; i < 10; i++) {
-    r.set_ac(i % 2 == 1);
+    r.set_ac(i % 2 != 0);
     r.go(100 * SECOND);
   }
   CHECK_EQ(changes(r.trace[0]) + changes(r.trace[1]), 0);

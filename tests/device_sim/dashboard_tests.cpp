@@ -254,7 +254,7 @@ SIM_TEST(web_every_number_can_be_set_over_its_whole_range) {
       const float value = limits.number("numbers." + key + limit);
       CHECK_EQ(set(n, key, show(value)).status, 200);
       r.run(2 * SECOND);
-      CHECK_MSG(state(r, n).number(key) == value, key + " = " + state(r, n).at(key) + ", set to " + show(value));
+      CHECK_MSG(shows(state(r, n).number(key), static_cast<int>(value)), key + " = " + state(r, n).at(key) + ", set to " + show(value));
     }
   }
 }
@@ -308,7 +308,7 @@ SIM_TEST(web_mode_and_settings_reach_the_room) {
   }
   CHECK_EQ(set(r.slave(), "auto_co2_threshold", "900").status, 200);
   r.run(3 * SECOND);
-  for (auto &unit : r.nodes) CHECK(state(r, *unit).number("auto_co2_threshold") == 900);
+  for (auto &unit : r.nodes) CHECK(shows(state(r, *unit).number("auto_co2_threshold"), 900));
 }
 
 SIM_TEST(web_buttons) {
@@ -506,7 +506,7 @@ SIM_TEST(web_state_is_only_built_for_clients_and_never_old) {
   // A change is visible at the next poll of the page
   set(n, "vent_timer", "45");
   r.run(500);
-  CHECK(Json(get(n, "/state").body).number("vent_timer") == 45);
+  CHECK(shows(Json(get(n, "/state").body).number("vent_timer"), 45));
 }
 
 SIM_TEST(web_works_across_the_millis_wrap) {
@@ -583,7 +583,7 @@ SIM_TEST(web_stream_pushes_the_state) {
   set(n, "vent_timer", "45");
   r.run(300);
   received = events(client.read());
-  CHECK(!received.empty() && Json(received.back()).number("vent_timer") == 45);
+  CHECK(!received.empty() && shows(Json(received.back()).number("vent_timer"), 45));
   CHECK_EQ(get(n, "/state").status, 200);
 }
 
