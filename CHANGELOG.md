@@ -33,8 +33,8 @@ No ESP-NOW protocol change — devices can be updated individually.
   once per second (`vacation_sync_with_ha()`), after a boot as soon as the room has answered (at most 15 s).
 - A device that returns after the end of the vacation restores the saved mode and level only if the room is still in the
   vacation state. If the room has already moved on, it keeps the room's current mode and level.
-- A Master that returns to a vacation started without it takes over the saved state of the leading device. Before, it could
-  save the vacation mode itself as the state to restore.
+- A Master that returns to a vacation started without it takes over the saved state of the leading device,
+  so the end of the vacation restores the state from before it.
 
 No ESP-NOW protocol change — devices can be updated individually; update all devices of a room to get all fixes.
 
