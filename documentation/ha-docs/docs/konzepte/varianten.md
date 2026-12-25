@@ -29,7 +29,7 @@ Der Luftdrucksensor **BMP390** sitzt auf der Platine und ist in allen Varianten 
 | SCD43 | `SCD41 CO2`, `SCD41 Temperatur`, `SCD41 Luftfeuchtigkeit` |
 | SGP41 + SHT45 | `SHT45 …`, `SGP41 …` und `NOx-Stoßlüftung: Schwelle` |
 | Radar | `Radar Anwesenheit`, `Radar Bewegung`, `Radar Stillstand`, `Radar Anzahl Ziele` |
-| NTC & WRG | `Temp. Abluft (Innen)`, `Temp. Zuluft (Außen)` (+ `RAW`), `WRG Effizienz`, `WRG Effizienz (Zyklus)`, `WRG Energie (Zyklus)`, `WRG Referenz-Messpunkt` |
+| NTC & WRG | `Temp. Abluft (Innen)`, `Temp. Zuluft (Außen)` (+ `RAW`), `Temp. Zuluft (nach WRG)`, `WRG Effizienz`, `WRG Effizienz (Zyklus)`, `WRG Energie (Zyklus)`, `WRG Referenz-Messpunkt` |
 | `Effektiver CO2 Wert` | `Effektiver CO2 Wert`, `CO2 Bewertung` |
 
 Nur in `ventosync_nosensor_btproxy.yaml` gibt es zusätzlich den Schalter [`Bluetooth Proxy`](../entitaeten/wartung.md#bluetooth-proxy).

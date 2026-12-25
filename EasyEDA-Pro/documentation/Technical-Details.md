@@ -1,5 +1,7 @@
 # 🔧 Technische Details & Optimierungen
 
+> ⚠️ **Status:** Notizen zu einem frühen Prototyp – **nicht der aktuelle Stand**. APDS9960, OLED-Display und BME680 gibt es nicht mehr, der Lüfter liegt auf GPIO19 (nicht GPIO16) mit `inverted: true`, und 0 % PWM ist volle Drehzahl Abluft, **nicht** „AUS“ (Stillstand = 50 %). Aktuell: [Hardware & Verdrahtung](../../documentation/de/de_hardware-and-wiring.md), [Betriebsmodi](../../documentation/de/de_operating-modes.md), [ESP-NOW](../../documentation/de/de_esp-now-communication.md).
+
 ## APDS9960 Sensor-Optimierung
 
 Der APDS9960 Annäherungs- und Lichtsensor wurde umfassend optimiert:
@@ -146,7 +148,7 @@ output:
   # PWM Output (GPIO16)
   - platform: ledc
     pin: GPIO16
-    frequency: 2000 Hz        # 28kHz für leisen Betrieb
+    frequency: 2000 Hz        # 2kHz für VentoMaxx/VarioPro
     inverted: false             # Low-Side MOSFETs: kein Invertieren
     min_power: 0%
     zero_means_zero: true       # 0% = wirklich AUS

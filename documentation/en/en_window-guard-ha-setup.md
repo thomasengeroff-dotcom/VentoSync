@@ -11,15 +11,15 @@ The **Window Guard** feature automatically pauses all ventilation units in a roo
 
 - ⏱️ **Smart Pause (5s Delay)**: The guard engages after 5 seconds of continuous "open" state to prevent accidental triggers when briefly checking a window. All VentoSync units in the room immediately stop their fans to prevent energy waste.
 - 🔄 **Automatic Resume**: The system preserves its current operating mode (e.g., Automatic, Heat Recovery, etc.) and resumes operation seamlessly as soon as all windows are closed.
-- 🔆 **Visual Feedback (35s Limit)**: A distinct pulsing pattern on the Master LED (1s ON, 2s OFF) indicates the "Paused by Window" state. To avoid light pollution at night, the pulsing starts after 5 seconds and stops after 35 seconds while the fan remains safely stopped.
+- 🔆 **Visual Feedback (35s Limit)**: A distinct pulsing pattern on the Master LED (1s ON, 2s OFF) indicates the "Paused by Window" state. To avoid light pollution at night, the pulsing starts 5 seconds after the lock engages and stops 30 seconds later, while the fan remains safely stopped.
 - 📊 **HA Status Entity**: A dedicated text sensor (`sensor.fenstersperre_aktiv`, `Ja` / `Nein`) provides real-time visibility of the lock status in Home Assistant.
-- 🎛️ **Per-Device Bypass Switch**: Includes an **"Ignore Window Guard" switch** (`switch.fenstersperre_ignorieren` / `switch.fenstersperre_ignorieren`) to bypass the lock for specific individual units if needed.
+- 🎛️ **Per-Device Bypass Switch**: Includes an **"Fenstersperre ignorieren" (ignore window guard) switch** (`switch.fenstersperre_ignorieren`) to bypass the lock for specific individual units if needed.
 
 ---
 
 ## 🛠️ Home Assistant Setup
 
-Since **0.10.22** Home Assistant **pushes** the window state to the ventilation units with the API action **`set_window_open`** (data `window_open: true/false`). The state is shared with all devices of the room over ESP-NOW (protocol v11), so HA has to reach **at least one** device of the room — independent of the room ID configured on the device. A pushed state is trusted for **15 minutes**; an expired or never pushed state reads as **closed** (the ventilation can never stay stopped forever), so the automation re-sends it every 5 minutes.
+Since **0.10.22** Home Assistant **pushes** the window state to the ventilation units with the API action **`set_window_open`** (data `window_open: true/false`). The state is shared with all devices of the room over ESP-NOW (since protocol v10), so HA has to reach **at least one** device of the room — independent of the room ID configured on the device. A pushed state is trusted for **15 minutes**; an expired or never pushed state — or a lost connection to Home Assistant — reads as **closed** (the ventilation can never stay stopped forever), so the automation re-sends it every 5 minutes.
 
 ### Step 1: Group the window contacts (optional)
 
@@ -27,7 +27,7 @@ With several windows, bundle them in a **Binary Sensor Group** helper (**Setting
 
 ### Step 2: Automation
 
-`<device_name>` is the ESPHome node name of the unit: `ventosync-` plus the last six digits of its MAC address, hyphens become underscores (e.g. `ventosync-a1b2c3` → `esphome.ventosync_a1b2c3_set_window_open`). Renaming the device in Home Assistant does not change it; *Developer tools → Actions* lists all actions (search for `esphome.ventosync_`).
+The action name contains the ESPHome node name of the unit: `ventosync-` plus the last six digits of its MAC address, hyphens become underscores (e.g. `ventosync-a1b2c3` → `esphome.ventosync_a1b2c3_set_window_open`). Renaming the device in Home Assistant does not change it; *Developer tools → Actions* lists all actions (search for `esphome.ventosync_`).
 
 ```yaml
 automation:
@@ -44,11 +44,11 @@ automation:
       window_open: "{{ is_state('binary_sensor.ventosync_window_lock_room_1', 'on') }}"
     actions:
       # At least one device of the room; list every device for redundancy.
-      - action: esphome.ventosync_room1_a_set_window_open
+      - action: esphome.ventosync_a1b2c3_set_window_open
         data:
           window_open: "{{ window_open }}"
         continue_on_error: true
-      - action: esphome.ventosync_room1_b_set_window_open
+      - action: esphome.ventosync_d4e5f6_set_window_open
         data:
           window_open: "{{ window_open }}"
         continue_on_error: true

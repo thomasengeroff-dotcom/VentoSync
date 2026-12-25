@@ -14,7 +14,7 @@ Alle Entitätsnamen der Firmware sind **deutsch** und für jedes VentoSync-Gerä
 | Teil | Herkunft | Beispiel |
 | --- | --- | --- |
 | `domain` | Entitätstyp in Home Assistant | `select` |
-| `gerätename` | `friendly_name` des Geräts (Substitution in der Varianten-YAML) bzw. der in Home Assistant vergebene Gerätename | `VentoSync Wohnzimmer` → `ventosync_wohnzimmer` |
+| `gerätename` | `friendly_name` des Geräts (Substitution in `packages/base/ventosync_core.yaml`) bzw. der in Home Assistant vergebene Gerätename | `VentoSync Wohnzimmer` → `ventosync_wohnzimmer` |
 | `entitätsname` | `name:` der Entität in der Firmware | `Lüftermodus` → `luftermodus` |
 
 Ergebnis: `select.ventosync_wohnzimmer_luftermodus`.

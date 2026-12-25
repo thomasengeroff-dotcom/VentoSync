@@ -1,5 +1,7 @@
 # 🔧 Technical Details & Optimizations
 
+> ⚠️ **Status:** notes on an early prototype – **not the current state**. APDS9960, OLED display and BME680 no longer exist, the fan is on GPIO19 (not GPIO16) with `inverted: true`, and 0 % PWM is full extract speed, **not** "OFF" (standstill = 50 %). Current: [Hardware & wiring](../../documentation/en/en_hardware-and-wiring.md), [Operating modes](../../documentation/en/en_operating-modes.md), [ESP-NOW](../../documentation/en/en_esp-now-communication.md).
+
 ## APDS9960 Sensor Optimization
 
 The APDS9960 proximity and light sensor has been extensively optimized:

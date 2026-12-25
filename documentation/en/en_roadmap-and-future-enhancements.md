@@ -42,12 +42,16 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## 🏠 Away-From-Home Mode & Short-Term Absence Logic
 
+> 🔶 **Partly implemented:** the room-wide [vacation mode](en_vacation-mode-ha-setup.md) switches all units to a preset mode and level through a Home Assistant helper, which a geofencing or alarm automation can set. The radar-based reduction is still open.
+
 * **Home Assistant Geofencing / Alarm Integration**: When Home Assistant signals that all residents have left (via GPS geofencing or alarm arming), all units switch to a minimal hygienic base-ventilation level to conserve maximum energy.
 * **Radar-Based Short-Term Absence Reduction**: Automatic down-throttling when a room is temporarily unoccupied, ramping back up instantly upon entry.
 
 ---
 
 ## ❄️ Frost Protection Automation
+
+> 💡 **Not implemented yet** — the firmware currently does not react to frost.
 
 * **Thermal Core Regeneration**: At sub-zero outdoor temperatures, moisture inside the ceramic regenerator can freeze. By monitoring the outdoor NTC sensor, VentoSync will automatically lengthen exhaust cycles or temporarily deactivate intake flow to thaw the heat exchanger safely.
 
@@ -80,11 +84,15 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## 🔔 Advanced Alarm & Filter Notification System
 
+> 🔶 **Partly implemented:** the filter alarm (> 365 operating days or > 3 years, [push notification via HA](en_filter-change-alarm-ha-setup.md)), the over-temperature notification, and Master LED blink codes for peer loss, Wi-Fi loss, over-temperature and window lock. Humidity, frost and sensor failure alerts are still open.
+
 * **Multi-Channel Alerts**: Visual blink codes on the Master LED combined with Home Assistant push notifications for events such as critical indoor humidity (>75% rH), frost alerts, sensor failures, or filter cleaning maintenance cycles (based on fan runtime hours).
 
 ---
 
 ## 🔄 Closed-Loop Speed & RPM Monitoring
+
+> 🔶 **Partly implemented:** the tacho measurement works since 1.1.1 with the fan type AxiRev 126 (`Lüfter Drehzahl`). There is currently no closed loop: the tacho correction of 1.1.1 / 1.1.2 was replaced by a fixed board calibration in 1.1.3.
 
 * **Tachometer Pulse Feedback**: Continuous real-time measurement of actual motor RPM via GPIO20 pulse counter on 4-PIN PWM fans (e.g. AxiRev).
 * **Constant Volume Flow**: Automatic PWM trim compensation when filters become dirty or backpressure increases due to strong outdoor wind gusts.
@@ -108,6 +116,8 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## 🔌 Hardware Expansion & Industrial Smart Home Gateways
 
+> 🔶 **Partly implemented:** the SGP41 + SHT45 board is supported since 0.10.36 as an alternative to the SCD43 board (VOC as CO2 equivalent, NOx boost since 0.10.38). Combining both boards in one device is still open.
+
 * **Mixed-Air IAQ Logic (CO2 + VOC)**: Combining Sensirion SGP41 VOC/NOx measurements with SCD4x CO2 data for an all-encompassing Indoor Air Quality control loop.
 * **Building Automation Gateways (Modbus / KNX)**: Standardized interfaces to bridge VentoSync units into professional commercial BMS (Building Management Systems) for HVAC and heating coordination.
 
@@ -118,7 +128,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 > ✅ **Implemented in version 0.10.13.** Kept here for reference; the concept below was reviewed and refined during implementation.
 
 * **Intelligent AC Coordination**: When a room air conditioner is active, VentoSync automatically throttles ventilation to the minimum level required for healthy indoor air quality (CO2-based), preventing energy waste from importing hot outdoor air. Acts as a modifier of `Smart-Automatik` only; manual modes are untouched.
-* **Dedicated Enable/Disable Switch**: The `smart_climate_control` switch ("Klima-Koordination") allows per-device activation of the HVAC coordination feature.
+* **Dedicated Enable/Disable Switch**: The `smart_climate_control` switch ("Klima-Koordination") enables the HVAC coordination feature for the whole room (synchronized via ESP-NOW since 0.10.22).
 * **CO2-Only Air Quality Guard**: Switches from dual-PID (CO2 + Humidity) to a relaxed CO2-only control loop (target: 1200 ppm / DIN EN 13779 IDA 3) with a hard fan level cap (default: Level 3) and enforced heat recovery (no summer bypass).
 * **Health Guards**: A CO2 emergency override (default 1500 ppm, hysteresis back to 1200 ppm) and a mold guard (≥ 70 % rH while outdoor air is drier) lift the restrictions automatically. Without a CO2 reading the feature never throttles.
 * **Robust AC Detection**: 120 s release debounce and a fail-safe "AC inactive" fallback when Home Assistant is offline; the HA mapping uses the selected `hvac_mode`, not the cycling compressor `hvac_action`.

@@ -1,7 +1,9 @@
 # 📟 Anleitung: Control Panel PCB (PCA9685 & Buttons)
 
 Diese Anleitung beschreibt das Design des PCBs für die Anbindung des VentoMaxx-Panels.
-Wir verwenden einen **PCA9685** für **dimmbare LEDs** und direkte **GPIOs des ESP32-C6** für die **Taster**.
+Wir verwenden einen **PCA9685** für **dimmbare LEDs** und einen **MCP23017** für die **Taster**.
+
+> ℹ️ **Status:** gilt für **PCB v1.0**. Auf der PCB v2.0 entfällt der MCP23017; die Taster liegen direkt auf GPIO2 (Power), GPIO3 (Modus) und GPIO6 (Stufe). LED-Zuordnung und `OE` (GPIO21) sind gleich.
 
 ## 1. Konzept ändern
 
@@ -68,16 +70,16 @@ Schließe VDD des PCA9685 an 3.3V an. Der Chip treibt die LEDs direkt aus VDD. D
 Die Taster-Pins vom FFC gehen auf den **MCP23017 I2C Expander** (Adresse `0x20`).
 **WICHTIG:** Die Taster sind mit externen 10kΩ Pull-Up-Widerständen beschaltet und reagieren somit "Active Low" (Gedrückt = GND).
 
-| Funktion | FFC Pin | MCP23017 Pin | Port/Bit | Pullup |
+| Funktion | FFC Pin | MCP23017 Pin (QFN-28) | Port/Bit | Pullup |
 | :--- | :--- | :--- | :--- | :--- |
-| **BTN Power** | Pin 2 | **Pin 21** | **GPA0** | **10k an 3.3V** |
-| **BTN Mode** | Pin 4 | **Pin 22** | **GPA1** | **10k an 3.3V** |
-| **BTN Level** | Pin 3 | **Pin 23** | **GPA2** | **10k an 3.3V** |
+| **BTN Power** | Pin 2 | **Pin 17** | **GPA0** | **10k an 3.3V** |
+| **BTN Mode** | Pin 4 | **Pin 18** | **GPA1** | **10k an 3.3V** |
+| **BTN Level** | Pin 3 | **Pin 19** | **GPA2** | **10k an 3.3V** |
 | **GND** | PIN 1 | - | - | - |
 | **GND** | PIN 14 | - | - | - |
 
 **Freie GPB-Ports (Expansion Header):**
-Die Pins **GPB0 bis GPB5** (Pins 1-5 und 25-28) sind auf einen separaten Pin Header herausgeführt, um spätere Erweiterungen (z.B. externe Hardware-Taster) leicht anbinden zu können.
+Die Pins **GPB0 bis GPB5** (QFN-28: Pins 25-28 und 1-2) sind auf einen separaten Pin Header herausgeführt, um spätere Erweiterungen (z.B. externe Hardware-Taster) leicht anbinden zu können.
 
 **Gesamte Pin-Belegung (XIAO ESP32-C6):**
 
@@ -85,19 +87,19 @@ Die Pins **GPB0 bis GPB5** (Pins 1-5 und 25-28) sind auf einen separaten Pin Hea
 
 | Pin | Funktion |
 | :--- | :--- |
-| **D0 (GPIO0)** | NTC Sensor Innen (ADC) |
-| **D1 (GPIO1)** | NTC Sensor Außen (ADC) |
+| **D0 (GPIO0)** | NTC Sensor Außen (ADC) |
+| **D1 (GPIO1)** | NTC Sensor Innen (ADC) |
 | **D2 (GPIO2)** | MCP23017_RESET (Output) |
 | **D3 (GPIO21)** | PCA9685_OE (Output Enable) |
 | **D4 (GPIO22)** | I2C SDA |
 | **D5 (GPIO23)** | I2C SCL |
-| **D6 (GPIO16)** | Radar RX (Geplant) |
-| **D7 (GPIO17)** | Radar TX (Geplant) |
+| **D6 (GPIO16)** | UART TX → Radar RX (HLK-LD2450) |
+| **D7 (GPIO17)** | UART RX ← Radar TX (HLK-LD2450) |
 | **D8 (GPIO19)** | Lüfter PWM |
 | **D9 (GPIO20)** | Lüfter Tacho |
 | **D10 (GPIO18)** | *Unbelegt* |
 
-> ✅ **Lösung**: Durch die Auslagerung der Taster auf den MCP23017 bleiben die ESP32-Pins D6/D7 für das MR24HPC1-Radar frei. Die analogen Temperatursensoren belegen weiterhin sicher D0 und D1. Das Design ist somit **konfliktfrei**.
+> ✅ **Lösung**: Durch die Auslagerung der Taster auf den MCP23017 bleiben die ESP32-Pins D6/D7 für das Radar (HLK-LD2450, ursprünglich MR24HPC1 geplant) frei. Die analogen Temperatursensoren belegen weiterhin sicher D0 und D1. Das Design ist somit **konfliktfrei**.
 
 ## 4. PCB Layout Empfehlungen
 

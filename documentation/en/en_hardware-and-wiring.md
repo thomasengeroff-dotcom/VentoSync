@@ -13,7 +13,7 @@ This document provides detailed specifications of the central hardware component
 
 | Component | Description |
 | :--- | :--- |
-| **MCU** | [Seeed Studio XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) (RISC-V, WiFi 6, Zigbee/Matter ready) |
+| **MCU** | **PCB v2.0:** ESP32-C6-MINI-1U-H4 module directly on the board. **PCB v1.0:** [Seeed Studio XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) (both RISC-V, WiFi 6, Zigbee/Matter ready) |
 | **Power** | TRACO POWER TMPS 10-112 (230VAC to 12VDC, 10W) <br>– **Premium Choice:** Certified according to **EN 60335-1** (household appliances) and **EN 62368-1** (IT/industry). The choice fell on this high-end module from Traco Power (Switzerland) because it offers maximum safety through its double insulation (**protection class II**) and high insulation voltage (4kV). Unlike inexpensive power supplies, it meets the strict EMC requirements of **Class B** without external filters and is designed for maintenance-free continuous operation (>10 years) in residential spaces. |
 | **DC/DC** | Diodes Inc. AP63205 (12V->5V) & AP63203 (12V->3.3V) <br>– **Custom Development:** These two professional step-down converters (Buck Converters) were implemented directly on the PCB for high-efficiency energy conversion (up to 94% efficiency). They ensure an extremely stable power supply for MCU and sensors with minimal heat generation – a key factor for the long-term stability of the system in continuous operation. |
 
@@ -25,14 +25,14 @@ This document provides detailed specifications of the central hardware component
 | **SCD43** | Sensirion CO2 sensor (Real CO2 400-5000ppm, Temp, Hum) via I²C. Plug-in sensor board for H2 (PCB v1 and v2). Firmware with the SCD43 board as the only climate sensor: `ventosync_scd43_only.yaml` (PCB v1) / `ventosync_v2_scd43_only.yaml` (PCB v2); `ventosync.yaml` additionally expects the LD2450 | [SCD4X Component](https://esphome.io/components/sensor/scd4x.html) |
 | **SGP41 + SHT45** | Alternative plug-in sensor board for H2 (PCB v1 and v2, instead of the SCD43 board): Sensirion SGP41 VOC/NOx index + SHT45 temperature/humidity via I²C (0x59 / 0x44, **3.3 V only**). Firmware `ventosync_sgp41.yaml` (PCB v1) / `ventosync_v2_sgp41.yaml` (PCB v2) — the SHT45 provides room temperature/humidity, the VOC index is mapped to a CO2 equivalent for Smart-Automatik. | [SGP4x](https://esphome.io/components/sensor/sgp4x.html), [SHT4x](https://esphome.io/components/sensor/sht4x.html) |
 | **BMP390** / **BMP388** | Bosch high-precision barometric pressure sensor via I²C — BMP390 on PCB v1, BMP388 on PCB v2 (pin- and driver-compatible, same address 0x76; the BMP390 was not available at JLCPCB) | [BMP3XX Component](https://esphome.io/components/sensor/bmp3xx.html) |
-| **NTCs** | 2x NTC 10k (Supply Air/Exhaust Air) for efficiency measurement | [NTC Sensor](https://esphome.io/components/sensor/NTC.html) |
-| **I/O Expander** | **MCP23017** (I2C) for VentoMaxx panel | [MCP23017](https://esphome.io/components/mcp23017.html) |
+| **NTCs** | 2x NTC 10k (Supply Air/Exhaust Air) for efficiency measurement | [NTC Sensor](https://esphome.io/components/sensor/ntc.html) |
+| **I/O Expander** | **MCP23017** (I2C) for the buttons of the VentoMaxx panel — PCB v1.0 only; on PCB v2.0 the buttons are connected directly to GPIOs | [MCP23017](https://esphome.io/components/mcp23017.html) |
 | **LED Driver** | **PCA9685** (I2C) for dimmable LEDs in VentoMaxx panel | [PCA9685](https://esphome.io/components/output/pca9685.html) |
 
 ![Fan Connection](../../EasyEDA-Pro/PCB%20mounting/PCB-Anschluss-FAN2.jpg)
 *Fan connector wiring, with original cable.*
 
-The complete Bill of Materials (BOM) is located in the [EasyEDA-Pro](../../EasyEDA-Pro/) subfolder in the [BOM](../../EasyEDA-Pro/BOM_VentoSync_PWM_PCB_VentoSync-WRG_ESP32_PWM_2026-03-01.csv).
+The complete Bill of Materials (BOM) of PCB v1.0 is located in the [EasyEDA-Pro](../../EasyEDA-Pro/) subfolder in the [BOM](../../EasyEDA-Pro/BOM_VentoSync_PWM_PCB_VentoSync-WRG_ESP32_PWM_2026-03-01.csv).
 
 ### Fan types (Lüftertyp)
 
@@ -161,7 +161,7 @@ All expansion connectors of PCB v2.0 are **JST SH** (1.0 mm pitch, vertical, SMD
 
 ## 🔌 Pin Assignment & Wiring
 
-The system is based on the [Seeed XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/).
+The table applies to **PCB v1.0** with the [Seeed XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). **PCB v2.0** uses the same GPIOs, except: the panel buttons are on GPIO2 (Power), GPIO3 (Mode) and GPIO6 (Level) — there is no MCP23017 —, and the pressure sensor is a BMP388.
 
 ⚠️ **IMPORTANT:** The fan runs on 12V, the logic on 3.3V or 5V (radar sensor). Corresponding voltage dividers and protection circuits are present.
 
@@ -232,7 +232,10 @@ graph TD
     PSU --> AP5V["AP63205 (12V→5V)"]
     PSU --> AP3V["AP63203 (12V→3.3V)"]
     AP5V --> XIAO[ESP32C6 XIAO]
-    AP3V --> XIAO
+    AP3V --> MCP
+    AP3V --> SCD43
+    AP3V --> BMP390
+    AP3V --> PCA9685
 
     subgraph Digital_Bus_I2C ["I2C Bus (D4/D5)"]
     XIAO -->|D4/D5| MCP[MCP23017 GPIO Expander]

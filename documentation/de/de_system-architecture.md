@@ -8,6 +8,9 @@ Dieses Dokument bietet einen Überblick über die Hardware- und Softwarearchitek
 
 Das System basiert auf dem **Seeed Studio XIAO ESP32-C6** mit 32-Bit RISC-V Kern und Multi-Protokoll-Konnektivität (Wi-Fi 6, Bluetooth 5, Zigbee/Thread, ESP-NOW).
 
+> [!NOTE]
+> Das Diagramm zeigt **PCB v1.0**. **PCB v2.0** trägt ein ESP32-C6-MINI-1U-H4-Modul direkt auf der Platine und liest die Panel-Taster über native GPIOs ein (kein MCP23017); auf beiden Platinen kann statt des SCD43-Boards das SGP41 + SHT45-Board gesteckt werden. Siehe [Hardware & Verdrahtung](de_hardware-and-wiring.md).
+
 ```mermaid
 graph TB
     subgraph MCU ["Zentraler MCU (XIAO ESP32-C6)"]
@@ -36,8 +39,8 @@ graph TB
 
     ESP32 --- I2C_Bus
     ESP32 ---|D8 PWM / D9 Tacho| Fan
-    ESP32 ---|D0/D1 ADC| NTC_In
-    ESP32 ---|D0/D1 ADC| NTC_Out
+    ESP32 ---|D0 ADC| NTC_In
+    ESP32 ---|D1 ADC| NTC_Out
     ESP32 ---|D6/D7 UART| Radar
     
     5V --- MCU
@@ -85,8 +88,8 @@ graph LR
 
 ## Funktionsübersicht
 
-1. **Sensoren**: Erfassung von Umweltdaten über SCD43, BMP390, mmWave-Radar und NTCs.
+1. **Sensoren**: Erfassung von Umweltdaten über das Sensorboard (SCD43 oder SGP41 + SHT45), BMP390, mmWave-Radar und NTCs.
 2. **Logik**: Die Schicht `logic_automation` verarbeitet Sensordaten über PID-Regler zur Ermittlung der optimalen Lüfterdrehzahl.
-3. **Mesh-Synchronisierung**: Die Komponente `ventilation_group` stellt über ESP-NOW sicher, dass alle Geräte in einem Raum/Stockwerk mit synchronisierten Phasen und Betriebsmodi arbeiten.
+3. **Mesh-Synchronisierung**: Die Komponente `ventilation_group` stellt über ESP-NOW sicher, dass alle Geräte eines Raums (gleiche Stockwerk- und Raum-ID) mit synchronisierten Phasen und Betriebsmodi arbeiten.
 4. **Dashboard**: Die Komponente `wrg_dashboard` stellt eine performante Echtzeit-Weboberfläche (mit Tailwind CSS & Chart.js) unabhängig von Home Assistant bereit.
-5. **Bedienung**: Benutzereingaben über das physische Panel (MCP23017), die Web-UI oder Home Assistant werden verarbeitet und im Gruppenverbund synchronisiert.
+5. **Bedienung**: Benutzereingaben über das physische Panel (MCP23017 auf PCB v1.0, native GPIOs auf PCB v2.0), die Web-UI oder Home Assistant werden verarbeitet und im Gruppenverbund synchronisiert.

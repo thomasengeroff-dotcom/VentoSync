@@ -27,7 +27,8 @@ Die Kindersicherung sperrt die physischen Tasten des Bedienfelds am Lüftungsger
 ### Bedienung am physischen Gerät
 - **Aktivieren/Deaktivieren**: Die **Modus-Taste** etwa **5 Sekunden** gedrückt halten (bestätigt nach 4,5 s durchgehendem Halten)
 - **Bestätigung**: Die 8 Panel-LEDs (Power, 2 Modus, 5 Stufen) blinken **2-mal** bei Statusänderung
-- **Feedback bei gesperrter Taste**: Alle LEDs blinken **3-mal**, wenn eine gesperrte Taste gedrückt wird
+- **Feedback bei gesperrter Taste**: Alle LEDs blinken **3-mal**, wenn eine gesperrte Taste kurz gedrückt wird (Modus < 0,35 s, Stufe < 0,75 s, Power < 10 s)
+- **Ausnahme**: Der Neustart per Power-Taste (> 10 s) funktioniert auch bei aktiver Sperre
 
 ### Technische Details
 

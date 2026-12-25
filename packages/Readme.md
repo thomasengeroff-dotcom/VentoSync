@@ -12,7 +12,7 @@ This directory contains the modularized ESPHome configuration files (packages). 
 | **`ventosync_base_v2.yaml`** | Board base **PCB v2.0** = `ventosync_core.yaml` + `board/pcb_v2.yaml`. Used by `ventosync_v2_*.yaml`. |
 | **`esp32c6_common.yaml`** | Shared base configuration for the ESP32-C6 platform, common substitutions, versioning, and framework settings. |
 | **`device_config.yaml`** | Dynamic device-specific configuration (IDs, Room IDs, Phases) persisted in NVS. |
-| **`wifi_ota.yaml`** | WiFi and Safe-Mode OTA configuration without hardcoded secrets (CI/GitHub Actions compatible). |
+| **`wifi_ota.yaml`** | WiFi and Safe-Mode OTA configuration without hardcoded secrets (CI/GitHub Actions compatible). Currently not included by any variant or workflow. |
 
 ### 🧩 Board (`board/`)
 | File | Description |
@@ -25,17 +25,17 @@ This directory contains the modularized ESPHome configuration files (packages). 
 | File | Description |
 | :--- | :--- |
 | **`logic_automation.yaml`** | The automation brain. Cyclic 10s decision loops, Auto Mode PID evaluation, and summer cooling bypass. |
-| **`logic_pid.yaml`** | Configuration for internal PID climate controllers (CO2 & Enthalpy/Humidity). |
-| **`logic_safety.yaml`** | Safety-critical automation and emergency shutdown logic (thermal overload, hardware disconnects). |
+| **`logic_pid.yaml`** | Configuration for internal PID climate controllers (CO2 & humidity). |
+| **`logic_safety.yaml`** | Safety-critical automation and emergency shutdown logic (board temperature: warning from 50 °C, shutdown from 60 °C). |
 | **`logic_maintenance.yaml`** | Predictive filter operating hours tracker and maintenance reset triggers. |
 
 ### 🌐 Global State & NVS (`globals/`)
 | File | Description |
 | :--- | :--- |
-| **`globals_ventilation.yaml`** | Core ventilation state (fan intensity, active operating mode index, timer duration, Phase A/B). |
+| **`globals_ventilation.yaml`** | Core ventilation state (fan intensity, operating mode index, vacation snapshot and preset, fan type). |
 | **`globals_automation.yaml`** | Runtime setpoints, PID demand variables, and climate guard thresholds. |
-| **`globals_network.yaml`** | ESP-NOW cluster sync state, dynamic peer registration, and heartbeat flags. |
-| **`globals_ui.yaml`** | Physical LED brightness configuration, night-mode dimming levels, and UI state tracking. |
+| **`globals_network.yaml`** | Persisted ESP-NOW peer list, peer check setting, and watchdog restart counter. |
+| **`globals_ui.yaml`** | Maximum LED brightness, UI activity state, Level button hold direction, and child lock. |
 
 ### 🔌 Hardware I/O (`io/`)
 | File | Description |
@@ -48,13 +48,14 @@ This directory contains the modularized ESPHome configuration files (packages). 
 ### 🌐 Communication (`communication/`)
 | File | Description |
 | :--- | :--- |
-| **`esp_now.yaml`** | Low-latency ESP-NOW v11 mesh protocol setup and wireless peer synchronization. |
+| **`esp_now.yaml`** | Low-latency ESP-NOW v16 mesh protocol setup and wireless peer synchronization. |
 
 ### 🔗 Integration (`integration/`)
 | File | Description |
 | :--- | :--- |
-| **`homeassistant.yaml`** | External data points imported from Home Assistant (outdoor climate sensors, vacation switch, window contacts) and the API actions `set_ac_active` (Smart Climate Control AC state) and `set_window_open` (Window Guard). |
-| **`ha_fan_entity.yaml`** | Native Home Assistant `fan` platform integration exposing preset modes, speed percentage, and directional control for `ventosync-card`. |
+| **`homeassistant.yaml`** | External data points imported from Home Assistant (outdoor humidity, summer mode, vacation switch) and the API actions `set_ac_active` (Smart Climate Control AC state) and `set_window_open` (Window Guard). |
+| **`ha_fan_entity.yaml`** | Native Home Assistant `fan` platform integration exposing preset modes and speed (10 levels) for `ventosync-card`. |
+| **`mqtt.yaml`** | Optional MQTT integration for external consumers (discovery disabled); CI generates the variant `ventosync_nosensor_mqtt.yaml` from it. |
 | **`bluetooth_proxy.yaml`** | *Experimental* Home Assistant Bluetooth proxy, off by default (switch "Bluetooth Proxy" in HA and the web dashboard). Brings its own partition table and size optimisations; only used by `ventosync_nosensor_btproxy.yaml`. See [Bluetooth Proxy](../documentation/en/en_bluetooth-proxy.md). |
 
 ### 🎛️ User Interface (`ui/`)
@@ -62,15 +63,15 @@ This directory contains the modularized ESPHome configuration files (packages). 
 | :--- | :--- |
 | **`ui_controls.yaml`** | Entities exposed to Home Assistant for manual control (Sliders, Dropdowns, Setpoints, and Timers). |
 | **`ui_lights.yaml`** | LED indicator channels, brightness curves, fill-bar mappings, and diagnostic flash sequences. |
-| **`ui_diagnostics.yaml`** | Diagnostics and observability entities (ESP-NOW peer counts, system health, and heap metrics). |
+| **`ui_diagnostics.yaml`** | ESP-NOW diagnostics (peer list, peer check switch). System diagnostics (heap, uptime, Wi-Fi) are in `base/esp32c6_common.yaml`. |
 
 ### 🌡️ Sensors (`sensors/`)
 | File | Description |
 | :--- | :--- |
 | **`sensors_climate.yaml`** | Effective CO2 (`effective_co2`: SCD43 → SGP41 VOC CO2 equivalent `voc_co2eq` → 5 min hold), CO2 rating and WRG reference text. |
-| **`sensor_hrv_efficiency.yaml`** | Real-time sensible and latent heat recovery efficiency calculations (DIN EN 13141-8). |
+| **`sensor_hrv_efficiency.yaml`** | Real-time heat recovery efficiency per cycle, sensible heat only (DIN EN 13141-8). |
 | **`sensor_SCD41.yaml`** | High-precision Sensirion SCD43 (ESPHome `scd4x`, IDs historically `scd41_*`) photoacoustic CO2, temperature, and relative humidity sensor — used by `ventosync.yaml` and the SCD43-only variants `ventosync_scd43_only.yaml` / `ventosync_v2_scd43_only.yaml`. |
-| **`sensor_BMP390.yaml`** | Bosch BMP390 (PCB v1) / BMP388 (PCB v2, pin- and driver-compatible, same address) barometric pressure sensor and pressure trend metrics. |
+| **`sensor_BMP390.yaml`** | Bosch BMP390 (PCB v1) / BMP388 (PCB v2, pin- and driver-compatible, same address) barometric pressure and board temperature sensor. |
 | **`sensor_SGP41_SHT45.yaml`** | Plug-in sensor board (H2, PCB v1 and v2): Sensirion SGP41 VOC/NOx index + SHT45 temperature/humidity. Extends `mock_scd41` (room temperature/humidity) and `voc_co2eq` (VOC CO2 equivalent, `sensors_climate.yaml`) — used by `ventosync_sgp41.yaml` / `ventosync_v2_sgp41.yaml`. |
 | **`sensor_LD2450.yaml`** | HLK-LD2450 24 GHz mmWave radar sensor for invisible human presence detection. |
 | **`sensor_NTC.yaml`** | Analog NTC temperature thermistors for supply air and room air measurement. |

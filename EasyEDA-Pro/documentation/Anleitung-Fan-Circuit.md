@@ -1,5 +1,7 @@
 # 🔌 Anleitung: Universal Fan Interface (4-Pin Screw Terminal)
 
+> ⚠️ **Status:** Entwurf aus der Prototypenphase. Auf den fertigen Platinen (PCB v1.0 und v2.0) liegt der Lüfter auf **GPIO19 (PWM)** und **GPIO20 (Tacho)**; `GPIO6` / `GPIO17` in den Abschnitten 3 und 4 gelten nur für den Prototyp. Auch das YAML in Abschnitt 4 nicht für die Platine übernehmen: Die Firmware invertiert den PWM-Ausgang (`inverted: true`), 50 % = Stillstand – siehe [`hardware_fan.yaml`](../../packages/io/hardware_fan.yaml). Die Firmware unterstützt den VentoMaxx-Original-Lüfter und den AxiRev 126 ([Lüftertypen](../../documentation/de/de_hardware-and-wiring.md#lüftertypen-lüftertyp)), keine normalen PC-Lüfter.
+
 Diese Anleitung beschreibt die Schaltung für eine **universelle Lüftersteuerung**, die standardmäßig über ein **4-Pin Schraubterminal** realisiert wird. Diese Schnittstelle unterstützt sowohl Standard 4-Pin PWM-Lüfter als auch spezielle 3-Pin Ventomaxx-Lüfter (ebm-papst VarioPro) durch einfache Anpassung der Verkabelung.
 
 > ℹ️ **Hinweis zu 3-Pin PWM Lüftern:**
@@ -24,8 +26,8 @@ Wir verwenden ein standardisiertes **4-Pin Schraubterminal** auf der Platine.
 | :--- | :--- | :--- | :--- |
 | **1** | **GND** | Gemeinsame Masse | - |
 | **2** | **+12V** | Konstante 12V Versorgungsspannung | - |
-| **3** | **TACHO** | Drehzahlsignal (Input) | GPIO17 (mit Pull-Up) |
-| **4** | **PWM** | PWM Steuersignal (Open-Drain Output) | **GPIO6** (via MOSFET) |
+| **3** | **TACHO** | Drehzahlsignal (Input) | **GPIO20** (mit Pull-Up) |
+| **4** | **PWM** | PWM Steuersignal (Open-Drain Output) | **GPIO19** (via MOSFET) |
 
 ---
 
@@ -47,7 +49,7 @@ Die Farben können variieren (oft Schwarz/Gelb/Grün/Blau), aber die Pin-Reihenf
 ### B. Ventomaxx / ebm-papst VarioPro (3-Pin)
 
 Dieser Lüfter hat typischerweise offene Adern oder einen speziellen Stecker.
-**WICHTIG**: Die Aderfarben beachten! (Rot = +12V, Blau = GND, Weiß = Signal/PWM - *Beispielhaft, bitte Datenblatt prüfen!*).
+**WICHTIG**: Die Aderfarben beachten! (VentoMaxx-Originalkabel: Braun = +12V, Grün = GND, Weiß = PWM. Achtung: Beim AxiRev 126 ist Rot = +12V, Blau = GND, Violett = PWM und **Weiß = Tacho**.)
 Laut Nutzer-Validierung:
 
 - Ader 1: +12V

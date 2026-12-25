@@ -1,5 +1,7 @@
 # 🔌 Guide: Universal Fan Interface (4-Pin Screw Terminal)
 
+> ⚠️ **Status:** design note from the prototype phase. On the finished boards (PCB v1.0 and v2.0) the fan is on **GPIO19 (PWM)** and **GPIO20 (tacho)**; `GPIO6` / `GPIO17` in sections 3 and 4 apply to the prototype only. Do not use the YAML of section 4 for the board either: the firmware inverts the PWM output (`inverted: true`), 50 % = standstill – see [`hardware_fan.yaml`](../../packages/io/hardware_fan.yaml). The firmware supports the original VentoMaxx fan and the AxiRev 126 ([Fan types](../../documentation/en/en_hardware-and-wiring.md#fan-types-lüftertyp)), not standard PC fans.
+
 This guide describes the circuitry for a **universal fan control system**, implemented via a standard **4-pin screw terminal**. This interface supports both standard 4-pin PWM fans and special 3-pin VentoSync/VentoMaxx fans (ebm-papst VarioPro) by simply adjusting the wiring.
 
 > ℹ️ **Note on 3-Pin PWM fans:**
@@ -24,8 +26,8 @@ We use a standardized **4-pin screw terminal** on the PCB.
 | :--- | :--- | :--- | :--- |
 | **1** | **GND** | Common Ground | - |
 | **2** | **+12V** | Constant 12V supply voltage | - |
-| **3** | **TACHO** | Speed signal (Input) | GPIO17 (with pull-up) |
-| **4** | **PWM** | PWM control signal (Open-Drain Output) | **GPIO6** (via MOSFET) |
+| **3** | **TACHO** | Speed signal (Input) | **GPIO20** (with pull-up) |
+| **4** | **PWM** | PWM control signal (Open-Drain Output) | **GPIO19** (via MOSFET) |
 
 ---
 
@@ -47,7 +49,7 @@ Colors may vary (often black/yellow/green/blue), but the pin sequence on the con
 ### B. VentoMaxx / ebm-papst VarioPro (3-Pin)
 
 This fan typically has open wires or a special connector.
-**IMPORTANT**: Pay attention to the wire colors! (Red = +12V, Blue = GND, White = Signal/PWM - *Example, please check datasheet!*).
+**IMPORTANT**: Pay attention to the wire colors! (Original VentoMaxx cable: brown = +12V, green = GND, white = PWM. Note: on the AxiRev 126, red = +12V, blue = GND, violet = PWM and **white = tacho**.)
 According to user validation:
 
 - Wire 1: +12V

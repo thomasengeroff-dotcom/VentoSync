@@ -38,7 +38,7 @@ neun Leuchtanzeigen und die Blinkcodes. Einrichtung, Home Assistant und das Web-
 | den **Betriebsmodus** wechseln | **Modus-Taste (M)** kurz drücken – jeder Druck schaltet einen Modus weiter |
 | **stärker oder schwächer** lüften | **Stufen-Taste (+)** kurz drücken (eine Stufe weiter) oder gedrückt halten (Stufen laufen durch) |
 | die **Tasten sperren / entsperren** (Kindersicherung) | **Modus-Taste** ca. **5 Sekunden** gedrückt halten |
-| das Gerät **neu starten** | **Power-Taste** länger als **10 Sekunden** gedrückt halten |
+| das Gerät **neu starten** | **Power-Taste** länger als **10 Sekunden** gedrückt halten, dann loslassen |
 | den **aktuellen Zustand sehen**, obwohl die LEDs dunkel sind | Eine Taste drücken – oder einfach abwarten, bis sich im Raum etwas ändert |
 
 > [!IMPORTANT]
@@ -52,13 +52,13 @@ neun Leuchtanzeigen und die Blinkcodes. Einrichtung, Home Assistant und das Web-
 
 Das originale VentoMaxx-Bedienfeld bleibt erhalten:
 
-- **3 Tasten:** Power (I/O), Modus (M), Stufe (+)
+- **3 Tasten** (Beschriftung am Gerät in Klammern): Power („ON/OFF“), Modus („Progr.“), Stufe (Keil-Symbol) – in dieser Anleitung Power (I/O), Modus (M) und Stufe (+) genannt
 - **9 grüne LEDs:**
 
 | LED | Anzahl | Aufgabe |
 | :--- | :---: | :--- |
 | **Power-LED** | 1 | Betriebsbereitschaft. Leuchtet hell nach einer Bedienung, danach dauerhaft schwach (10 %). |
-| **Master-LED** (mittig) | 1 | Leuchtet schwach am **Master-Gerät** des Raums (Geräte-Nr. 1); zeigt an **allen** Geräten Fehler und Warnungen per Blinkcode. |
+| **Master-LED** (ganz rechts, Beschriftung „Master“) | 1 | Leuchtet schwach am **Master-Gerät** des Raums (Geräte-Nr. 1); zeigt an **allen** Geräten Fehler und Warnungen per Blinkcode. |
 | **Modus-LED links** („WRG“) | 1 | Zeigt zusammen mit der rechten Modus-LED den Betriebsmodus. |
 | **Modus-LED rechts** („VEN“) | 1 | Zeigt zusammen mit der linken Modus-LED den Betriebsmodus. |
 | **Stufen-LEDs** | 5 | Balkenanzeige für die Lüfterstufe 1–10. |
@@ -77,7 +77,7 @@ Das originale VentoMaxx-Bedienfeld bleibt erhalten:
 | Bedienung | Wirkung |
 | :--- | :--- |
 | **Kurz drücken** (bis 10 s) | Ist der Raum **an**: schaltet in den Modus **Aus** (Lüfter stehen). <br>Ist der Raum **aus**: schaltet zurück in den **zuletzt genutzten Modus** (ab Werk: Smart-Automatik). |
-| **Sehr lange drücken** (über 10 s) | **Neustart** des Geräts. Modus und Einstellungen bleiben erhalten. Hilfreich, wenn das Gerät nicht mehr reagiert oder dauerhaft einen Verbindungsfehler meldet. |
+| **Sehr lange drücken** (über 10 s) | **Neustart** des Geräts, sobald du die Taste loslässt. Modus und Einstellungen bleiben erhalten. Hilfreich, wenn das Gerät nicht mehr reagiert oder dauerhaft einen Verbindungsfehler meldet. |
 
 > Im Modus **Aus** bleiben Sensoren, WLAN und die Verbindung zu den anderen Geräten aktiv – das Gerät misst
 > weiter, nur die Lüfter stehen. Einen Schlaf- oder Energiesparzustand gibt es nicht.
@@ -86,15 +86,17 @@ Das originale VentoMaxx-Bedienfeld bleibt erhalten:
 
 | Bedienung | Wirkung |
 | :--- | :--- |
-| **Kurz drücken** | Schaltet zum nächsten Modus:<br>**Smart-Automatik → Wärmerückgewinnung → Durchlüften → Stoßlüftung → Aus → Smart-Automatik …** |
+| **Kurz drücken** (antippen, unter ca. 0,3 s) | Schaltet zum nächsten Modus:<br>**Smart-Automatik → Wärmerückgewinnung → Durchlüften → Stoßlüftung → Aus → Smart-Automatik …** |
 | **ca. 5 s gedrückt halten** | Schaltet die **Kindersicherung** ein oder aus (siehe [Kindersicherung](#-kindersicherung)). Der Modus wird dabei **nicht** gewechselt. |
+
+> Ein Druck, der länger als ein Antippen, aber kürzer als ca. 5 s ist, bewirkt nichts.
 
 ### Stufe (+) – Lüfterstärke
 
 | Bedienung | Wirkung |
 | :--- | :--- |
 | **Kurz drücken** | Eine Stufe höher (1 → 2 → … → 10 → 1). |
-| **Gedrückt halten** | Nach ca. 0,75 s laufen die Stufen automatisch durch (etwa 2 Stufen pro Sekunde): hoch bis 10, dann wieder abwärts bis 1 usw. **Loslassen**, wenn die gewünschte Stufe erreicht ist. |
+| **Gedrückt halten** | Nach ca. 0,75 s laufen die Stufen automatisch durch (etwa 2 Stufen pro Sekunde): hoch bis 10, dann wieder abwärts bis 1 usw. (beim nächsten Halten geht es in der letzten Richtung weiter). **Loslassen**, wenn die gewünschte Stufe erreicht ist. |
 
 Gut zu wissen:
 
@@ -218,10 +220,11 @@ Gut zu wissen:
 | Nach einer Bedienung (30 s lang) | hell | Master-Gerät: schwach an · andere: aus | Modus (siehe oben) | Stufe |
 | Ruhezustand (nach 30 s) | schwach (10 %) | Master-Gerät: schwach an · andere: aus | aus | aus |
 | Modus **Aus** | hell, dann schwach | wie oben | aus | aus |
-| Beim Einschalten / Neustart (ca. 3 s) | alle LEDs leuchten hell (LED-Selbsttest) | | | |
+| Beim Einschalten / Neustart, sobald das WLAN verbunden ist (ca. 3 s) | alle LEDs leuchten hell (LED-Selbsttest) | | | |
 
 - Die **maximale LED-Helligkeit** (5–100 %, ab Werk 80 %) wird in Home Assistant oder im Web-Dashboard
-  eingestellt und gilt für den ganzen Raum.
+  eingestellt und gilt für den ganzen Raum. Die pulsierende Modus-LED der Smart-Automatik und die Blinkcodes der
+  Master-LED richten sich nicht danach (immer bis zur vollen Helligkeit).
 - Ändert jemand an einem anderen Gerät des Raums Modus oder Stufe, **leuchten alle Geräte des Raums
   gemeinsam auf** und zeigen den neuen Zustand 30 Sekunden lang.
 
@@ -236,14 +239,14 @@ Gut zu wissen:
 
 ## 🚨 Fehler- und Warncodes der Master-LED
 
-Störungen und Sonderzustände zeigt die **mittlere Master-LED** über ein sich wiederholendes Blinkmuster.
+Störungen und Sonderzustände zeigt die **Master-LED** (ganz rechts) über ein sich wiederholendes Blinkmuster.
 Die Codes erscheinen auf **jedem** Gerät (nicht nur am Master) und unabhängig davon, ob das Bedienfeld
 gerade gedimmt ist.
 
 | Muster | Bedeutung | Ursache | Was tun? |
 | :--- | :--- | :--- | :--- |
 | **2× lang** (je 0,5 s), dann 5 s Pause | **Verbindung zu Partnergerät verloren** | Ein Gerät desselben Raums hat sich seit über 3 Minuten nicht gemeldet (z. B. stromlos, defekt, außer Reichweite). Nur aktiv, wenn die „ESP-NOW Peerprüfung“ in Home Assistant eingeschaltet ist (ab Werk an); frühestens 3 Minuten nach dem Start. | Prüfen, ob alle Geräte des Raums Strom haben (Power-LED leuchtet?). Ggf. das betroffene Gerät neu starten (Power > 10 s). Wird ein Gerät dauerhaft nicht mehr betrieben, die Peerprüfung in Home Assistant abschalten. |
-| **3× lang** (je 0,5 s), dann 5 s Pause | **WLAN-Verbindung verloren** | Das Gerät ist seit über 30 Sekunden weder mit dem WLAN noch mit Home Assistant verbunden. | Router / WLAN prüfen. Die Lüftung läuft **normal weiter**, auch die Abstimmung der Geräte im Raum funktioniert ohne WLAN. Kommt das Gerät gar nicht mehr ins WLAN, öffnet es einen eigenen Hotspot zur Neueinrichtung (siehe [Fehlerbehebung](#️-fehlerbehebung)). |
+| **3× lang** (je 0,5 s), dann 5 s Pause | **WLAN-Verbindung verloren** | Das Gerät ist seit über 30 Sekunden weder mit dem WLAN noch mit Home Assistant verbunden. | Router / WLAN prüfen. Die Lüftung läuft weiter, auch die Abstimmung der Geräte im Raum funktioniert ohne WLAN. Solange kein WLAN da ist, **startet das Gerät allerdings etwa alle 5 Minuten neu** (kurze Unterbrechung). Kommt es gar nicht mehr ins WLAN, öffnet es einen eigenen Hotspot zur Neueinrichtung (siehe [Fehlerbehebung](#️-fehlerbehebung)). |
 | **4× sehr schnell** (je 0,1 s), dann 2 s Pause, **volle Helligkeit** | **Hitzewarnung** | Die Temperatur im Gerät liegt bei **50–60 °C** (Netzteil-Grenzbereich). | Ursache für die Wärme suchen (direkte Sonne auf das Innenteil, Heizung, verdeckte Lüftungsschlitze). Die Warnung erlischt automatisch unter 48 °C. **Ab 60 °C schaltet das Gerät zum Schutz ab** (siehe unten). |
 | **Langsames Pulsieren** (1 s an, 2 s aus) | **Fenster offen – Lüftung pausiert** | Home Assistant meldet ein offenes Fenster im Raum; nach 5 s stoppen alle Lüfter des Raums. Das Pulsieren erscheint nur ca. **30 Sekunden** lang (danach aus, um nachts nicht zu stören) – die Pause bleibt aber bestehen. | Fenster schließen – die Lüftung läuft automatisch im eingestellten Modus weiter. |
 | **Dauerhaft schwach an** | **Kein Fehler** – dieses Gerät ist der **Master** des Raums | – | – |
@@ -273,7 +276,7 @@ voll bedienbar.
 | :--- | :--- | :--- |
 | **Einschalten** | **Modus-Taste** ca. **5 Sekunden** gedrückt halten | alle LEDs blinken **2×** |
 | **Ausschalten** | **Modus-Taste** erneut ca. **5 Sekunden** gedrückt halten | alle LEDs blinken **2×** |
-| Taste drücken, während gesperrt | – | alle LEDs blinken **3× schnell**, nichts passiert |
+| Taste kurz drücken, während gesperrt | – | alle LEDs blinken **3× schnell**, nichts passiert |
 
 - Die Modus-Taste bleibt auch bei aktiver Sperre für das 5-Sekunden-Halten nutzbar – nur so lässt sich die
   Sperre am Gerät wieder lösen.
@@ -300,7 +303,9 @@ stimmen sich per Funk direkt ab – auch ohne WLAN-Router.
 
 ## 🔌 Einschalten, Neustart und Stromausfall
 
-1. Nach dem Einschalten (oder einem Neustart) leuchten **alle LEDs ca. 3 Sekunden hell** (Selbsttest).
+1. Nach dem Einschalten (oder einem Neustart) leuchten **alle LEDs ca. 3 Sekunden hell** (Selbsttest), sobald das Gerät
+   mit dem WLAN verbunden ist. Dasselbe passiert bei jeder Wiederverbindung mit dem WLAN. Ohne WLAN gibt es keinen
+   Selbsttest.
 2. Danach zeigt das Bedienfeld den aktuellen Modus und die Stufe und dimmt nach 30 s ab.
 3. In den ersten 10 Sekunden wird die Stufen-Taste ignoriert.
 4. Modus, Stufe und Kindersicherung bleiben über Neustart und Stromausfall erhalten. Ein Gerät, das neu
@@ -320,6 +325,7 @@ So erkennst du sie am Gerät:
 | **Sommerkühlung** in der Smart-Automatik | Konstanter Luftstrom, linke Modus-LED pulsiert weiter | Normal, die Automatik kehrt selbst zur Wärmerückgewinnung zurück. |
 | **Urlaubsmodus** (über Home Assistant) | Ab Werk Stoßlüftung auf Stufe 1 (rechte Modus-LED, Stufen-LED 1 schwach) | Wird über Home Assistant beendet; danach stellt das Gerät den vorherigen Modus wieder her. |
 | **Klimaanlage aktiv** (Klima-Koordination) | Smart-Automatik lüftet höchstens auf Stufe 3 | Bei sehr hohem CO2 oder hoher Feuchte regelt das Gerät trotzdem hoch. |
+| **NOx-Stoßlüftung** (nur mit SGP41-Sensorplatine, ab Werk aus) | Smart-Automatik regelt bis zu ihrer Maximalstufe hoch (ab Werk 7) | Bei Verbrennungsgasen, z. B. vom Gasherd; endet spätestens nach 60 Minuten von selbst. |
 | **Überhitzung** | Master-LED 4× schnell bzw. Gerät komplett dunkel | Siehe [Not-Abschaltung](#not-abschaltung-bei-überhitzung-über-60-c). |
 
 > Der **Filterwechsel-Hinweis** (nach ca. 1 Jahr Laufzeit bzw. 3 Jahren) wird **nicht** am Gerät angezeigt,
@@ -335,14 +341,15 @@ So erkennst du sie am Gerät:
 | **Alle** LEDs dunkel, auch die Power-LED | Kein Strom, oder Not-Abschaltung wegen Überhitzung (bis 60 min) | Sicherung prüfen. Bei Überhitzung abwarten und Ursache beseitigen. |
 | Lüfter steht, Modus-LED leuchtet | Stoßlüftung in der Pause, Fenster offen, oder kurzer Richtungswechsel (Wärmerückgewinnung) | Normal. |
 | Lüfter steht, beide Modus-LEDs aus | Modus **Aus** | Power-Taste kurz drücken. |
+| Modus-Taste reagiert nicht | Zu lange gedrückt (länger als ein Antippen, aber unter 5 s) oder Kindersicherung (3× Blinken) | Taste nur kurz antippen / Sperre lösen. |
 | Stufen-Taste reagiert nicht | Modus **Aus**, Gerät gerade gestartet (< 10 s) oder Kindersicherung (3× Blinken) | Einschalten / kurz warten / Sperre lösen. |
 | Stufe springt in der Smart-Automatik zurück | Die Automatik regelt die Stufe selbst | Für eine feste Stufe **Wärmerückgewinnung** wählen. |
 | Durchlüften endet „von selbst“ | 30-Minuten-Timer abgelaufen | Normal; Dauer in Home Assistant / Web-Dashboard ändern (0 = unbegrenzt). |
 | Alle LEDs blinken 3× bei jedem Tastendruck | Kindersicherung aktiv | Modus-Taste 5 s halten. |
 | Ein anderes Gerät im Raum ändert sich mit | Raumweite Abstimmung | Normal und gewollt. |
-| Master-LED blinkt 3× dauerhaft | Kein WLAN | Router prüfen. Falls das WLAN geändert wurde: mit dem Handy das WLAN **„VentoSync Hotspot“** (Passwort `ventosync`) suchen, verbinden und im sich öffnenden Fenster (sonst `192.168.4.1`) das Heim-WLAN neu eintragen. |
+| Master-LED blinkt 3× dauerhaft | Kein WLAN | Router prüfen. Falls das WLAN geändert wurde: mit dem Handy das WLAN **„ventosync Hotspot“** (erscheint nach ca. 1,5 Minuten ohne WLAN; Passwort `ventosync`, bei selbst kompilierter Firmware der Wert `appw` aus `secrets.yaml`) suchen, verbinden und im sich öffnenden Fenster (sonst `192.168.4.1`) das Heim-WLAN neu eintragen. |
 | Master-LED blinkt 2× dauerhaft | Partnergerät meldet sich nicht | Partnergerät prüfen / neu starten. |
-| Gerät reagiert gar nicht mehr | Software hängt | Power-Taste > 10 s halten (Neustart). Hilft das nicht: Sicherung kurz aus- und wieder einschalten. |
+| Gerät reagiert gar nicht mehr | Software hängt | Power-Taste > 10 s halten und loslassen (Neustart). Hilft das nicht: Sicherung kurz aus- und wieder einschalten. |
 
 ---
 

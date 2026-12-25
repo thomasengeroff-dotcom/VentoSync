@@ -9,6 +9,9 @@ This document provides a high-level overview of the hardware and software archit
 
 The system is centered around the **Seeed Studio XIAO ESP32-C6**, utilizing its RISC-V core and multi-protocol connectivity.
 
+> [!NOTE]
+> The diagram shows **PCB v1.0**. **PCB v2.0** carries an ESP32-C6-MINI-1U-H4 module directly on the board and reads the panel buttons on native GPIOs (no MCP23017); on both boards the SGP41 + SHT45 board can be plugged in instead of the SCD43 board. See [Hardware & Wiring](en_hardware-and-wiring.md).
+
 ```mermaid
 graph TB
     subgraph MCU ["Central MCU (XIAO ESP32-C6)"]
@@ -37,8 +40,8 @@ graph TB
 
     ESP32 --- I2C_Bus
     ESP32 ---|D8 PWM / D9 Tacho| Fan
-    ESP32 ---|D0/D1 ADC| NTC_In
-    ESP32 ---|D0/D1 ADC| NTC_Out
+    ESP32 ---|D0 ADC| NTC_In
+    ESP32 ---|D1 ADC| NTC_Out
     ESP32 ---|D6/D7 UART| Radar
     
     5V --- MCU
@@ -86,8 +89,8 @@ graph LR
 
 ## Functional Overview
 
-1.  **Sensors**: Data is collected from SCD43, BMP390, Radar, and NTCs.
+1.  **Sensors**: Data is collected from the sensor board (SCD43 or SGP41 + SHT45), BMP390, Radar, and NTCs.
 2.  **Logic**: The `logic_automation` layer processes sensor data using PID controllers to determine the optimal fan speed.
-3.  **Mesh Sync**: The `ventilation_group` component via ESP-NOW ensures all nodes in a room/floor operate with synchronized phases and modes.
+3.  **Mesh Sync**: The `ventilation_group` component via ESP-NOW ensures all nodes of a room (same floor and room ID) operate with synchronized phases and modes.
 4.  **Dashboard**: The `wrg_dashboard` provides a real-time, high-performance UI (using Tailwind CSS) independent of Home Assistant.
-5.  **Control**: User input from the physical panel (via MCP23017), Web UI, or Home Assistant is processed and synchronized across the group.
+5.  **Control**: User input from the physical panel (via MCP23017 on PCB v1.0, native GPIOs on PCB v2.0), Web UI, or Home Assistant is processed and synchronized across the group.

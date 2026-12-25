@@ -4,11 +4,11 @@
 
 ## Overview
 
-Instead of hardcoding device addresses in YAML code, all ventilation units can be flashed with the **exact same firmware binary**. Individual configuration (Floor ID, Room ID, Device ID, Phase) is then configured conveniently via **Home Assistant** after connecting to Wi-Fi.
+Instead of hardcoding device addresses in YAML code, all ventilation units of the same hardware variant can be flashed with the **exact same firmware binary**. Individual configuration (floor, room, device ID, phase) is then configured conveniently via **Home Assistant** after connecting to Wi-Fi.
 
 ## ✨ Advantages
 
-- ✅ **Single Firmware for All Devices** - No need for individual builds per device
+- ✅ **Single Firmware per Hardware Variant** - No need for individual builds per device
 - ✅ **Easy Setup** - Configure parameters directly in the Home Assistant UI
 - ✅ **Persistently Stored** - Values are preserved across reboots in NVS flash
 - ✅ **Change Anytime** - Adapt room assignments without re-flashing
@@ -22,12 +22,12 @@ Instead of hardcoding device addresses in YAML code, all ventilation units can b
 
 | Parameter | Description | Range | Default |
 | :--- | :--- | :--- | :--- |
-| **Floor ID** | Floor / Story number | 1-9 (0 = not set up) | 1 |
-| **Room ID** | Room number | 1-10 (0 = not set up) | 1 |
-| **Device ID** | Unique device identifier | 1-25 | 1 |
-| **Device Phase (A/B)** | Initial ventilation cycle phase | A or B | A |
+| **ID Stockwerk** | Floor / Story number | 1-9 (0 = not set up) | 1 |
+| **ID Raum** | Room number | 1-10 (0 = not set up) | 1 |
+| **ID Gerät** | Device ID, unique within the room (1 = Master) | 1-25 | 1 |
+| **Geräte-Phase (A\|B)** | Initial ventilation cycle phase | A or B | A |
+| **Gerätename** (*0.10.60*) | Optional readable name, shown in the web dashboards of the room | max. 31 bytes | (empty) |
 | **Lüftertyp** (fan type, *1.1.0*) | Fan installed in this device — PWM characteristic and airflow per level, see [Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp) | VentoMaxx Original (ebm-papst 4412) or ebm-papst AxiRev 126 | VentoMaxx Original |
-| **Own MAC Address** | Diagnostic MAC display | - | (automatic) |
 
 > ⚠️ **Do not use floor or room 0:** the inputs accept 0, but a device with floor **or** room 0 sends no discovery broadcasts and never finds the other devices of its room. Numbering therefore starts at 1 — e.g. floor 1 = ground floor, floor 2 = upper floor.
 
@@ -48,7 +48,7 @@ The phase refers to the room (in / out), not to the wall the unit is mounted on.
 
 ### 1. Flash Firmware (Once)
 
-All devices receive the identical firmware binary:
+All devices of the same hardware variant receive the identical firmware binary (example: full variant):
 
 ```bash
 esphome run ventosync.yaml
@@ -69,19 +69,19 @@ In Home Assistant under the device card, configure the location:
 #### Example: Living Room, Floor 1, Device 1
 
 ```text
-Floor ID:       1
-Room ID:        2  (e.g., Living Room)
-Device ID:      1  (First unit in the room)
-Device Phase:   Phase A (Starts with intake)
+ID Stockwerk:         1
+ID Raum:              2  (e.g., Living Room)
+ID Gerät:             1  (First unit in the room = Master)
+Geräte-Phase (A|B):   Phase A (Startet mit Zuluft)
 ```
 
 #### Example: Living Room, Floor 1, Device 2 (Paired Unit)
 
 ```text
-Floor ID:       1
-Room ID:        2  (Same room!)
-Device ID:      2  (Second unit in the room)
-Device Phase:   Phase B (Counterpart of device 1 – a pair needs A and B!)
+ID Stockwerk:         1
+ID Raum:              2  (Same room!)
+ID Gerät:             2  (Second unit in the room)
+Geräte-Phase (A|B):   Phase B (Startet mit Abluft) — counterpart of device 1, a pair needs A and B!
 ```
 
 ### 4. Automated ESP-NOW Discovery
@@ -92,9 +92,9 @@ ESP-NOW uses a hybrid broadcast/unicast protocol:
 
 - ✅ **Broadcast Discovery:** Broadcast mode (`FF:FF:FF:FF:FF:FF`) is **only** used to discover new peers on the same floor and in the same room.
 - ✅ **Unicast Operation:** Once discovered, all ongoing operational sync (status updates, speed changes) runs targeted via **unicast** with hardware ACKs.
-- ✅ **Master Authority (Device ID 1):** The unit with **Device ID 1** automatically acts as group master for cycle timing.
+- ✅ **Master Authority (Device ID 1):** The unit with **Device ID 1** automatically acts as group master: it sets the cycle timing, and its heartbeat re-asserts mode, fan level (Smart-Automatik) and the room-wide settings.
 - ✅ **Decentralized Command Distribution:** Changes made on any physical unit or UI are instantly forwarded to all peers.
-- ✅ **Group Synchronicity:** All units in a room remain 100% synchronized.
+- ✅ **Group Synchronicity:** A change that was lost on the radio is corrected by the next Master heartbeat (`Sync Intervall`, default 1 min).
 
 ---
 
@@ -131,6 +131,18 @@ Devices only exchange sync packets with peers that share:
 - ✅ **Identical Floor ID**
 - ✅ **Identical Room ID**
 - ✅ **Different Device ID**
+- ✅ **Identical `espnow_key`** (`secrets.yaml`) — frames with a different key are rejected
+- ✅ **Identical ESP-NOW protocol version** (currently v16) — flash all units of a room together
+
+### Example: Paired Operation
+
+Device 1 (Phase A) and device 2 (Phase B) of a room synchronize automatically: while one supplies air, the other extracts it, and both reverse direction every 70 s (level 1) to 50 s (level 10).
+
+### Changing IDs During Operation
+
+- Changes take effect **immediately**, no restart needed.
+- A new **floor or room ID** clears the peer list and at once starts a discovery broadcast and a status request in the new room, from which the device adopts mode and level. The search is repeated every 5 min; the button `Force ESPNOW Discovery` starts it by hand.
+- **Phase choice:** pair = one A, one B; several units = as equal a number of A and B as possible; single unit = any.
 
 ---
 
@@ -138,11 +150,12 @@ Devices only exchange sync packets with peers that share:
 
 ### Flash Persistence
 
-Values are stored in non-volatile flash storage using `restore_value: true`:
+The three IDs are template numbers with `restore_value: true` (`packages/base/device_config.yaml`):
 
 ```yaml
 - platform: template
-  name: "Stockwerk (Floor ID)"
+  name: "ID Stockwerk"
+  id: config_floor_id
   restore_value: true
 ```
 
@@ -153,10 +166,16 @@ Changes made in Home Assistant take effect immediately on the `VentilationContro
 ```yaml
 set_action:
   then:
-    - lambda: |-
-        auto *v = (esphome::VentilationController*)id(ventilation_ctrl);
-        v->set_floor_id((uint8_t)x);
+    - lambda: "update_config_id(ventosync::config::ConfigField::FLOOR_ID, x);"
 ```
+
+The log (`esphome logs`) confirms every change, e.g. `Floor ID updated to: 2` or `Phase updated to: B (Phase B (Startet mit Abluft))`.
+
+### Source Files
+
+- Configuration handlers: `components/helpers/config_helpers.h`
+- Packet structure `VentilationPacket`: `components/ventilation_group/ventilation_packet.h`
+- Synchronization logic: `components/helpers/network_sync.h`
 
 ---
 
@@ -164,6 +183,6 @@ set_action:
 
 | Problem | Solution |
 | :--- | :--- |
-| Units do not synchronize | Verify Floor ID and Room ID match, and Device IDs are unique |
+| Units do not synchronize | Verify that floor and room ID match (not 0), device IDs are unique and all units have the same firmware version and `espnow_key`; then press `Force ESPNOW Discovery` |
 | Paired units blow in the same direction | A pair needs different phases (one A, one B). If a unit blows the wrong way despite the right phase, its fan is mounted or wired the other way round — toggle its phase so the two units run opposite again |
-| Settings reset after reboot | Ensure `restore_value: true` is configured in NVS globals |
+| Settings reset after reboot | ESPHome writes changes to flash with a delay (up to 1 min) — do not cut the power right after a change. `Auf Standardwerte zurücksetzen` and a USB flash that erases the flash or changes the partition table reset the IDs |

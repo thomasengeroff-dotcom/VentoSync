@@ -13,7 +13,7 @@ Dieses Dokument bietet detaillierte Spezifikationen der zentralen Hardware-Kompo
 
 | Komponente | Beschreibung |
 | :--- | :--- |
-| **MCU** | [Seeed Studio XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) (RISC-V, WiFi 6, Zigbee/Matter ready) |
+| **MCU** | **PCB v2.0:** Modul ESP32-C6-MINI-1U-H4 direkt auf der Platine. **PCB v1.0:** [Seeed Studio XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) (beide RISC-V, WiFi 6, Zigbee/Matter ready) |
 | **Power** | TRACO POWER TMPS 10-112 (230V AC zu 12V DC, 10W) <br>– **Premium-Wahl:** Zertifiziert nach **EN 60335-1** (Haushaltsgeräte) und **EN 62368-1** (IT/Industrie). Die Wahl fiel auf dieses High-End-Modul von Traco Power (Schweiz), da es durch seine doppelte Isolierung (**Schutzklasse II**) und hohe Isolationsspannung (4kV) maximale Sicherheit bietet. Im Gegensatz zu günstigen Netzteilen erfüllt es die strengen EMV-Anforderungen der **Klasse B** ohne externe Filter und ist für den wartungsfreien Dauerbetrieb (>10 Jahre) in Wohnräumen ausgelegt. |
 | **DC/DC** | Diodes Inc. AP63205 (12V->5V) & AP63203 (12V->3.3V) <br>– **Eigenentwicklung:** Diese zwei professionellen Abwärtswandler (Buck Converter) wurden für eine hocheffiziente Energiewandlung (bis zu 94% Effizienz) direkt auf dem PCB implementiert. Sie gewährleisten eine extrem stabile Spannungsversorgung für MCU und Sensorik bei minimaler Wärmeentwicklung – ein wesentlicher Faktor für die Langzeitstabilität des Systems im Dauerbetrieb. |
 
@@ -21,18 +21,18 @@ Dieses Dokument bietet detaillierte Spezifikationen der zentralen Hardware-Kompo
 
 | Komponente | Beschreibung | Dokumentation |
 | :--- | :--- | :--- |
-| **Lüfter** | Original Ventomaxx V-WRG (EBM-PAPST 4412 F/2 GLL) 3-Pin PWM oder **ebm-papst AxiRev 126** (4-Pin PWM mit Tacho) — Auswahl über *Lüftertyp*, siehe [Lüftertypen](#lüftertypen-lüftertyp) | [Fan Component](https://esphome.io/components/fan/speed.html) |
+| **Lüfter** | Original Ventomaxx V-WRG (EBM-PAPST 4412 F/2 GLL) 3-Pin PWM oder **ebm-papst AxiRev 126** (4-Pin PWM mit Tacho) — Auswahl über *Lüftertyp*, siehe [Lüftertypen](#lüftertypen-lüftertyp). Der AxiRev wird mit einem 3D-gedruckten Adapter eingebaut ([Adapter AxiRev 126](de_axirev126-adapter.md)). | [Fan Component](https://esphome.io/components/fan/speed.html) |
 | **SCD43** | Sensirion CO2-Sensor (Echtes CO2 400-5000ppm, Temp, Hum) via I²C. Steck-Sensorboard für H2 (PCB v1 und v2). Firmware mit dem SCD43-Board als einzigem Klimasensor: `ventosync_scd43_only.yaml` (PCB v1) / `ventosync_v2_scd43_only.yaml` (PCB v2); `ventosync.yaml` erwartet zusätzlich den LD2450 | [SCD4X Component](https://esphome.io/components/sensor/scd4x.html) |
 | **SGP41 + SHT45** | Alternatives Steck-Sensorboard für H2 (PCB v1 und v2, statt des SCD43-Boards): Sensirion SGP41 VOC-/NOx-Index + SHT45 Temperatur/Feuchte via I²C (0x59 / 0x44, **nur 3,3 V**). Firmware `ventosync_sgp41.yaml` (PCB v1) / `ventosync_v2_sgp41.yaml` (PCB v2) — der SHT45 liefert Raumtemperatur/-feuchte, der VOC-Index wird für die Smart-Automatik auf ein CO2-Äquivalent abgebildet. | [SGP4x](https://esphome.io/components/sensor/sgp4x.html), [SHT4x](https://esphome.io/components/sensor/sht4x.html) |
 | **BMP390** / **BMP388** | Bosch Hochpräziser Barometrischer Drucksensor via I²C — BMP390 auf PCB v1, BMP388 auf PCB v2 (pin- und treiberkompatibel, gleiche Adresse 0x76; der BMP390 war bei JLCPCB nicht lieferbar) | [BMP3XX Component](https://esphome.io/components/sensor/bmp3xx.html) |
 | **NTCs** | 2x NTC 10k (Zuluft/Abluft) für Effizienzmessung | [NTC Sensor](https://esphome.io/components/sensor/ntc.html) |
-| **I/O Expander** | **MCP23017** (I2C) für VentoMaxx Panel | [MCP23017](https://esphome.io/components/mcp23017.html) |
+| **I/O Expander** | **MCP23017** (I2C) für die Taster des VentoMaxx-Panels — nur PCB v1.0; auf PCB v2.0 hängen die Taster direkt an GPIOs | [MCP23017](https://esphome.io/components/mcp23017.html) |
 | **LED Driver** | **PCA9685** (I2C) für dimmbare LEDs im VentoMaxx Panel | [PCA9685](https://esphome.io/components/output/pca9685.html) |
 
 ![Lüfter Anschluss](../../EasyEDA-Pro/PCB%20mounting/PCB-Anschluss-FAN2.jpg)
 *Lüfter-Anschlussbelegung mit Originalkabel.*
 
-Die vollständige Stückliste (Bill of Materials) befindet sich im Unterordner [../../EasyEDA-Pro](../../EasyEDA-Pro) in der [BOM](../../EasyEDA-Pro/BOM_VentoSync_PWM_PCB_VentoSync-WRG_ESP32_PWM_2026-03-01.csv) .
+Die vollständige Stückliste (Bill of Materials) der PCB v1.0 befindet sich im Unterordner [../../EasyEDA-Pro](../../EasyEDA-Pro) in der [BOM](../../EasyEDA-Pro/BOM_VentoSync_PWM_PCB_VentoSync-WRG_ESP32_PWM_2026-03-01.csv) .
 
 ### Lüftertypen (Lüftertyp)
 
@@ -163,7 +163,7 @@ Alle Erweiterungsanschlüsse der PCB v2.0 sind **JST SH** (1,0 mm Rastermaß, st
 
 ## 🔌 Pinbelegung & Verkabelung
 
-Das System basiert auf dem [Seeed XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/).
+Die Tabelle gilt für die **PCB v1.0** mit dem [Seeed XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). Die **PCB v2.0** nutzt dieselben GPIOs, außer: Die Panel-Taster liegen auf GPIO2 (Power), GPIO3 (Modus) und GPIO6 (Stufe) — einen MCP23017 gibt es nicht —, und der Drucksensor ist ein BMP388.
 
 ⚠️ **WICHTIG:** Der Lüfter läuft mit 12V, die Logik mit 3.3V oder auch 5V (radar sensor). Entsprechende Spannungsteiler und Schutzbeschaltungen sind vorhanden.
 
@@ -234,7 +234,10 @@ graph TD
     PSU --> AP5V["AP63205 (12V→5V)"]
     PSU --> AP3V["AP63203 (12V→3.3V)"]
     AP5V --> XIAO[ESP32C6 XIAO]
-    AP3V --> XIAO
+    AP3V --> MCP
+    AP3V --> SCD43
+    AP3V --> BMP390
+    AP3V --> PCA9685
 
     subgraph Digital_Bus_I2C ["I2C Bus (D4/D5)"]
     XIAO -->|D4/D5| MCP[MCP23017 GPIO-Expander]

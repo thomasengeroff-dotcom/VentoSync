@@ -4,10 +4,10 @@ This directory contains the automated testing environment for the VentoSync firm
 
 ## Architecture
 
-The testing environment is based on a "mocking" approach:
-- **`simple_test_runner.cpp`**: The central test runner. It emulates the ESPHome environment (globals, sensors, logging) and provides mock objects for hardware components.
-- **Logic Integration**: The actual C++ source files from `components/` are compiled directly into the test runner. This ensures we are testing the exact code that runs on the microcontroller.
-- **State Simulation**: The runner simulates the passage of time (`millis()`) and sensor signals to verify the behavior of the state machines.
+The logic under test is free of ESPHome dependencies, so no ESPHome mocks are needed:
+- **`simple_test_runner.cpp`**: The central test runner with all test functions and a small assertion macro (`TEST_ASSERT`).
+- **Logic Integration**: The actual C++ sources of `components/ventilation_logic/` and the pure parts of `components/ventilation_group/` are compiled directly into the test runner. `components/helpers/` is only compiled by ESPHome and not covered. This ensures we are testing the exact code that runs on the microcontroller.
+- **State Simulation**: The tests pass simulated timestamps and sensor values to the functions to verify the behavior of the state machines.
 
 ## Running Tests
 
@@ -20,7 +20,7 @@ Simply run the batch file:
 ```cmd
 run_tests.bat
 ```
-This file looks for `g++`, compiles the runner, and executes it.
+This file compiles the runner and executes it. The path to `g++` is hard-coded at the top of the file (`GPP`) — adapt it to your installation.
 
 ### Linux / macOS
 Use the following command in the `tests/` directory:
@@ -32,7 +32,7 @@ g++ -std=c++17 -static -I../components/helpers -I../components/ventilation_logic
 
 Currently, the following scenarios are automatically verified:
 
-1.  **IAQ Classification**: Validation of CO2 classification (ppm -> text status) including hysteresis behavior.
+1.  **IAQ Classification**: Validation of CO2 classification (ppm -> text status).
 2.  **WRG Efficiency**: Verification of efficiency calculation based on room, intake, and exhaust temperatures.
 3.  **Fan Logic**: Testing the PWM mapping function (level 1-10) and bidirectional motor control (50% stop threshold).
 4.  **Mode OFF**: Ensuring the fan safely remains at 50% PWM (hardware stop) in the OFF state.
@@ -47,11 +47,11 @@ Currently, the following scenarios are automatically verified:
 
 To add a new test case:
 1.  Create a new function `bool test_feature()` in `simple_test_runner.cpp`.
-2.  Use the mock objects (e.g., `id(fan_intensity_level)->value = X`) to simulate states.
+2.  Build the input values (structs, timestamps) that describe the state.
 3.  Call the logic function to be tested.
-4.  Verify the result with `if (result == expected) return true;`.
+4.  Verify the result with `TEST_ASSERT(result == expected);` and end with `return true;`.
 5.  Register the function in the `main()` block of the runner.
 
 ---
 > [!TIP]
-> Tests should be run before every major release or refactoring of `components/helpers` or `ventilation_logic` to prevent regression errors.
+> Tests should be run before every major release or refactoring of `ventilation_logic` or `ventilation_group` to prevent regression errors.

@@ -40,7 +40,7 @@ Wählt den Betriebsmodus des Raums.
 | `Smart-Automatik` | Sensorgeführte Regelung nach CO2 und Luftfeuchte (PID), mit Sommer-Bypass, Klima-Koordination und NOx-Stoßlüftung. Stufe zwischen `Smart-Automatik Min Lüfterstufe` und `Smart-Automatik Max Lüfterstufe`. Siehe [Smart-Automatik](smart-automatik.md). |
 | `Wärmerückgewinnung` | Pendelbetrieb: Die Geräte wechseln zyklisch zwischen Zu- und Abluft (70 s bei Stufe 1 bis 50 s bei Stufe 10); der Keramikspeicher hält die Wärme im Raum. Manuelle Stufe. |
 | `Durchlüften` | Dauerhafter Luftstrom in eine Richtung (Phase A rein, Phase B raus) — Querlüftung ohne Wärmerückgewinnung, z. B. zur Nachtkühlung. Endet nach `Durchlüften Dauer (min)` und wechselt dann in `Wärmerückgewinnung`. |
-| `Stoßlüftung` | 2-Stunden-Zyklus: 15 min Lüften in eine Richtung, 105 min Pause; die Richtung wechselt bei jedem zweiten Durchgang. Läuft auf der manuellen Stufe. |
+| `Stoßlüftung` | 2-Stunden-Zyklus: 15 min Lüften in eine Richtung, 105 min Pause; jeder zweite Durchgang läuft in Gegenrichtung. Läuft auf der manuellen Stufe. |
 | `Aus` | Lüfter steht. WLAN, Sensoren, Home-Assistant-Verbindung und ESP-NOW bleiben aktiv. Auch `Aus` gilt raumweit. |
 
 :::warning Exakte Schreibweise
@@ -163,7 +163,7 @@ Drehzahl des Lüfters. **Negative Werte** bedeuten Abluft (Luft nach draußen), 
 | **Aktualisierung** | alle 2 s |
 | **Gültigkeit** | Gerät |
 
-Aktuelles PWM-Tastverhältnis des Lüftermotors: **50 % = Stillstand**, unter 50 % Abluft, über 50 % Zuluft. Mit dem Original-Lüfter entspricht Stufe 1 30 % / 70 %, Stufe 10 5 % / 95 %; mit dem ebm-papst AxiRev 126 (Einstellung [Lüftertyp](einrichtung-diagnose.md#raumzuordnung), seit 1.1.0) Stufe 1 38,9 % / 65,2 % und Stufe 10 27,4 % / 76,7 % (2310 U/min, seit 1.1.4; Datenblatt-Kennlinie plus Platinen-Kalibrierung von etwa +2 Prozentpunkten, seit 1.1.3). Stufenwechsel laufen über eine 5-Sekunden-Rampe.
+Aktuelles PWM-Tastverhältnis des Lüftermotors: **50 % = Stillstand**, unter 50 % Abluft, über 50 % Zuluft. Mit dem Original-Lüfter entspricht Stufe 1 30 % / 70 %, Stufe 10 5 % / 95 %; mit dem ebm-papst AxiRev 126 (Einstellung [Lüftertyp](einrichtung-diagnose.md#raumzuordnung), seit 1.1.0) Stufe 1 38,9 % / 65,2 % und Stufe 10 27,4 % / 76,7 % (2310 U/min, seit 1.1.4; Datenblatt-Kennlinie plus Platinen-Kalibrierung von etwa +2 Prozentpunkten, seit 1.1.3). Richtungswechsel laufen über eine 5-Sekunden-Rampe, Stufenwechsel ändern die Drehzahl um höchstens 10 Prozentpunkte pro Sekunde.
 
 ---
 

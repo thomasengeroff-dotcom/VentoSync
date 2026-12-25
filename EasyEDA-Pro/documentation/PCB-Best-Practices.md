@@ -1,6 +1,8 @@
 # 🔧 PCB Best Practices — ESPHome Wohnraumlüftung
 
 > **Stand**: 10.02.2026 | **Referenz**: [Sierra Circuits Best Practices](https://www.protoexpress.com/blog/best-electronic-circuit-design-practices/)
+>
+> ⚠️ **Status:** beschreibt einen frühen Layout-Stand. Auf den fertigen Platinen gibt es Q1, Q3 und Q4 nicht (nur noch `QPWM1`), der 5-V-Wandler ist ein AP63205 (U26) statt Recom, und I²C liegt auf GPIO22 / GPIO23. Der AP63203 / AP63205 (TSOT-26) hat **kein** Exposed Pad – die Vias gehören an den GND-Pin (Pin 4). Auch der BME680 ist entfallen.
 
 ---
 
@@ -42,8 +44,8 @@ GND ───────┘
 
 | Kondensator | Spannung | Bleeder | Verlustleistung | Entladezeit (auf <1V) |
 |:---|:---|:---|:---|:---|
-| **C1** (470µF / 25V) | 12V Rail | **47kΩ / 0805** | ~3mW | ~4.4s (5τ) |
-| **C6** (470µF / 16V) | 5V Rail | **47kΩ / 0805** | ~0.5mW | ~4.4s (5τ) |
+| **C1** (470µF / 25V) | 12V Rail | **47kΩ / 0805** | ~3mW | ~55s |
+| **C6** (470µF / 16V) | 5V Rail | **47kΩ / 0805** | ~0.5mW | ~36s |
 
 **Berechnung:**
 
@@ -187,7 +189,7 @@ Verlustleistung: P = V² / R = (12)² / 47000 = 3.06 mW ← vernachlässigbar
                     Pull-ups (4.7kΩ)
                          ↓
     BME680 ←─────6cm─────┤ ESP32-C6 ├─────9-10cm─────→ SCD41
-   (I2C-Anschluss)      (GPIO6/7)              (CO2 Sensor)
+   (I2C-Anschluss)      (GPIO22/23)            (CO2 Sensor)
 ```
 
 **Tatsächliche Leitungslängen:**
@@ -224,8 +226,8 @@ Deine Stern-Topologie ist **deutlich besser** als eine durchgehende 15cm-Leitung
 
    ```yaml
    i2c:
-     sda: GPIO6
-     scl: GPIO7
+     sda: GPIO22
+     scl: GPIO23
      scan: true
      frequency: 400kHz  # ← Bei Stern-Topologie mit 10cm OK!
    ```

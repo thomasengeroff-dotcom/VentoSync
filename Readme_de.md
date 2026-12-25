@@ -26,13 +26,13 @@ Die Kommunikation zwischen den einzelnen Lüftungsgeräten erfolgt über das ESP
 </p>
 
 > 💡 **Kompatibilität:** Die Steuerung funktioniert prinzipiell für jede dezentrale Wohnraumlüftung mit einem reversierbaren 12V Lüfter (3-PIN oder 4-PIN PWM). Sie wurde jedoch **speziell als Ersatz für die VentoMaxx V-WRG Serie** entwickelt. Die Hardware (PCB-Layout/Größe und Bedienpanel) ist damit explizit für die VentoMaxx V-WRG Serie optimiert und muss für andere Hersteller ggf. angepasst werden. Das PCB ist so konzipiert, dass es exakt in das Gehäuse der VentoMaxx V-WRG Serie passt und die vorhandenen Befestigungspunkte nutzt.
-Achtung: Diese Lösung ist nicht kompatibel mit der VentoMaxx ZR-WRG Serie, da diese eine zentrale Steuereinheit nutzt!
+Achtung: Diese Lösung ist nicht kompatibel mit der VentoMaxx ZR-WRG Serie, da diese eine zentrale Steuereinheit nutzt! Eine Anpassung an die ZR-WRG Serie ist möglich, aber derzeit nicht umgesetzt.
 
 [![Build Status](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml/badge.svg)](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml)
 [![GitHub Release](https://img.shields.io/github/v/release/thomasengeroff-dotcom/VentoSync?color=blue&logo=github)](https://github.com/thomasengeroff-dotcom/VentoSync/releases)
 [![ESPHome](https://img.shields.io/badge/ESPHome-Compatible-blue?logo=esphome)](https://esphome.io/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Integration-green?logo=home-assistant)](https://www.home-assistant.io/)
-[![MQTT](https://img.shields.io/badge/MQTT-Optional-blue?logo=mqtt&logoColor=white)](documentation/en/en_mqtt-integration.md)
+[![MQTT](https://img.shields.io/badge/MQTT-Optional-blue?logo=mqtt&logoColor=white)](documentation/de/de_mqtt-integration.md)
 [![Bluetooth Proxy](https://img.shields.io/badge/Bluetooth%20Proxy-Experimental-orange?logo=bluetooth&logoColor=white)](documentation/de/de_bluetooth-proxy.md)
 [![Platform](https://img.shields.io/badge/Platform-ESP32--C6-red?logo=espressif)](https://esphome.io/components/esp32.html)
 ![Sensor: SCD43](https://img.shields.io/badge/Sensor-SCD43-lightgrey)
@@ -122,7 +122,7 @@ Diese Lösung ist ein **Drop-in Replacement** für die [VentoMaxx V-WRG / WRG PL
 | Lüfterregelung | 5 feste Stufen | **10 Stufen (diskrete PID-Regelung)** |
 | Transparenz | ❌ | ✅ `Automatik-Status` in HA (was die Lüftung macht und warum) + HA-Ereignisse |
 | Smart Home | ❌ | ✅ Home Assistant (nativ) |
-| Web-Dashboard | ❌ | ✅ Eigenes Dashboard auf jedem Gerät (Browser, ohne App, Home Assistant oder Internet): Live-Werte, 24-h-Verlauf, alle Einstellungen, Geräte im Raum |
+| Web-Dashboard | ❌ | ✅ Eigenes Dashboard auf jedem Gerät (Browser, ohne App, Home Assistant oder Internet): Live-Werte, 24-h-Verlauf, Einstellungen, Geräte im Raum |
 | Einrichtung | DIP-Schalter auf der Platine (Gruppenzuordnung und Richtung) | ✅ **Einrichtungs-Assistent** im Web-Dashboard: Raum, Geräte-ID mit Prüfung auf Doppelvergabe, Phase mit Vorschlag anhand der Geräte im Raum, Grundeinstellungen – alles erklärt |
 | Wartungsalarm | Timer-LED | ✅ Prädiktiv + Push |
 | Synchronisation | Stromleitung | ✅ Kabellos (**ESP-NOW Protocol**) & Echtzeit-Sync |
@@ -141,7 +141,7 @@ Diese Lösung ist ein **Drop-in Replacement** für die [VentoMaxx V-WRG / WRG PL
 
 Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatisch über eine **dynamische ESP-NOW Discovery** und kommunizieren anschließend effizient via Unicast.
 
-- 🤖 **Smart-Automatik**: Vollautomatische Steuerung für maximalen Komfort und Effizienz. Standardbetrieb in Wärmerückgewinnung (Push-Pull) mit dynamischer PID-Regelung für CO2 (SCD43-Board) bzw. den VOC-Index (SGP41 + SHT45-Board, als CO2-Äquivalent) und Luftfeuchtigkeit unter Einbezug aktueller Außenluftbedingungen. Mit dem SGP41-Board reagiert eine optionale **NOx-Stoßlüftung** auf Gasherd und Kamin (und bricht sich selbst ab, wenn das NOx von draußen kommt). Im Sommer wird Querlüftung zur passiven nächtlichen Kühlung automatisch aktiviert, wenn es außen kühler ist als innen. CO2- und Feuchteregelung arbeiten dabei **raumweit**: Jedes Gerät teilt den Bedarf seiner eigenen Sensoren, und der Raum folgt dem **höchsten Bedarf** (Raumweite Bedarfsfusion). Dadurch regeln auch Geräte ohne eigene Sensoren ihre Lüftungsintensität korrekt hoch, wenn ein anderes Gerät im Raum hohe CO2- oder Feuchtewerte erkennt. Die Stufen-Taste (oder der HA-Slider) **übersteuert** die Automatik vorübergehend raumweit (30–300 min), und `Automatik-Status` zeigt in Home Assistant jederzeit an, was die Automatik gerade macht und warum. *→ [Vollständige Details und Zeitbeispiele in 📄 Betriebsmodi & Programmlogik](documentation/de/de_operating-modes.md)*
+- 🤖 **Smart-Automatik**: Vollautomatische Steuerung für maximalen Komfort und Effizienz. Standardbetrieb in Wärmerückgewinnung (Push-Pull) mit dynamischer PID-Regelung für CO2 (SCD43-Board) bzw. den VOC-Index (SGP41 + SHT45-Board, als CO2-Äquivalent) und Luftfeuchtigkeit unter Einbezug aktueller Außenluftbedingungen. Mit dem SGP41-Board reagiert eine optionale **NOx-Stoßlüftung** auf Gasherd und Kamin (und bricht sich selbst ab, wenn das NOx von draußen kommt). Im Sommer wird Querlüftung zur passiven nächtlichen Kühlung automatisch aktiviert, wenn es außen mindestens 1,5 °C kühler ist als innen und der Raum über der Schwelle liegt (Standard 22 °C; benötigt `binary_sensor.sommerbetrieb` aus Home Assistant). CO2- und Feuchteregelung arbeiten dabei **raumweit**: Jedes Gerät teilt den Bedarf seiner eigenen Sensoren, und der Raum folgt dem **höchsten Bedarf** (Raumweite Bedarfsfusion). Dadurch regeln auch Geräte ohne eigene Sensoren ihre Lüftungsintensität korrekt hoch, wenn ein anderes Gerät im Raum hohe CO2- oder Feuchtewerte erkennt. Die Stufen-Taste (oder der HA-Slider) **übersteuert** die Automatik vorübergehend raumweit (30–300 min), und `Automatik-Status` zeigt in Home Assistant jederzeit an, was die Automatik gerade macht und warum. *→ [Vollständige Details und Zeitbeispiele in 📄 Betriebsmodi & Programmlogik](documentation/de/de_operating-modes.md)*
 - 🔄 **Effiziente Wärmerückgewinnung**: Zyklischer, bidirektionaler Betrieb (Push-Pull) zur Maximierung der Energieeffizienz. Während die automatische CO2- und Feuchteregelung inaktiv ist, kann eine irgendwo im Raum erkannte Radar-Anwesenheit die Lüfterstufe aller Geräte um einen einstellbaren Versatz (-5 … +5) verschieben.
 - 💨 **Querlüftung (Sommerbetrieb)**: Konstanter Luftstrom ohne Richtungswechsel (Phase-A-Geräte saugen an, Phase-B-Geräte blasen gleichzeitig ab für einen spürbaren Durchzug zur passiven Nachtkühlung). Flexibel konfigurierbar via Timer oder als Dauerbetrieb.
 - 🚀 **Stoßlüftung**: Intervalllüftung für schnellen Luftaustausch. Das Gerät lüftet für 15 Minuten **in eine Richtung** (Phase A rein, Phase B raus) mit der **manuell gewählten Intensität** und pausiert anschließend für 105 Minuten, um Feuchtigkeit effektiv abzuführen und den Keramikspeicher zu regenerieren. Danach wiederholt sich der Zyklus; jeder zweite Durchgang tauscht die Richtung. Alle Geräte eines Raums folgen dem Ablauf des Masters.
@@ -150,7 +150,7 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
 ### 🛡️ Präzisions-Sensorik & Monitoring
 
 - 🌡️ **Luftqualität & Klimadaten — modulare Sensorboards**: Zwei steckbare Sensirion-Boards passen auf denselben Anschluss (H2) der Hauptplatine; jeder Raum bekommt das, das zu seiner Luft passt:
-  - ✅ **SCD43-Board** (Wohn-, Schlaf-, Arbeitszimmer): [Sensirion SCD43](https://sensirion.com/de/produkte/katalog/SCD43) mit **photoakustischer Messung** für echtes CO2 (400–5000 ppm) statt berechneter Äquivalente, dazu Temperatur und Feuchte. Dokumentation: `EasyEDA-Pro/components/SCD43-Sensirion.pdf`
+  - ✅ **SCD43-Board** (Wohn-, Schlaf-, Arbeitszimmer): [Sensirion SCD43](https://sensirion.com/de/produkte/katalog/SCD43) mit **photoakustischer Messung** für echtes CO2 (400–5000 ppm) statt berechneter Äquivalente, dazu Temperatur und Feuchte. Datenblatt der SCD4x-Familie: `EasyEDA-Pro/components/SCD41-Sensirion.pdf`
   - ✅ **SGP41 + SHT45-Board** (Küche, Räume mit Kamin / Verbrennungsgeräten): Sensirion **SGP41** VOC- und **NOx**-Index (Kochdünste, Gerüche, Gasherd, Kamin) und **SHT45** Temperatur/Feuchte (±1 % r.F. / ±0,1 °C, thermisch vom SGP41 entkoppelt und für dessen Feuchtekompensation genutzt). Der VOC-Index steuert die Automatik als CO2-Äquivalent, der NOx-Index die optionale NOx-Stoßlüftung.
   - 🛡️ **Sensorausfall-Erkennung**: Antwortet ein Board nicht mehr, werden seine Werte nach 2 Minuten „nicht verfügbar“ – die Regelung läuft nie auf eingefrorenen Werten.
   - ⚠️ **Hinweis:** Das SCD43-Board (v1.0) ist seit VentoSync 1.0 im Einsatz; das SGP41 + SHT45-Board (v1.0) wird von der Firmware unterstützt. Es wird die Firmware-Variante geflasht, die zu den bestückten Sensoren passt — `ventosync_scd43_only.yaml` / `ventosync_v2_scd43_only.yaml` für das SCD43-Board, `ventosync_sgp41.yaml` / `ventosync_v2_sgp41.yaml` für das SGP41 + SHT45-Board (siehe [Konfiguration & Kompilierung](#️-konfiguration--kompilierung)).
@@ -172,10 +172,12 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
     > [!TIP]
     > Dieses 2-Stufen-Prinzip hebt VentoSync von den meisten kommerziellen WRG-Geräten ab, die blind auf Basis der relativen Luftfeuchtigkeit lüften und dadurch die Raumfeuchtigkeit bei Regen oder Schwüle sogar **erhöhen** können.
 
-    Falls beide Temperatursensoren ausfallen, greift ein Fallback, der die relative Feuchtigkeit direkt vergleicht. Details im [📄 Smart-Automatik Modus (Auto-Logik)](documentation/de/de_smart-automatic-logic.md).
+    > **Voraussetzung:** Die Außenluftfeuchte kommt aus Home Assistant (`sensor.outdoor_humidity`, [Einrichtung](documentation/de/de_humidity-management.md)). Ohne gültigen Wert bleibt der Feuchte-Bedarf inaktiv.
+
+    Falls die Innen- oder die Außentemperatur fehlt, greift ein Fallback, der die relative Feuchtigkeit direkt vergleicht. Details im [📄 Smart-Automatik Modus (Auto-Logik)](documentation/de/de_smart-automatic-logic.md).
 - 📊 **Echte VentoMaxx V-Kennlinie**: Basierend auf den physikalischen Parametern der Original-Hardware (50% PWM = Stopp-Zone), wurde die Kennlinie jedoch in den niedrigeren Stufen (Stufe 1-6) feiner abgestimmt, um akustisch noch dezenter zu bleiben.
 - 🌀 **Wählbarer Lüftertyp** *(1.1.0)*: Neben dem Original-Lüfter wird der vollständig reversierbare **ebm-papst AxiRev 126** unterstützt (Einstellung *Lüftertyp* in HA, im Web-Dashboard und im Einrichtungs-Assistenten). Sein eigenes Stufenprofil verteilt die 10 Stufen gleichmäßig von 893 U/min (17 m³/h, wie Stufe 1 des Original-Lüfters) bis 2310 U/min (≈ 44 m³/h, etwa das Maximum des Original-Lüfters); seine lauteren Drehzahlen darüber werden nicht genutzt (1.1.4). Seine PWM-Werte sind auf die VentoSync-Platine kalibriert (1.1.3), sodass Zu- und Abluft gleich schnell laufen; *Lüfter Drehzahl* zeigt immer den gemessenen Wert. Siehe [Lüftertypen](documentation/de/de_hardware-and-wiring.md#lüftertypen-lüftertyp).
-- 🪟 **Fenstersperre (Window Guard)**: Automatischer raumweiter Lüftungsstopp bei offenen Fenstern mit 5s Verzögerung, automatischem Fortsetzen und Master-LED-Feedback. Home Assistant sendet den Fensterstatus mit der API-Action `set_window_open` an ein beliebiges Gerät des Raums; er wird per ESP-NOW raumweit geteilt.
+- 🪟 **Fenstersperre (Window Guard)**: Automatischer raumweiter Lüftungsstopp bei offenen Fenstern mit 5s Verzögerung, automatischem Fortsetzen, Master-LED-Feedback und Schaltern zum Ignorieren je Gerät. Home Assistant sendet den Fensterstatus mit der API-Action `set_window_open` an ein beliebiges Gerät des Raums; er wird per ESP-NOW raumweit geteilt.
   > 👉 *Einrichtungsanleitung & Details: [📄 Fenstersperre Setup Guide](documentation/de/de_window-guard-ha-setup.md).*
 - ❄️🔥 **Klima-Koordination (Smart Climate Control)**: Solange die Raumklimaanlage aktiv ist, drosselt die `Smart-Automatik` auf eine reine CO2-Regelung (gelockertes Ziel 1200 ppm, Lüfter-Obergrenze Stufe 3, erzwungene Wärmerückgewinnung), damit die Lüftung keine heiße Außenluft importiert. CO2-Notfall (1500 ppm) und Schimmelschutz (70 % rH) stellen die volle Regelung automatisch wieder her; die Freigabe ist entprellt (120 s).
   > 👉 *Konzept, Zustandsautomat & HA-Template-Sensor: [📄 Intelligente Klimaanlagen-Koordination](documentation/de/de_smart-climate-control.md).*
@@ -185,7 +187,7 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
 
 - 🌟 **Erweiterte Komfort- & Schutzfunktionen**:
   - 📈 **Phasen-Kontinuität & Sanftanlauf**: Proportionalskalierung bei Stufenwechseln und sanfte Geschwindigkeitsübergänge (~10 % der vollen Geschwindigkeit pro Sekunde) für minimalen Verschleiß und leisen Betrieb.
-  - 🔄 **Echtzeit-Diagnose**: Klartext-Richtungsanzeige (*Zuluft*, *Abluft*, *Stillstand*) und virtuelle Drehzahlberechnung (4200 RPM @ 100%).
+  - 🔄 **Echtzeit-Diagnose**: Klartext-Richtungsanzeige (*Zuluft*, *Abluft*, *Stillstand*) und Drehzahl (Original-Lüfter: berechnet, 4200 RPM @ 100%; AxiRev 126: per Tacho gemessen).
   - 🌴 **Urlaubsmodus**: Automatischer Energiesparbetrieb mit konfigurierbarem Modus/Stufe bei längerer Abwesenheit.
   - 🔒 **Kindersicherung**: Sperrung der Gerätetasten über Home Assistant oder per Tastendruck (Modus-Taste 5s halten) mit LED-Feedback.
   > 👉 *Ausführliche Dokumentation, Parameter & Funktionsweise siehe [📄 Komfort- und Sicherheitsfunktionen](documentation/de/de_comfort-and-safety-features.md).*
@@ -222,7 +224,7 @@ Das originale Bedienpanel des VentoMaxx V-WRG-1 (9 LEDs, 3 Taster) bleibt vollst
 - **Zero-Configuration**: Automatische Erkennung in Home Assistant – keine manuelle Einrichtung von Entitäten oder ein MQTT-Broker erforderlich.
 - **Verschlüsselt & Sicher**: Ende-zu-Ende verschlüsselte Kommunikation mit Home Assistant über Pre-Shared Keys (ESPHome Native API Verschlüsselung auf Basis des Noise-Protokolls).
 
-**Hybride Integrations-Philosophie**: Während der **Hauptfokus** von VentoSync auf einer tiefen und nahtlosen Integration in **Home Assistant** liegt, bietet das Projekt auch eine leistungsstarke Alternative. Durch das integrierte **lokale Web-Dashboard** kann das System als **voll funktionsfähige Standalone-Lösung** genutzt werden. Dies ermöglicht es Anwendern, den vollen Funktionsumfang – von der automatisierten Lüftung bis zur Sensordiagnose – zu nutzen, ohne jemals eine Home Assistant-Instanz einrichten oder warten zu müssen.
+**Hybride Integrations-Philosophie**: Während der **Hauptfokus** von VentoSync auf einer tiefen und nahtlosen Integration in **Home Assistant** liegt, bietet das Projekt auch eine leistungsstarke Alternative. Durch das integrierte **lokale Web-Dashboard** kann das System als **voll funktionsfähige Standalone-Lösung** genutzt werden. Dies ermöglicht es Anwendern, die automatische CO2-/VOC-Lüftung, alle manuellen Modi, die Einstellungen (außer der LED-Helligkeit) und die Sensordiagnose zu nutzen, ohne jemals eine Home Assistant-Instanz einrichten oder warten zu müssen. Nur Funktionen, die Daten aus Home Assistant brauchen, bleiben ohne sie inaktiv: Feuchteregelung (Außenluftfeuchte `sensor.outdoor_humidity`), Sommerkühlung (`binary_sensor.sommerbetrieb`), Fenstersperre, Klima-Koordination und der Auslöser des Urlaubsmodus.
 
 > 🔌 **MQTT für externe Systeme**: VentoSync unterstützt optional die MQTT-Veröffentlichung zur Integration mit Node-RED, openHAB, ioBroker und anderen MQTT-basierten Plattformen — ohne die native Home Assistant-Integration zu beeinflussen. Siehe [📄 MQTT-Integrations-Leitfaden](documentation/de/de_mqtt-integration.md) für die Einrichtung.
 
@@ -341,8 +343,8 @@ Das maßgefertigte VentoSync-PCB wird als Drop-in-Replacement direkt in das Orig
 #### Gehäuse-Einbau & Kabelführung
 
 - **Passform**: Die Platine wird passgenau in die Führungsschienen des Originalgehäuses geschoben.
-- **Antennen-Ausrichtung**: Richte die externe bzw. PCB-Antenne frei in den Raum aus, um maximale Reichweite für WLAN und ESP-NOW zu erzielen.
-- **Sensorkabel verlegen**: Das 14-polige FFC-Flachbandkabel zum Front-Bedienpanel führen und das optionale SCD43-Sensorboard an Header **H2** anstecken (optimal im Zuluftkanal positioniert).
+- **Antennen-Ausrichtung**: Richte die externe Antenne (die Firmware nutzt keine Antenne auf der Platine) frei in den Raum aus, um maximale Reichweite für WLAN und ESP-NOW zu erzielen.
+- **Sensorkabel verlegen**: Das 14-polige FFC-Flachbandkabel zum Front-Bedienpanel führen und das optionale Sensorboard (SCD43 oder SGP41 + SHT45) an Header **H2** anbringen (optimal im Zuluftkanal positioniert). Bei PCB v2.0 werden seine Stifte direkt in die H2-Bohrungen gelötet — auf die Ausrichtung achten, siehe [Eigene Platine](#️-eigene-platine---pcb).
 
 ![PCB und Lüfter im Gehäuse montiert](EasyEDA-Pro/PCB%20mounting/PCB-FAN-ANT-in-Gehäuse.jpg)
 *VentoSync PCB im VentoMaxx-Gehäuse montiert mit angeschlossenem Lüfter und verlegter Antenne.*
@@ -357,14 +359,14 @@ Schließe das Lüfterkabel an die dedizierte **FAN**-Buchse auf dem PCB an. Das 
 | Pin / Ader | Original Kabelfarbe | Aderfarbe AxiRev 126 | Funktion | Beschreibung |
 | :--- | :--- | :--- | :--- | :--- |
 | **GND** | Grün | Blau | Masse (0V) | Lüfter-Masse (GND) |
-| **+12V** | Braun | Rot | 12V DC Versorgung | Geschaltete 12V-Spannungsversorgung vom Traco-Netzteil |
+| **+12V** | Braun | Rot | 12V DC Versorgung | Konstante 12V-Versorgung vom Traco-Netzteil (geschaltet wird nur die PWM-Leitung) |
 | **PWM** | Weiß | Violett | PWM Steuersignal | Geschwindigkeits- & Richtungssignal vom ESP32-C6 (GPIO19) |
 | **TACH** | - | Weiß | Tacho-Impuls | *(Optional bei 4-Pin-Lüftern)* RPM-Drehzahlrückmeldung (GPIO20) |
 
 #### Adapter für den AxiRev 126 (3D-Druck)
 
 Der runde **ebm-papst AxiRev 126** (Ø 126 mm) passt nicht auf die Schraublöcher des Original-Lüfters (119 mm). Ein
-3D-gedruckter Adapter hält ihn mit den vier Original-Schrauben auf der Schale des Keramikkerns: Grundteil (125 × 125 mm)
+3D-gedruckter Adapter hält ihn an den vier Original-Schraublöchern auf der Schale des Keramikkerns: Grundteil (125 × 125 mm)
 und Klemmring klemmen den Lüfter um 0,2 mm, Flachwände und zwei Nasen in seinen seitlichen Kerben verhindern, dass er sich
 beim Richtungswechsel verdreht, und zwei Kabelschlitze passen zu seinen Kabelaustritten. Der Adapter sitzt zur
 Schwingungsentkopplung auf Schaumgummi. Die Original-Lüfterschrauben sind zu kurz — vier **M4 × 75 mm Zylinderschrauben
@@ -441,7 +443,7 @@ VentoSync nutzt eine modulare Hardware-Architektur. Wähle je nach verbauter Har
 
 > Alle Varianten ohne `_v2` sind für **PCB v1.0** (Seeed XIAO ESP32-C6). Flashe die Variante, die zu deiner Platine passt – die Board-Pakete unterscheiden sich bei der Tasteranbindung (MCP23017 vs. native GPIOs) und der Antennen-Initialisierung.
 
-Nutze das Skript `upload_all.sh` für automatisches Kompilieren und Flashen lokal auf deine Geräte:
+Nutze das Skript `upload_all.sh` für automatisches Kompilieren und Flashen lokal auf deine Geräte (es enthält die Geräte-IPs und Varianten des Maintainers — passe sie vorher an deine Geräte an):
 
 ```bash
 # Kompiliert und flasht alle im Skript definierten Geräte
@@ -467,7 +469,7 @@ esphome upload ventosync_nosensor.yaml --device <IP-Adresse> --no-logs
 ### ⚡ Erstmaliges Flashen & Inbetriebnahme
 
 1. **Firmware vorbereiten**: Kompiliere die Firmware mit deinen eigenen WLAN-Zugangsdaten (via `secrets.yaml`, Vorlage `secrets_example.yaml`). Seit 0.10.43 braucht sie außerdem `espnow_key` — denselben Raum-Schlüssel auf allen Geräten eines Raums (siehe *ESP-NOW-Sicherheit* unten).
-2. **Initiales Flashen**: Flashe den ESP (XIAO) initial per USB mit der VentoSync Firmware über das ESPHome Dashboard oder per ESPHome CLI-Befehl:
+2. **Initiales Flashen**: Flashe den ESP32-C6 initial per USB mit der VentoSync Firmware über das ESPHome Dashboard oder per ESPHome CLI-Befehl (Beispiel: Vollversion für PCB v1.0 — nimm die YAML-Datei, die zu deiner Platine und deinen Sensoren passt):
 
    ```bash
    esphome run ventosync.yaml --device /dev/ttyACM0
@@ -475,8 +477,8 @@ esphome upload ventosync_nosensor.yaml --device <IP-Adresse> --no-logs
 
 3. **Initiale Einrichtung (Captive Portal)**:
    Die kompilierten Firmware-Binaries auf GitHub sind "secret-free" und enthalten keine fest einkompilierten WLAN-Zugangsdaten. Wenn du ein OTA-Update mit diesen offiziellen Release-Dateien durchführst oder dein Gerät die WLAN-Verbindung verliert, befolge diese Schritte, um die WLAN-Verbindung wiederherzustellen:
-   1. Suche mit deinem Smartphone oder PC nach dem WLAN **"VentoSync Hotspot"**.
-   2. Verbinde dich mit dem Passwort: `ventosync`
+   1. Suche mit deinem Smartphone oder PC nach dem WLAN **"ventosync Hotspot"**.
+   2. Verbinde dich mit dem Passwort `ventosync` (Release-Firmware; im eigenen Build gilt der Wert von `appw` aus der `secrets.yaml`).
    3. Es sollte sich automatisch ein Fenster (Captive Portal) öffnen. (Falls nicht, rufe im Browser `192.168.4.1` auf).
    4. Wähle dein Heim-WLAN aus der Liste aus und gib dein Passwort ein.
    **Fertig!** ESPHome hat nun deine Zugangsdaten dauerhaft im NVS-Flash gesichert. **Alle zukünftigen OTA-Updates werden diese Zugangsdaten automatisch nutzen und sich sofort verbinden.**
@@ -488,9 +490,9 @@ esphome upload ventosync_nosensor.yaml --device <IP-Adresse> --no-logs
 2. **Einstellungen anpassen**: Passe nach der Integration die folgenden Basis-Einstellungen in der Home Assistant UI oder dem lokalen Dashboard an:
    - **Device ID** (Eindeutige Nummer des Geräts)
    - **Room ID** (Geräte mit gleicher Room ID synchronisieren sich)
-   - **Floor ID**
+   - **Floor ID** (für alle drei IDs 1 oder höher verwenden — mit einer 0 übernimmt das Gerät seine IDs nach einem Neustart nicht)
    - **Gerätename** (optional, z. B. „VentoSync - DG Büro“ — die Web-Dashboards aller Geräte im Raum zeigen ihn; den Namen aus der Geräteverwaltung von HA kann das Gerät nicht lesen, daher hier eintragen)
-3. **Alternative - Web Dashboard**: Alternativ können (auch ohne Home Assistant) alle Settings — auch Stockwerk-, Raum- und Geräte-ID, die Phase und der Gerätename — über das lokale Web-Dashboard unter `http://<device-ip>/` konfiguriert werden. Seit 0.10.56 öffnet sich dort auf einem noch nicht eingerichteten Gerät ein **Einrichtungs-Assistent**: Stockwerk und Raum, Geräte-ID (geprüft gegen die im Raum schon vergebenen IDs) und Phase (mit Vorschlag), danach — gruppiert und erklärt — Betriebsmodus, Grundeinstellungen der Smart-Automatik, Klima-Koordination, NOx-Stoßlüftung (nur mit SGP41-Board), Urlaubsvorgabe und Kindersicherung (seit 0.10.58). **RAUMWEIT** kennzeichnet Werte, die vom Master des Raums kommen, ein oranges **PRÜFEN** die Werte nur dieses Geräts. Erneut aufrufbar unter *Gerätekonfiguration → Einrichtungs-Assistent*.
+3. **Alternative - Web Dashboard**: Alternativ können (auch ohne Home Assistant) alle Settings außer der LED-Helligkeit — auch Stockwerk-, Raum- und Geräte-ID, die Phase und der Gerätename — über das lokale Web-Dashboard unter `http://<device-ip>/` konfiguriert werden. Seit 0.10.56 öffnet sich dort auf einem noch nicht eingerichteten Gerät ein **Einrichtungs-Assistent**: Stockwerk und Raum, Geräte-ID (geprüft gegen die im Raum schon vergebenen IDs) und Phase (mit Vorschlag), danach — gruppiert und erklärt — Betriebsmodus, Grundeinstellungen der Smart-Automatik, Klima-Koordination, NOx-Stoßlüftung (nur mit SGP41-Board), Urlaubsvorgabe und Kindersicherung (seit 0.10.58). **RAUMWEIT** kennzeichnet Werte, die vom Master des Raums kommen, ein oranges **PRÜFEN** die Werte nur dieses Geräts. Erneut aufrufbar unter *Gerätekonfiguration → Einrichtungs-Assistent*.
 4. **Spaß haben**: Genieße dein smartes, energieeffizientes Lüftungssystem!
 5. **OTA-Updates**:
    Beispiel eines OTA Updates in Home Assistant:
@@ -553,7 +555,7 @@ Das Gerät verfügt über ein 3-Tasten-Bedienpanel mit 9 Status-LEDs (dimmbar, m
 
 Die Lüftungsanlage unterstützt 5 Betriebsmodi, die über die physische **Modus-Taste (M)** am Gerät, die lokale Weboberfläche oder Home Assistant gewählt werden können.
 
-> **Tastenreihenfolge:** **Automatik → Wärmerückgewinnung → Durchlüften → Stoßlüftung → Aus → Automatik...** *(Beim Einschalten ist **Modus 1 (Smart-Automatik)** aktiv).*
+> **Tastenreihenfolge:** **Automatik → Wärmerückgewinnung → Durchlüften → Stoßlüftung → Aus → Automatik...** *(Bei der ersten Inbetriebnahme ist **Modus 1 (Smart-Automatik)** aktiv; danach startet das Gerät im zuletzt gewählten Modus).*
 
 | # | Modus | Panel-LEDs (`WRG` / `VEN`) | Betrieb & Kernfunktion | HA-Entität / Auswahl |
 | :-: | :--- | :---: | :--- | :--- |
@@ -589,11 +591,11 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
   - `number.klima_koordination_co2_notfallgrenze` — CO2-Notfallgrenze, 1200–2000 ppm (Standard: `1500`)
   - `sensor.klima_koordination_status` — Aktueller Koordinator-Zustand (Diagnose)
   - `binary_sensor.klima_aktiv_ha_signal` — Zuletzt von Home Assistant gesendeter Klima-Status (Diagnose)
+  > Der Schalter und die drei Grenzwert-Slider gelten **raumweit**: Eine Änderung an einem beliebigen Gerät wird per ESP-NOW an alle Geräte des Raums übertragen und muss daher nur einmal pro Raum gesetzt werden. Home Assistant sendet den Klima-Status mit der API-Action `set_ac_active` an mindestens ein Gerät pro Raum; auch er wird raumweit geteilt. *→ [Einrichtung in 📄 Klima-Koordination](documentation/de/de_smart-climate-control.md#️-home-assistant-einrichtung)*
 - **NOx-Stoßlüftung** *(Konfiguration, SGP41 + SHT45 Board)*:
   - `switch.nox_stossluftung` — NOx-Stoßlüftung in der Smart-Automatik aktivieren, **raumweit** (Standard: aus)
   - `number.nox_stossluftung_schwelle` — NOx-Index, der die Stoßlüftung startet, 20–100 (Standard: `20`, nur auf Geräten mit SGP41-Board)
 - **Automatik-Status**: `sensor.automatik_status` (was der Lüfter macht und warum), `sensor.automatik_grund` (Grund-Schlüssel), `event.luftung_ereignis` (Grundwechsel, NOx-Abbrüche)
-  > Der Schalter und die drei Grenzwert-Slider gelten **raumweit**: Eine Änderung an einem beliebigen Gerät wird per ESP-NOW an alle Geräte des Raums übertragen und muss daher nur einmal pro Raum gesetzt werden. Home Assistant sendet den Klima-Status mit der API-Action `set_ac_active` an mindestens ein Gerät pro Raum; auch er wird raumweit geteilt. *→ [Einrichtung in 📄 Klima-Koordination](documentation/de/de_smart-climate-control.md#️-home-assistant-einrichtung)*
 - **Urlaubsmodus** *(Konfiguration)*:
   - `select.urlaubsmodus_betriebsmodus` — Betriebsmodus bei aktivem Urlaubsmodus (Standard: `Stoßlüftung`)
   - `number.urlaubsmodus_intensitat` — Lüfterstufe bei aktivem Urlaubsmodus, 1–10 (Standard: `1`)
@@ -605,6 +607,11 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
 #### 📊 Lüftergeschwindigkeit pro Stufe (VentoMaxx V-Kennlinie)
 
 Der original VentoMaxx Lüfter (**ebm-papst 4412 F/2 GLL**) wird über ein **einzelnes PWM-Signal** gesteuert. Die Kennlinie folgt einer V-Form (gemessen via Oszilloskop), wobei 50% PWM den Stillstand markiert:
+
+| | **50 % PWM** | **30 % → 5 % PWM** | **70 % → 95 % PWM** |
+| --- | --- | --- | --- |
+| **Funktion** | Lüfter **STOPP** | Richtung A (Abluft / Raus) | Richtung B (Zuluft / Rein) |
+| **Drehzahl** | 0 RPM | steigt mit dem Abstand von 50 % | steigt mit dem Abstand von 50 % |
 
 | Stufe | Leistung | PWM Richtung A (Abluft) | PWM Richtung B (Zuluft) | RPM (ca.) |
 | :---: | :---: | :---: | :---: | :---: |
@@ -660,9 +667,10 @@ Diese Dokumentation enthält:
 
 - ESPHome YAML Syntax Best Practices
 - I²C Bus Konfiguration
-- SCD43 CO2-Sensor Konfiguration
 - ESP-NOW Kommunikation
 - Lüftersteuerung (PWM)
+
+> Das Dokument stammt aus der Entwicklungsphase und behandelt auch nicht mehr verwendete Komponenten (APDS9960, BME680, OLED-Display); Pins und Pakettypen darin sind veraltet. Den aktuellen Stand beschreiben der [Hardware, BOM & Verdrahtung Guide](documentation/de/de_hardware-and-wiring.md) und der [ESP-NOW Kommunikation Guide](documentation/de/de_esp-now-communication.md).
 
 ---
 
@@ -682,7 +690,7 @@ VentoSync/
 │   ├── en/                    # Englische Dokumentation
 │   ├── datasheets/            # PDF-Datenblätter
 │   └── screenshots/           # UI & Dashboard Screenshots
-├── EasyEDA-Pro/               # PCB-Hardware-Dateien (Schaltpläne, Gerber, BOM, Fotos)
+├── EasyEDA-Pro/               # PCB-Dokumentation (Layout-PDF, BOM, Bauteil-Datenblätter, Fotos; keine Gerber-Dateien)
 ├── ESPHome-VentoMaxx-Analyser/# Hardware-Analyse & PWM-Oszilloskop-Messtools
 ├── ha_integration_example/    # Home Assistant Dashboard-Vorlagen & Master-Node-Configs
 ├── images/                    # Bilder für die READMEs
@@ -691,6 +699,7 @@ VentoSync/
 ├── packages/                  # Modulare YAML-Konfigurationspakete
 │   ├── actuators/             # PID-Regler, Automationen, Schutz- & Urlaubslogik
 │   ├── base/                  # ESP32-C6 Basiskonfiguration, Geräteeinstellungen & WLAN/OTA
+│   ├── board/                 # Board-Pakete PCB v1.0 / v2.0 (Pinbelegung, Boot-Hooks)
 │   ├── communication/         # ESP-NOW Unicast- & Broadcast-Protokolle
 │   ├── globals/               # Strukturierte globale Variablen (Automation, Netzwerk, UI, Lüfter)
 │   ├── integration/           # Home Assistant Entitäten & Datenanbindung
@@ -721,7 +730,7 @@ VentoSync/
 
 Um dauerhafte 24/7-Stabilität, langfristige Wartbarkeit und saubere Codequalität zu gewährleisten, setzt VentoSync auf eine strikt entkoppelte Schichtenarchitektur:
 
-- **Strikte YAML-Modularisierung (`packages/`)**: Aufteilung in 8 thematische Domänenpakete (`base`, `communication`, `globals`, `io`, `sensors`, `actuators`, `integration`, `ui`). Sensor-Mocks (`mock_*.yaml`) sorgen für saubere Fallbacks ohne Kompilierfehler oder Log-Spamming bei verschiedenen Hardware-Varianten.
+- **Strikte YAML-Modularisierung (`packages/`)**: Aufteilung in 9 thematische Domänenpakete (`base`, `board`, `communication`, `globals`, `io`, `sensors`, `actuators`, `integration`, `ui`). Sensor-Mocks (`mock_*.yaml`) sorgen für saubere Fallbacks ohne Kompilierfehler oder Log-Spamming bei verschiedenen Hardware-Varianten.
 - **Nativer C++ Hilfsbibliotheks-Kern (`components/helpers/`)**: Komplexe Lambdas wurden aus dem YAML-Code in typensichere C++ Header ausgelagert (PID-Regelung, ESP-NOW Status-Synchronisation, Taster-/LED-Handler). Hardware-unabhängige Logik liegt in `components/ventilation_logic/` und der State-Machine und wird in der CI durch native C++ Unit-Tests (ASan/UBSan) abgedeckt; die an ESPHome gebundenen Helper prüfen die Firmware-Builds.
 - **Laufzeit- & Performance-Optimierungen**: Thread-sichere Eventverarbeitung mit `std::lock_guard`, Move-Semantik, NaN-sicherer PID-Regler, Flash-Schonung (8h NVS-Pufferung) und kombinierte NTC-Filterung (`filter_ntc_combined`).
 - **Deterministischer Boot-Ablauf**: Mehrstufige Initialisierungssequenz (`on_boot` Priorität -10) mit Peer-Wiederherstellung aus dem Cache, verzögertem Discovery-Broadcast und LED-Hardware-Selbsttest.
@@ -736,7 +745,7 @@ Jeder Merge in `master` veröffentlicht ein Firmware-Release; die Version wird p
 
 - **Eine Version pro PR**: `version.json` ist die einzige Quelle der Wahrheit. Jeder Firmware-PR erhöht sie einmal und ergänzt den passenden obersten Eintrag in `CHANGELOG.md`; reine Doku-/Tooling-PRs tragen stattdessen das Label `no-release`.
 - **Version Guard**: Ein verpflichtender PR-Check (`.github/scripts/check_version.py`) prüft, dass die Version höher als auf `master` ist, zum obersten CHANGELOG-Eintrag passt und ihr Tag noch nicht existiert.
-- **CI-Builds**: Die Firmware-Varianten stehen an einer Stelle in `.github/variants.json`. Pull Requests führen die Unit-Tests, eine Konsistenzprüfung (Variantenliste, Werkseinstellungen YAML ↔ C++), die YAML-Validierung aller Varianten und die Firmware-Builds von `ventosync-full` und `ventosync-v2-sgp41` aus; nach dem Merge werden alle 13 Varianten gebaut.
+- **CI-Builds**: Die Firmware-Varianten stehen an einer Stelle in `.github/variants.json`. Pull Requests führen die Unit-Tests, eine Konsistenzprüfung (Variantenliste, Werkseinstellungen YAML ↔ C++), die YAML-Validierung aller Varianten und die Firmware-Builds von `ventosync-full` und `ventosync-v2-sgp41` aus; nach dem Merge werden alle 11 Varianten (inkl. der generierten MQTT-Variante) gebaut.
 - **Release**: Der Merge erzeugt das GitHub-Release `v<version>` mit `.ota.bin` / `.factory.bin` und einem OTA-Manifest pro Variante; die Release-Notes sind der oberste CHANGELOG-Abschnitt. Ein bestehender Tag wird nie überschrieben.
 - **OTA & Transparenz**: Die Geräte finden Updates über ihr Varianten-Manifest (`update.firmware_update`); die Version wird in Home Assistant (`sensor.projektversion`) und im lokalen Web-Dashboard angezeigt.
 - **Lokale Builds**: `version_bump.py` erhöht die Version nur bei lokalen Builds (`esphome compile`, `upload_all.sh`) — solche Erhöhungen werden nie committet.

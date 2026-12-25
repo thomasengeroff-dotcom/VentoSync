@@ -28,7 +28,8 @@ The child protection mode locks the physical control panel buttons so the device
 ### Physical Device Control
 - **Activate/Deactivate**: Hold the **Mode** button for about **5 seconds** (confirmed after 4.5 s of continuous hold)
 - **Acknowledgment**: The 8 panel LEDs (power, 2 mode, 5 level) flash **2 times** on toggle
-- **Blocked press feedback**: All LEDs flash **3 times** when a blocked button is pressed
+- **Blocked press feedback**: All LEDs flash **3 times** when a blocked button is pressed briefly (Mode < 0.35 s, Level < 0.75 s, Power < 10 s)
+- **Exception**: The restart via the Power button (> 10 s) also works while the lock is active
 
 ### Technical Details
 

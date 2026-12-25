@@ -3,6 +3,8 @@
 [![Language: EN](https://img.shields.io/badge/Language-EN-red.svg)](../en/en_ai-powered-ventilation-control.md)
 
 
+> **Status:** Dieses Dokument ist eine Ideensammlung; KI und Wettervorhersage sind nicht Teil der Firmware. Einige der beschriebenen regelbasierten Funktionen gibt es bereits — Nachtkühlung (Sommer-Bypass) und Prüfung der absoluten Feuchte, siehe [Smart-Automatik Modus](de_smart-automatic-logic.md) — ebenso einen 24-h-Verlauf im RAM für das Web-Dashboard.
+
 ## Grundidee
 
 Eine intelligente, dezentrale Wohnraumlüftung, die nicht nur auf aktuelle Sensorwerte reagiert, sondern proaktiv handelt. Das System lernt aus historischen Daten (Innenraum) und externen Prognosen (Wetter), um die Effizienz zu maximieren und den Wohnkomfort zu steigern (z.B. Hitzeschutz im Sommer, Feuchteschutz im Winter).

@@ -28,7 +28,7 @@ VentoSync exposes a **dedicated switch** in Home Assistant that enables or disab
 | `switch.klima_koordination` ("Klima-Koordination") | `smart_climate_control` | **Switch**, room-wide | Off | Enable/disable HVAC coordination. Switching it on any device switches it on every device of the room (ESP-NOW). Persisted in flash. |
 
 When **disabled**, the ventilation ignores the AC state entirely and operates normally.
-When **enabled**, VentoSync listens to the room's AC state entity and applies the restricted profile described below **only while operating in the `Smart-Automatik` mode**. Manual modes (Heat Recovery, Cross-Ventilation, Boost, Off) are never modified — the feature is a *modifier* of the automatic logic, not a separate operating mode.
+When **enabled**, VentoSync evaluates the AC state pushed by Home Assistant and applies the restricted profile described below **only while operating in the `Smart-Automatik` mode**. Manual modes (Heat Recovery, Cross-Ventilation, Boost, Off) are never modified — the feature is a *modifier* of the automatic logic, not a separate operating mode.
 
 ### AC State Input (from Home Assistant)
 
@@ -38,7 +38,7 @@ Home Assistant **pushes** the AC state to the ventilation units with the API act
 | :--- | :--- | :--- |
 | `esphome.<device_name>_set_ac_active` | `active: true` / `false` | `true` = the AC is switched on in a conditioning mode. |
 
-* **Room-wide:** the pushed state is shared with all devices of the room over ESP-NOW (protocol v11 flag). HA therefore has to reach **at least one** device of the room; calling the action on every device adds redundancy. Each device broadcasts only the state HA pushed to *it* (never the room-wide result), so the flag cannot latch.
+* **Room-wide:** the pushed state is shared with all devices of the room over ESP-NOW (room flag, since protocol v10). HA therefore has to reach **at least one** device of the room; calling the action on every device adds redundancy. Each device broadcasts only the state HA pushed to *it* (never the room-wide result), so the flag cannot latch.
 * **Independent of the room ID:** unlike an imported entity, the action does not depend on a compile-time `room_id` substitution — the runtime room configuration (`config_room_id`) decides which devices share the state.
 * **Expiry:** a pushed state is trusted for **15 minutes** (`AC_STATE_MAX_AGE_MS`). The HA automation re-sends it periodically (recommended every 5 min, see [Home Assistant Setup](#️-home-assistant-setup)); this also covers device reboots and HA restarts.
 * **Diagnostics:** the last pushed value is shown as `binary_sensor.klima_aktiv_ha_signal` ("Klima aktiv (HA-Signal)").
@@ -114,13 +114,15 @@ The original concept disabled humidity control completely. That is only safe whi
 | **Enter** | Indoor rH ≥ **70 %** **and** ventilation can dry the room (outdoor absolute humidity < indoor, Magnus formula — same enthalpy guard as the humidity PID) | Same as the CO2 emergency: restrictions lifted, dual-PID active, heat recovery enforced. |
 | **Release** | Indoor rH ≤ **65 %** **or** outdoor air becomes more humid than indoor air | Throttled profile resumes. |
 
-If the outdoor air is muggier than the room, ventilating would *add* moisture — the guard stays silent and leaves dehumidification to the AC.
+If the outdoor air is muggier than the room, ventilating would *add* moisture — the guard stays silent and leaves dehumidification to the AC. Without `sensor.outdoor_humidity` this cannot be checked, so the guard never engages.
+
+> **NOx boost (rooms with an SGP41 board):** a **strong** NOx event (index ≥ 150) also lifts the level cap while the boost runs; a weaker boost stays inside the cap. See [Smart automatic Mode, section 8](en_smart-automatic-logic.md#8-nox-boost-sgp41--sht45-board-since-01038).
 
 ### 3. Missing CO2 Reading (Room-Wide)
 
 The health guarantee of this feature rests on a CO2 measurement (SCD43, or the SGP41 VOC CO2 equivalent via `effective_co2`). The measurement is **room-wide**: every device shares its own effective CO2 in the ESP-NOW packet, and the coordinator evaluates the **highest** CO2 of the local sensor and all peers whose reading is at most 5 minutes old (`ventosync::room::PEER_DATA_MAX_AGE_MS`; two heartbeats for longer sync intervals). A device without its own sensor (`radar_only` / `nosensor` / `NTConly` variants) therefore coordinates on the room's measurement. The log line marks values that came from a peer with "via Peer".
 
-The **mold guard** works the same way: it uses the highest relative humidity of the local SCD41 and all fresh peers (`room_humidity`), together with the temperature measured at the same spot for the absolute-humidity check. It therefore also protects rooms whose Master has no humidity sensor.
+The **mold guard** works the same way: it uses the highest relative humidity of the local sensor board (SCD43 / SHT45) and all fresh peers (`room_humidity`), together with the temperature measured at the same spot for the absolute-humidity check. It therefore also protects rooms whose Master has no humidity sensor.
 
 Only if **no device in the room** delivers a CO2 value does the coordinator report **"Ausgesetzt (kein CO2-Wert im Raum)"** and refrain from throttling. Heat recovery is still enforced while the AC is active.
 
@@ -128,7 +130,7 @@ Only if **no device in the room** delivers a CO2 value does the coordinator repo
 
 ## Transition Behavior
 
-* **AC turns on:** The restricted profile applies immediately on the device that received the HA action and on the other devices of the room with their next ESP-NOW heartbeat (default every 60 s). The fan ramps down by at most 1 level per 10-second cycle, e.g. Level 6 → 3 within ~30 s; the level window is always enforced, also when the fan was running above the cap.
+* **AC turns on:** The restricted profile applies immediately on the device that received the HA action and shortly afterwards on the other devices of the room: a changed AC state is sent over ESP-NOW at once (within about 1 s) and applied in their next 10-second cycle; the heartbeat (default every 60 s) repeats it. The fan ramps down by at most 1 level per 10-second cycle, e.g. Level 6 → 3 within ~30 s; the level window is always enforced, also when the fan was running above the cap.
 * **AC turns off:** The firmware waits for **120 s of continuous "off"** before releasing the restrictions (`AC_RELEASE_DELAY_MS`). This absorbs short Home Assistant reconnects and users toggling the AC briefly. For split units whose integration only exposes `hvac_action`, derive the pushed state from a template binary sensor with `delay_off` (see below) to smooth compressor cycling further.
 * **Release:** Limits and setpoint return to the user's normal values, the CO2 PID integral is reset on every setpoint change and the humidity PID integral is reset when it is re-enabled, so no wind-up from the throttled period carries over. The fan ramps back up by ±1 level per 10 s.
 * **Setpoint authority:** The HA slider `auto_co2_threshold` and the ESP-NOW config sync both write the CO2 PID target. The coordinator re-asserts the correct target every cycle, so a slider change during AC operation cannot silently break the relaxed setpoint.
@@ -193,7 +195,7 @@ The state is published as the diagnostic text sensor **"Klima-Koordination Statu
 | `Klima-Koordination Status` | `hvac_status` | Text sensor (diagnostic) | — | — | Current coordinator state (see table above). |
 | `Klima aktiv (HA-Signal)` | `hvac_ac_active` | Binary sensor (diagnostic) | — | — | AC state last pushed by Home Assistant to this device (action `set_ac_active`). |
 
-All sliders and the switch are `entity_category: config`, persisted in NVS and take effect at the next evaluation cycle. The switch and the three sliders are **room-wide settings**: change them on any one device and the value is pushed to all peers of the room over ESP-NOW immediately (`sync_settings_to_peers()`), and the Master's heartbeat re-asserts it, exactly like the Smart-Automatik min/max levels. Their first-boot values come from the substitutions `hvac_default_co2_threshold`, `hvac_default_emergency_co2` and `hvac_default_max_fan_level` in `ventosync_base.yaml` (switch: off). Values received from a peer are only adopted inside the slider ranges above; the coordinator additionally clamps them (constants `CO2_THRESHOLD_*`, `EMERGENCY_CO2_*`, `MAX_FAN_LEVEL_CONFIG_*` in `hvac_coordinator.h`). Fixed constants (`MIN_FAN_LEVEL = 1`, mold guard 70 % / 65 %, release delay 120 s, emergency margin 100 ppm) are defined in `hvac_coordinator.h`.
+All sliders and the switch are `entity_category: config`, persisted in NVS and take effect at the next evaluation cycle. The switch and the three sliders are **room-wide settings**: change them on any one device and the value is pushed to all peers of the room over ESP-NOW immediately (`sync_settings_to_peers()`), and the Master's heartbeat re-asserts it, exactly like the Smart-Automatik min/max levels. Their first-boot values come from the substitutions `hvac_default_co2_threshold`, `hvac_default_emergency_co2` and `hvac_default_max_fan_level` in `packages/base/ventosync_core.yaml` (switch: off). Values received from a peer are only adopted inside the slider ranges above; the coordinator additionally clamps them (constants `CO2_THRESHOLD_*`, `EMERGENCY_CO2_*`, `MAX_FAN_LEVEL_CONFIG_*` in `hvac_coordinator.h`). Fixed constants (`MIN_FAN_LEVEL = 1`, mold guard 70 % / 65 %, release delay 120 s, emergency margin 100 ppm) are defined in `hvac_coordinator.h`.
 
 ---
 
@@ -236,9 +238,9 @@ automation:
 
 ---
 
-## Multi-Device Rooms (ESP-NOW, Protocol v11)
+## Multi-Device Rooms (ESP-NOW)
 
-The `VentilationPacket` carries the Smart Climate Control fields `room_co2`, `hvac_co2_threshold`, `hvac_emergency_co2`, `hvac_max_fan_level` (since v8) and `room_flags` (since **v10**: bit 0 = room-wide switch, bit 1 = the sender's own HA AC state; bit 2 = its own HA window state for the [Window Guard](en_window-guard-ha-setup.md); bit 3 = its own radar presence since 0.10.23). All devices of a room must run the same firmware version — a simultaneous OTA rollout, as with every protocol bump. Five mechanisms keep a room group consistent:
+The `VentilationPacket` carries the Smart Climate Control fields `room_co2`, `hvac_co2_threshold`, `hvac_emergency_co2`, `hvac_max_fan_level` (since v8) and `room_flags` (since **v10**: bit 0 = room-wide switch, bit 1 = the sender's own HA AC state; bit 2 = its own HA window state for the [Window Guard](en_window-guard-ha-setup.md); bit 3 = its own radar presence since 0.10.23; the remaining bits serve the NOx boost and the setup wizard). All devices of a room must run the same firmware version — a simultaneous OTA rollout, as with every protocol bump. Five mechanisms keep a room group consistent:
 
 1. **Shared CO2:** Every device broadcasts its effective CO2; devices without a sensor evaluate the coordinator with the room's reading (see [Missing CO2 Reading](#3-missing-co2-reading-room-wide)).
 2. **Room-wide settings:** The switch and the three sliders are synchronized through the existing config-sync path (`handle_config_sync()`): a change on any device is sent as `MSG_STATE` to all peers, and the Master's `MSG_SYNC` heartbeat re-asserts the values on slaves.

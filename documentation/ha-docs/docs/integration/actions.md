@@ -84,6 +84,7 @@ Alle anderen Steuerungen laufen über die normalen Home-Assistant-Actions der je
 | `select` | `select.select_option` | Betriebsmodus, Urlaubsmodus, Phase |
 | `number` | `number.set_value` | Grenzwerte, Stufen, Dauer |
 | `switch` | `switch.turn_on`, `switch.turn_off`, `switch.toggle` | Klima-Koordination, NOx, Kindersicherung |
+| `text` | `text.set_value` | Gerätename |
 | `button` | `button.press` | Filter-Reset, Neustart |
 | `update` | `update.install` | Firmware-Update |
 
@@ -98,6 +99,8 @@ In einer Richtung ruft die Firmware selbst eine Home-Assistant-Action auf: Die *
 | ≥ 50 °C | `<Gerätename>: Achtung: Traco-Netzteil Derating-Grenze erreicht: 52.3°C` | Warn-Blinken der Master-LED |
 | ≥ 60 °C | Titel `WRG NOT-AUS (Überhitzung)`, Text `… KRITISCHE TEMPERATUR (61.0°C)! Not-Abschaltung eingeleitet!` | Not-Abschaltung: Lüfter stoppt, Gerät geht für 60 min in den Tiefschlaf |
 | < 48 °C | `<Gerätename>: Entwarnung: Temperatur wieder im sicheren Bereich (47.5°C)` | Warnung aufgehoben |
+
+`<Gerätename>` ist hier die Substitution `friendly_name` der Firmware (Standard `VentoSync - Smart HRV`), nicht der Name aus Home Assistant — ohne eigene Anpassung lautet er bei allen Geräten gleich.
 
 :::caution Freigabe in der ESPHome-Integration
 Damit diese Meldungen ankommen, muss das Gerät Home-Assistant-Aktionen ausführen dürfen: *Einstellungen → Geräte & Dienste → ESPHome → Gerät → Konfigurieren →* „Erlaube dem Gerät, Home Assistant-Aktionen auszuführen“. Ohne Freigabe schützt sich das Gerät trotzdem, nur die Benachrichtigung fehlt. `notify.notify` muss in Home Assistant auf einen Benachrichtigungsdienst zeigen (z. B. die Companion-App).

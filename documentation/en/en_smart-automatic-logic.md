@@ -82,10 +82,10 @@ graph TD
 ### 1. Sensor Fusion & Fallbacks
 The system ensures stability even if a local sensor fails.
 - **CO2 Fallback Chain** (in `effective_co2` template sensor): Local SCD43 → local SGP41 VOC CO2 equivalent (`sgp41` variants) → Hold last value (up to 5 min) → NaN.
-- **Temperature Fallback Chain** (in `auto_mode.h`, `get_effective_temperatures()`): Local SCD43 Temperature → NTC Phase-Locked Values → **fresh peer data via ESP-NOW** → **own last valid reading** (`HeldReading`, up to 30 min) → NaN.
+- **Temperature Fallback Chain** (in `auto_mode.h`, `get_effective_temperatures()`): Local sensor board (SCD43 / SHT45) → NTC Phase-Locked Values → **fresh peer data via ESP-NOW** → **own last valid reading** (`HeldReading`, up to 30 min) → NaN.
 - **Phase-Locked NTC Sensors**: The NTC sensors are physically fixed in the air duct, so the assignment never changes: `temp_zuluft` is the outdoor sensor, `temp_abluft` the indoor one. A phase-lock filter in `climate.h` lets each NTC publish only during the ventilation phase in which it actually faces its own air stream (indoor NTC during exhaust, outdoor NTC during intake) and freezes it at its last value otherwise.
   - In **heat recovery** the direction alternates every 50–70 s, so both sensors are refreshed within one cycle and both values are used.
-  - In **continuous ventilation** (summer bypass) the direction no longer alternates, so one NTC stays frozen permanently. That frozen value is deliberately **not used and not broadcast** — the fusion chain above fills the gap, and `guard_summer_bypass()` (see section 4) returns to heat recovery if it cannot.
+  - In **continuous ventilation** (summer bypass) the direction no longer alternates, so one NTC gets no new value: it stays frozen and turns `unknown` after about 2–3 min (`ntc_timeout`, 120 s). The frozen value is deliberately **not used and not broadcast** — the fusion chain above fills the gap, and `guard_summer_bypass()` (see section 4) returns to heat recovery if it cannot.
 - **Room-wide CO2 and humidity**: For the Smart Climate Control guards the logic does not use the local sensor alone but the **room-wide worst case** — the highest CO2 (`get_room_max_co2()`) and the highest relative humidity (wettest spot) among the local sensor and all fresh peers.
 
 ### 2. Humidity Management (Enthalpy Logic)
@@ -94,6 +94,7 @@ VentoSync prevents "moisture intake" during humid summer days or rainy weather.
 - **Guard Condition**: Dehumidification via PID is only allowed if:
   $$Absolute\_Humidity_{Outdoor} < Absolute\_Humidity_{Indoor}$$
   This ensures that ventilation actually removes water from the building rather than bringing it in.
+- **Requirement**: `sensor.outdoor_humidity` from Home Assistant. Without it the humidity demand is ignored — see [📄 Humidity Management](en_humidity-management.md).
 
 ### 3. Dual-PID Priority Control
 Two independent PID controllers run in the background (defined in [`logic_pid.yaml`](../../packages/actuators/logic_pid.yaml)):
@@ -114,9 +115,9 @@ The result above is the demand of the **local** sensors. On top of that, every d
 - While the mode-switch hold-off (see below) is active, the device broadcasts `NaN` as well, because its own PID output is not yet trustworthy.
 
 **Mode-switch Hold-off**:
-Right after switching **into** Smart-Automatik the PID outputs are still stale for a few cycles (the controller's proportional term overwrites the values `system_lifecycle.h` reset to zero). For `MODE_SWITCH_HOLDOFF_MS` (15 s ≈ 1.5 CO2 PID cycles) the demand is therefore forced to `0`, so the fan starts from the minimum level and only ramps up once a genuine sensor cycle has completed.
+Right after switching **into** Smart-Automatik the PID outputs are still stale for a few cycles (the controller's proportional term overwrites the values `system_lifecycle.h` reset to zero). For `MODE_SWITCH_HOLDOFF_MS` (15 s) the demand is therefore forced to `0`, so the automatic first heads for the minimum level instead of jumping to a stale demand.
 
-**No data at all**: if neither the local sensors nor any peer deliver a usable demand, the result is `NaN` and the cycle aborts **without changing the fan level** — the last state is held rather than falling back to a default.
+**No data at all**: if neither the local sensors nor any peer deliver a value, the fan runs at the **minimum level** (`Smart-Automatik Min Lüfterstufe`): the CO2 PID outputs `0` without a sensor value, i.e. "no demand". Only if the demand itself were `NaN` would the cycle abort without changing the level (safety net).
 
 ### 4. Summer Cooling (Bypass Simulation)
 Since decentralized units typically lack a physical bypass flap, the logic simulates a bypass by disabling the reversing cycle.
@@ -124,7 +125,7 @@ Since decentralized units typically lack a physical bypass flap, the logic simul
 - **Release**: "Sommerbetrieb" OFF, or Outdoor ≥ Indoor − 0.5°C, or Indoor < threshold − 0.5°C.
 - **Action**: Switch to `MODE_VENTILATION` (one-way flow, no timer).
 - **Indoor temperature**: sensor board at H2 (SCD43 or SHT45), else the indoor NTC, else a peer / the last reading (≤ 30 min). The BMP390 on the main board is never used — it measures the board / power supply (10–15 K above the room; until 0.11.0 it kept the bypass on).
-- **Temperatures**: In one-way flow only the NTC facing its own air stream is measurable (intake: outdoor, exhaust: indoor). The other value comes from a peer, else from the device's last reading (≤ 30 min); if still unknown, `guard_summer_bypass()` returns to heat recovery and blocks re-entry for 5 min (`SUMMER_COOLING_REMEASURE_MS`) to re-measure.
+- **Temperatures**: In one-way flow only the NTC facing its own air stream is measurable (intake: outdoor, exhaust: indoor). The other value comes from a peer, else from the device's last reading (≤ 30 min); if still unknown, `guard_summer_bypass()` returns to heat recovery and blocks re-entry for 5 min (`ventosync::summer::REMEASURE_MS`) to re-measure.
 - **Benefit**: Draws in cool night air efficiently without warming it up in the ceramic heat exchanger.
 
 ### 5. Master/Slave Synchronization (Room Authority)
@@ -198,7 +199,8 @@ automation:
 | `Smart-Automatik: CO2 Grenzwert` | `auto_co2_threshold` | `auto_co2_threshold_val` | 1000 ppm | Target setpoint for the CO2 PID. |
 | `Smart-Automatik: Feuchte Grenzwert` | `auto_humidity_threshold` | `auto_humidity_threshold_val` | 60 % | Target setpoint for the humidity PID. |
 | `Smart-Automatik: Sommerkühlung Schwelle` | `auto_summer_cooling_threshold` | `summer_cooling_threshold` | 22 °C | Indoor temperature above which the summer bypass may engage (section 4), room-wide (protocol v15). |
-| `Sommerbetrieb` | `sommerbetrieb` | — | (binary) | Season gate from HA; `false` while HA is offline (heat recovery stays active). |
+| `Smart-Automatik: Übersteuerung Dauer` | `auto_override_duration` | `auto_override_duration_val` | 60 min | Duration of a level override (30–300 min, section 7). |
+| `Sommerbetrieb` | `sommerbetrieb` | — | (binary) | Season gate from HA; keeps its last value while HA is offline; after a reboot without HA it counts as `false` (heat recovery stays active). |
 | `Klima-Koordination` | `smart_climate_control` | `hvac_enabled_val` | Off | Enables the HVAC coordination modifier, room-wide (section 6). |
 | `Klima-Koordination: CO2 Grenzwert` | `hvac_co2_threshold` | `hvac_co2_threshold_val` | 1200 ppm | Relaxed CO2 setpoint while the AC is active. |
 | `Klima-Koordination: Max Lüfterstufe` | `hvac_max_fan_level` | `hvac_max_fan_level_val` | 3 | Fan level cap while the AC is active. |
@@ -206,7 +208,7 @@ automation:
 | `NOx-Stoßlüftung` | `nox_boost_switch` | `nox_boost_enabled_val` | Off | Room-wide NOx boost switch (section 8). |
 | `NOx-Stoßlüftung: Schwelle` | `nox_boost_threshold` | `nox_boost_threshold_val` | 20 | NOx index that starts the boost (20–100, per device, `sgp41` variants only). |
 
-The HA entity IDs are derived from the display names (e.g. `number.smart_automatik_min_lufterstufe`) — see [📄 Home Assistant Entities](en_home-assistant-entities.md). All sliders and the HVAC switch are room-wide settings: a change on any device is sent to its peers as `MSG_STATE` and re-asserted by the Master's heartbeat.
+The HA entity IDs are derived from the display names (e.g. `number.smart_automatik_min_lufterstufe`) — see [📄 Home Assistant Entities](en_home-assistant-entities.md). All sliders (except the NOx threshold) and both switches are room-wide settings: a change on any device is sent to its peers as `MSG_STATE` and re-asserted by the Master's heartbeat.
 
 ---
 

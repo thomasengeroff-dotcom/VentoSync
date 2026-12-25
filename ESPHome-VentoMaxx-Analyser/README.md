@@ -7,7 +7,7 @@ Dieses Tool dient dazu, das PWM-Signal der **originalen VentoMaxx-Steuerung** ab
 - **Signal-Capturing**: Aufzeichnung des Duty Cycle der Originalsteuerung.
 - **Logik-Validierung**: Überprüfung, ob die Steuerung nach dem VarioPro-Standard (50% STOP) oder einer herstellerspezifischen Kurve arbeitet.
 - **Invertierungs-Check**: Feststellen, ob das Signal "High-Active" oder "Low-Active" (via MOSFET) ausgegeben wird.
-- **Frequenz-Messung**: Ermittlung der PWM-Frequenz (Standard: 2000 Hz).
+- **Frequenz-Messung**: Ermittlung der PWM-Frequenz (Standard: 2000 Hz) – im YAML auskommentiert (kollidiert mit der Duty-Cycle-Messung auf GPIO0), gemessen wurde mit dem Oszilloskop.
 
 ## Hardware-Voraussetzungen
 
@@ -24,7 +24,7 @@ Original PWM Signal (12V) ---- [ 22 kOhm (R1) ] ----+---- GPIO0 (D0 am XIAO)
 GND (VentoMaxx) ------------------------------------+---- GND (XIAO)
 ```
 
-*Berechnung: 12V * (10 / (22+10)) = 3.75V (Theoretisch). In der Praxis liegt das Signal oft bei ~11.26V, was ca. **3.52V** am Pin ergibt – sicher für den ESP32-C6.*
+*Berechnung: 12V * (10 / (22+10)) = **3.75V** – das liegt über den 3.6V, die der ESP32-C6 verträgt. Die gemessenen ~11.26V (→ 3.52V) sind ein **Mittelwert** des Multimeters bei ~94 % Tastverhältnis, nicht der Spitzenwert. Für einen sicheren Pegel bei 12V-Spitzen R1 größer wählen, z.B. **27 kOhm**: 12V * (10 / (27+10)) = 3.24V.*
 
 ## Software & Konfiguration
 
