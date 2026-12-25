@@ -51,17 +51,17 @@ Außen → Keramikspeicher → Innenraum (vorgewärmt)
 
 ### NTC Sensoren (Temperatur-Stabilisierung)
 
-Die NTC Sensoren messen die Temperatur am Keramikspeicher innen und außen (`temp_zuluft` und `temp_abluft`). Da die Lüfterrichtung im Wärmerückgewinnungs-Modus zyklisch (z.B. alle 70 Sekunden) wechselt, benötigen die Sensoren aufgrund ihrer thermischen Masse eine gewisse Zeit, um sich an die neue Lufttemperatur anzupassen. Um die Messung möglichst genau zu machen, werden sehr kleine NTC Sensoren genutzt, mit möglichst geringer Masse und hoher Genauigkeit. Dadurch wird die Anpassung an die wechselnde Temperatur je nach Lüftungsrichtung möglichst schnell und präzise.
+Die NTC Sensoren messen die Temperatur am Keramikspeicher außen und innen (`temp_zuluft` und `temp_abluft`). Da die Lüfterrichtung im Wärmerückgewinnungs-Modus zyklisch (z.B. alle 70 Sekunden) wechselt, benötigen die Sensoren aufgrund ihrer thermischen Masse eine gewisse Zeit, um sich an die neue Lufttemperatur anzupassen. Um die Messung möglichst genau zu machen, werden sehr kleine NTC Sensoren genutzt, mit möglichst geringer Masse und hoher Genauigkeit. Dadurch wird die Anpassung an die wechselnde Temperatur je nach Lüftungsrichtung möglichst schnell und präzise.
 Um fehlerhafte Zwischenwerte in Home Assistant zu vermeiden und die wahren thermischen Grenzwerte exakt zu erfassen, nutzen beide Sensoren eine **intelligente, vereinheitlichte und phasengesteuerte Temperatur-Stabilisierung**:
 
 - **Phase-Lock:** Das System verwirft Messwerte während der "falschen" Luftrichtung explizit (z.B. Innensensor während der Zuluft-Phase). Dies verhindert, dass der Puffer mit bereits erwärmter/gekühlter Luft verfälscht wird.
-- **Thermische Wartezeit:** Nach einem Richtungswechsel (Push/Pull) wird die Messwertübertragung für **40% der Zyklusdauer (min. 15s)** pausiert, damit sich der NTC an den neuen Luftstrom anpassen kann.
+- **Thermische Wartezeit:** Nach einem Richtungswechsel (Push/Pull) wird die Messwertübertragung für **40% der Phasendauer (eine Richtung, min. 15s)** pausiert, damit sich der NTC an den neuen Luftstrom anpassen kann.
 - **Kombinierter Filter:** Alle Stufen (Phase-Lock, History-Invalidierung, Stabilitätscheck und saisonale Selektion) sind in einer einzigen, performanten C++ Funktion (`filter_ntc_combined`) vereint.
 - **Dynamische Saison-Selektion:**
   - **Winter/Übergang:** Der Außensensor nimmt den Minimalwert (wahre kalte Außenluft), der Innensensor den Maximalwert (wahre warme Raumluft).
   - **Sommer-Kühlung:** Wenn die Außenluft heißer ist als die Innenluft, kehrt sich die Logik automatisch um (Außen nimmt Max, Innen nimmt Min).
 - **Median-Fallback:** Sollte ein Referenzsensor temporär ausfallen, nutzt das System den Median der letzten 3 Werte als sicheren Kompromiss.
-- **120s Failsafe-Timeout:** Ein großzügiger Watchdog hält die Sensoren in Home Assistant "online", auch wenn während langer Lüftungsphasen durch den Phase-Lock zeitweise keine Werte geliefert werden.
+- **120s Failsafe-Timeout:** Ein großzügiger Watchdog hält die Sensoren in Home Assistant "online", auch wenn der Phase-Lock während der Gegenphase keine Werte liefert. Ohne Richtungswechsel (z. B. *Durchlüften*) wird der NTC außerhalb seines eigenen Luftstroms nach etwa 2–3 Minuten *unbekannt*.
 
 *Hinweis zur Redundanz:* `temp_zuluft` (Außen-NTC) liefert bei nach innen gerichtetem Luftstrom die tatsächliche Außentemperatur. `temp_abluft` (Innen-NTC) liefert bei nach außen gerichtetem Luftstrom die Raumtemperatur und dient als Redundanz zum präziseren Sensorboard. Die Smart-Automatik nimmt die Innentemperatur vom Sensorboard an H2 (SCD43 oder SHT45), danach vom Innen-NTC; der BMP390 auf der Hauptplatine misst die Platine bzw. das Netzteil (10–15 K über dem Raum) und wird nie als Raumtemperatur verwendet.
 
@@ -117,8 +117,8 @@ Moduswechsels), wird verworfen. Der Wert braucht alle drei NTC-Messwerte (Zuluft
 
 | Parameter                 | Auswirkung                          | Empfehlung      |
 | :------------------------ | :---------------------------------- | :-------------- |
-| **Zyklusdauer**           | Längere Zyklen = bessere Speicherung| 70-90s optimal  |
-| **Lüftergeschwindigkeit** | Langsamer = mehr Wärmeübertragung   | 60-80%          |
+| **Zyklusdauer**           | Folgt automatisch der Lüfterstufe (nicht einstellbar) | 70 s pro Richtung auf Stufe 1 → 50 s auf Stufe 10 |
+| **Lüftergeschwindigkeit** | Langsamer = mehr Wärmeübertragung   | Niedrigste Stufe mit guter Luftqualität |
 | **Keramikvolumen**        | Mehr Masse = mehr Speicher          | Größer ist besser|
 | **Außentemperatur**       | Kälter = höhere Effizienz möglich   | -               |
 
@@ -130,7 +130,7 @@ Bei Verwendung mehrerer Geräte im gleichen Raum:
 
 ```text
 Gerät A: Phase A (Zuluft)  ←→  Gerät B: Phase B (Abluft)
-         ↓ 70s wechseln ↓
+         ↓ Wechsel nach 50–70s ↓
 Gerät A: Phase B (Abluft) ←→  Gerät B: Phase A (Zuluft)
 ```
 

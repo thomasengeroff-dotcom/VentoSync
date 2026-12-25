@@ -14,15 +14,17 @@ Entitäten für die Erstinbetriebnahme (Raumzuordnung), das ESP-NOW-Netz der Ger
 | ID Gerät | `number.…_id_gerat` | Number | 1 – 25 | 1 | config |
 | Geräte-Phase (A\|B) | `select.…_gerate_phase_a_b` | Select | `Phase A (Startet mit Zuluft)`, `Phase B (Startet mit Abluft)` | Phase A | – |
 | Lüftertyp | `select.…_luftertyp` | Select | `VentoMaxx Original (ebm-papst 4412)`, `ebm-papst AxiRev 126` | VentoMaxx Original | config |
+| Gerätename | `text.…_geratename` | Text | höchstens 31 Byte (Umlaute zählen doppelt) | leer | config |
 | Auf Standardwerte zurücksetzen | `button.…_auf_standardwerte_zurucksetzen` | Button | — | — | config |
 
-Alle Werte gelten **pro Gerät** und werden gespeichert. Die Standardwerte kommen aus den Substitutionen `floor_id`, `room_id`, `device_id` und `is_phase_a` der Varianten-YAML.
+Alle Werte gelten **pro Gerät** und werden gespeichert. Die Standardwerte der IDs kommen aus den Substitutionen `default_floor_id`, `default_room_id` und `default_device_id` (`packages/base/device_config.yaml`); die Phase startet immer mit Phase A.
 
-- **Stockwerk + Raum** bestimmen die Raumgruppe. Geräte mit gleichen Werten finden sich automatisch per ESP-NOW.
+- **Stockwerk + Raum** bestimmen die Raumgruppe. Geräte mit gleichen Werten finden sich automatisch per ESP-NOW. Den Wert `0` nicht verwenden: Mit Stockwerk oder Raum 0 sucht ein Gerät keine anderen Geräte.
 - **Gerät 1** ist der Master des Raums. Jede Geräte-ID darf pro Raum nur einmal vorkommen.
 - **Phase:** Bei einem Paar bekommt ein Gerät Phase A, das andere Phase B — so bläst immer eines herein, während das andere absaugt.
 - **Lüftertyp** (seit 1.1.0): der in diesem Gerät eingebaute Lüfter. Er bestimmt die PWM-Kennlinie und die Luftmenge je Stufe — mit dem **ebm-papst AxiRev 126** sind die 10 Stufen gleichmäßig von 893 U/min (17 m³/h, wie Stufe 1 des Original-Lüfters) bis 2310 U/min (ca. 44 m³/h, etwa das Maximum des Original-Lüfters) verteilt; seine lauteren Drehzahlen darüber werden nicht genutzt (seit 1.1.4). Am besten in allen Geräten eines Raums denselben Lüfter verwenden. Standard aus der Substitution `default_fan_type`.
-- **Auf Standardwerte zurücksetzen** setzt Stockwerk, Raum, Gerät und Phase auf die Standardwerte zurück (den Lüftertyp nicht); das Web-Dashboard bietet danach wieder seinen Einrichtungs-Assistenten an (seit 0.10.56).
+- **Gerätename**: frei wählbarer Name, den das Web-Dashboard anzeigt — auch auf den Dashboards der anderen Geräte des Raums. Er ist unabhängig vom Gerätenamen in Home Assistant, den die Firmware nicht lesen kann.
+- **Auf Standardwerte zurücksetzen** setzt Stockwerk, Raum, Gerät und Phase auf die Standardwerte zurück (Lüftertyp und Gerätename nicht); das Web-Dashboard bietet danach wieder seinen Einrichtungs-Assistenten an (seit 0.10.56).
 - Ohne Home Assistant richtet der **Einrichtungs-Assistent** im Web-Dashboard (`http://<geräte-ip>/`) Raum, Geräte-ID (mit Prüfung auf doppelte IDs im Raum), Phase, Lüftertyp und die raumweiten Grundeinstellungen ein.
 
 Typische Belegung für zwei Räume mit je einem Paar:
@@ -57,7 +59,7 @@ Die Sensoren werden jede Minute aktualisiert. Sie tragen denselben Namen wie die
 
 | Entität | Entitäts-ID | Typ | Werte | Gültigkeit | Kategorie |
 | --- | --- | --- | --- | --- | --- |
-| Sync Intervall | `number.…_sync_intervall` | Number | 1 – 360 min, Standard 1 | Raum | – |
+| Sync Intervall | `number.…_sync_intervall` | Number | 1 – 5 min, Standard 1 | Raum | – |
 | ESP-NOW Peers | `sensor.…_esp_now_peers` | Text-Sensor | MAC-Adressen, kommagetrennt, oder `Keine Peers` | Gerät | diagnostic |
 | ESP-NOW Peerprüfung | `switch.…_esp_now_peerprufung` | Switch | an / aus, Standard an | Gerät | – |
 | Force ESPNOW Discovery | `button.…_force_espnow_discovery` | Button | — | Gerät | diagnostic |
@@ -65,7 +67,7 @@ Die Sensoren werden jede Minute aktualisiert. Sie tragen denselben Namen wie die
 - **Sync Intervall** — Abstand der Heartbeats, mit denen der Master den Raum abgleicht. Kürzer = schnellere Anzeige der Peer-Werte im Web-Dashboard, länger = weniger Funkverkehr. Änderungen am Modus oder an Einstellungen werden unabhängig davon sofort übertragen.
 - **ESP-NOW Peers** — die erreichbaren Geräte des eigenen Raums. Leer bleibt die Liste bei einem Einzelgerät oder wenn Stockwerk/Raum nicht übereinstimmen.
 - **ESP-NOW Peerprüfung** — bei `an` blinkt die Master-LED, wenn ein bekanntes Gerät des Raums länger als 3 Minuten nichts gesendet hat. Bei Einzelgeräten ausschalten.
-- **Force ESPNOW Discovery** — sucht sofort nach Geräten des Raums, z. B. nach dem Ändern von Stockwerk oder Raum. Automatisch geschieht das beim Start.
+- **Force ESPNOW Discovery** — sucht sofort nach Geräten des Raums. Automatisch geschieht das beim Start, nach dem Ändern von Stockwerk oder Raum und jede Minute, solange kein Peer bekannt ist.
 
 ## System
 
@@ -77,7 +79,7 @@ Die Sensoren werden jede Minute aktualisiert. Sie tragen denselben Namen wie die
 | IP-Adresse | `sensor.…_ip_adresse` | Text | – | IP des Geräts, z. B. für das Web-Dashboard `http://<ip>/`. |
 | Laufzeit | `sensor.…_laufzeit` | h | diagnostic | Zeit seit dem letzten Start. |
 | Freier Speicher (RAM) | `sensor.…_freier_speicher_ram` | B | diagnostic | Freier Heap. |
-| Watchdog Restarts | `sensor.…_watchdog_restarts` | Anzahl | diagnostic | Vom Watchdog ausgelöste Neustarts. |
+| Watchdog Restarts | `sensor.…_watchdog_restarts` | Anzahl | diagnostic | Neustarts durch Watchdog, Absturz oder Spannungseinbruch. |
 | Internal ESP32-C6 Temperature | `sensor.…_internal_esp32_c6_temperature` | °C | diagnostic | Chiptemperatur. |
 | ESPHome Version | `sensor.…_esphome_version` | Text | – | ESPHome-Version der Firmware. |
 | Projektversion | `sensor.…_projektversion` | Text | diagnostic | VentoSync-Version, z. B. `0.10.39`. |

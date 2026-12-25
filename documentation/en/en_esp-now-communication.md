@@ -27,13 +27,13 @@ Standard Wi-Fi, on the other hand, creates a hard dependency on an active extern
 ## ⚡ Core Advantages
 
 * 🌐 **Complete Wi-Fi Independence**: Devices do not rely on an active Wi-Fi access point for synchronized operation. If the home router reboots or fails, all room ventilation groups continue operating synchronously without interruption.
-* 🛡️ **Network Immunity**: Direct point-to-point transmission avoids Wi-Fi traffic congestion and channel interference.
-* ⚡ **Microsecond-Level Latency**: Because packets require no TCP/IP handshake after discovery, directional reversal commands for paired push-pull units are transmitted synchronously and seamlessly.
+* 🛡️ **Network Immunity**: Direct point-to-point transmission does not depend on the router or its load. It uses the same 2.4 GHz channel as the Wi-Fi, though, so strong radio interference there affects it too.
+* ⚡ **Very Low Latency**: Packets require no TCP/IP handshake after discovery. Each unit times its direction changes itself; the Master sends its cycle position at every change and with every heartbeat, and the other units re-align as soon as they are off by more than 500 ms.
 * 🔌 **Zero Interconnect Cabling**: No control wiring needed between walls or across floors.
 * 📡 **Dynamic Room Discovery & NVS Persistence**: Devices automatically discover other units in the same virtual room and store their peer MAC addresses directly in non-volatile flash memory (NVS).
   > [!NOTE]
-  > Due to the 254-character string limit in ESPHome Globals, the persistent peer list is designed for **up to 14 peers** per device. This is more than sufficient for standard residential rooms.
-* ⚙️ **Efficient Unicast Routing**: After initial discovery, all PID demand, status telemetry, and synchronization commands are transmitted via targeted unicast packets, drastically reducing RF noise in the 2.4 GHz band.
+  > The peer list is limited to **10 peers** per device (`MAX_PEERS`), so it always fits into the 254-character string limit of ESPHome Globals. This is more than sufficient for standard residential rooms.
+* ⚙️ **Efficient Unicast Routing**: After initial discovery, all PID demand, status telemetry, and synchronization commands are transmitted via targeted unicast packets (only a status request without known peers is broadcast), drastically reducing RF noise in the 2.4 GHz band.
 * 🔄 **Global Settings Mirroring**: Changing parameters (CO2 thresholds, fan speed levels, active modes) on any unit in the room via Home Assistant or physical buttons is mirrored wirelessly to all peers in real-time.
 
 ---
@@ -48,7 +48,7 @@ sequenceDiagram
 
     D1->>D2: Broadcast ROOM_DISC (Floor ID, Room ID)
     Note over D2: Check: Floor ID & Room ID Match?
-    D2->>D1: Unicast ROOM_CONF (MAC, Floor ID, Room ID)
+    D2->>D1: Unicast ROOM_CONF (Floor ID, Room ID)
     Note over D1,D2: Save Peer MACs to Flash (NVS Persistence)
     loop Normal Operation
         D1->>D2: Unicast Sync / Mode / PID Demand
@@ -66,7 +66,7 @@ sequenceDiagram
 ## 🔒 Protocol Architecture & Packet Validation (v16)
 
 * **Frame Authentication (v13)**: every frame — state packets, heartbeats and the discovery strings, unicast and broadcast — carries a 16-byte trailer with a frame counter and an HMAC-SHA256 tag (see *Security* below). Frames without a valid tag or with an outdated counter are dropped before anything is parsed. Firmware ≥ 0.10.43 rejects v12 frames — **flash all devices of a room** and give them the same `espnow_key`.
-* **Magic Header Validation**: Every packet begins with a fixed magic byte (`0x42`) to immediately discard foreign or malformed 2.4 GHz packets.
+* **Magic Header Validation**: Every state packet (`VentilationPacket`) begins with a fixed magic byte (`0x42`) to immediately discard foreign or malformed 2.4 GHz packets.
 * **Firmware Version Guard**: Strict version validation ensures that packets from incompatible firmware builds are rejected cleanly.
 * **Room Guard**: Packets whose Floor ID and Room ID differ from the receiver's are ignored completely (since 1.0.2). A device moved to another room therefore no longer takes over settings or the level override from its old room, even though the old devices keep sending to it.
 * **Rejoining after a restart**: A device that boots asks the room for its state and takes over mode, level and the running Cross-Ventilation timer or Boost Ventilation schedule from the first answer. Since *1.1.7* this includes the Master: it holds back its own heartbeat until a device has answered (at most 15 seconds). Without an answer it continues with its own saved state.
@@ -97,12 +97,12 @@ Since 0.10.43 (protocol v13) every ESP-NOW frame is **authenticated** with a roo
 * **Key in release firmware**: the key is compiled into the firmware. For the public GitHub releases it is the same for every user and can be extracted from the binary with some effort — the same limitation as the API key (README *OTA Security*). For real protection build the firmware yourself with your own `espnow_key` (`esphome run` / `upload_all.sh`) and do not install GitHub releases on those devices.
 * **Replay window after silence or reboot**: the replay memory lives in RAM. After a device reboots — or after a sender was silent for longer than the replay expiry (15 minutes; the ESP-NOW sync interval is limited to 5 min since *1.0.0*, so two heartbeats always fit in) — the first frame of each sender is accepted even if it is an old recording; the sender's next genuine frame (next heartbeat) supersedes it. The expiry lets a device whose flash was erased (USB flash, counter restarts) rejoin its room without rebooting the others; until then its frames are dropped.
 * **All devices of a room need the same key** — devices with another key ignore each other (log: *bad tag*). Neighbouring VentoSync installations with their own key are therefore separated by more than just the Floor/Room ID.
-* **Why not ESP-NOW's built-in encryption?** ESPHome (checked up to 2026.11.2) always adds peers unencrypted, the built-in encryption only covers unicast (discovery and status requests are broadcasts) and is limited to a few encrypted peers.
+* **Why not ESP-NOW's built-in encryption?** ESPHome (checked up to 2026.11.2) always adds peers unencrypted, the built-in encryption only covers unicast (discovery and, without known peers, status requests are broadcasts) and is limited to a few encrypted peers.
 
 ---
 
 ## 📶 RF & Antenna Optimization
 
 To guarantee reliable wireless reach through concrete walls, drywall, and ceilings:
-* **U.FL External Antenna**: The ESP32-C6 is equipped with an external omnidirectional antenna connected via U.FL.
-* **Antenna Switching**: ESPHome firmware is configured to route all RF signals through the external antenna connector rather than the small on-board PCB antenna, providing superior signal strength and link margins.
+* **External Antenna**: The ESP32-C6 is equipped with an external omnidirectional antenna — connected via U.FL on PCB v1.0 (XIAO), via MHF III / W.FL on PCB v2.0 (ESP32-C6-MINI-1U).
+* **Antenna Switching (PCB v1.0)**: ESPHome firmware is configured to route all RF signals through the external antenna connector rather than the small on-board PCB antenna, providing superior signal strength and link margins. The module of PCB v2.0 has no on-board antenna and needs no switching.

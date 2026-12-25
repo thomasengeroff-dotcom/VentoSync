@@ -27,13 +27,13 @@ VentoSync lässt sich dank des hybriden Integrationsmodells (Native ESPHome API,
 
 ## ✨ Übersicht
 
-Das MQTT-Integrationspaket (`packages/integration/mqtt.yaml`) bindet die native ESPHome MQTT-Komponente parallel zur bestehenden Native API ein. Alle registrierten Entitäten (Sensoren, Selects, Numbers, Switches, Buttons, Fans, Text-Sensoren, Binärsensoren, Lights) werden automatisch an einen MQTT-Broker übertragen — ganz ohne Konfigurationsaufwand pro Entität.
+Das MQTT-Integrationspaket (`packages/integration/mqtt.yaml`) bindet die native ESPHome MQTT-Komponente parallel zur bestehenden Native API ein. Alle registrierten Entitäten (Sensoren, Selects, Numbers, Switches, Buttons, Fans, Text-Sensoren, Binärsensoren, Events) werden automatisch an einen MQTT-Broker übertragen — ganz ohne Konfigurationsaufwand pro Entität.
 
 **Zentrale Design-Entscheidungen:**
 
 - **Additiv, kein Ersatz**: Die native Home Assistant API (`api:`) bleibt aktiv und unverändert. MQTT dient als zweiter, unabhängiger Datenkanal.
 - **`discovery: false`**: Die MQTT-Discovery ist explizit deaktiviert, um zu verhindern, dass ESPHome Entitäten über MQTT doppelt in Home Assistant registriert (**keine doppelten Entitäten**).
-- **Opt-In**: Das MQTT-Paket ist in keiner Hardwarevariante standardmäßig aktiv und muss bei Bedarf explizit einkommentiert werden.
+- **Opt-In**: Das MQTT-Paket ist in keiner Hardwarevariante standardmäßig aktiv und muss bei Bedarf explizit eingetragen werden.
 
 ---
 
@@ -73,35 +73,48 @@ esphome compile ventosync.yaml
 esphome upload ventosync.yaml --device <IP>
 ```
 
+> [!NOTE]
+> Die fertige Release-Firmware `ventosync-nosensor-mqtt` ist mit einem Platzhalter-Broker (`127.0.0.1`) kompiliert, denn Broker-Adresse und Zugangsdaten werden beim Kompilieren festgelegt. Sie erreicht nie einen Broker und startet deshalb alle 15 Minuten neu (siehe [FAQ](#was-passiert-wenn-der-broker-nicht-erreichbar-ist)). Für MQTT ist ein eigener Build nötig.
+
 ---
 
 ## 📡 Beispiel MQTT-Topics
 
-Nach der Aktivierung publiziert das Gerät Status-Updates unter dem `topic_prefix`, das automatisch aus der ESP-NOW Adressierung (Stockwerk/Raum/Geräte-ID) generiert wird. Für ein Gerät mit `floor_id: 1`, `room_id: 1`, `device_id: 1` lautet das Topic-Präfix `ventosync/1/1/1`:
+Nach der Aktivierung publiziert das Gerät Status-Updates unter dem `topic_prefix`, das aus den **Substitutionen** `floor_id`, `room_id` und `device_id` des Firmware-Builds gebildet wird (Standard 1/1/1, siehe [Multi-Geräte Setups](#-multi-geräte-setups)). Für einen Build mit `floor_id: 1`, `room_id: 1`, `device_id: 1` lautet das Topic-Präfix `ventosync/1/1/1`:
 
 | Entitätstyp | Topic | Beispiel-Payload |
 |---|---|---|
 | **Sensor** (CO2) | `ventosync/1/1/1/sensor/scd41_co2/state` | `823` |
-| **Sensor** (Temperatur) | `ventosync/1/1/1/sensor/scd41_temperature/state` | `22.4` |
-| **Select** (Modus) | `ventosync/1/1/1/select/luefter_modus/state` | `Smart-Automatik` |
+| **Sensor** (Temperatur) | `ventosync/1/1/1/sensor/scd41_temperatur/state` | `22.4` |
+| **Select** (Modus) | `ventosync/1/1/1/select/l__ftermodus/state` | `Smart-Automatik` |
 | **Switch** (Kindersicherung) | `ventosync/1/1/1/switch/kindersicherung/state` | `ON` |
-| **Number** (Lüfterstufe) | `ventosync/1/1/1/number/fan_intensity_display/state` | `5` |
+| **Number** (Lüfterstufe) | `ventosync/1/1/1/number/l__fter_intensit__t/state` | `5` |
 | **Fan** (Lüfter) | `ventosync/1/1/1/fan/ventosync_hrv/state` | `ON` |
-| **Binary Sensor** (Filteralarm) | `ventosync/1/1/1/binary_sensor/filter_change_alarm/state` | `OFF` |
-| **Text Sensor** (Richtung) | `ventosync/1/1/1/text_sensor/direction_display/state` | `Zuluft (Rein)` |
+| **Binary Sensor** (Filteralarm) | `ventosync/1/1/1/binary_sensor/filterwechsel_alarm/state` | `OFF` |
+| **Text Sensor** (Richtung) | `ventosync/1/1/1/sensor/l__fter_richtung/state` | `Zuluft (Rein)` |
 | **Verfügbarkeit** | `ventosync/1/1/1/status` | `online` |
 
-Befehls-Topics für steuerbare Entitäten folgen dem Muster `ventosync/<floor>/<room>/<device>/<domain>/<entity_id>/command`.
+Der letzte Teil ist die Objekt-ID von ESPHome, gebildet aus dem **Entitätsnamen** (nicht aus der YAML-ID oder der Home-Assistant-Entitäts-ID): Kleinschreibung, Leerzeichen werden zu `_`, jedes andere Sonderzeichen wird je UTF-8-Byte zu `_` — ein Umlaut also zu **zwei** Unterstrichen (`Lüftermodus` → `l__ftermodus`). Text-Sensoren erscheinen unter `sensor/`. Alle Topics eines Geräts zeigt: `mosquitto_sub -h <broker> -u <user> -P <passwort> -v -t 'ventosync/1/1/1/#'`.
+
+Befehls-Topics für steuerbare Entitäten folgen dem Muster `ventosync/<floor>/<room>/<device>/<domain>/<object_id>/command`, z.B. `ventosync/1/1/1/select/l__ftermodus/command` mit dem Payload `Smart-Automatik`. Die Stufe der Fan-Entität hat ein eigenes Topic: `…/fan/ventosync_hrv/speed_level/command` (1–10).
 
 ---
 
 ## 🏠 Multi-Geräte Setups
 
-Die Trennung der Topics mehrerer Geräte erfolgt **vollautomatisch** ohne zusätzliche Konfiguration.
+Jedes Gerät braucht einen **eigenen Build mit eigenen Substitutionen** — sonst publizieren alle Geräte unter `ventosync/1/1/1`.
 
-Das MQTT `topic_prefix` nutzt dieselben Stockwerk-/Raum-/Geräte-ID-Substitutionen (`${floor_id}`, `${room_id}`, `${device_id}`), die bereits für die ESP-NOW Gruppenkoordination konfiguriert sind. Da jedes Gerät eine eindeutige Adresskombination besitzt, sind auch die MQTT-Topics garantiert kollisionsfrei.
+Das MQTT `topic_prefix` wird beim Kompilieren aus den Substitutionen `${floor_id}`, `${room_id}` und `${device_id}` gebildet (Standard 1/1/1 in `packages/base/ventosync_core.yaml`). Es folgt **nicht** den IDs, die zur Laufzeit in Home Assistant oder im Einrichtungs-Assistenten gesetzt werden. Trage die Substitutionen in der Hardware-YAML jedes Geräts mit denselben Werten wie seine Laufzeit-IDs ein:
 
-**Beispiel:** Drei Geräte in zwei Räumen erzeugen getrennte Topic-Bäume:
+```yaml
+substitutions:
+  # ... bestehende Substitutionen ...
+  floor_id: "1"
+  room_id: "2"
+  device_id: "1"
+```
+
+**Beispiel:** Drei Geräte in zwei Räumen, jedes mit seinen eigenen IDs gebaut, erzeugen getrennte Topic-Bäume:
 
 | Gerät | Stockwerk | Raum | Geräte-ID | Topic-Präfix |
 |--------|-------|------|-----------|--------------|
@@ -151,15 +164,16 @@ Ohne `discovery: false` würde die MQTT-Komponente von ESPHome Home-Assistant-Di
 
 ### Kann ich MQTT auch ohne Home Assistant nutzen (keine native API)?
 
-Ja. In diesem Fall empfiehlt es sich, `reboot_timeout: 0s` im `api:`-Block zu setzen, damit das Gerät nicht alle 15 Minuten neustartet, wenn keine HA-Instanz verbunden ist:
+Ja. `reboot_timeout: 0s` ist im `api:`-Block bereits gesetzt (`packages/base/esp32c6_common.yaml`), das Gerät startet also ohne verbundene HA-Instanz nicht neu. Die `api:`-Komponente muss bleiben: Das verschlüsselte OTA-Update bezieht seinen Schlüssel daraus.
+
+### Was passiert, wenn der Broker nicht erreichbar ist?
+
+Die MQTT-Komponente von ESPHome hat ein eigenes `reboot_timeout` (Standard **15 min**): Ohne Broker-Verbindung startet das Gerät alle 15 Minuten neu. Damit die Lüftung bei einem Broker-Ausfall durchläuft, ergänze in deiner Hardware-YAML:
 
 ```yaml
-# In deiner Hardware-YAML ergänzen:
-api:
+mqtt:
   reboot_timeout: 0s
 ```
-
-Die `api:`-Komponente wird weiterhin für OTA-Updates und den Webserver benötigt.
 
 ### Beeinflusst MQTT die Systemleistung?
 

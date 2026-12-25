@@ -34,7 +34,7 @@ $$\text{Neue verbleibende Zeit} = \text{Neue Dauer pro Richtung} \times \left(1 
 
 Zur Schonung der Motorelektronik und zur akustischen Optimierung werden alle Drehzahländerungen über einen Software-Slew-Rate-Limiter gefiltert.
 
-* **Rampen-Geschwindigkeit**: **10 % der vollen Geschwindigkeit pro Sekunde** (≈ 2,8 % PWM pro Sekunde) — von Stufe 1 auf Stufe 10 in etwa 9 s.
+* **Rampen-Geschwindigkeit**: **10 % der vollen Geschwindigkeit pro Sekunde** — beim Original-Lüfter ≈ 2,8 % PWM pro Sekunde, von Stufe 1 auf Stufe 10 in etwa 9 s.
 * **Sanfte Richtungsumkehr**: Beim Richtungswechsel (Wärmerückgewinnung) sowie zu Beginn und am Ende jedes Stoßlüftungs-Durchgangs wird der Lüfter über eine sanfte 5-Sekunden-Brems- und Anlauframpe geführt.
 * **Vorteil**: Verhindert Stromspitzen auf der 12V-Schiene und eliminiert störende Lastwechselgeräusche im Wohnraum.
 
@@ -44,8 +44,8 @@ Zur Schonung der Motorelektronik und zur akustischen Optimierung werden alle Dre
 
 Nicht alle verbauten Lüfter verfügen über ein physisches Tachosignal (z. B. der 3-PIN ebm-papst 4412 F/2 GLL).
 
-* **Virtuelle Berechnung**: Ohne Tachosignal schätzt VentoSync die Drehzahl als *Geschwindigkeitsanteil × 4200 RPM* (der Geschwindigkeitsanteil folgt der nichtlinearen Stufenkurve: Stufe 1 = 10 %, Stufe 6 = 50 %, Stufe 10 = 100 %), einschließlich der 5-s-Rampen.
-* **Physisches Tachosignal**: Bei einem 4-PIN-Lüfter mit Tachoausgang (z. B. AxiRev) werden die Impulse an GPIO20 (Hardware-Pulse-Counter) verwendet. Werte über 6000 RPM – Störimpulse an einem offenen Tacho-Eingang, z. B. ohne Lüfter oder mit 3-PIN-Lüfter – werden verworfen, dann gilt die virtuelle Berechnung. Der Wert dient der Anzeige und Diagnose — die Drehzahl wird nicht geregelt (kein Closed-Loop).
+* **Virtuelle Berechnung**: Ohne Tachosignal (*Lüftertyp* `VentoMaxx Original`) schätzt VentoSync die Drehzahl als *Geschwindigkeitsanteil × 4200 RPM* (der Geschwindigkeitsanteil folgt der nichtlinearen Stufenkurve: Stufe 1 = 10 %, Stufe 6 = 50 %, Stufe 10 = 100 %), einschließlich der 5-s-Rampen.
+* **Physisches Tachosignal**: Bei einem 4-PIN-Lüfter mit Tachoausgang werden die Impulse an GPIO20 (Hardware-Pulse-Counter) verwendet. Werte über 6000 RPM – Störimpulse an einem offenen Tacho-Eingang, z. B. ohne Lüfter oder mit 3-PIN-Lüfter – werden verworfen. Beim *Lüftertyp* `VentoMaxx Original` gilt dann die virtuelle Berechnung; beim `ebm-papst AxiRev 126` zählt **nur der Tacho**: 0 bei stehendem Rotor, *unbekannt* bei Störimpulsen, nie der virtuelle Wert. Der Wert dient der Anzeige und Diagnose — die Drehzahl wird nicht geregelt (kein Closed-Loop).
 * **Entität**: `sensor.lufter_drehzahl` („Lüfter Drehzahl“), negativ bei Abluft.
 
 ---

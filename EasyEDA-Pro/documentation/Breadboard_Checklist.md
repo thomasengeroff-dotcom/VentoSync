@@ -1,5 +1,7 @@
 # ⚡ Breadboard Power-Checkliste
 
+> ℹ️ **Status:** gilt für den frühen Breadboard-Prototyp (Traco TSR 1-2450, LED-Ring). Die PCBs v1.0 / v2.0 erzeugen 5 V und 3,3 V mit AP63205 / AP63203 und haben keinen LED-Ring.
+
 Diese Checkliste hilft dir, das Problem mit der instabilen Spannungsversorgung zu finden. Das Symptom "ESP läuft an USB, aber nicht am Traco" deutet meist auf **Verkabelungs-Widerstände** oder **fehlende Pufferung** für die WiFi-Lastspitzen hin.
 
 ### 1. Masse-Verbindung (Ground)

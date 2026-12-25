@@ -23,10 +23,10 @@ Filterüberwachung, Bedienfeld-Einstellungen, Neustart und der optionale Bluetoo
 
 `binary_sensor.…_filterwechsel_alarm` wird `on` (= Problem), wenn
 
-- der Lüfter seit dem letzten Filterwechsel **8760 Betriebsstunden** (365 Tage Laufzeit) gelaufen ist, **oder**
+- die Lüftung seit dem letzten Filterwechsel mehr als **8760 Betriebsstunden** (365 Tage Laufzeit) in Betrieb war, **oder**
 - seit dem letzten Filterwechsel **3 Jahre** vergangen sind.
 
-Gezählt wird nur die Zeit, in der der Lüfter läuft. Die Betriebsstunden werden höchstens alle 8 Stunden in den Flash geschrieben (Schonung des Speichers) — nach einem Stromausfall fehlen also höchstens die letzten 8 Stunden.
+Gezählt wird die Zeit in allen Betriebsmodi außer `Aus` — auch die Pausen der `Stoßlüftung` und der Fenstersperre. Die Betriebsstunden werden nur alle 8 Stunden hochgezählt und in den Flash geschrieben (Schonung des Speichers) — nach einem Neustart oder Stromausfall fehlen also höchstens die letzten 8 Stunden.
 
 ## Filter Betriebstage
 

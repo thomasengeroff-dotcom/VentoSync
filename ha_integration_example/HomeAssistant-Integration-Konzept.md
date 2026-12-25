@@ -1,5 +1,7 @@
 # Konzept: Intuitive Integration in Home Assistant als Raumgruppe
 
+> **Status: historisches Konzept, so nicht umgesetzt.** In der aktuellen Firmware wird jedes Gerät einzeln in Home Assistant eingebunden; Modus, Stufe und die raumweiten Einstellungen lassen sich an jedem Gerät ändern und gelten für den ganzen Raum (Verteilung per ESP-NOW-Unicast, Geräte-ID 1 = Master). Es gibt kein `CMD_SET_SPEED`; die Regelung folgt dem höchsten Bedarf aller Geräte im Raum. Die Beispiele `esphome_master_node.yaml` und die Wohnzimmer-Karte in `ha_dashboard_example.yaml` nutzen Entitäten dieses Konzepts, nicht die der Firmware. Aktueller Stand: [Home Assistant Entitäten](../documentation/de/de_home-assistant-entities.md).
+
 Dieses Konzept beschreibt, wie mehrere dezentrale Lüftungsgeräte (z.B. zwei Geräte im "Wohnzimmer", die im Gegentakt arbeiten) in Home Assistant (HA) als **eine einzige, intuitive Einheit** abgebildet werden können.
 
 ## 1. Die Architektur (Das "Group-Controller" Muster via ESP-NOW)

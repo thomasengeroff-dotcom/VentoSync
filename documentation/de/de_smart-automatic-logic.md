@@ -81,10 +81,10 @@ graph TD
 ### 1. Sensorfusion & Fallbacks
 Das System gewährleistet Stabilität, selbst wenn ein lokaler Sensor ausfällt.
 - **CO2-Fallback-Kette** (im Template-Sensor `effective_co2`): Lokaler SCD43 → lokales SGP41-VOC-CO2-Äquivalent (`sgp41`-Varianten) → Letzten bekannten Wert halten (bis zu 5 min) → NaN.
-- **Temperatur-Fallback-Kette** (in `auto_mode.h`, `get_effective_temperatures()`): Lokale SCD43-Temperatur → Phasengekoppelte NTC-Werte → **frische Peer-Daten über ESP-NOW** → **letzte eigene gültige Messung** (`HeldReading`, bis zu 30 min) → NaN.
+- **Temperatur-Fallback-Kette** (in `auto_mode.h`, `get_effective_temperatures()`): Lokales Sensorboard (SCD43 / SHT45) → Phasengekoppelte NTC-Werte → **frische Peer-Daten über ESP-NOW** → **letzte eigene gültige Messung** (`HeldReading`, bis zu 30 min) → NaN.
 - **Phasengekoppelte NTC-Sensoren**: Die NTC-Sensoren sind fest im Luftkanal verbaut, die Zuordnung ändert sich also nie: `temp_zuluft` ist der Außensensor, `temp_abluft` der Innensensor. Ein Phase-Lock-Filter in `climate.h` lässt jeden NTC nur in der Lüftungsphase publizieren, in der er tatsächlich in seinem eigenen Luftstrom liegt (Innen-NTC bei Abluft, Außen-NTC bei Zuluft), und friert ihn andernfalls auf dem letzten Wert ein.
   - Bei **Wärmerückgewinnung** wechselt die Richtung alle 50–70 s, beide Sensoren werden also innerhalb eines Zyklus aufgefrischt und beide Werte genutzt.
-  - Bei **Durchlüften** (Sommer-Bypass) wechselt die Richtung nicht mehr, ein NTC bleibt dauerhaft eingefroren. Dieser eingefrorene Wert wird bewusst **weder verwendet noch gesendet** — die obige Fusionskette füllt die Lücke, und `guard_summer_bypass()` (siehe Abschnitt 4) kehrt zur Wärmerückgewinnung zurück, wenn das nicht gelingt.
+  - Bei **Durchlüften** (Sommer-Bypass) wechselt die Richtung nicht mehr, ein NTC erhält also keinen neuen Wert: Er bleibt eingefroren und wird nach etwa 2–3 min `unbekannt` (`ntc_timeout`, 120 s). Der eingefrorene Wert wird bewusst **weder verwendet noch gesendet** — die obige Fusionskette füllt die Lücke, und `guard_summer_bypass()` (siehe Abschnitt 4) kehrt zur Wärmerückgewinnung zurück, wenn das nicht gelingt.
 - **Raumweites CO2 und Feuchte**: Für die Schutzmechanismen der Klima-Koordination wird nicht der lokale Sensor allein herangezogen, sondern der **raumweite Worst Case** — der höchste CO2-Wert (`get_room_max_co2()`) und die höchste relative Feuchte (feuchteste Stelle) aus lokalem Sensor und allen frischen Peers.
 
 ### 2. Feuchtemanagement (Enthalpie-Logik)
@@ -93,6 +93,7 @@ VentoSync verhindert Feuchteeintrag an schwülen Sommertagen oder bei Regenwette
 - **Schutzbedingung (Guard Condition)**: Entfeuchtung via PID ist nur zulässig, wenn:
   $$Absolute\_Feuchte_{Außen} < Absolute\_Feuchte_{Innen}$$
   Dies stellt sicher, dass die Lüftung tatsächlich Wasser aus dem Gebäude abführt, anstatt Feuchtigkeit von außen hineinzuziehen.
+- **Voraussetzung**: `sensor.outdoor_humidity` aus Home Assistant. Ohne diesen Wert wird der Feuchtebedarf ignoriert — siehe [📄 Feuchte-Management](de_humidity-management.md).
 
 ### 3. Dual-PID Prioritätssteuerung
 Zwei unabhängige PID-Regler laufen im Hintergrund (definiert in [`logic_pid.yaml`](../../packages/actuators/logic_pid.yaml)):
@@ -113,9 +114,9 @@ Das obige Ergebnis ist der Bedarf der **lokalen** Sensoren. Darüber hinaus übe
 - Während des Moduswechsel-Holdoffs (siehe unten) sendet das Gerät ebenfalls `NaN`, weil sein eigener PID-Ausgang noch nicht vertrauenswürdig ist.
 
 **Moduswechsel-Holdoff**:
-Direkt nach dem Umschalten **in** die Smart-Automatik sind die PID-Ausgänge noch einige Zyklen lang veraltet (der Proportionalanteil des Reglers überschreibt die von `system_lifecycle.h` auf null gesetzten Werte). Für `MODE_SWITCH_HOLDOFF_MS` (15 s ≈ 1,5 CO2-PID-Zyklen) wird der Bedarf deshalb auf `0` gezwungen, sodass der Lüfter von der Mindeststufe startet und erst hochregelt, wenn ein echter Sensorzyklus abgeschlossen ist.
+Direkt nach dem Umschalten **in** die Smart-Automatik sind die PID-Ausgänge noch einige Zyklen lang veraltet (der Proportionalanteil des Reglers überschreibt die von `system_lifecycle.h` auf null gesetzten Werte). Für `MODE_SWITCH_HOLDOFF_MS` (15 s) wird der Bedarf deshalb auf `0` gezwungen, sodass die Automatik zuerst die Mindeststufe ansteuert, statt auf einen veralteten Bedarf zu springen.
 
-**Gar keine Daten**: Liefern weder die lokalen Sensoren noch ein Peer einen brauchbaren Bedarf, ist das Ergebnis `NaN` und der Zyklus bricht **ohne Änderung der Lüfterstufe** ab — der letzte Zustand wird gehalten, statt auf einen Standardwert zurückzufallen.
+**Gar keine Daten**: Liefern weder die lokalen Sensoren noch ein Peer einen Wert, läuft der Lüfter auf der **Mindeststufe** (`Smart-Automatik Min Lüfterstufe`): Der CO2-PID gibt ohne Sensorwert `0` aus, also „kein Bedarf“. Nur wenn der Bedarf selbst `NaN` wäre, bräche der Zyklus ohne Änderung der Stufe ab (Sicherheitsnetz).
 
 ### 4. Sommerkühlung (Bypass-Simulation)
 Da dezentrale Geräte bauartbedingt keine mechanische Bypass-Klappe besitzen, simuliert die Logik einen Bypass durch Deaktivierung des Reversierzyklus.
@@ -123,7 +124,7 @@ Da dezentrale Geräte bauartbedingt keine mechanische Bypass-Klappe besitzen, si
 - **Freigabe**: „Sommerbetrieb“ AUS, oder Außen ≥ Raum − 0,5°C, oder Raum < Schwelle − 0,5°C.
 - **Aktion**: Wechsel in `MODE_VENTILATION` (Durchlüften / unidirektionaler Luftstrom, ohne Timer).
 - **Innentemperatur**: Sensorboard an H2 (SCD43 oder SHT45), sonst der Innen-NTC, sonst ein Peer bzw. der letzte Messwert (≤ 30 min). Der BMP390 auf der Hauptplatine wird nie verwendet — er misst die Platine bzw. das Netzteil (10–15 K über dem Raum; bis 0.11.0 hielt er den Bypass dauerhaft an).
-- **Temperaturen**: Bei unidirektionalem Luftstrom ist nur der NTC im eigenen Luftstrom messbar (ansaugend: außen, ausblasend: innen). Der andere Wert kommt von einem Peer, sonst aus der letzten eigenen Messung (≤ 30 min); fehlt er weiterhin, kehrt `guard_summer_bypass()` in die Wärmerückgewinnung zurück und sperrt den Wiedereintritt 5 min lang (`SUMMER_COOLING_REMEASURE_MS`) zum Nachmessen.
+- **Temperaturen**: Bei unidirektionalem Luftstrom ist nur der NTC im eigenen Luftstrom messbar (ansaugend: außen, ausblasend: innen). Der andere Wert kommt von einem Peer, sonst aus der letzten eigenen Messung (≤ 30 min); fehlt er weiterhin, kehrt `guard_summer_bypass()` in die Wärmerückgewinnung zurück und sperrt den Wiedereintritt 5 min lang (`ventosync::summer::REMEASURE_MS`) zum Nachmessen.
 - **Vorteil**: Zieht kühle Nachtluft effizient ein, ohne sie im Keramik-Wärmespeicher aufzuheizen.
 
 ### 5. Master/Slave-Synchronisierung (Raum-Autorität)
@@ -199,7 +200,8 @@ automation:
 | `Smart-Automatik: CO2 Grenzwert` | `auto_co2_threshold` | `auto_co2_threshold_val` | 1000 ppm | Sollwert für den CO2-PID. |
 | `Smart-Automatik: Feuchte Grenzwert` | `auto_humidity_threshold` | `auto_humidity_threshold_val` | 60 % | Sollwert für den Feuchte-PID. |
 | `Smart-Automatik: Sommerkühlung Schwelle` | `auto_summer_cooling_threshold` | `summer_cooling_threshold` | 22 °C | Raumtemperatur, ab der der Sommer-Bypass greifen darf (Abschnitt 4), raumweit (Protokoll v15). |
-| `Sommerbetrieb` | `sommerbetrieb` | — | (binär) | Jahreszeit-Freigabe aus HA; `false` solange HA offline ist (Wärmerückgewinnung bleibt aktiv). |
+| `Smart-Automatik: Übersteuerung Dauer` | `auto_override_duration` | `auto_override_duration_val` | 60 min | Dauer einer Stufen-Übersteuerung (30–300 min, Abschnitt 7). |
+| `Sommerbetrieb` | `sommerbetrieb` | — | (binär) | Jahreszeit-Freigabe aus HA; behält bei HA-Ausfall den letzten Wert; nach einem Neustart ohne HA gilt `false` (Wärmerückgewinnung bleibt aktiv). |
 | `Klima-Koordination` | `smart_climate_control` | `hvac_enabled_val` | Aus | Aktiviert den HVAC-Koordinations-Modifikator, raumweit (Abschnitt 6). |
 | `Klima-Koordination: CO2 Grenzwert` | `hvac_co2_threshold` | `hvac_co2_threshold_val` | 1200 ppm | Gelockerter CO2-Sollwert bei aktiver Klimaanlage. |
 | `Klima-Koordination: Max Lüfterstufe` | `hvac_max_fan_level` | `hvac_max_fan_level_val` | 3 | Lüfterstufen-Obergrenze bei aktiver Klimaanlage. |
@@ -207,7 +209,7 @@ automation:
 | `NOx-Stoßlüftung` | `nox_boost_switch` | `nox_boost_enabled_val` | Aus | Raumweiter Schalter der NOx-Stoßlüftung (Abschnitt 8). |
 | `NOx-Stoßlüftung: Schwelle` | `nox_boost_threshold` | `nox_boost_threshold_val` | 20 | NOx-Index, der die Stoßlüftung startet (20–100, pro Gerät, nur `sgp41`-Varianten). |
 
-Die HA-Entity-IDs leiten sich aus den Anzeigenamen ab (z. B. `number.smart_automatik_min_lufterstufe`) — siehe [📄 Home Assistant Entitäten](de_home-assistant-entities.md). Alle Slider und der HVAC-Schalter sind raumweite Einstellungen: Eine Änderung an einem beliebigen Gerät wird als `MSG_STATE` an die Peers gesendet und vom Master-Heartbeat erneut gesetzt.
+Die HA-Entity-IDs leiten sich aus den Anzeigenamen ab (z. B. `number.smart_automatik_min_lufterstufe`) — siehe [📄 Home Assistant Entitäten](de_home-assistant-entities.md). Alle Slider (außer der NOx-Schwelle) und beide Schalter sind raumweite Einstellungen: Eine Änderung an einem beliebigen Gerät wird als `MSG_STATE` an die Peers gesendet und vom Master-Heartbeat erneut gesetzt.
 
 ---
 

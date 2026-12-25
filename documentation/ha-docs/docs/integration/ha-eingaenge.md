@@ -7,7 +7,7 @@ Drei Werte **liest** die Firmware aus Home Assistant. Sie müssen in Home Assist
 
 | Entitäts-ID | Typ | Zweck | Ohne den Eingang |
 | --- | --- | --- | --- |
-| [`sensor.outdoor_humidity`](#sensoroutdoor_humidity) | Sensor (% rF) | Enthalpie-Schutz der Entfeuchtung, Schimmelschutz | Feuchte-Regelung nur nach dem Innenwert |
+| [`sensor.outdoor_humidity`](#sensoroutdoor_humidity) | Sensor (% rF) | Enthalpie-Schutz der Entfeuchtung, Schimmelschutz | keine Feuchte-Regelung und kein Schimmelschutz (CO2-Regelung läuft weiter) |
 | [`binary_sensor.sommerbetrieb`](#binary_sensorsommerbetrieb) | Binary Sensor | Freigabe des Sommer-Bypasses | kein Sommer-Bypass |
 | [`input_boolean.ventosync_vacation_mode`](#input_booleanventosync_vacation_mode) | Schalter-Helfer | Urlaubsmodus für alle Geräte | kein Urlaubsmodus |
 
@@ -55,7 +55,7 @@ Der Name „Outdoor Humidity“ ergibt die ID `sensor.outdoor_humidity`. Heißt 
 
 ## binary_sensor.sommerbetrieb
 
-Gibt den Sommer-Bypass der Smart-Automatik frei. Wann „Sommer“ ist, entscheidet Home Assistant — z. B. nach Jahreszeit und Außentemperatur. Ist der Sensor `off` oder nicht verfügbar, bleibt die Wärmerückgewinnung aktiv (sichere Seite).
+Gibt den Sommer-Bypass der Smart-Automatik frei. Wann „Sommer“ ist, entscheidet Home Assistant — z. B. nach Jahreszeit und Außentemperatur. Ist der Sensor `off` oder fehlt er, bleibt die Wärmerückgewinnung aktiv (sichere Seite). Wird er vorübergehend `unavailable`, gilt der zuletzt empfangene Wert weiter.
 
 ```yaml
 # configuration.yaml — Sommer: April bis Oktober und außen wärmer als 18 °C
@@ -110,4 +110,4 @@ Eine andere Entitäts-ID lässt sich beim Kompilieren mit der Substitution `vaca
 
 ## Uhrzeit
 
-Home Assistant ist als Zeitquelle der Geräte eingerichtet, zusätzlich SNTP aus dem Internet. Die Kalenderfrist des Filteralarms (3 Jahre) rechnet mit der SNTP-Zeit — ohne Internetzugang greift nur die Betriebsstunden-Grenze.
+Home Assistant ist als Zeitquelle der Geräte eingerichtet, zusätzlich SNTP aus dem Internet. Beide stellen dieselbe Geräteuhr, mit der die Kalenderfrist des Filteralarms (3 Jahre) rechnet — nur ohne Home Assistant **und** ohne Internetzugang greift allein die Betriebsstunden-Grenze.

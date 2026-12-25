@@ -3,6 +3,8 @@
 [![Language: DE](https://img.shields.io/badge/Language-DE-red.svg)](../de/de_ai-powered-ventilation-control.md)
 
 
+> **Status:** This document is a collection of ideas; no AI or weather forecast is part of the firmware. Some rule-based functions described here already exist — night cooling (summer bypass) and the absolute-humidity check, see [Smart automatic Mode](en_smart-automatic-logic.md) — as does a 24 h history in RAM for the web dashboard.
+
 ## Basic Idea
 
 An intelligent, decentralized living space ventilation system that does not just react to current sensor values but acts proactively. The system learns from historical data (indoor) and external forecasts (weather) to maximize efficiency and increase living comfort (e.g., heat protection in summer, moisture protection in winter).

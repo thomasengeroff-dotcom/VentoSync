@@ -15,7 +15,7 @@ Pressing the **Mode button (M)** cycles through the programs in the following or
 Auto (Smart) ──► Heat Recovery (Eco) ──► Ventilation (Cross-Vent) ──► Boost Ventilation ──► Off ──► Auto...
 ```
 
-Upon initial power-on or microcontroller reset, **Mode 1 (Smart Automatic)** is active by default.
+On the very first power-on **Mode 1 (Smart Automatic)** is active (factory default). After a restart or power failure the last selected mode is restored.
 
 ---
 
@@ -35,7 +35,7 @@ Upon initial power-on or microcontroller reset, **Mode 1 (Smart Automatic)** is 
 
 ### 1. 🤖 Smart Automatic *(Standard / Recommended)* — `LED_WRG` 🟢 (pulses slowly)
 
-**This mode is the standard upon powering on** and handles all ventilation tasks autonomously ("Set and forget"). The system regulates itself continuously based on indoor and outdoor environmental sensor data.
+**This mode is the factory default** and handles all ventilation tasks autonomously ("Set and forget"). The system regulates itself continuously based on indoor and outdoor environmental sensor data.
 
 > **Level button:** pressing Level (+) in this mode overrides the automatic **room-wide for 60 minutes** (adjustable 30–300 min) — `LED_WRG` then **pulses fast**. A mode change ends the override early; afterwards the automatic continues smoothly from the chosen level. Details: [📄 Smart Automatic Logic](en_smart-automatic-logic.md#7-level-override-level-button).
 
@@ -43,9 +43,9 @@ Upon initial power-on or microcontroller reset, **Mode 1 (Smart Automatic)** is 
 
 | Feature | Sensor(s) | Threshold / Control Method |
 | :--- | :--- | :--- |
-| ✅ **CO2 Control (PID)** | SCD43 (`sensor.scd41_co2`) | `number.smart_automatik_co2_grenzwert` (Target, e.g. 800 ppm) |
-| ✅ **Humidity Management (PID)** | SCD43 (`sensor.scd41_luftfeuchtigkeit`) + HA `sensor.outdoor_humidity` | Dehumidification via absolute humidity check |
-| ✅ **Summer Cooling Function** | NTC sensors + ESP-NOW group temperature + HA `binary_sensor.sommerbetrieb` | Indoor threshold slider (default 22°C), outdoor ≥ 1.5°C cooler |
+| ✅ **CO2 Control (PID)** | SCD43 (`sensor.scd41_co2`) or SGP41 (CO2 equivalent from the VOC index) | `number.smart_automatik_co2_grenzwert` (Target, default 1000 ppm) |
+| ✅ **Humidity Management (PID)** | SCD43 (`sensor.scd41_luftfeuchtigkeit`) or SHT45 + HA `sensor.outdoor_humidity` | Dehumidification via absolute humidity check |
+| ✅ **Summer Cooling Function** | SCD43 / SHT45 (indoor), NTC sensors, ESP-NOW group temperature + HA `binary_sensor.sommerbetrieb` | Indoor threshold slider (default 22°C), outdoor ≥ 1.5°C cooler |
 | ✅ **Group Unicast Sync** | ESP-NOW | Synchronizes fan levels and sensor demand across all units in the room |
 
 #### Logic in Detail
@@ -67,19 +67,21 @@ Upon initial power-on or microcontroller reset, **Mode 1 (Smart Automatic)** is 
 | **0 min** | 820 ppm | Slight deviation (+20 ppm) → Proportional demand small → **Fan stays at Level 2 (Min)** |
 | **15 min** | 870 ppm | Elevated (+70 ppm), Integral slowly builds → **Fan stays at Level 2** |
 | **30 min** | 920 ppm | Persistent deviation (+120 ppm), Integral accumulated → **Fan smoothly steps to Level 3** |
-| **50 min** | 960 ppm | Continuous demand → **Fan steps to Level 4** |
-| **70 min** | 900 ppm | Air quality improves, Integral decays → **Fan steps down to Level 3** |
-| **90 min** | 790 ppm | Below threshold → Demand resets to zero → **Fan returns to Level 2 (Min)** |
+| **50 min** | 1010 ppm | Continuous demand (≈ 36 %) → **Fan steps to Level 4** |
+| **70 min** | 900 ppm | Air quality improves, but the accumulated integral remains → **Fan stays at Level 4** |
+| **90 min** | 790 ppm | Setpoint reached, demand (≈ 28 %) now comes from the integral only → **Fan stays at Level 4** |
+| **110 min** | 700 ppm | Clearly below the setpoint → **Fan steps down to Level 3** |
+| **130 min** | 600 ppm | Demand is zero → **Fan returns to Level 2 (Min)** |
 
 #### Key Behavior Rules
 
-1. **Ramp Rate Limiting:** The fan speed changes by **at most ±1 level per 10-second evaluation cycle** to prevent audible jumps.
-2. **Bounds Enforcement:** The speed never drops below `automatik_min_luefterstufe` (Level 2) and never exceeds `automatik_max_luefterstufe` (Level 7 by default).
+1. **Ramp Rate Limiting:** The fan speed changes by **at most ±1 level per 10-second evaluation cycle** to prevent audible jumps (once ±2 right after a switch between heat recovery and summer cooling).
+2. **Bounds Enforcement:** The speed never drops below `automatik_min_luefterstufe` (Level 2) and never exceeds `automatik_max_luefterstufe` (Level 7 by default). Exceptions: a level override (Level button), and Smart Climate Control, which uses Level 1 up to its own maximum (default 3) while the AC runs.
 3. **Signal Arbitration:** The system takes the **maximum** of CO2 demand and Humidity demand, ensuring neither parameter is neglected.
-4. **Smooth Mode Entry:** Switching *into* Smart Automatic resets PID integrals to zero so the fan always starts at the minimum level and ramps up only if needed.
+4. **Smooth Mode Entry:** Switching *into* Smart Automatic resets PID integrals to zero; the fan first ramps towards the minimum level and ramps up only if needed.
    **Anti-windup:** The integral only accumulates while CO2 / humidity are *above* the setpoint (`max_integral: 0`). Long periods of good air therefore never delay the reaction to a later rise.
 5. **Absolute Humidity Guard:** Dehumidification only increases fan speeds if outdoor absolute humidity is actually lower than indoor air (using the Magnus formula). If outdoor air is more humid (e.g. raining), humidity ventilation demand is set to 0.
-6. **Room-wide Demand Fusion:** Every device broadcasts the demand of its **own** CO2 and humidity PIDs via ESP-NOW (no sensors → no value). Each device regulates on the **maximum** of its local demand and the freshest (≤ 5 min) demand of every peer. A device without its own sensors (the `nosensor`, `radar_only` and `NTConly` variants — e.g. a Master without SCD41) therefore follows the sensor device with its full PID behaviour, for CO2 **and** humidity. Adopted values are never re-broadcast, so a high demand cannot latch between devices.
+6. **Room-wide Demand Fusion:** Every device broadcasts the demand of its **own** CO2 and humidity PIDs via ESP-NOW (no sensors → no value). Each device regulates on the **maximum** of its local demand and the fresh demand of every peer (≤ 5 min old; with a longer sync interval up to two heartbeats). A device without its own sensors (the `nosensor`, `radar_only` and `NTConly` variants — e.g. a Master without a sensor board) therefore follows the sensor device with its full PID behaviour, for CO2 **and** humidity. Adopted values are never re-broadcast, so a high demand cannot latch between devices.
 
 > [!TIP]
 > For the complete technical background and C++ logic implementation, see **[📄 smart-automatic-logic.md](en_smart-automatic-logic.md)** and **[📄 humidity-management.md](en_humidity-management.md)**.
@@ -90,7 +92,7 @@ Upon initial power-on or microcontroller reset, **Mode 1 (Smart Automatic)** is 
 
 - **HA Entity:** `select.luftermodus` → `Wärmerückgewinnung`
 - **Function:** Manual heat recovery operation without automatic PID scaling. The air direction changes periodically and the ceramic storage mass recovers the heat of the exhaust air (the manufacturer quotes up to 85 %; the firmware measures the actual value with the NTC sensors as `sensor.wrg_effizienz` ("WRG Effizienz"), see [Heat Recovery Efficiency](en_heat-recovery-and-efficiency.md)).
-- **Fan level:** Constant manual level (1–10), changed via the +/- buttons, the HA fan entity or the dashboard. When switching from Smart Automatic, the level last set by the automatic is kept as the starting point.
+- **Fan level:** Constant manual level (1–10), changed via the Level button (+), the HA fan entity or the dashboard. When switching from Smart Automatic, the level last set by the automatic is kept as the starting point.
 - **Direction interval:** The time per air direction depends on the fan level — `round(70 − (level − 1) · 20/9)` seconds:
 
   | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
@@ -117,7 +119,7 @@ Upon initial power-on or microcontroller reset, **Mode 1 (Smart Automatic)** is 
   - Smart Climate Control does not report an active AC (heat recovery is enforced while the AC runs).
 
   It switches back to heat recovery when `sommerbetrieb` turns off, outdoor ≥ indoor − 0.5 °C, or indoor < threshold − 0.5 °C. There is no time-of-day condition — "night cooling" results from the temperature condition.
-- **Temperatures during cross-ventilation:** With constant airflow each unit can measure only one of its two NTCs (intake units: outdoor, exhaust units: indoor). The missing value comes from a peer of the room, otherwise the unit's last measurement is used for up to 30 min. If no temperature is available at all (e.g. a single Phase-B unit), the automatic returns to heat recovery for at least 5 min to re-measure both temperatures before it may re-enter the bypass.
+- **Temperatures during cross-ventilation:** With constant airflow each unit can measure only one of its two NTCs (intake units: outdoor, exhaust units: indoor). The indoor temperature is measured by the sensor board (SCD43 / SHT45) in any case, if fitted. A missing value comes from a peer of the room, otherwise the unit's last measurement is used for up to 30 min. If the indoor or outdoor temperature is not available at all (e.g. the outdoor value of a single Phase-B unit), the automatic returns to heat recovery for at least 5 min to re-measure both temperatures before it may re-enter the bypass.
 
 ---
 
@@ -142,7 +144,7 @@ Upon initial power-on or microcontroller reset, **Mode 1 (Smart Automatic)** is 
 - **Function:** The fan motor is stopped (50 % PWM = standstill, 0 RPM). Only the power LED stays lit (dimmed after 30 s).
 - **Room-wide:** Like every other mode, `Aus` applies to the **whole room** — switching off on any device (HA, web dashboard, Mode or Power button) stops all devices of the room, and switching on on any device starts them all again.
 - **Active Sensors:** Wi-Fi, Home Assistant API, web dashboard, ESP-NOW and all sensors (SCD43 or SGP41 + SHT45, BMP390, radar, NTCs) stay active for uninterrupted data collection; the device keeps sharing its sensor data with the room.
-- **Power button:** A press (< 10 s) toggles between `Aus` and the **last active mode** (default `Smart-Automatik`) — room-wide. The HA fan entity's *turn on* restores the same mode. A very long press (> 10 s) restarts the device; the mode is kept.
+- **Power button:** A press (< 10 s) toggles between `Aus` and the **last active mode** (default `Smart-Automatik`) — room-wide. The HA fan entity's *turn on* restores the same mode. A very long press (> 10 s, takes effect on release) restarts the device; the mode is kept.
 - **No sleep mode:** The hardware (rev. 1 PCB) cannot wake the ESP32 from deep sleep with a button, so there is no power-saving sleep state. The former long press (> 5 s, Wi-Fi off) was removed in 0.10.26 — it saved almost nothing (CPU, sensors and radar kept running) and ended by itself after 15 minutes.
 
 ---

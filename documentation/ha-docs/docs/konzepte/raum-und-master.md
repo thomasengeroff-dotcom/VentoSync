@@ -39,7 +39,7 @@ Jede Einstellung in der [Entitäten-Referenz](../entitaeten/uebersicht.md) ist m
 
 ### Einstellungen pro Gerät
 
-`NOx-Stoßlüftung: Schwelle`, `Fenstersperre ignorieren`, `Kindersicherung`, `ESP-NOW Peerprüfung`, `Bluetooth Proxy`, die IDs und die Phase sowie Filterzähler und Neustart.
+`NOx-Stoßlüftung: Schwelle`, `Fenstersperre ignorieren`, `Kindersicherung`, `ESP-NOW Peerprüfung`, `Bluetooth Proxy`, die IDs, die Phase, `Lüftertyp` und `Gerätename` sowie Filterzähler und Neustart.
 
 :::tip Raumweite Werte am Master setzen
 Für Automationen und Skripte genügt es, eine raumweite Einstellung an **einem** Gerät pro Raum zu setzen. Nimm dafür den **Master**: Er wiederholt seine Werte regelmäßig, sodass ein Wert, der ihn nicht erreicht hat (z. B. weil er gerade neu startete), beim nächsten Heartbeat wieder überschrieben würde.
@@ -64,6 +64,6 @@ Die Sensor-Entitäten eines Geräts zeigen immer die **eigenen** Messwerte. Den 
 Alle Regelfunktionen laufen auf den Geräten selbst. Fällt Home Assistant aus,
 
 - regeln die Geräte mit den zuletzt eingestellten Werten weiter (alle Einstellungen sind im Gerät gespeichert),
-- laufen Klima- und Fenstersignale nach 15 Minuten ab (Klima gilt dann als aus, Fenster als geschlossen),
-- gilt `Sommerbetrieb` als aus (kein Sommer-Bypass) und die Außenfeuchte als unbekannt,
+- werten die Geräte Klima- und Fenstersignale nicht mehr aus, sobald die Verbindung zu Home Assistant getrennt ist (das Fenster gilt dann als geschlossen, die Klimaanlage nach 120 s Nachlauf als aus),
+- behalten die Geräte die zuletzt empfangenen Werte von `Sommerbetrieb` und Außenfeuchte; nach einem Geräteneustart ohne Home Assistant gilt `Sommerbetrieb` als aus (kein Sommer-Bypass) und die Außenfeuchte als unbekannt (keine Feuchte-Regelung),
 - bleibt ein laufender Urlaubsmodus aktiv, bis Home Assistant wieder ein echtes „aus“ meldet.

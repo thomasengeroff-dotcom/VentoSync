@@ -42,7 +42,7 @@ Geregelt wird nach dem **höchsten** aktuellen CO2-Wert aller Geräte des Raums 
 `number.…_smart_automatik_feuchte_grenzwert` — relative Luftfeuchte, oberhalb derer die Automatik zur Entfeuchtung stärker lüftet.
 
 :::info Enthalpie-Schutz
-Entfeuchtet wird nur, wenn die Außenluft **absolut** trockener ist als die Raumluft (Magnus-Formel, g/m³). Dafür braucht die Firmware die Außenfeuchte aus Home Assistant — [`sensor.outdoor_humidity`](../integration/ha-eingaenge.md#sensoroutdoor_humidity). Ohne diesen Sensor regelt der Feuchte-Regler allein nach dem Innenwert.
+Entfeuchtet wird nur, wenn die Außenluft **absolut** trockener ist als die Raumluft (Magnus-Formel, g/m³). Dafür braucht die Firmware die Außenfeuchte aus Home Assistant — [`sensor.outdoor_humidity`](../integration/ha-eingaenge.md#sensoroutdoor_humidity). Ohne diesen Sensor ist die Feuchte-Regelung inaktiv, die Automatik regelt dann nur nach CO2.
 :::
 
 ## Min Lüfterstufe & Max Lüfterstufe
@@ -53,12 +53,12 @@ Entfeuchtet wird nur, wenn die Außenluft **absolut** trockener ist als die Raum
 Die Höchststufe begrenzt **nicht** die [Übersteuerung](#übersteuerung) — wer manuell eine höhere Stufe wählt, bekommt sie. Die Klima-Koordination kann die Höchststufe zusätzlich absenken (`Klima-Koordination: Max Lüfterstufe`).
 
 ```yaml
-# Nachts leiser: Höchststufe 4, morgens wieder 7
+# Nachts leiser: Höchststufe 5 (kleinster Wert), morgens wieder 7
 - action: number.set_value
   target:
     entity_id: number.ventosync_wohnzimmer_smart_automatik_max_lufterstufe
   data:
-    value: 4
+    value: 5
 ```
 
 ---
@@ -122,11 +122,11 @@ Der Bypass startet, wenn **alle** Bedingungen erfüllt sind:
 1. Raumtemperatur > Schwelle,
 2. Außentemperatur mindestens 1,5 °C unter der Raumtemperatur,
 3. [`binary_sensor.sommerbetrieb`](../integration/ha-eingaenge.md#binary_sensorsommerbetrieb) in Home Assistant ist `on`,
-4. die Klima-Koordination drosselt den Raum nicht.
+4. die Klima-Koordination ist nicht aktiv (sie erzwingt bei laufender Klimaanlage die Wärmerückgewinnung).
 
-Er endet, wenn `Sommerbetrieb` ausgeht, außen nicht mehr mindestens 0,5 °C kühler ist oder der Raum unter Schwelle − 0,5 °C abkühlt. Die Temperaturen stammen von den NTC-Fühlern im Gerät bzw. von anderen Geräten des Raums.
+Er endet, wenn `Sommerbetrieb` ausgeht, außen nicht mehr mindestens 0,5 °C kühler ist oder der Raum unter Schwelle − 0,5 °C abkühlt. Die Raumtemperatur kommt vom Klimasensor (SCD43 bzw. SHT45), ohne ihn vom Innen-NTC, die Außentemperatur vom Außen-NTC; fehlt ein Wert, gilt der eines anderen Geräts im Raum.
 
-Die Schwelle gilt **pro Gerät**. Während des Bypasses hängt `Automatik-Status` den Zusatz `· Sommer-Kühlung` an.
+Während des Bypasses hängt `Automatik-Status` den Zusatz `· Sommer-Kühlung` an.
 
 ---
 

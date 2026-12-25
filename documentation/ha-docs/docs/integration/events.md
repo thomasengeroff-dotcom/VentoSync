@@ -21,10 +21,10 @@ Jedes VentoSync-Gerät hat eine [Event-Entität](https://www.home-assistant.io/i
 | `fenster` | die Fenstersperre den Lüfter dieses Geräts stoppt | 30 s |
 | `manuell` | ein manueller Modus gewählt wird | 30 s |
 | `nox` | eine NOx-Stoßlüftung im Raum läuft | 30 s |
-| `co2_notfall` | der CO2-Notfall der Klima-Koordination greift | 30 s |
+| `co2_notfall` | der CO2-Notfall der Klima-Koordination greift oder das CO2 während einer Übersteuerung die `CO2 Notfallgrenze` erreicht | 30 s |
 | `schimmelschutz` | der Schimmelschutz der Klima-Koordination greift | 30 s |
 | `uebersteuerung` | eine Übersteuerung beginnt | 30 s |
-| `keine_daten` | kein Gerät des Raums Messwerte liefert | 30 s |
+| `keine_daten` | kein Bedarf berechenbar ist (ohne Messwerte im Raum kommt normalerweise `grundlueftung`) | 30 s |
 | `co2` | die Automatik wegen CO2 lüftet | 30 s |
 | `feuchte` | die Automatik wegen Feuchte lüftet | 30 s |
 | `grundlueftung` | die Automatik keinen Bedarf mehr sieht | 30 s |

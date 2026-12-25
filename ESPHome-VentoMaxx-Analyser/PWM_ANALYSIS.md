@@ -2,6 +2,8 @@
 
 Dieses Dokument analysiert die gemessenen PWM-Spannungswerte der originalen VentoMaxx-Steuerung (ebm-papst 4412 F/2 GLL).
 
+> ℹ️ **Status:** Die Multimeter-Auswertung im ersten Teil (Wendepunkt ~80 %, 0 % = Stopp) und der daraus abgeleitete Plan sind durch die [Oszilloskop-Messung](#oszilloskop-messung) **überholt**: 50 % = Stopp, 30 % → 5 % Abluft, 70 % → 95 % Zuluft. So arbeitet auch die Firmware.
+
 ## Messdaten (Multimeter - Durchschnittsspannung)
 
 Angenommene Peak-Spannung: **12.0 V**
@@ -78,7 +80,7 @@ Der verwendete Lüfter besitzt eine V-förmige Steuerkurve für den Richtungswec
 ## 3. Hardware-Fazit
 
 Das Platinendesign der PWM-Stufe funktioniert **makellos**.
-Der PCA9685 I2C-Treiber gibt das 2-kHz-Signal absolut stabil aus, der N-Channel MOSFET (PMV16XNR) schaltet ausreichend schnell und präzise, und die Pegel bewegen sich im spezifizierten, sicheren Rahmen. Die hardwareseitigen Voraussetzungen für eine softwareseitige, bidirektionale Drehzahlregelung in ESPHome sind damit vollständig erfüllt.
+Der ESP32-C6 (LEDC, GPIO19) gibt das 2-kHz-Signal absolut stabil aus, der N-Channel MOSFET (PMV16XNR) schaltet ausreichend schnell und präzise, und die Pegel bewegen sich im spezifizierten, sicheren Rahmen. Die hardwareseitigen Voraussetzungen für eine softwareseitige, bidirektionale Drehzahlregelung in ESPHome sind damit vollständig erfüllt.
 
 ## Software Anpassung (Mapping)
 
@@ -86,12 +88,12 @@ Ich habe die Steuerung nun exakt an die Oszilloskop-Messungen der V-Kennlinie an
 
 **Was wurde geändert?**
 
-* **set_fan_logic:** Die Funktion mappt nun die Stufen 1 bis 10 linear auf die gemessenen Werte:
+* **set_fan_logic:** Die Funktion mappt nun die Stufen 1 bis 10 auf die gemessenen Endwerte (heute mit feinerer Abstufung in den unteren Stufen, nicht linear):
   * **Abluft (Raus):** Von 30% (Stufe 1) runter auf 5% (Stufe 10).
   * **Zuluft (Rein):** Von 70% (Stufe 1) hoch auf 95% (Stufe 10).
   * **Stillstand:** Exakt 50%.
 * **Richtungen:** Die Richtungen im Code wurden so korrigiert, dass 30% Abluft (Raus) und 70% Zuluft (Rein) entsprechen.
-* **Neu:** Es gibt eine neue Entität `Aktuelle Luftrichtung` in Home Assistant, die den Status im Klartext anzeigt.
-* **Hardware-Check:** Die Frequenz in `hardware_io.yaml` steht bereits auf den korrekten **2000 Hz**.
+* **Neu:** Es gibt eine neue Entität `Aktuelle Luftrichtung` in Home Assistant, die den Status im Klartext anzeigt (inzwischen wieder entfallen).
+* **Hardware-Check:** Die Frequenz in `hardware_fan.yaml` steht bereits auf den korrekten **2000 Hz**.
 
 Das Projekt kann nun neu kompiliert und getestet werden. Der Lüfter sollte nun hochpräzise reagieren und die Richtungen korrekt wechseln.

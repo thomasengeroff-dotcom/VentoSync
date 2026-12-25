@@ -89,7 +89,7 @@ ESPHome unterstützt nur Bluedroid; der kleinere NimBLE-Stack ist keine Option.
 |---|---:|---|
 | `ventosync.yaml` (Full), ohne BLE | 1.509.678 B | 82 % |
 | `ventosync_nosensor.yaml`, ohne BLE | 1.483.940 B | 81 % |
-| Full + Bluetooth-Proxy | 2.121.936 B | ❌ 286 KB zu groß |
+| Full + Bluetooth-Proxy | 2.121.936 B | ❌ 280 KB zu groß |
 | nosensor + Bluetooth-Proxy | 2.095.520 B | ❌ 254 KB zu groß |
 | nosensor + Proxy + Größenoptimierungen (siehe unten) | 1.992.832 B | ❌ 154 KB zu groß |
 | Full + Proxy + Optimierungen, ohne HTTPS-Updater und ESPHome-Web-UI | 1.828.472 B | 99,6 % – nicht wartbar |
@@ -122,8 +122,9 @@ Ergebnis (komplette Variante inkl. Schalter und Dashboard-Toggle): **1.988.608 B
 ### Konsequenzen
 
 - ⚠️ **Wenig Reserve.** Ein neues ESPHome-Release oder ein zusätzliches Paket kann die Partition sprengen. Die CI
-  baut diese Variante deshalb bei **jedem Pull Request** – der Build schlägt mit `All app partitions are too small`
-  fehl, sobald sie nicht mehr passt.
+  baut diese Variante erst **nach dem Merge** in `master`, nicht bei Pull Requests – bei Änderungen, die Code
+  hinzufügen, also lokal kompilieren. Der Build schlägt mit `All app partitions are too small` fehl, sobald sie
+  nicht mehr passt.
 - ⚠️ **Nur mit der nosensor-Variante.** Sensorpakete (SCD43, SGP41 + SHT45, Radar) sind für diese Variante nicht
   vorgesehen; die Sensorwerte des Raums liefern weiterhin die anderen Geräte per ESP-NOW.
 - ⚠️ **Kein OTA-Wechsel zu dieser Variante.** Die Partitionstabelle wird nur per Seriell-/USB-Flash geschrieben.
@@ -223,7 +224,7 @@ per USB neu zu flashen. Mit einem 8-MB-Modul wäre es möglich – siehe
 
 **Gibt es eine Variante für PCB v2.0 oder mit Sensoren?**
 Noch nicht. Das Paket ist platinenunabhängig (`bluetooth_proxy: !include
-packages/integration/bluetooth_proxy.yaml`), aber jedes Sensorpaket verkleinert die ~41 KB Reserve. Vor dem Einsatz
+packages/integration/bluetooth_proxy.yaml`), aber jedes Sensorpaket verkleinert die ~42 KB Reserve. Vor dem Einsatz
 einen Build testen.
 
 **Wie viel RAM braucht er?**

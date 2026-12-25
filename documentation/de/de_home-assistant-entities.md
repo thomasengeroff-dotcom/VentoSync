@@ -8,7 +8,7 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
 > [!IMPORTANT]
 > **Entitäts-IDs:** Home Assistant bildet die Entitäts-ID aus **Gerätename + Entitätsname** (Umlaute werden zu einfachen Buchstaben: `ü` → `u`). Die IDs unten sind **ohne Geräte-Präfix** angegeben — bei einem Gerät „Wohnzimmer“ heißt der Modus-Select `select.wohnzimmer_luftermodus`, nicht `select.luftermodus`. Die Namen in Anführungszeichen sind die in HA angezeigten Entitätsnamen; die YAML-ID wird nur beim Bearbeiten der Firmware benötigt. ESPHome-Text-Sensoren (`text_sensor` im YAML) legt Home Assistant in der Domain **`sensor`** an — daher `sensor.automatik_status`, nicht `text_sensor.automatik_status`.
 >
-> Entitäten, die fehlende Hardware voraussetzen, sind in den reduzierten Varianten ausgeblendet (`internal: true`): Klimasensoren ohne Sensorboard (SCD43 / SGP41 + SHT45), NTC- und Effizienzsensoren in `nosensor`.
+> Entitäten, die fehlende Hardware voraussetzen, sind in den reduzierten Varianten ausgeblendet (`internal: true`): die CO2-Werte in allen Varianten ohne Sensorboard (SCD43 / SGP41 + SHT45), also `radar_only`, `NTConly` und den `nosensor`-Varianten; NTC- und Effizienzsensoren in den `nosensor`-Varianten (`nosensor`, `v2_nosensor`, `nosensor_btproxy`). Die Radar-Entitäten gibt es nur in `ventosync.yaml` und `ventosync_radar_only.yaml`.
 
 > [!NOTE]
 > **Raumweite** Einstellungen teilen alle Geräte des Raums per ESP-NOW. Ein Gerät übernimmt einen Wert von einem anderen Gerät nur innerhalb des hier genannten Bereichs (HA-Slider-Bereich); seit *1.1.6* gilt das für jede raumweite Zahl, vorher wurde der CO2-Grenzwert bis 5000 ppm und der Feuchte-Grenzwert ab 0 % übernommen. Die Liste der raumweiten Einstellungen mit ihren Bereichen steht in `components/ventilation_logic/room_settings.h`.
@@ -17,7 +17,7 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
 
 * **`fan.ventosync_hrv`** („VentoSync HRV“, YAML-ID `ventosync_hrv_fan`)
   * *Typ:* Fan (10 Geschwindigkeitsstufen, Presets = Betriebsmodi)
-  * *Dokumentation:* Standard-Fan-Entität für Dashboards und Sprachassistenten: Ein/Aus (raumweit, *Ein* stellt den zuletzt aktiven Modus wieder her), 10 Stufen (10 % … 100 % = Stufe 1 … 10; in der Smart-Automatik startet eine Stufenänderung die Übersteuerung), Preset = Betriebsmodus.
+  * *Dokumentation:* Standard-Fan-Entität für Dashboards und Sprachassistenten: Ein/Aus (raumweit, *Ein* stellt den zuletzt aktiven Modus wieder her), 10 Stufen (10 % … 100 % = Stufe 1 … 10; in der Smart-Automatik startet eine Stufenänderung die Übersteuerung), Preset = Betriebsmodus (die vier aktiven Modi; `Aus` = Fan ausgeschaltet).
 * **`select.luftermodus`** („Lüftermodus“, YAML-ID `luefter_modus`)
   * *Typ:* Select
   * *Dokumentation:* Betriebsmodus: `Smart-Automatik`, `Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`, `Aus` — raumweit. Details: [Betriebsmodi](de_operating-modes.md).
@@ -114,7 +114,7 @@ Raumweiter Lüftungsstopp, solange ein Fenster offen ist. Einrichtung: [📄 Fen
 * **`sensor.wrg_effizienz`** („WRG Effizienz“, YAML-ID `heat_recovery_efficiency`) — gemessener WRG-Wirkungsgrad (%), siehe [Wärmerückgewinnung & Effizienz](de_heat-recovery-and-efficiency.md).
 * **`sensor.wrg_effizienz_zyklus`** („WRG Effizienz (Zyklus)“) / **`sensor.wrg_energie_zyklus`** („WRG Energie (Zyklus)“) — Wirkungsgrad und rückgewonnene Energie (Wh) des letzten Push-Pull-Zyklus.
 * **`sensor.temp_zuluft_nach_wrg`** („Temp. Zuluft (nach WRG)“, YAML-ID `temp_zuluft_wrg`, seit 0.10.51) — Temperatur der Luft, die nach dem Keramikspeicher in den Raum strömt: Mittelwert des Innen-NTC über die letzte Zuluft-Phase, aktualisiert am Ende jeder Zuluft-Phase im WRG-Betrieb (auch Smart-Automatik), in den übrigen Modi *unbekannt*. Zusammen mit Außen- und Abluft zeigt sie, was die Wärmerückgewinnung bringt, siehe [Wärmerückgewinnung & Effizienz](de_heat-recovery-and-efficiency.md#zulufttemperatur-nach-wrg).
-* **`sensor.wrg_referenz_messpunkt`** („WRG Referenz-Messpunkt“, YAML-ID `wrg_reference_sensor`) — welcher Sensor aktuell die Raumtemperatur-Referenz liefert.
+* **`sensor.wrg_referenz_messpunkt`** („WRG Referenz-Messpunkt“, YAML-ID `wrg_reference_sensor`) — Referenz der Wirkungsgrad-Messung; meldet immer `NTC Sensoren` (Diagnose, eine andere Quelle wird nicht verwendet).
 
 ### Automatik-Status & Ereignis (seit 0.10.38)
 * **`sensor.automatik_status`** („Automatik-Status“, YAML-ID `automatik_status`) — was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`. Siehe [Smart-Automatik Logik §9](de_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-ereignis-seit-01038).
@@ -127,11 +127,13 @@ Raumweiter Lüftungsstopp, solange ein Fenster offen ist. Einrichtung: [📄 Fen
 
 ### Hardware-Sensoren
 * **SCD43** (Präzisions-CO2, `ventosync` / `ventosync_scd43_only` / `ventosync_v2_scd43_only`): `sensor.scd41_co2`, `sensor.scd41_temperatur`, `sensor.scd41_luftfeuchtigkeit`
-* **SGP41 + SHT45 Sensorboard** (nur `ventosync_sgp41` / `ventosync_v2_sgp41`): `sensor.sht45_temperatur`, `sensor.sht45_luftfeuchtigkeit` (Raumtemperatur / -feuchte für die Regelung), `sensor.sgp41_voc_index`, `sensor.sgp41_nox_index` (Sensirion-Index 1–500, 100 bzw. 1 = normal, informativ), `sensor.sgp41_voc_co2_aquivalent` („SGP41 VOC CO2-Äquivalent“, VOC-Index abgebildet auf 400–2200 ppm, speist `Effektiver CO2 Wert`)
-* **BMP390** (Präzisions-Luftdruck): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur`
+* **SGP41 + SHT45 Sensorboard** (nur `ventosync_sgp41` / `ventosync_v2_sgp41`): `sensor.sht45_temperatur`, `sensor.sht45_luftfeuchtigkeit` (Raumtemperatur / -feuchte für die Regelung), `sensor.sgp41_voc_index`, `sensor.sgp41_nox_index` (Sensirion-Index 1–500, 100 bzw. 1 = normal; der VOC-Index speist das CO2-Äquivalent, der NOx-Index die [NOx-Stoßlüftung](#nox-stoßlüftung-seit-01038)), `sensor.sgp41_voc_co2_aquivalent` („SGP41 VOC CO2-Äquivalent“, VOC-Index abgebildet auf 400–2200 ppm, speist `Effektiver CO2 Wert`)
+* **BMP390** (Präzisions-Luftdruck): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur` (Platinentemperatur neben dem Netzteil, deutlich über der Raumtemperatur — kein Raumsensor)
 * **NTC-Thermistoren** (Luft im Rohr): `sensor.temp_abluft_innen` („Temp. Abluft (Innen)“), `sensor.temp_zuluft_aussen` („Temp. Zuluft (Außen)“), dazu die Diagnosewerte `…_raw`
 
 ## 4. Radar / Anwesenheit (HLK-LD2450)
+
+Nur in den Varianten mit Radar (`ventosync` / `ventosync_radar_only`).
 
 * **`binary_sensor.radar_anwesenheit`** („Radar Anwesenheit“) — Anwesenheit erkannt
 * `binary_sensor.radar_bewegung` („Radar Bewegung“), `binary_sensor.radar_stillstand` („Radar Stillstand“), `sensor.radar_anzahl_ziele` („Radar Anzahl Ziele“)
@@ -161,7 +163,7 @@ Die Panel-LEDs selbst steuert die Firmware; sie sind **keine** Light-Entitäten 
 
 (Hauptsächlich für die Erstkonfiguration nach dem Einbau der Hardware.)
 
-* **`number.id_stockwerk`**, **`number.id_raum`**, **`number.id_gerat`** („ID Stockwerk“ / „ID Raum“ / „ID Gerät“, Konfiguration) — Stockwerk-, Raum- und Geräte-ID. Geräte mit gleichem Stockwerk + Raum bilden eine Raumgruppe; Geräte-ID 1 ist der Master.
+* **`number.id_stockwerk`**, **`number.id_raum`**, **`number.id_gerat`** („ID Stockwerk“ / „ID Raum“ / „ID Gerät“, Konfiguration) — Stockwerk- (0–9), Raum- (0–10) und Geräte-ID (1–25), Standard jeweils 1; Stockwerk oder Raum 0 nicht verwenden (keine Peer-Suche). Geräte mit gleichem Stockwerk + Raum bilden eine Raumgruppe; Geräte-ID 1 ist der Master.
 * **`text.geratename`** („Gerätename“, Konfiguration, *0.10.60*) — sprechender Gerätename, z. B. `VentoSync - DG Büro` (max. 31 Byte, leer = keiner, im NVS gespeichert). Das Web-Dashboard zeigt ihn als Titel und auf den Gerätekarten, und das Gerät sendet ihn per ESP-NOW (Protokoll v16) an die Geräte seines Raums, sodass auch deren Dashboards ihn zeigen. Den Namen aus der Geräteverwaltung von HA kann das Gerät nicht lesen — hier oder im Web-Dashboard (*Gerätekonfiguration*) eintragen.
 * **`select.gerate_phase_a_b`** („Geräte-Phase (A|B)“, YAML-ID `config_phase`) — Phase A beginnt mit Zuluft, Phase B mit Abluft (Push-Pull-Paare brauchen je eines).
 * **`select.luftertyp`** („Lüftertyp“, YAML-ID `config_fan_type`, Konfiguration, *1.1.0*) — der in diesem Gerät eingebaute
@@ -170,7 +172,7 @@ Die Panel-LEDs selbst steuert die Firmware; sie sind **keine** Light-Entitäten 
   wird von *Auf Standardwerte zurücksetzen* nicht verändert. Profile: [Hardware & Verkabelung → Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp).
 * **`button.auf_standardwerte_zurucksetzen`** („Auf Standardwerte zurücksetzen“, Konfiguration) — setzt Stockwerk-, Raum- und Geräte-ID sowie die Phase zurück; das Web-Dashboard bietet danach wieder den Einrichtungs-Assistenten an (0.10.56).
 * **`button.force_espnow_discovery`** („Force ESPNOW Discovery“, Diagnose) — sucht nach Peers des Raums.
-* **`number.sync_intervall`** („Sync Intervall“, YAML-ID `sync_interval_config`) — Heartbeat-Intervall des Masters über ESP-NOW (1–5 min, Standard 1; bis *0.11.2* 1–360 min — bei längeren Intervallen liefen Peers zwischen zwei Heartbeats ab, größere gespeicherte oder empfangene Werte werden auf 5 min gesenkt).
+* **`number.sync_intervall`** („Sync Intervall“, YAML-ID `sync_interval_config`) — Heartbeat-Intervall des Masters über ESP-NOW, raumweit (1–5 min, Standard 1; bis *0.11.2* 1–360 min — bei längeren Intervallen liefen Peers zwischen zwei Heartbeats ab, größere gespeicherte oder empfangene Werte werden auf 5 min gesenkt).
 * **`sensor.gerate_konfiguration`** („Geräte-Konfiguration“), **`sensor.id_stockwerk`**, **`sensor.id_raum`**, **`sensor.id_gerat`** — aktive IDs und Phase (Diagnose).
 * **`sensor.esp_now_peers`** („ESP-NOW Peers“) und **`switch.esp_now_peerprufung`** („ESP-NOW Peerprüfung“) — bekannte Peers des Raums; die Peerprüfung übersteht seit *1.0.0* einen Neustart.
 * System: `sensor.wlan_signal`, `sensor.wlan_kanal`, `sensor.laufzeit`, `sensor.freier_speicher_ram`, `sensor.watchdog_restarts`, `sensor.internal_esp32_c6_temperature`, `sensor.ip_adresse`, `sensor.wlan_ssid`, `sensor.esphome_version`, `sensor.projektversion`, `update.firmware_update`.

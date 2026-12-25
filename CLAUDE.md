@@ -54,9 +54,11 @@ VentoSync/
 ├── documentation/             # Technical deep-dive guides, datasheets & HA setup tutorials
 │   ├── en/                    # English documentation (en_*.md)
 │   ├── de/                    # German documentation (de_*.md)
+│   ├── checks/                # Dated hardware reviews (BOM, schematic)
+│   ├── ha-docs/               # Docusaurus documentation site
 │   ├── datasheets/            # Component PDF datasheets
 │   └── screenshots/           # UI & dashboard screenshots
-├── EasyEDA-Pro/               # PCB hardware files (Schematics, Gerber, BOM, Photos)
+├── EasyEDA-Pro/               # PCB documentation (layout PDF, BOM, datasheets, photos; no Gerber files)
 ├── ESPHome-VentoMaxx-Analyser/# Hardware analysis & PWM oscilloscope verification tools
 ├── ha_integration_example/    # Home Assistant dashboard templates & master-node configs
 ├── images/                    # Images referenced by the READMEs
@@ -65,6 +67,7 @@ VentoSync/
 ├── packages/                  # Modular YAML configuration packages
 │   ├── actuators/             # PID controllers, automations, safety & maintenance logic
 │   ├── base/                  # ESP32-C6 core, device base config, Wi-Fi/OTA, ventosync_base.yaml
+│   ├── board/                 # PCB v1.0 / v2.0 board packages, Bluetooth proxy partition table
 │   ├── communication/         # ESP-NOW unicast & broadcast
 │   ├── globals/               # Global variables (automation, network, UI, ventilation)
 │   ├── integration/           # Home Assistant entities, HA fan entity, optional MQTT
@@ -112,7 +115,7 @@ compilation in `globals.h`; substitutions control which entities are visible in 
 - `NTConly` and `nosensor` compile the **same code**; they differ only in the substitutions
   (`hide_ntc_sensors`, `firmware_variant`). In `nosensor` the NTC package is still compiled but its
   entities are hidden (`internal: true`) because no thermistors are connected.
-- CI additionally generates `ventosync_nosensor_mqtt.yaml` (MQTT instead of the native API) — the file is
+- CI additionally generates `ventosync_nosensor_mqtt.yaml` (`nosensor` + MQTT in addition to the native API) — the file is
   not in the repository.
 - Missing sensors are replaced by `mock_*.yaml` packages that return clean `NaN`/`false` values.
   Never add real sensor YAML without the corresponding mock for the fallback variants.
@@ -253,7 +256,8 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 - **Room guard:** `process_espnow_packet_local()` drops packets of another room (`ventosync::packet::is_same_room()`) before
   `handle_config_sync()` / `auto_override_adopt()`, which have no check of their own. A valid tag does not imply the same room:
   the key is shared, and old peers keep sending to a device moved to another room (their frames are ACKed).
-- **Peer cache:** LRU, capped at `MAX_PEERS` = 10 peers (`VentilationController::peers` and the ESP-NOW `peer_cache`).
+- **Peer lists:** both capped at `MAX_PEERS` = 10: `VentilationController::peers` evicts the oldest entry (LRU), the ESP-NOW
+  `peer_cache` (`network_sync.h`) rejects new peers when full.
 - **Master/Slave authority:** device ID 1 (`MASTER_DEVICE_ID`, check with `is_master()` / `is_from_master()`) is Master. Slaves mirror mode and — in Smart-Automatik — the
   Master's **fan level**. `Aus` is a room mode like the others: a device in `MODE_OFF` still follows the room
   (no "autonomy" exception since 0.10.26), so switching on is as room-wide as switching off.
@@ -344,9 +348,9 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`config_helpers.h`** — Dynamic runtime configuration (Room, Floor, Device ID, Phase) and NVS persistence
 - **`espnow_helpers.h`** — Unified incoming packet validation, source tagging (`RxSource`), and dispatch routing
 - **`ha_fan_helpers.h`** — HA Fan platform bridge, bidirectional state sync, and loopback suppression
-- **`health_helpers.h`** — System watchdog, loop freeze detection, and stack/heap monitoring
-- **`hrv_efficiency.h`** — Real-time sensible and latent heat recovery calculation (DIN EN 13141-8)
-- **`led_feedback.h`** — Original VentoMaxx panel LED control (PCA9685/MCP23017), dimming, diagnostic blinks
+- **`health_helpers.h`** — System watchdog, loop freeze detection, boot diagnostics (reset reason, free heap)
+- **`hrv_efficiency.h`** — Real-time heat recovery calculation per cycle, sensible heat only (DIN EN 13141-8)
+- **`led_feedback.h`** — Original VentoMaxx panel LED control (PCA9685), dimming, diagnostic blinks
 - **`network_sync.h`** — ESP-NOW v16 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
 - **`system_boot_helpers.h`** — Low-level GPIO configuration, RF-switch antenna path activation, boot discovery
 - **`system_lifecycle.h`** — Multi-stage boot orchestration, filter operating hours tracking, reboot hooks
@@ -519,8 +523,8 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
 
 Fan curve & PWM mapping (50 % = standstill, level 1 = 30 %/70 %, level 10 = 5 %/95 %):
 `VentilationLogic::calculate_fan_speed_from_intensity()` / `calculate_fan_pwm()` and
-`documentation/en/en_system-architecture.md`. With the **AxiRev 126** (`Lüftertyp`) the profile of `fan_profile.h`
-applies instead, incl. the board calibration of 1.1.3 (level 1 = 38.9 %/65.2 %, level 10 = 7.0 %/97.1 %; table in
+`documentation/en/en_hardware-and-wiring.md`. With the **AxiRev 126** (`Lüftertyp`) the profile of `fan_profile.h`
+applies instead, incl. the board calibration of 1.1.3 (level 1 = 38.9 %/65.2 %, level 10 = 27.4 %/76.7 %; table in
 `documentation/en/en_hardware-and-wiring.md`).
 
 ---

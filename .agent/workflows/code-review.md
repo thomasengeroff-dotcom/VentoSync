@@ -12,12 +12,12 @@ Führe ein präzises Code-Review für das folgende ESPHome-Projekt durch. Analys
 
 # Spezifische Architektur: ESP-NOW Hybrid-Modus
 Das Projekt nutzt eine hybride ESP-NOW Kommunikation:
-1. **Broadcast:** Nur zur initialen Node-Bekanntmachung und nach einem Reboot.
+1. **Broadcast:** Nur zur Peer-Erkennung (Discovery): nach Reboot, WLAN-Reconnect, Raum-/Stockwerk-Wechsel, Peer-Verlust und per Button.
 2. **Unicast:** Für die direkte Datenkommunikation nach erfolgreicher Peer-Erkennung.
 
 # Review-Kriterien (Zusätzlich zu Standard-Best-Practices)
 - **Discovery-Logik:** Wird der Broadcast nach einem Reboot korrekt gedrosselt (Throttling), um den Funkkanal nicht zu fluten?
-- **Peer-Management:** Wird die MAC-Adresse des Gegenpübers im C++ Teil korrekt extrahiert und für Unicast-Pakete gespeichert?
+- **Peer-Management:** Wird die MAC-Adresse des Gegenübers im C++ Teil korrekt extrahiert und für Unicast-Pakete gespeichert?
 - **Fehlerbehandlung:** Wie reagiert der Code, wenn ein Unicast-Versuch fehlschlägt (Hardware-ACK fehlt)? Gibt es einen Fallback oder ein Re-Discovery?
 - **Wi-Fi Channel Lock:** Da ESP-NOW beim ESP32-C6 einen festen Kanal benötigt: Ist sichergestellt, dass alle Nodes (Sender & Empfänger) auf demselben Kanal fixiert sind?
 - **Effizienz:** Werden die `esp_now_send` Callbacks effizient genutzt, ohne den Main-Loop zu blockieren?

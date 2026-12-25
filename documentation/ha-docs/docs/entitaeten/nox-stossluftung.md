@@ -47,6 +47,7 @@ Der Sensirion-NOx-Index liegt in sauberer Luft bei **1**. Die Standardschwelle 2
 triggers:
   - trigger: state
     entity_id: event.ventosync_kuche_luftung_ereignis
+    not_from: unavailable   # kein Trigger beim Neustart von HA oder Gerät
 conditions:
   - condition: state
     entity_id: event.ventosync_kuche_luftung_ereignis

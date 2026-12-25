@@ -7,10 +7,10 @@ Dieser Vergleich basiert auf der Analyse der VentoMaxx Bedienungsanleitung (`MA-
 
 ## 🏆 Zusammenfassung
 
-Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erweitert diese massiv um:
+Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: die automatische Frostschutz-Abschaltung ist [noch nicht umgesetzt](de_roadmap-and-future-enhancements.md)) und erweitert diese massiv um:
 
 - **Smart-Home-Integration** (WiFi 6, Home Assistant Native API, OTA-Updates)
-- **Komfort & Automatik** (Feuchtigkeitsmanagement, Fenstersperre, Silent-Mode, Sanftanlauf)
+- **Komfort & Automatik** (Feuchtigkeitsmanagement, Fenstersperre, LED-Auto-Dimming, Sanftanlauf)
 - **Präzisions-Sensorik** (Steck-Sensorboards: SCD43 CO2 **oder** SGP41 + SHT45 VOC/NOx; BMP390 Luftdruck, HLK-LD2450 Radar, NTC-Temperaturen)
 - **Intelligente Regelalgorithmen** (PID-gesteuerte CO2/Feuchte-Regelung, adaptive Zykluszeiten)
 - **Prädiktive Wartung** (Filterwechsel-Alarm basierend auf Betriebsstunden + Kalenderzeit)
@@ -27,12 +27,12 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 | :--- | :--- | :--- | :--- |
 | **Wärmerückgewinnung (WRG)** | Statischer Zyklus: **70 Sek.** (fix) | **Dynamischer Zyklus**: 70 s (Stufe 1) … 50 s (Stufe 10) je Richtung | ✅ **Höhere Effizienz** durch angepasste Zykluszeiten |
 | **Querlüftung (Sommer)** | ✅ Ja | ✅ Ja (via App/Panel/Automatik) | ⚖️ Gleichwertig |
-| **Auto-Sommerbetrieb** | ❌ Nein (manuell umschalten) | ✅ **Automatische Querlüftung** wenn Außentemp. < Innentemp. (NTC + ESP-NOW Gruppendaten) | ✅ **Kein manuelles Umschalten nötig** |
+| **Auto-Sommerbetrieb** | ❌ Nein (manuell umschalten) | ✅ **Automatische Querlüftung** in der Smart-Automatik, wenn Home Assistant Sommer meldet (`Sommerbetrieb`), es innen wärmer als die Schwelle (Standard 22 °C) und außen mindestens 1,5 °C kühler ist (NTC + ESP-NOW Gruppendaten) | ✅ **Kein manuelles Umschalten nötig** |
 | **Stoßlüftung** | 15 Min. in eine Richtung, dann 105 Min. Pause | ✅ Ja (gleicher 15/105-min-Zyklus in eine Richtung; Stufe frei wählbar 1–10, raumweit synchronisiert) | ✅ **Flexibler** |
 | **Lüfterregelung** | 5 feste Stufen | **10 Stufen (diskrete PID-Regelung)** (Stufen 1 - 6 sind feiner abgestimmt als die höheren Stufen, um die Lautstärke in den unteren Stufen zu optimieren) | ✅ **Feingranular** |
-| **Automatik (CO2)** | ❌ Nein (nur optionale VOC-Schätzung) | ✅ **SCD43 (echtes CO2)**: Stufenlose PID-Regelung mit Deadband-Hysterese, konfigurierbarem Min/Max-Level | ✅ **Präzise & leise** mit Präzisionssensor |
+| **Automatik (CO2)** | ❌ Nein (nur optionale VOC-Schätzung) | ✅ **SCD43 (echtes CO2)**: PID-Regelung über die 10 Stufen mit Deadband-Hysterese, konfigurierbarem Min/Max-Level | ✅ **Präzise & leise** mit Präzisionssensor |
 | **Automatik (VOC / NOx)** | ❌ Nein | ✅ **SGP41 + SHT45-Board**: VOC-Index als CO2-Äquivalent für den PID; **NOx-Stoßlüftung** (Gasherd, Kamin) mit Außenluft-Prüfung, die abbricht, wenn das NOx von draußen kommt | ✅ **Küche & Verbrennungsgeräte** abgedeckt |
-| **Automatik (Feuchte)** | Schwellwerte fest: 55%, 65%, 75% r.F. | ✅ **PID-Regler** mit konfigurierbarem Grenzwert (40-100%), Outdoor-Feuchte-Vergleich, Deadband-Hysterese (±2%) | ✅ **Präzise & leise** mit Präzisionssensor + Outdoor-Check |
+| **Automatik (Feuchte)** | Schwellwerte fest: 55%, 65%, 75% r.F. | ✅ **PID-Regler** mit konfigurierbarem Grenzwert (40-100%), Outdoor-Feuchte-Vergleich, Deadband (±1%) | ✅ **Präzise & leise** mit Präzisionssensor + Outdoor-Check |
 | **Anwesenheit** | ❌ Nein | ✅ **mmWave-Radar (HLK-LD2450)**: raumweiter Stufen-Versatz (-5 … +5) bei Anwesenheit (manuelle Modi) | ✅ **Bedarfsgerecht** durch Code Anpassung jeder beliebige Anwesenheitssensor integrierbar |
 | **Fenstersperre** | ❌ Nein | ✅ **Window Guard**: Lüftung wird nach 5s Zeitverzögerung bei offenem Fenster angehalten (raumweit via ESP-NOW) und setzt bei geschlossenen Fenstern automatisch im vorigen Modus fort | ✅ **Energieersparnis & Geräuschreduktion** |
 | **Sanftanlauf** | ✅ fest implementiert | ✅ **Slew-Rate Limiter**: Sanfte Übergänge (~10 % der vollen Geschwindigkeit pro Sekunde) bei Drehzahländerungen, 5-s-Rampe bei Richtungswechseln | ⚖️ Gleichwertig |
@@ -50,10 +50,10 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 | **CO2-Messung** | ❌ Nein (nur optionales VOC-Modul) | ✅ **SCD43**: Photoacoustic sensing, 400-5000 ppm | ✅ **Echte CO2-Werte** statt Schätzung |
 | **VOC / NOx** | Optionales VOC-Modul | ✅ **SGP41** (VOC- + NOx-Index, feuchtekompensiert durch den SHT45 auf demselben Board) | ✅ **Verbrennungsgase erkannt** |
 | **Temperatur** | ❌ Keine Anzeige | ✅ **NTC-Sensoren** (Zuluft/Abluft) + HA Wetterdaten | ✅ **Visualisierung & Automatik** |
-| **Luftfeuchtigkeit** | Rudimentär (feste Schwellen) | ✅ **SCD43** (Innen) + **Außenfeuchte** (HA Wetterdienst/Sensor) | ✅ **PID-geregelt + Outdoor-Check** |
-| **Luftdruck** | ❌ Nein | ✅ **BMP390**: Wettertrend, Sturmwarnung, **Barometrische Kompensation** für SCD43 | ✅ **Korrekturen in Echtzeit** |
+| **Luftfeuchtigkeit** | Rudimentär (feste Schwellen) | ✅ **SCD43** oder **SHT45** (Innen) + **Außenfeuchte** (HA Wetterdienst/Sensor) | ✅ **PID-geregelt + Outdoor-Check** |
+| **Luftdruck** | ❌ Nein | ✅ **BMP390**: Luftdruck in HA, **Barometrische Kompensation** für SCD43 | ✅ **Korrekturen in Echtzeit** |
 | **Anwesenheit** | ❌ Nein | ✅ **HLK-LD2450 mmWave-Radar**: Präsenz, Moving/Still Targets, Target Count | ✅ **Raumgenaue Erfassung** |
-| **Richtungsanzeige** | ❌ Nein | ✅ **Klartext-Sensor**: "Zuluft", "Abluft", "Stillstand" in HA | ✅ **Sofortige Klarheit** |
+| **Richtungsanzeige** | ❌ Nein | ✅ **Klartext-Sensor**: "Zuluft (Rein)", "Abluft (Raus)", "Stillstand" in HA | ✅ **Sofortige Klarheit** |
 
 ---
 
@@ -61,13 +61,13 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (Dieses Projekt) | Vorteil ESPHome |
 | :--- | :--- | :--- | :--- |
-| **Frostschutz** | Abschaltung bei Zuluft < 5°C | ✅ **NTC-Überwachung** (Abschaltung/Vorheizregister) | ✅ **Visualisierung** der Temperaturen |
+| **Frostschutz** | Abschaltung bei Zuluft < 5°C | 📋 Geplant — **noch keine automatische Abschaltung**; die NTC-Temperaturen stehen in HA zur Verfügung | ⚠️ Original im Vorteil (bisher nur **Visualisierung** der Temperaturen) |
 | **Filterwechsel** | Timer-basiert (LED blinkt) | ✅ **Prädiktiver Alarm**: Betriebsstunden (>365d) + Kalenderzeit (>3 Jahre) + HA Push-Benachrichtigung + Reset-Button | ✅ **Präziser & proaktiv** |
 | **Fehlererkennung** | LED blinkt bei Tachofehler | ✅ **Master LED Strobe**: WiFi-Ausfall, ESP-NOW Timeout (3 Min), Hitze-Warnung | ✅ **Umfassender Schutz** |
-| **Thermal Guard** | ❌ Nein | ✅ **Hardware-Self-Protection**: Stop & Deep-Sleep bei >60°C Gehäuse-Temp | ✅ **Brandschutz / HW-Schutz** |
+| **Thermal Guard** | ❌ Nein | ✅ **Hardware-Self-Protection**: Stop & Deep-Sleep bei >60°C Platinen-Temperatur | ✅ **Brandschutz / HW-Schutz** |
 | **Stromversorgung** | Ventomaxx Netzteil | ✅ **Traco Power**: EN 60335-1 zertifiziert (Haushalt), hocheffizienter Standby | ✅ **Industriequalität** |
 | **Kommunikation** | Kabelgebunden (über Stromnetz), eventuell Phasenkoppler nötig | **ESP-NOW Funk** (Ausfallsicher, kein Router nötig, 2.4GHz Unicast) | ✅ **Keine Phasenkoppler nötig** |
-| **Versionierung** | Manuell / Keine | ✅ **Patch-Level-Auto-Update**: Vollautomatisches Tracking der Firmware-Version | ✅ **Zukunftssicher & Transparent & Open-Source** |
+| **Versionierung** | Manuell / Keine | ✅ **Firmware-Version in HA** und Update-Entität (`Firmware Update`), die neue GitHub-Releases meldet | ✅ **Zukunftssicher & Transparent & Open-Source** |
 | **Synchronisierung** | Master/Slave (DIP-Schalter) | **Mesh-Netzwerk** (Auto-Discovery, PID-Demand-Sync, Settings-Mirroring), Device mit ID 1 ist Master | ✅ **Echtzeit + Drahtlos** |
 | **Stromverbrauch** | Standby < 1W | Standby **~0.5W** / Stufe 1: **2,7–2,9 W** / Stufe 10: **5,0–6,0 W** | ✅ **Extrem Sparsam** trotz erhöhtem Funktionsumfang |
 
@@ -78,7 +78,7 @@ Die **VentoSync-Steuerung** bietet **100% der Original-Funktionalität** und erw
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (Dieses Projekt) | Vorteil ESPHome |
 | :--- | :--- | :--- | :--- |
 | **Bedienpanel** | Taster + LEDs | ✅ **Unterstützt Original-Panel** (volle Funktion, 10 Stufen) | ⚖️ **Identische Optik/Haptik** |
-| **LED Feedback** | Statisch / Hell | ✅ **Auto-Dimming**: Sanftes Ausfaden nach 60s, konfigurierbare Helligkeit | ✅ **Schlafzimmertauglich** |
+| **LED Feedback** | Statisch / Hell | ✅ **Auto-Dimming**: Sanftes Ausfaden nach 30s, konfigurierbare Helligkeit | ✅ **Schlafzimmertauglich** |
 | **Fernbedienung** | ❌ Nein | **Jedes Smartphone / Tablet / PC** | ✅ **Keine Zusatzkosten** |
 | **Smart Home** | ❌ Nein (proprietär) | ✅ **Native Home Assistant API** | ✅ **Volle Integration** aber auch komplett ohne Home Assistant nutzbar |
 | **Dashboard** | ❌ Nein | ✅ **Lokal (Async Webserver)**: High-End UI mit **Tailwind CSS** | ✅ **Premium UX** |

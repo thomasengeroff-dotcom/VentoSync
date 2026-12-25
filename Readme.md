@@ -125,7 +125,7 @@ This solution is a **drop-in replacement** for the [VentoMaxx V-WRG / WRG PLUS](
 | Fan Control | 5 fixed levels | **10 levels (discrete PID)** |
 | Transparency | ❌ | ✅ `Automatik-Status` in HA (what the ventilation does and why) + HA events |
 | Smart Home | ❌ | ✅ Home Assistant (native) |
-| Web Dashboard | ❌ | ✅ Built-in dashboard on every unit (browser, no app, Home Assistant or internet needed): live values, 24 h history, all settings, devices in the room |
+| Web Dashboard | ❌ | ✅ Built-in dashboard on every unit (browser, no app, Home Assistant or internet needed): live values, 24 h history, settings, devices in the room |
 | Setup | DIP switches on the PCB (group assignment and direction) | ✅ **Setup wizard** in the web dashboard: room, device ID with duplicate check, phase suggested from the devices in the room, basic settings – all explained |
 | Maintenance Alarm | Timer-LED | ✅ Predictive + Push |
 | Synchronization | Power line | ✅ Wireless (**ESP-NOW Protocol**) & Real-time Sync |
@@ -144,7 +144,7 @@ This solution is a **drop-in replacement** for the [VentoMaxx V-WRG / WRG PLUS](
 
 All devices in a room find each other automatically upon startup or room change via **dynamic ESP-NOW discovery** and subsequently communicate efficiently via unicast. After a restart every device, including the Master, takes over the state of the running room (Master since 1.1.7).
 
-- 🤖 **Smart automatic**: Fully automatic control for maximum comfort and efficiency. Standard operation in heat recovery (push-pull) with dynamic PID-based adjustment to CO2 (SCD43 board) or the VOC index (SGP41 + SHT45 board, as CO2 equivalent) and humidity, taking outdoor air conditions into account. With the SGP41 board an optional **NOx boost** reacts to gas hobs and fireplaces (and aborts itself if the NOx comes from outside). In summer, cross-ventilation for passive nightly cooling is automatically activated when it is cooler outside than inside. CO2 and humidity regulation work **room-wide**: every unit shares the demand of its own sensors, and the room follows the **highest demand** (Room-wide Demand Fusion). This means even devices without local sensors adjust their ventilation intensity correctly when another unit in the room detects high CO2 or humidity. The Level button (or the HA slider) temporarily **overrides** the automatic room-wide (30–300 min), and `Automatik-Status` in Home Assistant always shows what the automatic is doing and why. *→ [Full details and timing examples in 📄 Operating-Modes.md](documentation/en/en_operating-modes.md)*
+- 🤖 **Smart automatic**: Fully automatic control for maximum comfort and efficiency. Standard operation in heat recovery (push-pull) with dynamic PID-based adjustment to CO2 (SCD43 board) or the VOC index (SGP41 + SHT45 board, as CO2 equivalent) and humidity, taking outdoor air conditions into account. With the SGP41 board an optional **NOx boost** reacts to gas hobs and fireplaces (and aborts itself if the NOx comes from outside). In summer, cross-ventilation for passive nightly cooling is automatically activated when it is at least 1.5 °C cooler outside than inside and the room is above the threshold (default 22 °C; needs `binary_sensor.sommerbetrieb` from Home Assistant). CO2 and humidity regulation work **room-wide**: every unit shares the demand of its own sensors, and the room follows the **highest demand** (Room-wide Demand Fusion). This means even devices without local sensors adjust their ventilation intensity correctly when another unit in the room detects high CO2 or humidity. The Level button (or the HA slider) temporarily **overrides** the automatic room-wide (30–300 min), and `Automatik-Status` in Home Assistant always shows what the automatic is doing and why. *→ [Full details and timing examples in 📄 Operating-Modes.md](documentation/en/en_operating-modes.md)*
 - 🔄 **Efficient Heat Recovery**: Cyclic, bidirectional operation (push-pull) to maximize energy efficiency. While automatic CO2 and humidity control are inactive in manual mode, radar presence detected anywhere in the room can shift the fan level of all devices by a configurable offset (-5 … +5).
 - 💨 **Cross-Ventilation (Summer Mode)**: Constant airflow without changing direction (Phase-A units blow in, Phase-B units blow out simultaneously to create an effective cross-draft for passive night cooling). Flexibly configurable via timer or as continuous operation.
 - 🚀 **Boost Ventilation**: Burst ventilation for quick air exchange. The device ventilates for 15 minutes **in one direction** (Phase A in, Phase B out) with the **manually selected intensity** and then pauses for 105 minutes to effectively remove moisture and regenerate the ceramic heat exchanger. The cycle then repeats; every second burst inverts the direction. All devices of a room follow the Master's schedule.
@@ -153,7 +153,7 @@ All devices in a room find each other automatically upon startup or room change 
 ### 🛡️ Precision Sensors & Monitoring
 
 - 🌡️ **Air Quality & Climate Data — modular sensor boards**: Two plug-in Sensirion boards fit the same header (H2) of the main board; each room gets the one that matches its air:
-  - ✅ **SCD43 board** (living room, bedroom, office): [Sensirion SCD43](https://sensirion.com/de/produkte/katalog/SCD43) with **photoacoustic sensing** for real CO2 (400–5000 ppm) instead of calculated equivalents, plus temperature and humidity. Documentation: `EasyEDA-Pro/components/SCD43-Sensirion.pdf`
+  - ✅ **SCD43 board** (living room, bedroom, office): [Sensirion SCD43](https://sensirion.com/de/produkte/katalog/SCD43) with **photoacoustic sensing** for real CO2 (400–5000 ppm) instead of calculated equivalents, plus temperature and humidity. Datasheet of the SCD4x family: `EasyEDA-Pro/components/SCD41-Sensirion.pdf`
   - ✅ **SGP41 + SHT45 board** (kitchen, rooms with fireplace / combustion appliances): Sensirion **SGP41** VOC and **NOx** index (cooking fumes, odours, gas hob, fireplace) and **SHT45** temperature/humidity (±1 % rH / ±0.1 °C, thermally decoupled from the SGP41 and used for its humidity compensation). The VOC index drives the automatic as a CO2 equivalent; the NOx index drives the optional NOx boost.
   - 🛡️ **Sensor failure detection**: if a board stops answering, its values turn "unavailable" after 2 minutes, so the regulation never runs on frozen values.
   - ⚠️ **Note:** The SCD43 board (v1.0) is in operation since VentoSync 1.0; the SGP41 + SHT45 board (v1.0) is supported by the firmware. Flash the firmware variant that matches the fitted sensors — `ventosync_scd43_only.yaml` / `ventosync_v2_scd43_only.yaml` for the SCD43 board, `ventosync_sgp41.yaml` / `ventosync_v2_sgp41.yaml` for the SGP41 + SHT45 board (see [Configuration & Compilation](#️-configuration--compilation)).
@@ -174,7 +174,9 @@ All devices in a room find each other automatically upon startup or room change 
     > [!TIP]
     > This 2-stage approach sets VentoSync apart from most commercial HRV units, which blindly ventilate based on relative humidity alone and can actually **increase** indoor moisture during rainy or muggy weather.
 
-    If both temperature sensors are unavailable, the system falls back to a simple relative humidity comparison as a safety net. See [📄 Automatic-Mode-Logic.md](documentation/en/en_smart-automatic-logic.md) for full technical details.
+    > **Requirement:** the outdoor humidity comes from Home Assistant (`sensor.outdoor_humidity`, [setup](documentation/en/en_humidity-management.md)). Without a valid value the humidity demand stays inactive.
+
+    If the indoor or outdoor temperature is unavailable, the system falls back to a simple relative humidity comparison as a safety net. See [📄 Automatic-Mode-Logic.md](documentation/en/en_smart-automatic-logic.md) for full technical details.
 
 - 📊 **Optimized VentoMaxx Ventilation Curve**: Based on the physical parameters of the original hardware (50% PWM = stop zone), the curve has been optimized with finer granularity in the lower levels (Levels 1-6) to ensure even more discreet acoustic operation.
 - 🌀 **Selectable fan type** *(1.1.0)*: besides the original fan, the fully reversible **ebm-papst AxiRev 126** is supported (setting *Lüftertyp* in HA, the web dashboard and the setup wizard). Its own level profile spreads the 10 levels evenly from 893 rpm (17 m³/h, as the original's level 1) to 2310 rpm (≈ 44 m³/h, about the original's maximum); its louder speeds above are not used (1.1.4). Its PWM values are calibrated to the VentoSync board (1.1.3), so supply and extract run at the same speed; *Lüfter Drehzahl* always shows the measured value. See [Fan types](documentation/en/en_hardware-and-wiring.md#fan-types-lüftertyp).
@@ -188,7 +190,7 @@ All devices in a room find each other automatically upon startup or room change 
 
 - 🌟 **Advanced Comfort & Protection Features**:
   - 📈 **Phase Continuity & Soft Start**: Proportional cycle scaling during speed changes and smooth speed transitions (~10 % of full speed per second) for minimal wear and quiet operation.
-  - 🔄 **Real-Time Diagnostics**: Plain-text airflow direction (*Supply Air*, *Exhaust Air*, *Standstill*) and virtual speed calculation (4200 RPM @ 100%).
+  - 🔄 **Real-Time Diagnostics**: Plain-text airflow direction (*Supply Air*, *Exhaust Air*, *Standstill*) and fan speed (original fan: calculated, 4200 RPM @ 100%; AxiRev 126: measured by the tacho).
   - 🌴 **Vacation Mode**: Automated energy-saving mode with configurable presets during extended absences.
   - 🔒 **Child Protection Mode**: Locks physical panel buttons via Home Assistant or holding the Mode button for 5s with LED feedback.
   > 👉 *For complete details, entities & configuration, see [📄 Comfort & Safety Features](documentation/en/en_comfort-and-safety-features.md).*  
@@ -225,7 +227,7 @@ The original 9-LED / 3-button control panel of the VentoMaxx V-WRG-1 is fully pr
 - **Zero-Configuration**: Automatic discovery in Home Assistant—no manual entity setup or MQTT broker required.
 - **Encrypted & Secure**: End-to-end encrypted communication with Home Assistant via pre-shared keys (ESPHome Native API encryption based on the Noise Protocol).
 
-**Hybrid Integration Philosophy**: While the **primary focus** of VentoSync is a deep and seamless integration into **Home Assistant**, the project also offers a powerful alternative. Through the built-in **Local Web Dashboard**, the system can be used as a **fully functional standalone solution**. This allows users to enjoy the complete range of features—from automated ventilation to sensor diagnostics—without ever needing to set up or maintain a Home Assistant instance.
+**Hybrid Integration Philosophy**: While the **primary focus** of VentoSync is a deep and seamless integration into **Home Assistant**, the project also offers a powerful alternative. Through the built-in **Local Web Dashboard**, the system can be used as a **fully functional standalone solution**. This allows users to enjoy automated CO2/VOC ventilation, all manual modes, the settings (except the LED brightness) and the sensor diagnostics without ever needing to set up or maintain a Home Assistant instance. Only functions that need data from Home Assistant stay inactive without it: humidity control (outdoor humidity `sensor.outdoor_humidity`), summer cooling (`binary_sensor.sommerbetrieb`), Window Guard, Smart Climate Control and the vacation mode trigger.
 
 > 🔌 **MQTT for external systems**: VentoSync optionally supports MQTT publishing for integration with Node-RED, openHAB, ioBroker, and other MQTT-based platforms — without affecting the native Home Assistant integration. See the [📄 MQTT Integration Guide](documentation/en/en_mqtt-integration.md) for setup instructions.
 
@@ -344,8 +346,9 @@ The custom VentoSync PCB is designed to drop directly into the original **VentoM
 #### Housing Installation & Cable Routing
 
 - **Form Factor**: The board slides directly into the original housing guide rails.
-- **Antenna Placement**: Ensure the external or PCB antenna is oriented freely towards the room for optimal Wi-Fi and ESP-NOW range.
-- **Sensor Cable Routing**: Route the 14-pin FFC cable to the front control panel and connect the secondary SCD43 sensor board to header **H2** (facing the intake air path).
+- **Mains Fuse**: Holder FH1 takes a 5×20 mm fuse, **1.6 A slow-blow** (250 V).
+- **Antenna Placement**: Ensure the external antenna (the firmware uses no on-board PCB antenna) is oriented freely towards the room for optimal Wi-Fi and ESP-NOW range.
+- **Sensor Cable Routing**: Route the 14-pin FFC cable to the front control panel and attach the optional sensor board (SCD43 or SGP41 + SHT45) at header **H2** (facing the intake air path). On PCB v2.0 its pins are soldered directly into the H2 holes — mind the orientation, see [Custom Circuit Board](#️-custom-circuit-board---pcb).
 
 ![PCB and Fan Installed in Housing](EasyEDA-Pro/PCB%20mounting/PCB-FAN-ANT-in-Gehäuse.jpg)
 *VentoSync PCB mounted inside the VentoMaxx housing with fan connector and antenna routed.*
@@ -360,14 +363,14 @@ Connect the fan cable to the dedicated **FAN** header on the PCB. The PCB suppor
 | Pin / Wire | Original cable color | AxiRev 126 wire color | Function | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | **GND** | Green | Blue | Ground (0V) | Fan Ground (0V) |
-| **+12V** | Brown | Red | 12V DC Supply | Switched 12V power supply from the Traco Power module |
+| **+12V** | Brown | Red | 12V DC Supply | Constant 12V supply from the Traco Power module (only the PWM line is switched) |
 | **PWM** | White | Violet | PWM Control | Speed & direction control signal from ESP32-C6 (GPIO19) |
 | **TACH** | - | White | Tachometer Pulse | *(Optional for 4-pin fans)* RPM feedback pulse counter (GPIO20) |
 
 #### AxiRev 126 Fan Adapter (3D Print)
 
 The round **ebm-papst AxiRev 126** (Ø 126 mm) does not fit the screw holes of the original 119 mm fan. A 3D-printed adapter
-holds it on the shell of the ceramic core with the original four screws: base (125 × 125 mm) and retainer clamp the fan
+holds it on the shell of the ceramic core, using the four original screw holes: base (125 × 125 mm) and retainer clamp the fan
 by 0.2 mm, flat walls and two keys in its side notches keep it from turning when it reverses, and two cable slots match
 its wire exits. The adapter sits on foam rubber for vibration decoupling. The original fan screws are too short — use four
 **M4 × 75 mm hexagon socket head screws**. Still open: a professional 4-core cable with a plug-in connector to the
@@ -444,7 +447,7 @@ VentoSync now uses a modular hardware architecture. Depending on your hardware s
 
 > All variants without `_v2` are for **PCB v1.0** (Seeed XIAO ESP32-C6). Flash the variant that matches your board — the board packages differ in the button wiring (MCP23017 vs. native GPIO) and the antenna setup.
 
-Use the provided `upload_all.sh` script to automatically compile and upload the correct variant to all your devices locally:
+Use the provided `upload_all.sh` script to automatically compile and upload the correct variant to all your devices locally (it contains the maintainer's device IPs and variants — adapt them to your devices first):
 
 ```bash
 # Upload to all devices defined in the script
@@ -470,7 +473,7 @@ esphome upload ventosync_nosensor.yaml --device <IP-Address> --no-logs
 ### ⚡ Initial Flashing & Provisioning
 
 1. **Prepare Firmware**: Compile the firmware with your own Wi-Fi settings (using `secrets.yaml`, template `secrets_example.yaml`). Since 0.10.43 it also needs `espnow_key` — the same room key on every device of a room (see *ESP-NOW Security* below).
-2. **Initial Flash**: Flash the ESP32-C6 (XIAO) initially via USB with the VentoSync firmware using the ESPHome dashboard or ESPHome CLI command:
+2. **Initial Flash**: Flash the ESP32-C6 initially via USB with the VentoSync firmware using the ESPHome dashboard or ESPHome CLI command (example: full variant for PCB v1.0 — use the YAML file that matches your board and sensors):
 
    ```bash
    esphome run ventosync.yaml --device /dev/ttyACM0
@@ -478,8 +481,8 @@ esphome upload ventosync_nosensor.yaml --device <IP-Address> --no-logs
 
 3. **Initial Provisioning (Captive Portal)**:
    VentoSync firmware binary releases on GitHub are "secret-free" and do not contain any hardcoded Wi-Fi credentials. When performing an OTA update using these official release binaries, or if your device loses its Wi-Fi connection, follow these steps to restore connectivity:
-   1. Search for the Wi-Fi network **"VentoSync Hotspot"** on your smartphone or PC.
-   2. Connect to it using the password: `ventosync`
+   1. Search for the Wi-Fi network **"ventosync Hotspot"** on your smartphone or PC.
+   2. Connect to it using the password `ventosync` (release firmware; in your own build it is the value of `appw` in `secrets.yaml`).
    3. A Captive Portal window should automatically open (if not, browse to `192.168.4.1`).
    4. Select your home Wi-Fi network from the list and enter your password.
    **Done!** ESPHome has now permanently saved your credentials to the ESP32's internal non-volatile storage (NVS). **All future OTA updates will automatically use these stored credentials and connect seamlessly.**
@@ -491,9 +494,9 @@ esphome upload ventosync_nosensor.yaml --device <IP-Address> --no-logs
 2. **Configure Device Settings**: Once integrated, adjust the following parameters in the Home Assistant UI or the local Dashboard:
    - **Device ID** (Unique number for this device)
    - **Room ID** (Devices with the same Room ID will synchronize)
-   - **Floor ID**
+   - **Floor ID** (use 1 or higher for all three IDs — with a 0 the device does not take over its IDs after a restart)
    - **Device name** (`Gerätename`, optional, e.g. "VentoSync - DG Büro" — the web dashboards of all devices in the room show it; the device cannot read the name from HA's device registry, so enter it here)
-3. **Alternative - Web Dashboard**: If you don't use Home Assistant, you can configure all settings — including floor, room and device ID, the phase and the device name — via the local web dashboard at `http://<device-ip>/`. Since 0.10.56 a **setup wizard** opens there on a device that was never set up: floor and room, device ID (checked against the IDs already used in the room) and phase (with a suggestion), then — grouped and explained — the operating mode, the Smart-Automatik basics, Klima-Koordination, NOx-Stoßlüftung (SGP41 board only), vacation preset and child lock (since 0.10.58). **RAUMWEIT** marks values that come from the room's Master, an orange **PRÜFEN** the ones that apply to this device only. It can be reopened under *Gerätekonfiguration → Einrichtungs-Assistent*.
+3. **Alternative - Web Dashboard**: If you don't use Home Assistant, you can configure all settings except the LED brightness — including floor, room and device ID, the phase and the device name — via the local web dashboard at `http://<device-ip>/`. Since 0.10.56 a **setup wizard** opens there on a device that was never set up: floor and room, device ID (checked against the IDs already used in the room) and phase (with a suggestion), then — grouped and explained — the operating mode, the Smart-Automatik basics, Klima-Koordination, NOx-Stoßlüftung (SGP41 board only), vacation preset and child lock (since 0.10.58). **RAUMWEIT** marks values that come from the room's Master, an orange **PRÜFEN** the ones that apply to this device only. It can be reopened under *Gerätekonfiguration → Einrichtungs-Assistent*.
 4. **Enjoy**: Sit back and enjoy your smart HRV system!
 5. **OTA Updates**:
    Example of Update process in Home Assistant:
@@ -556,7 +559,7 @@ The unit features an intuitive 3-button control panel with 9 status LEDs (dimmab
 
 The ventilation system supports 5 operating modes, which can be selected via the physical **Mode button (M)** on the unit, the local web interface, or Home Assistant.
 
-> **Button Sequence:** **Auto → Heat Recovery → Ventilation → Boost Ventilation → Off → Auto...** *(Upon initial power-on, **Mode 1 (Smart Automatic)** is active).*
+> **Button Sequence:** **Auto → Heat Recovery → Ventilation → Boost Ventilation → Off → Auto...** *(On first commissioning, **Mode 1 (Smart Automatic)** is active; afterwards the device starts in the last selected mode).*
 
 | # | Mode | Panel LEDs (`WRG` / `VEN`) | Operation & Core Function | HA Entity / Selection |
 | :-: | :--- | :---: | :--- | :--- |
@@ -592,11 +595,11 @@ All functions are fully integrated into Home Assistant. Changes on the panel are
   - `number.klima_koordination_co2_notfallgrenze` — CO2 emergency override, 1200–2000 ppm (default: `1500`)
   - `sensor.klima_koordination_status` — Current coordinator state (diagnostic)
   - `binary_sensor.klima_aktiv_ha_signal` — AC state last pushed by Home Assistant (diagnostic)
+  > The switch and the three threshold sliders are **room-wide**: changing one on any unit is synchronized to all devices of the room via ESP-NOW, so they only have to be set once per room. Home Assistant pushes the AC state with the API action `set_ac_active` to at least one device per room; it is shared room-wide as well. *→ [Setup in 📄 Smart Climate Control](documentation/en/en_smart-climate-control.md#️-home-assistant-setup)*
 - **NOx Boost** *(Configuration, SGP41 + SHT45 board)*:
   - `switch.nox_stossluftung` — Enable the NOx boost in Smart-Automatik, **room-wide** (default: off)
   - `number.nox_stossluftung_schwelle` — NOx index that starts the boost, 20–100 (default: `20`, only on devices with the SGP41 board)
 - **Automatik-Status**: `sensor.automatik_status` (what the fan does and why), `sensor.automatik_grund` (reason key), `event.luftung_ereignis` (reason changes, NOx aborts)
-  > The switch and the three threshold sliders are **room-wide**: changing one on any unit is synchronized to all devices of the room via ESP-NOW, so they only have to be set once per room. Home Assistant pushes the AC state with the API action `set_ac_active` to at least one device per room; it is shared room-wide as well. *→ [Setup in 📄 Smart Climate Control](documentation/en/en_smart-climate-control.md#️-home-assistant-setup)*
 - **Diagnostics**: Display of RPM, temperature, humidity, and **CO2 content (ppm)**
 - **Vacation Mode** *(Configuration)*:
   - `select.urlaubsmodus_betriebsmodus` — Operating mode when vacation is active (default: `Stoßlüftung`)
@@ -669,9 +672,10 @@ This documentation contains:
 
 - ESPHome YAML Syntax Best Practices
 - I²C Bus Configuration
-- SCD43 CO2 Sensor Configuration
 - ESP-NOW Communication
 - Fan Control (PWM)
+
+> The document dates from the development phase and also covers components that are no longer used (APDS9960, BME680, OLED display); its pins and packet types are outdated. For the current state see the [Hardware, BOM & Wiring Guide](documentation/en/en_hardware-and-wiring.md) and the [ESP-NOW Communication Guide](documentation/en/en_esp-now-communication.md).
 
 ---
 
@@ -691,7 +695,7 @@ VentoSync/
 │   ├── de/                    # German documentation
 │   ├── datasheets/            # Component PDF datasheets
 │   └── screenshots/           # UI & dashboard screenshots
-├── EasyEDA-Pro/               # PCB hardware files (Schematics, Gerber, BOM, Photos)
+├── EasyEDA-Pro/               # PCB documentation (layout PDF, BOM, component datasheets, photos; no Gerber files)
 ├── ESPHome-VentoMaxx-Analyser/# Hardware analysis & PWM oscilloscope verification tools
 ├── ha_integration_example/    # Home Assistant dashboard templates & master-node configs
 ├── images/                    # Images used by the READMEs
@@ -731,7 +735,7 @@ VentoSync/
 
 To guarantee 24/7 reliability, long-term maintainability, and clean code quality, VentoSync employs a strictly decoupled, layered software architecture:
 
-- **Strict YAML Modularization (`packages/`)**: The firmware is split into 8 specialized domain packages (`base`, `communication`, `globals`, `io`, `sensors`, `actuators`, `integration`, `ui`). Sensor mocks (`mock_*.yaml`) provide graceful compilation fallbacks and zero log noise for optional hardware variants.
+- **Strict YAML Modularization (`packages/`)**: The firmware is split into 9 specialized domain packages (`base`, `board`, `communication`, `globals`, `io`, `sensors`, `actuators`, `integration`, `ui`). Sensor mocks (`mock_*.yaml`) provide graceful compilation fallbacks and zero log noise for optional hardware variants.
 - **Native C++ Helper Core (`components/helpers/`)**: All complex lambdas are moved from YAML into modular, type-safe C++ headers (PID regulation, ESP-NOW state synchronization, button/LED handlers). Hardware-independent logic lives in `components/ventilation_logic/` and the state machine, which are covered by native C++ unit tests (ASan/UBSan) in CI; the ESPHome-bound helpers are verified by the firmware builds.
 - **Technical & Runtime Excellence**: Thread-safe HTTP event handling with `std::lock_guard`, move semantics, NaN-safe PID control, flash wear-leveling (8h NVS buffering), and unified NTC filtering (`filter_ntc_combined`).
 - **Deterministic Boot Sequence**: Staged initialization sequence (`on_boot` priority -10) with cached peer restoration, delayed mesh discovery broadcasts, and LED hardware self-test.
@@ -746,7 +750,7 @@ Every merge into `master` publishes a firmware release; the version is managed p
 
 - **One version per PR**: `version.json` is the single source of truth. Each firmware PR bumps it once and adds the matching top entry to `CHANGELOG.md`; pure documentation/tooling PRs carry the label `no-release` instead.
 - **Version Guard**: A required PR check (`.github/scripts/check_version.py`) verifies that the version is higher than on `master`, matches the top CHANGELOG entry and that its tag does not exist yet.
-- **CI builds**: The firmware variants are listed once in `.github/variants.json`. Pull requests run the unit tests, a consistency check (variant list, YAML ↔ C++ factory defaults), the YAML validation of all variants and the firmware builds of `ventosync-full` and `ventosync-v2-sgp41`; after the merge all 13 variants are built.
+- **CI builds**: The firmware variants are listed once in `.github/variants.json`. Pull requests run the unit tests, a consistency check (variant list, YAML ↔ C++ factory defaults), the YAML validation of all variants and the firmware builds of `ventosync-full` and `ventosync-v2-sgp41`; after the merge all 11 variants (incl. the generated MQTT variant) are built.
 - **Release**: The merge creates the GitHub release `v<version>` with `.ota.bin` / `.factory.bin` and an OTA manifest per variant; the release notes are the top CHANGELOG section. An existing tag is never overwritten.
 - **OTA & transparency**: Devices find updates via their variant manifest (`update.firmware_update`); the version is shown in Home Assistant (`sensor.projektversion`) and on the local web dashboard.
 - **Local builds**: `version_bump.py` only bumps the version for local builds (`esphome compile`, `upload_all.sh`) — such bumps are never committed.
@@ -755,7 +759,7 @@ Every merge into `master` publishes a firmware release; the version is managed p
 
 ## 🙏 Acknowledgements / Credits
 
-A special thank you goes to **[patrickcollins12](https://github.com/patrickcollins12)** for his excellent project **[ESPHome Fan Controller](https://github.com/patrickcollins12/esphome-fan-controller)**. His implementation and explanations for using the [ESPHome PID Climate](https://esphome.io/components/climate/PID/) module for quiet, stepless PWM fan controls served as significant inspiration and basis for the CO2 and humidity automation in this project.
+A special thank you goes to **[patrickcollins12](https://github.com/patrickcollins12)** for his excellent project **[ESPHome Fan Controller](https://github.com/patrickcollins12/esphome-fan-controller)**. His implementation and explanations for using the [ESPHome PID Climate](https://esphome.io/components/climate/pid/) module for quiet, stepless PWM fan controls served as significant inspiration and basis for the CO2 and humidity automation in this project.
 
 ---
 

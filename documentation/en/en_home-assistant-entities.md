@@ -8,7 +8,7 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
 > [!IMPORTANT]
 > **Entity IDs:** Home Assistant builds the entity ID from the **device name + entity name** (umlauts become plain letters: `ü` → `u`). The IDs below are shown **without the device prefix** — on a device named "Wohnzimmer" the mode select is `select.wohnzimmer_luftermodus`, not `select.luftermodus`. The German names in quotes are the entity names as shown in HA; the YAML ID is only needed when editing the firmware. ESPHome text sensors (`text_sensor` in the YAML) are created by Home Assistant in the **`sensor`** domain — hence `sensor.automatik_status`, not `text_sensor.automatik_status`.
 >
-> Entities depending on missing hardware are hidden in the reduced variants (`internal: true`): climate sensors without a sensor board (SCD43 / SGP41 + SHT45), NTC and efficiency sensors in `nosensor`.
+> Entities depending on missing hardware are hidden in the reduced variants (`internal: true`): the CO2 values in all variants without a sensor board (SCD43 / SGP41 + SHT45), i.e. `radar_only`, `NTConly` and the `nosensor` variants; NTC and efficiency sensors in the `nosensor` variants (`nosensor`, `v2_nosensor`, `nosensor_btproxy`). The radar entities only exist in `ventosync.yaml` and `ventosync_radar_only.yaml`.
 
 > [!NOTE]
 > **Room-wide** settings are shared by all devices of the room over ESP-NOW. A device takes over a value from another device only inside the range listed here (the HA slider range); since *1.1.6* this applies to every room-wide number, before that the CO2 setpoint was taken over up to 5000 ppm and the humidity setpoint from 0 %. The list of room-wide settings and their ranges is `components/ventilation_logic/room_settings.h`.
@@ -17,7 +17,7 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
 
 * **`fan.ventosync_hrv`** ("VentoSync HRV", YAML ID `ventosync_hrv_fan`)
   * *Type:* Fan (10 speed steps, presets = operating modes)
-  * *Documentation:* Standard HA fan entity for dashboards and voice assistants: on/off (room-wide, *on* restores the last active mode), 10 speed steps (10 % … 100 % = level 1 … 10; in Smart-Automatik a speed change starts the level override), preset = operating mode.
+  * *Documentation:* Standard HA fan entity for dashboards and voice assistants: on/off (room-wide, *on* restores the last active mode), 10 speed steps (10 % … 100 % = level 1 … 10; in Smart-Automatik a speed change starts the level override), preset = operating mode (the four active modes; `Aus` = fan turned off).
 * **`select.luftermodus`** ("Lüftermodus", YAML ID `luefter_modus`)
   * *Type:* Select
   * *Documentation:* Operating mode: `Smart-Automatik`, `Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`, `Aus` — room-wide. Details: [Operating Modes](en_operating-modes.md).
@@ -114,7 +114,7 @@ Room-wide ventilation pause while a window is open. Setup: [📄 Window Guard Se
 * **`sensor.wrg_effizienz`** ("WRG Effizienz", YAML ID `heat_recovery_efficiency`) — measured heat recovery efficiency (%), see [Heat Recovery & Efficiency](en_heat-recovery-and-efficiency.md).
 * **`sensor.wrg_effizienz_zyklus`** ("WRG Effizienz (Zyklus)") / **`sensor.wrg_energie_zyklus`** ("WRG Energie (Zyklus)") — efficiency and recovered energy (Wh) of the last push-pull cycle.
 * **`sensor.temp_zuluft_nach_wrg`** ("Temp. Zuluft (nach WRG)", YAML ID `temp_zuluft_wrg`, since 0.10.51) — temperature of the air blown into the room after the ceramic exchanger: mean of the indoor NTC over the last intake phase, updated at the end of every intake phase in heat recovery mode (incl. Smart-Automatik), *unknown* in the other modes. Together with the outdoor and extract air it shows what the heat recovery gains, see [Heat Recovery & Efficiency](en_heat-recovery-and-efficiency.md#supply-air-temperature-after-heat-recovery).
-* **`sensor.wrg_referenz_messpunkt`** ("WRG Referenz-Messpunkt", YAML ID `wrg_reference_sensor`) — which sensor currently provides the room temperature reference.
+* **`sensor.wrg_referenz_messpunkt`** ("WRG Referenz-Messpunkt", YAML ID `wrg_reference_sensor`) — reference of the efficiency measurement; always reports `NTC Sensoren` (diagnostic, no other source is used).
 
 ### Automatik-Status & Event (since 0.10.38)
 * **`sensor.automatik_status`** ("Automatik-Status", YAML ID `automatik_status`) — what the fan is doing and why, e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`. See [Smart Automatic Logic §9](en_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-event-since-01038).
@@ -127,11 +127,13 @@ Room-wide ventilation pause while a window is open. Setup: [📄 Window Guard Se
 
 ### Hardware Sensors
 * **SCD43** (precision CO2, `ventosync` / `ventosync_scd43_only` / `ventosync_v2_scd43_only`): `sensor.scd41_co2`, `sensor.scd41_temperatur`, `sensor.scd41_luftfeuchtigkeit`
-* **SGP41 + SHT45 board** (`ventosync_sgp41` / `ventosync_v2_sgp41` only): `sensor.sht45_temperatur`, `sensor.sht45_luftfeuchtigkeit` (room temperature / humidity for the regulation), `sensor.sgp41_voc_index`, `sensor.sgp41_nox_index` (Sensirion index 1–500, 100 / 1 = normal, informational), `sensor.sgp41_voc_co2_aquivalent` ("SGP41 VOC CO2-Äquivalent", VOC index mapped to 400–2200 ppm, feeds `Effektiver CO2 Wert`)
-* **BMP390** (precision pressure): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur`
+* **SGP41 + SHT45 board** (`ventosync_sgp41` / `ventosync_v2_sgp41` only): `sensor.sht45_temperatur`, `sensor.sht45_luftfeuchtigkeit` (room temperature / humidity for the regulation), `sensor.sgp41_voc_index`, `sensor.sgp41_nox_index` (Sensirion index 1–500, 100 / 1 = normal; the VOC index feeds the CO2 equivalent, the NOx index the [NOx boost](#nox-boost-since-01038)), `sensor.sgp41_voc_co2_aquivalent` ("SGP41 VOC CO2-Äquivalent", VOC index mapped to 400–2200 ppm, feeds `Effektiver CO2 Wert`)
+* **BMP390** (precision pressure): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur` (board temperature next to the power supply, well above the room temperature — not a room sensor)
 * **NTC thermistors** (air in the tube): `sensor.temp_abluft_innen` ("Temp. Abluft (Innen)"), `sensor.temp_zuluft_aussen` ("Temp. Zuluft (Außen)"), plus the diagnostic `…_raw` values
 
 ## 4. Radar / Presence (HLK-LD2450)
+
+Only in the variants with the radar (`ventosync` / `ventosync_radar_only`).
 
 * **`binary_sensor.radar_anwesenheit`** ("Radar Anwesenheit") — presence detected
 * `binary_sensor.radar_bewegung` ("Radar Bewegung"), `binary_sensor.radar_stillstand` ("Radar Stillstand"), `sensor.radar_anzahl_ziele` ("Radar Anzahl Ziele")
@@ -161,7 +163,7 @@ The panel LEDs themselves are driven by the firmware and are **not** exposed as 
 
 (Mainly needed for the initial configuration after installing the hardware.)
 
-* **`number.id_stockwerk`**, **`number.id_raum`**, **`number.id_gerat`** ("ID Stockwerk" / "ID Raum" / "ID Gerät", config) — floor, room and device ID. Devices with the same floor + room form a room group; device ID 1 is the Master.
+* **`number.id_stockwerk`**, **`number.id_raum`**, **`number.id_gerat`** ("ID Stockwerk" / "ID Raum" / "ID Gerät", config) — floor (0–9), room (0–10) and device ID (1–25), each default 1; do not use floor or room 0 (no peer discovery). Devices with the same floor + room form a room group; device ID 1 is the Master.
 * **`text.geratename`** ("Gerätename", config, *0.10.60*) — readable device name, e.g. `VentoSync - DG Büro` (max. 31 bytes, empty = none, stored in NVS). The web dashboard shows it as its title and on the device cards, and the device sends it to its room's peers over ESP-NOW (protocol v16), so their dashboards show it too. The device cannot read the name from HA's device registry — set it here or in the web dashboard (*Gerätekonfiguration*).
 * **`select.gerate_phase_a_b`** ("Geräte-Phase (A|B)", YAML ID `config_phase`) — Phase A starts with supply air, Phase B with extract air (push-pull pairs need one of each).
 * **`select.luftertyp`** ("Lüftertyp", YAML ID `config_fan_type`, config, *1.1.0*) — the fan installed in this device:
@@ -170,7 +172,7 @@ The panel LEDs themselves are driven by the firmware and are **not** exposed as 
   reset by *Auf Standardwerte zurücksetzen*. Profiles: [Hardware & Wiring → Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp).
 * **`button.auf_standardwerte_zurucksetzen`** ("Auf Standardwerte zurücksetzen", config) — resets floor, room and device ID and the phase; the web dashboard then offers its setup wizard again (0.10.56).
 * **`button.force_espnow_discovery`** ("Force ESPNOW Discovery", diagnostic) — searches for peers of the room.
-* **`number.sync_intervall`** ("Sync Intervall", YAML ID `sync_interval_config`) — Master heartbeat interval over ESP-NOW (1–5 min, default 1; up to *0.11.2* 1–360 min — longer intervals let peers time out between two heartbeats, larger stored or received values are lowered to 5 min).
+* **`number.sync_intervall`** ("Sync Intervall", YAML ID `sync_interval_config`) — Master heartbeat interval over ESP-NOW, room-wide (1–5 min, default 1; up to *0.11.2* 1–360 min — longer intervals let peers time out between two heartbeats, larger stored or received values are lowered to 5 min).
 * **`sensor.gerate_konfiguration`** ("Geräte-Konfiguration"), **`sensor.id_stockwerk`**, **`sensor.id_raum`**, **`sensor.id_gerat`** — active IDs and phase (diagnostic).
 * **`sensor.esp_now_peers`** ("ESP-NOW Peers") and **`switch.esp_now_peerprufung`** ("ESP-NOW Peerprüfung") — known peers of the room; the peer check survives a reboot since *1.0.0*.
 * System: `sensor.wlan_signal`, `sensor.wlan_kanal`, `sensor.laufzeit`, `sensor.freier_speicher_ram`, `sensor.watchdog_restarts`, `sensor.internal_esp32_c6_temperature`, `sensor.ip_adresse`, `sensor.wlan_ssid`, `sensor.esphome_version`, `sensor.projektversion`, `update.firmware_update`.
