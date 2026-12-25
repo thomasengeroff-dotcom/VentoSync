@@ -22,7 +22,7 @@
 //              and German status text for Home Assistant. Pure, unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-16
-// Modified:    2026-10-16
+// Modified:    2026-12-25
 // ==========================================================================
 #pragma once
 
@@ -48,7 +48,7 @@ enum class Reason : uint8_t {
   EMERGENCY_CO2,      ///< CO2 emergency (Smart Climate Control or override guard).
   EMERGENCY_HUMIDITY, ///< Mold guard (Smart Climate Control).
   OVERRIDE,           ///< User level override (Level button, HA slider).
-  NO_DATA,            ///< No sensor data — last level held.
+  NO_DATA,            ///< Own air quality sensor failed and no room value, or no demand data.
   CO2,                ///< CO2 above the setpoint.
   HUMIDITY,           ///< Humidity above the setpoint.
   BASE,               ///< Base ventilation, no demand.
@@ -99,6 +99,9 @@ struct Inputs {
   int override_remaining_min = 0;
 
   float demand = NAN;            ///< Combined room demand 0–1 (NaN = no data).
+  /// Name of this device's failed air quality sensor ("CO2-Sensor" /
+  /// "VOC-Sensor"), nullptr = working or no sensor board (see SensorFault).
+  const char *failed_sensor = nullptr;
   bool co2_controlling = false;  ///< CO2 holds priority (PID hysteresis).
   float room_co2 = NAN;          ///< Room-wide max CO2 (ppm, may be a VOC equivalent).
   float co2_setpoint = NAN;
@@ -133,7 +136,11 @@ inline Reason select_reason(const Inputs &in) {
   if (in.emergency_humidity) return Reason::EMERGENCY_HUMIDITY;
   if (in.override_active) return Reason::OVERRIDE;
   if (std::isnan(in.demand)) return Reason::NO_DATA;
-  if (in.demand < DEMAND_EPSILON) return Reason::BASE;
+  if (in.demand < DEMAND_EPSILON) {
+    // A failed sensor reads as "no demand" (the PID outputs 0 without a value).
+    // Another device's CO2 value keeps the room regulated: regular reason.
+    return in.failed_sensor != nullptr && std::isnan(in.room_co2) ? Reason::NO_DATA : Reason::BASE;
+  }
   const bool co2_high = !std::isnan(in.room_co2) && !std::isnan(in.co2_setpoint) &&
                         in.room_co2 >= in.co2_setpoint;
   if (in.co2_controlling || co2_high) return Reason::CO2;
@@ -188,7 +195,9 @@ inline Status describe(const Inputs &in) {
       text = detail::fmt("Übersteuerung: noch %.0f min", in.override_remaining_min) + level;
       break;
     case Reason::NO_DATA:
-      text = "Keine Sensordaten: Stufe " + std::to_string(in.level) + " gehalten";
+      text = in.failed_sensor != nullptr
+                 ? std::string(in.failed_sensor) + " ausgefallen" + level
+                 : "Keine Sensordaten: Stufe " + std::to_string(in.level) + " gehalten";
       break;
     case Reason::CO2:
       text = std::isnan(in.room_co2) ? std::string("CO2 erhöht")
@@ -218,6 +227,36 @@ inline Status describe(const Inputs &in) {
   s.text = text;
   return s;
 }
+
+/// Time without a valid value before a sensor counts as failed. Covers the
+/// warm-up after a boot; the drivers' own 2 min stale guard comes on top.
+constexpr uint32_t SENSOR_FAULT_DELAY_MS = 5u * 60u * 1000u;
+
+/**
+ * @brief   Detects a failed sensor on devices that have a sensor board.
+ * @details Only fed by the sensor board packages, so a device without a board
+ *          never reports a fault. The delay starts at the first update (boot)
+ *          and at every valid value; a valid value clears the fault at once.
+ */
+class SensorFault {
+ public:
+  /// @return true while the sensor counts as failed.
+  bool update(bool valid, uint32_t now) {
+    if (valid || !initialized_) {
+      initialized_ = true;
+      last_valid_ms_ = now;
+      fault_ = false;
+    } else if (now - last_valid_ms_ >= SENSOR_FAULT_DELAY_MS) {
+      fault_ = true;  // latched, so the millis() wrap cannot clear it
+    }
+    return fault_;
+  }
+
+ private:
+  bool initialized_ = false;
+  bool fault_ = false;
+  uint32_t last_valid_ms_ = 0;
+};
 
 /// Time a new reason must persist before the HA event fires.
 constexpr uint32_t EVENT_DEBOUNCE_MS = 30u * 1000u;

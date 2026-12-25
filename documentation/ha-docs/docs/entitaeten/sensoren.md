@@ -7,6 +7,8 @@ Messwerte der verbauten Sensoren und daraus berechnete Größen. Alle Sensoren g
 
 :::info Ausgefallene Sensoren
 Fällt ein Sensor aus oder fehlt die Sensorplatine, verwendet die Regelung die Werte von SCD43, SHT45 und SGP41 nach 2 Minuten mit Lesefehlern nicht mehr. `SCD41 …` und `SGP41 VOC CO2-Äquivalent` haben dann **keinen Wert mehr** (in Home Assistant `unknown`). `SHT45 …`, `SGP41 VOC Index` und `SGP41 NOx Index` können in Home Assistant dagegen den letzten Messwert weiter anzeigen.
+
+Seit 1.1.9 meldet eine eigene Störungsanzeige den Ausfall, siehe [Störungsanzeige](#störungsanzeige).
 :::
 
 ## Berechnete Werte
@@ -91,6 +93,23 @@ Varianten `sgp41`, `v2_sgp41`.
 | SGP41 VOC CO2-Äquivalent | `sensor.…_sgp41_voc_co2_aquivalent` | ppm (`carbon_dioxide`) | VOC-Index umgerechnet: 400 + 4 × (Index − 50), begrenzt auf 400–2200 ppm. Speist `Effektiver CO2 Wert`. |
 
 Der Index-Algorithmus braucht nach dem Start etwa 1 Minute (VOC) bzw. 5 Minuten (NOx) und rund 12 Stunden, um den Raum zu lernen.
+
+## Störungsanzeige
+
+Seit 1.1.9, nur in Varianten mit Sensorplatine.
+
+| Entität | Entitäts-ID | Typ | Varianten |
+| --- | --- | --- | --- |
+| CO2-Sensor Störung | `binary_sensor.…_co2_sensor_storung` | Binary Sensor (`problem`), diagnostic | SCD43 |
+| VOC-Sensor Störung | `binary_sensor.…_voc_sensor_storung` | Binary Sensor (`problem`), diagnostic | SGP41 |
+
+Wird `on` (= Problem), wenn der Sensor **dieses Geräts** 5 Minuten lang keinen gültigen Wert liefert. Fällt er im Betrieb aus, sind es etwa 7 Minuten, weil Lesefehler zuerst 2 Minuten überbrückt werden. Sobald wieder ein Wert kommt, geht die Anzeige aus. Sie meldet auch dann, wenn ein anderes Gerät den Raum weiter mit Messwerten versorgt; `Automatik-Status` zeigt in dem Fall den regulären Grund. Der SHT45 (Temperatur, Feuchte) wird nicht überwacht.
+
+:::caution Passende Variante
+Läuft auf einem Gerät ohne Sensorplatine eine Variante mit Sensor, bleibt die Störung dauerhaft an. Dann die passende [Variante](../konzepte/varianten.md) flashen.
+:::
+
+Beispiel: [Benachrichtigung bei Sensorausfall](../beispiele/automationen.md#sensorausfall).
 
 ## BMP390 (Luftdruck)
 

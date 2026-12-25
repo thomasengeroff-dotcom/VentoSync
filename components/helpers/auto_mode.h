@@ -22,7 +22,7 @@
 //              Final refactored version addressing all safety and maintainability concerns.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-20
+// Modified:    2026-12-25
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -1073,6 +1073,7 @@ inline std::string update_auto_status() {
   in.level = (fan_intensity_level != nullptr) ? static_cast<int>(fan_intensity_level->value()) : 0;
   in.summer_cooling = in.auto_mode && v != nullptr && v->state_machine.current_mode == esphome::MODE_VENTILATION;
   in.nox_index = nox_state::detector.last_index;
+  in.failed_sensor = auto_status_state::failed_sensor;
   in.override_active = in.auto_mode && v != nullptr && v->level_override.active(now);
   in.override_remaining_min = in.override_active
       ? static_cast<int>((v->level_override.remaining_ms(now) + 59999u) / 60000u) : 0;

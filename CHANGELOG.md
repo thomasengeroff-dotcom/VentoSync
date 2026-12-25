@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.9] - 2026-12-25
+
+### Fixed
+
+- **A failed CO2 or VOC sensor is no longer shown as "Grundlüftung: kein Bedarf".** Without a sensor value the PID outputs 0,
+  which looked like good air. A device whose sensor board has failed now shows `CO2-Sensor ausgefallen → Stufe 2` (`sgp41`
+  variants: `VOC-Sensor ausgefallen`; `Automatik-Grund` and event `keine_daten`), as long as no other device in the room
+  measures CO2. Rooms that never had a sensor board still show `Grundlüftung`. The fan level does not change.
+
+### Added
+
+- **Binary sensor `CO2-Sensor Störung`** (SCD43 variants) / **`VOC-Sensor Störung`** (`sgp41` variants): on when this device's
+  sensor delivers no valid value for 5 minutes, i.e. about 7 minutes after a failure in operation. It also reports when another
+  device keeps the room regulated. A device that runs a sensor variant without a sensor board shows a permanent failure — flash
+  the matching variant.
+
+No ESP-NOW protocol change — devices can be updated individually.
+
 ## [1.1.8] - 2026-12-25
 
 ### Fixed

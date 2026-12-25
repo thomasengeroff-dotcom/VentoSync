@@ -33,7 +33,8 @@ Text aus Grund und angewendeter Lüfterstufe, zum Beispiel:
 | `Schimmelschutz: 78 % → Stufe 6` | Feuchte-Notfall trotz Klimaanlage |
 | `NOx-Stoßlüftung: Index 85 → Stufe 7` | NOx-Ereignis an diesem Gerät |
 | `NOx-Stoßlüftung (anderes Gerät im Raum) → Stufe 7` | NOx-Ereignis an einem anderen Gerät |
-| `Keine Sensordaten: Stufe 3 gehalten` | höchstens kurz: Ohne Messwerte im Raum ist der Bedarf 0, der Lüfter läuft auf der Mindeststufe und der Status zeigt `Grundlüftung` |
+| `CO2-Sensor ausgefallen → Stufe 2` | seit 1.1.9: Der Sensor dieses Geräts liefert keinen Wert mehr und kein anderes Gerät im Raum misst CO2; der Lüfter läuft auf der Mindeststufe (`sgp41`-Varianten: `VOC-Sensor ausgefallen`). Geräte ohne Sensorplatine zeigen `Grundlüftung` |
+| `Keine Sensordaten: Stufe 3 gehalten` | Sicherheitsnetz, falls kein Bedarf berechenbar ist; im Normalbetrieb nicht zu erwarten |
 | `Pausiert: Fenster offen` | Fenstersperre stoppt den Lüfter |
 | `Manuell: Wärmerückgewinnung → Stufe 5` | manueller Modus |
 | `Urlaubsmodus → Stufe 1` | Urlaubsmodus aktiv (Stufe = `Urlaubsmodus Intensität` des Masters) |
@@ -73,7 +74,7 @@ Der Grund als stabiler Schlüssel. Bei mehreren gleichzeitigen Gründen gewinnt 
 | 6 | `co2_notfall` | CO2-Notfall der Klima-Koordination oder CO2 über der `CO2 Notfallgrenze` während einer Übersteuerung (auch ohne Klima-Koordination) |
 | 7 | `schimmelschutz` | Feuchte-Notfall der Klima-Koordination |
 | 8 | `uebersteuerung` | Übersteuerung läuft |
-| 9 | `keine_daten` | kein Bedarf berechenbar, Stufe wird gehalten; im Normalbetrieb erscheint ohne Messwerte stattdessen `grundlueftung` |
+| 9 | `keine_daten` | CO2- oder VOC-Sensor dieses Geräts ausgefallen und kein CO2-Wert im Raum (seit 1.1.9); in Räumen ohne Sensorplatine gilt `grundlueftung` |
 | 10 | `co2` | CO2 über Sollwert |
 | 11 | `feuchte` | Luftfeuchte über Sollwert |
 | 12 | `grundlueftung` | kein Bedarf, Mindeststufe |

@@ -319,6 +319,10 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   (reason + level, every 10 s), `automatik_grund` (stable key) and event entity `lueftung_ereignis` (reason key after
   30 s debounce, NOx aborts). `evaluate_auto_mode()` stores a snapshot in `auto_status_state::last`; keep the
   `event_types` list in `ui_controls.yaml` in sync with `reason_key()`.
+- **Sensor failure** (1.1.9): only the sensor board packages (`sensor_SCD41.yaml`, `sensor_SGP41_SHT45.yaml`) call
+  `update_air_sensor_fault()` (`climate.h`) and define the binary sensor `air_sensor_fault`; variants without a board never report
+  a failure ("Grundlüftung" is correct there). Without a CO2 value in the room the reason is `keine_daten`. Display only — the
+  level stays the minimum level. Peers see only NaN, not the failure (no room flag bit left).
 - **HA-pushed room inputs** (API actions in `packages/integration/homeassistant.yaml`): `set_ac_active`,
   `set_window_open`. Stored as `ventosync::room::HaPushedFlag` (expires after 15 min, false while the API is
   down), shared room-wide via `room_flags`; a local change triggers an immediate `MSG_SYNC`
@@ -373,7 +377,8 @@ Complex YAML lambda logic is extracted into focused header files:
   - `level_override.h` (`ventosync::auto_override`): Smart-Automatik level override (30–300 min) (`LevelOverride`
     countdown + packet adoption, `Co2Guard`, `resolve_level()`).
   - `nox_boost.h` (`ventosync::nox`): NOx boost `Detector` (trigger, hold, cap, outdoor-air test, lockout).
-  - `auto_status.h` (`ventosync::auto_status`): Automatik-Status reason/text (`describe()`), keys, `ReasonTracker`.
+  - `auto_status.h` (`ventosync::auto_status`): Automatik-Status reason/text (`describe()`), keys, `ReasonTracker`,
+    `SensorFault` (5 min without a value).
   - `espnow_auth.h` (`ventosync::espnow_auth`): SHA-256 / HMAC-SHA256, frame trailer `seal()` / `verify()`, `ReplayGuard`.
   - `auto_level.h` (`ventosync::auto_level`): Smart-Automatik soft ramp (`ramp_level()`, ±1 / ±2 after a mode
     change), `master_level()` (slaves follow a fresh Master), `level_window()` and `decide()` — the level decision of

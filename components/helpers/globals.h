@@ -404,6 +404,10 @@ namespace auto_status_state {
   inline ventosync::auto_status::Inputs last;
   inline bool has_demand_snapshot = false;
   inline ventosync::auto_status::ReasonTracker tracker;
+  /// Own CO2 / VOC sensor, fed by the sensor board packages only
+  /// (update_air_sensor_fault()); failed_sensor stays nullptr without a board.
+  inline ventosync::auto_status::SensorFault sensor_fault;
+  inline const char *failed_sensor = nullptr;
 }
 /// @}
 

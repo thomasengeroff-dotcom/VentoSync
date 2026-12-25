@@ -117,7 +117,7 @@ The result above is the demand of the **local** sensors. On top of that, every d
 **Mode-switch Hold-off**:
 Right after switching **into** Smart-Automatik the PID outputs are still stale for a few cycles (the controller's proportional term overwrites the values `system_lifecycle.h` reset to zero). For `MODE_SWITCH_HOLDOFF_MS` (15 s) the demand is therefore forced to `0`, so the automatic first heads for the minimum level instead of jumping to a stale demand.
 
-**No data at all**: if neither the local sensors nor any peer deliver a value, the fan runs at the **minimum level** (`Smart-Automatik Min Lüfterstufe`): the CO2 PID outputs `0` without a sensor value, i.e. "no demand". Only if the demand itself were `NaN` would the cycle abort without changing the level (safety net).
+**No data at all**: if neither the local sensors nor any peer deliver a value, the fan runs at the **minimum level** (`Smart-Automatik Min Lüfterstufe`): the CO2 PID outputs `0` without a sensor value, i.e. "no demand". Only if the demand itself were `NaN` would the cycle abort without changing the level (safety net). If the device has a sensor board whose CO2 or VOC sensor has failed, the status shows `CO2-Sensor ausgefallen → Stufe 2` (key `keine_daten`) instead of `Grundlüftung` since 1.1.9; rooms without a sensor board still show `Grundlüftung`.
 
 ### 4. Summer Cooling (Bypass Simulation)
 Since decentralized units typically lack a physical bypass flap, the logic simulates a bypass by disabling the reversing cycle.

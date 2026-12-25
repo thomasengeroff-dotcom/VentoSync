@@ -116,7 +116,7 @@ Das obige Ergebnis ist der Bedarf der **lokalen** Sensoren. Darüber hinaus übe
 **Moduswechsel-Holdoff**:
 Direkt nach dem Umschalten **in** die Smart-Automatik sind die PID-Ausgänge noch einige Zyklen lang veraltet (der Proportionalanteil des Reglers überschreibt die von `system_lifecycle.h` auf null gesetzten Werte). Für `MODE_SWITCH_HOLDOFF_MS` (15 s) wird der Bedarf deshalb auf `0` gezwungen, sodass die Automatik zuerst die Mindeststufe ansteuert, statt auf einen veralteten Bedarf zu springen.
 
-**Gar keine Daten**: Liefern weder die lokalen Sensoren noch ein Peer einen Wert, läuft der Lüfter auf der **Mindeststufe** (`Smart-Automatik Min Lüfterstufe`): Der CO2-PID gibt ohne Sensorwert `0` aus, also „kein Bedarf“. Nur wenn der Bedarf selbst `NaN` wäre, bräche der Zyklus ohne Änderung der Stufe ab (Sicherheitsnetz).
+**Gar keine Daten**: Liefern weder die lokalen Sensoren noch ein Peer einen Wert, läuft der Lüfter auf der **Mindeststufe** (`Smart-Automatik Min Lüfterstufe`): Der CO2-PID gibt ohne Sensorwert `0` aus, also „kein Bedarf“. Nur wenn der Bedarf selbst `NaN` wäre, bräche der Zyklus ohne Änderung der Stufe ab (Sicherheitsnetz). Hat das Gerät ein Sensorboard, dessen CO2- bzw. VOC-Sensor ausgefallen ist, zeigt der Status seit 1.1.9 `CO2-Sensor ausgefallen → Stufe 2` (Schlüssel `keine_daten`) statt `Grundlüftung`; in Räumen ohne Sensorboard bleibt es bei `Grundlüftung`.
 
 ### 4. Sommerkühlung (Bypass-Simulation)
 Da dezentrale Geräte bauartbedingt keine mechanische Bypass-Klappe besitzen, simuliert die Logik einen Bypass durch Deaktivierung des Reversierzyklus.

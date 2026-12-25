@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-20
+// Modified:    2026-12-25
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -459,6 +459,42 @@ bool test_auto_status() {
   Inputs d = base;
   d.demand = nan;
   TEST_ASSERT(describe(d).reason == Reason::NO_DATA);
+
+  // Failed sensor: shown only without demand and without a CO2 value in the room
+  Inputs f = base;
+  f.level = 2;
+  TEST_ASSERT(describe(f).reason == Reason::BASE);  // no sensor board: base ventilation
+  f.failed_sensor = "CO2-Sensor";
+  TEST_ASSERT(describe(f).reason == Reason::NO_DATA);
+  TEST_ASSERT(describe(f).text == "CO2-Sensor ausgefallen → Stufe 2");
+  TEST_ASSERT(std::string(reason_key(describe(f).reason)) == "keine_daten");
+  f.room_co2 = 700.0f;  // another device still measures
+  TEST_ASSERT(describe(f).reason == Reason::BASE);
+  f.room_co2 = nan;
+  f.room_rh = 68.0f;  // SGP41 failed, SHT45 still regulates the humidity
+  f.demand = 0.2f;
+  TEST_ASSERT(describe(f).reason == Reason::HUMIDITY);
+  f.demand = 0.0f;
+  f.override_active = true;
+  TEST_ASSERT(describe(f).reason == Reason::OVERRIDE);
+  f.override_active = false;
+  f.auto_mode = false;
+  TEST_ASSERT(describe(f).reason == Reason::MANUAL);
+
+  // SensorFault: warm-up after boot, delay, instant recovery, millis() wrap
+  {
+    constexpr uint32_t DELAY = SENSOR_FAULT_DELAY_MS;
+    SensorFault sf;
+    uint32_t t = 0xFFFFFFFFu - 60000u;  // wraps during the warm-up
+    TEST_ASSERT(!sf.update(false, t));
+    TEST_ASSERT(!sf.update(false, t + DELAY - 1));
+    TEST_ASSERT(sf.update(false, t + DELAY));    // missing since boot
+    TEST_ASSERT(sf.update(false, t - 1));        // stays latched a full wrap later
+    t += DELAY + 10000;
+    TEST_ASSERT(!sf.update(true, t));            // recovers at once
+    TEST_ASSERT(!sf.update(false, t + DELAY - 1));
+    TEST_ASSERT(sf.update(false, t + DELAY));    // lost during operation
+  }
 
   // Outside the automatic
   Inputs m = base;
