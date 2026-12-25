@@ -214,6 +214,8 @@ Das originale Bedienpanel des VentoMaxx V-WRG-1 (9 LEDs, 3 Taster) bleibt vollst
 
 > 👉 *Für eine schnelle Tastenübersicht siehe [Bedienpanel am Gerät](#️-bedienpanel-ventomaxx-style) weiter unten oder die ausführliche [📄 Bedienungsanleitung Lüftungsgerät](documentation/de/de_control-panel-operation.md).*
 >
+> 📕 *Handbücher als PDF (PCB v2.0, Entwurf): [Kurzanleitung](documentation/manual/VentoSync-Kurzanleitung.pdf) (Anschluss, Montage, Inbetriebnahme) und [Benutzerhandbuch](documentation/manual/VentoSync-Benutzerhandbuch.pdf) (alle Funktionen).*
+
 > 📘 *Für Bewohner: Die [📄 Geräte-Bedienungsanleitung (User Guide)](documentation/de/de_device-user-guide.md) erklärt Tasten, LEDs und alle Blink-/Fehlercodes ohne technisches Vorwissen.*
 
 ### 🏠 Home Assistant Integration

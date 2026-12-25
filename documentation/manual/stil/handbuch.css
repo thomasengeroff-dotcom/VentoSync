@@ -1,0 +1,109 @@
+/* Shared design of all VentoSync manuals.
+ * Change colours, font and margins in the :root block only: build.py also hands these colours to the SVG figures. */
+
+@font-face { font-family: "Handbuch"; font-weight: 400; src: url(schrift/Inter-Regular.otf) }
+@font-face { font-family: "Handbuch"; font-weight: 400; font-style: italic; src: url(schrift/Inter-Italic.otf) }
+@font-face { font-family: "Handbuch"; font-weight: 600; src: url(schrift/Inter-SemiBold.otf) }
+@font-face { font-family: "Handbuch"; font-weight: 700; src: url(schrift/Inter-Bold.otf) }
+
+:root {
+  --akzent: #0b4f8a;
+  --akzent-hell: #e6eef5;
+  --text: #1b232b;
+  --text-leise: #4a5661;
+  --linie: #c3cbd1;
+  --gefahr: #b3261e;
+  --gefahr-hell: #f8e7e6;
+  --vorsicht: #b86e00;
+  --vorsicht-hell: #fbf0e0;
+  --led: #2e9e4f;
+  --led-schwach: #bfe3c9;
+  --schrift: "Handbuch", sans-serif;
+  --schriftgroesse: 9.6pt;
+}
+
+@page {
+  size: A4;
+  margin: 28mm 20mm 24mm;
+  @top-left { content: string(kapitel); font: 8.5pt var(--schrift); color: var(--text-leise); border-bottom: 1.5pt solid var(--akzent); padding-bottom: 2.5mm; margin-bottom: 7mm; vertical-align: bottom; width: 75% }
+  @top-right { content: "VentoSync"; font: 700 11pt var(--schrift); color: var(--akzent); border-bottom: 1.5pt solid var(--akzent); padding-bottom: 2.5mm; margin-bottom: 7mm; vertical-align: bottom; width: 25% }
+  @bottom-left { content: string(titel); font: 7.5pt var(--schrift); color: var(--text-leise); border-top: .5pt solid var(--linie); padding-top: 2mm; margin-top: 6mm; vertical-align: top; width: 75% }
+  @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 7.5pt var(--schrift); color: var(--text-leise); border-top: .5pt solid var(--linie); padding-top: 2mm; margin-top: 6mm; vertical-align: top; width: 25% }
+}
+@page titelseite {
+  margin: 0;
+  @top-left { content: none; border: 0 } @top-right { content: none; border: 0 }
+  @bottom-left { content: none; border: 0 } @bottom-right { content: none; border: 0 }
+}
+
+body { font: var(--schriftgroesse)/1.45 var(--schrift); color: var(--text); margin: 0; hyphens: auto }
+h1, h2, h3 { line-height: 1.25; break-after: avoid; hyphens: manual }
+h1 { font-size: 18pt; margin: 0 0 5mm; string-set: kapitel content(); break-before: page }
+h2 { font-size: 12.5pt; margin: 7mm 0 2.5mm }
+h3 { font-size: 10.2pt; margin: 5mm 0 1.5mm }
+p { margin: 0 0 2.6mm; orphans: 2; widows: 2 }
+ul, ol { margin: 0 0 3mm; padding-left: 5.5mm }
+li { margin-bottom: 1.3mm }
+li > p { margin-bottom: 1.3mm }
+a { color: var(--akzent); text-decoration: none }
+code { font: 8.4pt "DejaVu Sans Mono", monospace; hyphens: none; overflow-wrap: anywhere }
+pre { background: #f3f5f7; border: .5pt solid var(--linie); padding: 3mm; font-size: 7.6pt; line-height: 1.4; white-space: pre-wrap; margin: 2mm 0 4mm }
+pre code { font-size: 7.6pt }
+.seite::after { content: " (Seite " target-counter(attr(href), page) ")" }
+
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4.5mm }
+th, td { text-align: left; vertical-align: top; border-bottom: .5pt solid var(--linie); padding: 1.35mm 2mm }
+th { background: var(--akzent-hell); font-weight: 600; font-size: 8.8pt; hyphens: manual }
+thead { display: table-header-group }
+tr { break-inside: avoid }
+.ausfuellen td { height: 9mm }
+
+/* Warnings: !!! gefahr "GEFAHR" in Markdown */
+.admonition { border: .7pt solid var(--akzent); margin: 3.5mm 0 4.5mm; break-inside: avoid }
+.admonition-title { background: var(--akzent-hell); font-weight: 700; padding: 1.5mm 3mm; margin: 0 }
+.admonition-title::before { content: "i"; display: inline-block; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: var(--akzent); color: #fff; text-align: center; font-size: 8.5pt; line-height: 4.4mm; margin-right: 2.5mm }
+.admonition > :not(.admonition-title) { margin: 2.2mm 3mm }
+.admonition.gefahr { border-color: var(--gefahr) }
+.admonition.gefahr .admonition-title { background: var(--gefahr-hell) }
+.admonition.gefahr .admonition-title::before { content: "!"; background: var(--gefahr); border-radius: .8mm }
+.admonition.vorsicht { border-color: var(--vorsicht) }
+.admonition.vorsicht .admonition-title { background: var(--vorsicht-hell) }
+.admonition.vorsicht .admonition-title::before { content: "!"; background: var(--vorsicht); border-radius: .8mm }
+
+figure { margin: 3mm 0 4.5mm; break-inside: avoid; text-align: center }
+figure img, figure svg { max-width: 100% }
+figcaption { font-size: 8pt; color: var(--text-leise); margin-top: 1.5mm; text-align: left }
+.foto-fehlt { border: 1pt dashed var(--vorsicht); background: var(--vorsicht-hell); padding: 7mm 5mm; margin: 3mm 0 4.5mm; text-align: center; font-size: 8.8pt; break-inside: avoid }
+.foto-fehlt b { display: block }
+.zwei { display: flex; gap: 7mm }
+.zwei > * { flex: 1 1 0; min-width: 0 }
+.zwei figure { margin-top: 0 }
+.legende { columns: 2; column-gap: 8mm }
+.legende p { break-inside: avoid; margin-bottom: 1.6mm; padding-left: 7mm; text-indent: -7mm; hyphens: manual }
+
+.nr { display: inline-block; min-width: 4.5mm; height: 4.5mm; border-radius: 2.25mm; background: var(--akzent); color: #fff; text-align: center; font-weight: 700; font-size: 7.6pt; line-height: 4.5mm; text-indent: 0; margin-right: 1mm }
+.led { display: inline-block; width: 3.4mm; height: 3.4mm; border-radius: 50%; border: .8pt solid var(--text-leise); vertical-align: -0.5mm; margin-right: .8mm; background: #fff }
+.led.an { background: var(--led) }
+.led.schwach { background: var(--led-schwach) }
+.led.puls { background: radial-gradient(circle, var(--led) 34%, var(--led-schwach) 40%) }
+.raum { font-size: 7pt; font-weight: 600; color: var(--akzent); border: .6pt solid var(--akzent); border-radius: 1mm; padding: 0 1mm; white-space: nowrap }
+
+/* Cover and table of contents */
+.titelseite { page: titelseite; height: 297mm; position: relative }
+.titelseite .oben { padding: 26mm 20mm 0 }
+.titelseite .marke { font-size: 44pt; font-weight: 700; color: var(--akzent); line-height: 1.1; string-set: kapitel "" }
+.titelseite .titel { font-size: 19pt; font-weight: 600; margin: 3mm 0 9mm; string-set: titel attr(data-fuss) }
+.titelseite .unter { font-size: 11.5pt }
+.titelseite img { width: 186mm; margin: 22mm 12mm 0 }
+.titelseite .hinweis { padding: 16mm 20mm 0; font-size: 8.7pt; color: var(--text-leise) }
+.titelseite .unten { position: absolute; bottom: 0; left: 0; right: 0; background: var(--akzent); color: #fff; padding: 8mm 20mm; font-size: 9.5pt }
+.inhalt h1 { bookmark-level: none }
+.inhalt a { display: block; color: var(--text) }
+.inhalt a::after { content: leader(". ") target-counter(attr(href), page) }
+.inhalt .e1 { font-weight: 600; margin-top: 2.6mm }
+.inhalt .e2 { padding-left: 7mm; font-size: 9.1pt }
+
+/* Heading that starts a new page: "## Titel {: #anker .neue-seite }" */
+.neue-seite { break-before: page; }
+
+table { hyphens: manual; }

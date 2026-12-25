@@ -217,6 +217,8 @@ The original 9-LED / 3-button control panel of the VentoMaxx V-WRG-1 is fully pr
 
 > 👉 *For quick button actions, see [On-Device Control Panel](#️-on-device-control-panel-ventomaxx-style) below, or read the full [📄 Control Panel Operation Guide](documentation/en/en_control-panel-operation.md).*
 >
+> 📕 *PDF manuals (PCB v2.0, German, draft): [quick guide](documentation/manual/VentoSync-Kurzanleitung.pdf) (wiring, installation, commissioning) and [user manual](documentation/manual/VentoSync-Benutzerhandbuch.pdf) (all functions). [Sources and build](documentation/manual/README.md).*
+
 > 📘 *For end users: the [📄 On-Device User Guide](documentation/en/en_device-user-guide.md) explains buttons, LEDs and all blink/error codes without any technical background.*
 
 ### 🏠 Home Assistant Integration
