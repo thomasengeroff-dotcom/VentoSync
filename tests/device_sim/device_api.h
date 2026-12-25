@@ -112,6 +112,7 @@ struct Sensors {
   float tacho_rpm = 0.0f;
   float board_temp = 35.0f;                          ///< BMP390 next to the power supply
   int unix_time = 0;                                 ///< SNTP, 0 = no internet
+  std::string latest_firmware;                       ///< Version in the release manifest, "" = GitHub not reachable
 };
 
 /// Stands for dashboard.html, which the build gzips into the flash.
@@ -152,6 +153,7 @@ class Device {
   virtual void set_switch(const std::string &id, bool on) = 0;
   virtual void set_name(const std::string &name) = 0;
   virtual void set_phase(bool phase_a) = 0;
+  virtual void set_room_key(const std::string &passphrase) = 0;  ///< Web dashboard, "" = key of the firmware
   virtual void set_vacation(bool on) = 0;   ///< State of the HA helper; the first one after a boot is the initial state
   virtual void push_window(bool open) = 0;  ///< HA API action set_window_open
   virtual void push_ac(bool active) = 0;    ///< HA API action set_ac_active

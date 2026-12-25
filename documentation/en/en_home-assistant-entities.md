@@ -172,6 +172,7 @@ The panel LEDs themselves are driven by the firmware and are **not** exposed as 
   per level and the volume flow used for the recovered energy. Per device (stored in NVS, not synced to the room) and not
   reset by *Auf Standardwerte zurücksetzen*. Profiles: [Hardware & Wiring → Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp).
 * **`button.auf_standardwerte_zurucksetzen`** ("Auf Standardwerte zurücksetzen", config) — resets floor, room and device ID and the phase; the web dashboard then offers its setup wizard again (0.10.56).
+* **`update.firmware_update`** ("Firmware Update") — new GitHub releases; installing from here keeps all settings. The web dashboard offers the same update since *1.2.0*. After the update from ≤ 1.1.x to 1.2.0 Home Assistant asks once per device to confirm that the encryption key was removed (README *OTA Security*).
 * **`button.force_espnow_discovery`** ("Force ESPNOW Discovery", diagnostic) — searches for peers of the room.
 * **`number.sync_intervall`** ("Sync Intervall", YAML ID `sync_interval_config`) — Master heartbeat interval over ESP-NOW, room-wide (1–5 min, default 1; up to *0.11.2* 1–360 min — longer intervals let peers time out between two heartbeats, larger stored or received values are lowered to 5 min).
 * **`sensor.gerate_konfiguration`** ("Geräte-Konfiguration"), **`sensor.id_stockwerk`**, **`sensor.id_raum`**, **`sensor.id_gerat`** — active IDs and phase (diagnostic).

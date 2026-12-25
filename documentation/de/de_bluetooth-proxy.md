@@ -117,7 +117,7 @@ Filterstunden) problemlos. Zusätzlich setzt das Paket drei verlustfreie Größe
 - `assertion_level: SILENT` – Assertions brechen weiterhin ab, aber ohne Datei-/Zeilen-Strings.
 - `logger: level: INFO` – DEBUG-Logstrings werden nicht einkompiliert.
 
-Ergebnis (komplette Variante inkl. Schalter und Dashboard-Toggle): **1.988.608 B von 2.031.616 B → ca. 42 KB Reserve (97,9 %, 0.10.56 mit ESPHome 2026.10.0; 0.10.50: 1.989.418 B; 0.10.49 mit 2026.9.1: 2.003.762 B).**
+Ergebnis (komplette Variante inkl. Schalter und Dashboard-Toggle): **2.024.048 B von 2.031.616 B → ca. 7 KB Reserve (99,6 %, 1.2.0 mit ESPHome 2026.11.2; 0.10.56 mit 2026.10.0: 1.988.608 B; 0.10.50: 1.989.418 B; 0.10.49 mit 2026.9.1: 2.003.762 B).**
 
 ### Konsequenzen
 
@@ -224,7 +224,7 @@ per USB neu zu flashen. Mit einem 8-MB-Modul wäre es möglich – siehe
 
 **Gibt es eine Variante für PCB v2.0 oder mit Sensoren?**
 Noch nicht. Das Paket ist platinenunabhängig (`bluetooth_proxy: !include
-packages/integration/bluetooth_proxy.yaml`), aber jedes Sensorpaket verkleinert die ~42 KB Reserve. Vor dem Einsatz
+packages/integration/bluetooth_proxy.yaml`), aber jedes Sensorpaket verkleinert die ~7 KB Reserve. Vor dem Einsatz
 einen Build testen.
 
 **Wie viel RAM braucht er?**

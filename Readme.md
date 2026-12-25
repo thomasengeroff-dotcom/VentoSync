@@ -227,7 +227,7 @@ The original 9-LED / 3-button control panel of the VentoMaxx V-WRG-1 is fully pr
 
 - **Instant Synchronization**: State changes are pushed instantly with up to 10x smaller message sizes than MQTT.
 - **Zero-Configuration**: Automatic discovery in Home Assistant—no manual entity setup or MQTT broker required.
-- **Encrypted & Secure**: End-to-end encrypted communication with Home Assistant via pre-shared keys (ESPHome Native API encryption based on the Noise Protocol).
+- **Encrypted & Secure**: End-to-end encrypted communication with Home Assistant (ESPHome Native API encryption based on the Noise Protocol); Home Assistant sets an own key per device, nothing to type in (since 1.2.0).
 
 **Hybrid Integration Philosophy**: While the **primary focus** of VentoSync is a deep and seamless integration into **Home Assistant**, the project also offers a powerful alternative. Through the built-in **Local Web Dashboard**, the system can be used as a **fully functional standalone solution**. This allows users to enjoy automated CO2/VOC ventilation, all manual modes, the settings (except the LED brightness) and the sensor diagnostics without ever needing to set up or maintain a Home Assistant instance. Only functions that need data from Home Assistant stay inactive without it: humidity control (outdoor humidity `sensor.outdoor_humidity`), summer cooling (`binary_sensor.sommerbetrieb`), Window Guard, Smart Climate Control and the vacation mode trigger.
 
@@ -474,6 +474,10 @@ esphome upload ventosync_nosensor.yaml --device <IP-Address> --no-logs
 
 ### ⚡ Initial Flashing & Provisioning
 
+**The easy way — in the browser, nothing to compile:** open the [VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/) in Chrome or Edge on a computer, **switch off the mains**, connect the board with a USB-C cable, choose board and sensors, *Connect and install*, then enter your Wi-Fi in the same dialog. *Visit Device* opens the web dashboard with the setup wizard. Existing devices do not need this page (it deletes their settings).
+
+**With your own build:**
+
 1. **Prepare Firmware**: Compile the firmware with your own Wi-Fi settings (using `secrets.yaml`, template `secrets_example.yaml`). Since 0.10.43 it also needs `espnow_key` — the same room key on every device of a room (see *ESP-NOW Security* below).
 2. **Initial Flash**: Flash the ESP32-C6 initially via USB with the VentoSync firmware using the ESPHome dashboard or ESPHome CLI command (example: full variant for PCB v1.0 — use the YAML file that matches your board and sensors):
 
@@ -504,30 +508,31 @@ esphome upload ventosync_nosensor.yaml --device <IP-Address> --no-logs
    Example of Update process in Home Assistant:
    ![OTA Update in Home Assistant](documentation/screenshots/OTA-Update.png)
 
-#### 🔐 OTA Security (encrypted uploads)
+#### 🔐 OTA Security & API Key
 
-Since 0.10.31, direct uploads to the device (`esphome run` / `esphome upload`, `upload_all.sh`, ESPHome dashboard) are **encrypted and authenticated with the API encryption key** (`api_encryption_key` in `secrets.yaml`). There is no OTA password any more; uploads without the key are rejected, and the web server no longer accepts firmware at `http://<device-ip>/update` (the captive portal keeps its upload page while the fallback hotspot is active).
+Since 1.2.0 the firmware contains **no API key**. Home Assistant generates one per device on the first connection and the device stores it; from then on the connection is encrypted and only this Home Assistant gets in. You are never asked for a key.
 
-- **One key for all devices:** the CI builds one binary per variant for everyone, so every device must use the same `api_encryption_key`, and the GitHub repository secret `API_ENCRYPTION_KEY` must contain exactly that key. Release builds fail if the secret is missing. If the key differs, Home Assistant loses the API connection after the update.
-- **⚠️ Limitation — the key is not secret in release firmware:** the compiled firmware contains the API key, and the release binaries on GitHub are public. Anyone who downloads a release can extract the key with some effort and then flash devices running release firmware over the LAN and control them via the API. The OTA encryption therefore only protects against attackers who do not take that step; the LAN remains the trust boundary. For real protection, build the firmware yourself with your own key (`esphome run` / `upload_all.sh`) and do not install GitHub releases on those devices, since the release would replace your key with the repository key.
-- **Compressed uploads** (since 0.10.50, ESPHome 2026.10): direct uploads are compressed automatically (about a third smaller, faster over a weak Wi-Fi link) when both sides support it — the device must already run ≥ 0.10.50 and the uploading PC ESPHome ≥ 2026.10. The first update to 0.10.50 is transferred uncompressed.
-- **Update via Home Assistant / GitHub release** (`update.firmware_update`) is not affected: the device downloads the firmware itself over HTTPS.
-- **Migrating from ≤ 0.10.30:** older firmware only accepts the OTA password, which the ESPHome CLI no longer sends. Install 0.10.31 once **via the Home Assistant update entity** (or via USB); after that, `upload_all.sh` and `esphome run` work again with the key.
+- **Updating from ≤ 1.1.x:** install 1.2.0 with the **update entity in Home Assistant** (the old firmware rejects uploads without its key). Afterwards the device shows up under *Settings → Devices & services* with a request to **confirm once that the encryption key was removed**; Home Assistant then sets a new one by itself. Entities, history and automations stay as they are. Until you confirm, the device is *unavailable* in Home Assistant; the ventilation itself keeps running.
+- **Without Home Assistant:** the web dashboard shows new versions under *Gerät & System* and installs them (*Update installieren*).
+- **Home Assistant lost, no backup?** *Gerätekonfiguration → Home-Assistant-Schlüssel zurücksetzen* in the web dashboard deletes the stored key; the next Home Assistant that connects sets a new one.
+- **⚠️ The LAN is the trust boundary:** until Home Assistant connects for the first time, any Home Assistant in the network can take the device over. Direct uploads (`esphome run`, `upload_all.sh`) are accepted without a key, because ESPHome cannot make encryption mandatory for a key it does not know at build time. The endpoint `http://<device-ip>/update` stays closed (the captive portal keeps its upload page while the fallback hotspot is active).
+- **Own build with a fixed key:** put `key: !secret api_encryption_key` below `api: encryption:` in `packages/base/esp32c6_common.yaml` and `encryption:` below `ota: - platform: esphome`; uploads are then only accepted with this key. Do not install GitHub releases on such a device, they remove the key.
+- **Compressed uploads** (since 0.10.50, ESPHome 2026.10): direct uploads are compressed automatically when both sides support it.
 
 #### 🌐 Web Dashboard Access (no login by default)
 
 The web dashboard (`http://<device-ip>/`) has **no login**: anyone in the same network can read the values and change the mode, fan level and room-wide settings. The LAN is the trust boundary, as for the API (see above). Room-wide values received from another device are only taken over inside the HA slider ranges (all room-wide numbers since 1.1.6).
 
 - **Enable a login** in your own build: uncomment the `auth:` block under `web_server:` in `packages/base/esp32c6_common.yaml` and add `webuser` / `webpw` to `secrets.yaml`. It protects the dashboard and all its endpoints (`/`, `/ui`, `/state`, `/stream`, `/history`, `/meta`, `/set`). The release binaries keep it off, because they are built without secrets.
-- **Flood protection** (since 0.10.42): the dashboard queues at most 16 pending changes; further `/set` requests get HTTP 503 until the queue is drained (every 100 ms), and values longer than 32 characters are rejected.
+- **Flood protection** (since 0.10.42): the dashboard queues at most 16 pending changes; further `/set` requests get HTTP 503 until the queue is drained (every 100 ms), and values longer than 64 bytes are rejected.
 - **No cross-site changes** (since 0.10.48): `/set` only accepts `POST` with the header `X-VentoSync` from the device's own page; requests with a foreign `Origin` get HTTP 403. Another web page opened in the same network can no longer switch the ventilation through a hidden link or form.
 
 #### 📡 ESP-NOW Security (authenticated, not encrypted)
 
 Since 0.10.43 (protocol v13) every ESP-NOW frame between the devices of a room is **authenticated** with a room key (HMAC-SHA256, replay protection): devices without the key can no longer switch the mode or change levels and settings. The frames are **not encrypted** — anyone within radio range can still read the values.
 
-- **One key per room:** `espnow_key` in `secrets.yaml` (16–128 characters) must be identical on all devices of a room; release firmware uses the repository secret `ESPNOW_KEY`. Devices with another key ignore each other.
-- **⚠️ Same limitation as the API key:** in the public release binaries the key is the same for everyone and extractable. For real protection, build with your own `espnow_key` and do not install GitHub releases on those devices.
+- **Own room key** (since 1.2.0): enter it in the setup wizard or under *Gerätekonfiguration → Raumschlüssel* in the web dashboard (12–32 characters, *Erzeugen* creates one). It must be identical on all devices of a room; devices with another key ignore each other. It is stored on the device, survives updates and is never shown again, so write it down.
+- **Without an own key** the default compiled into the firmware applies (`espnow_key` in `secrets.yaml`, 16–128 characters; releases: repository secret `ESPNOW_KEY`). In the public release binaries it is the same for everyone and extractable, so a neighbour's VentoSync with the same floor and room ID would join your room. Existing rooms keep working without any change.
 
 Details: [ESP-NOW Communication → Security](documentation/en/en_esp-now-communication.md).
 
@@ -726,6 +731,7 @@ VentoSync/
 ├── ventosync_v2_sgp41.yaml    # PCB v2.0 variant: SGP41 + SHT45 VOC sensor board
 ├── ventosync_nosensor_btproxy.yaml # Experimental: nosensor + Bluetooth proxy (own partition table)
 ├── upload_all.sh              # Multi-device batch compilation & OTA flash script
+├── web_installer/             # Browser installer for GitHub Pages (ESP Web Tools)
 ├── version_bump.py            # Local build version bump (not used by CI)
 └── version.json               # Current semantic release version & metadata
 ```

@@ -127,6 +127,9 @@ ENTITY(tpl::TemplateTextSensor, automatik_status);
 ENTITY(tpl::TemplateTextSensor, automatik_grund);
 ENTITY(tpl::TemplateEvent, lueftung_ereignis);
 ENTITY(esphome::text::Text, device_name);
+ENTITY(esphome::text::Text, room_key_text);
+ENTITY(tpl::TemplateBinarySensor, room_key_custom);
+ENTITY(tpl::TemplateBinarySensor, room_key_mismatch);
 ENTITY(tpl::TemplateSwitch, setup_done_switch);
 ENTITY(tpl::TemplateTextSensor, effective_co2_bewertung);
 ENTITY(tpl::TemplateTextSensor, direction_display);
@@ -142,6 +145,9 @@ ENTITY(tpl::TemplateBinarySensor, filter_change_alarm);
 ENTITY(esphome::button::Button, filter_reset_btn);
 ENTITY(esphome::button::Button, force_restart_button);
 ENTITY(esphome::button::Button, force_discovery_button);
+ENTITY(esphome::button::Button, api_key_reset_button);
+ENTITY(esphome::button::Button, firmware_check_button);
+ENTITY(esphome::http_request::HttpRequestUpdate, firmware_update);
 
 ENTITY(esphome::script::RestartScript<>, update_leds);
 ENTITY(esphome::script::RestartScript<>, ui_timeout_script);
@@ -558,6 +564,7 @@ class SimDevice final : public sim::Device {
     device_name->publish_state(name);
     fake::host->nvs_save("device_name", sim::Bytes(name.begin(), name.end()));
   }
+  void set_room_key(const std::string &passphrase) override { update_room_key(passphrase); }
   void set_phase(bool phase_a) override {
     const std::string option = phase_a ? PHASE_A : PHASE_B;
     update_phase_config(option);
@@ -645,6 +652,9 @@ class SimDevice final : public sim::Device {
     d.add_sensor("nox_index", sgp41_nox_index);
     d.add_binary_sensor("filter_change_alarm", filter_change_alarm);
     d.add_binary_sensor("radar_presence", radar_presence);
+    d.add_binary_sensor("room_key_custom", room_key_custom);
+    d.add_binary_sensor("room_key_mismatch", room_key_mismatch);
+    d.set_firmware_update(firmware_update);
     d.add_text_sensor("room_co2_bewertung", effective_co2_bewertung);
     d.add_text_sensor("device_id", dashboard_device_id);
     d.add_text_sensor("floor_id", dashboard_floor_id);
@@ -698,6 +708,9 @@ class SimDevice final : public sim::Device {
     device_name->traits.max = 31;
     device_name->control = [this](const std::string &v) { set_name(v); };
     d.add_text("device_name", device_name);
+    room_key_text->traits.max = 32;
+    room_key_text->control = [this](const std::string &v) { set_room_key(v); };
+    d.add_text("room_key", room_key_text);
     filter_reset_btn->on_press = [] {
       id(filter_operating_hours) = 0.0f;
       id(filter_last_change_ts) = id(sntp_time).now().timestamp;
@@ -707,6 +720,10 @@ class SimDevice final : public sim::Device {
     d.add_button("filter_reset", filter_reset_btn);
     d.add_button("restart", force_restart_button);
     d.add_button("force_discovery", force_discovery_button);
+    api_key_reset_button->on_press = reset_api_key;
+    firmware_check_button->on_press = [this] { firmware_update->check(sensors_.latest_firmware); };
+    d.add_button("api_key_reset", api_key_reset_button);
+    d.add_button("firmware_check", firmware_check_button);
     for (const auto &[key, value] : std::initializer_list<std::pair<const char *, int>>{
              {"config_floor_id", 1}, {"config_room_id", 1}, {"config_device_id", 1}, {"fan_type", 0},
              {"automatik_min_luefterstufe", df::AUTO_MIN_FAN_LEVEL}, {"automatik_max_luefterstufe", df::AUTO_MAX_FAN_LEVEL},
@@ -726,6 +743,8 @@ class SimDevice final : public sim::Device {
     dashboard_floor_id->publish_state(std::to_string(ventilation_ctrl->floor_id));
     dashboard_room_id->publish_state(std::to_string(ventilation_ctrl->room_id));
     dashboard_phase->publish_state(get_phase_short());
+    room_key_custom->publish_state(espnow_auth_state::custom_room_key);
+    room_key_mismatch->publish_state(is_foreign_room_key_heard());
     heat_recovery_efficiency->publish_state(efficiency_);
     temp_zuluft_wrg->publish_state(supply_temp_);
     filter_operating_days_sensor->publish_state(id(filter_operating_hours) / 24.0f);

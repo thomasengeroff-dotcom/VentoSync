@@ -164,7 +164,7 @@ Ohne `discovery: false` würde die MQTT-Komponente von ESPHome Home-Assistant-Di
 
 ### Kann ich MQTT auch ohne Home Assistant nutzen (keine native API)?
 
-Ja. `reboot_timeout: 0s` ist im `api:`-Block bereits gesetzt (`packages/base/esp32c6_common.yaml`), das Gerät startet also ohne verbundene HA-Instanz nicht neu. Die `api:`-Komponente muss bleiben: Das verschlüsselte OTA-Update bezieht seinen Schlüssel daraus.
+Ja. `reboot_timeout: 0s` ist im `api:`-Block bereits gesetzt (`packages/base/esp32c6_common.yaml`), das Gerät startet also ohne verbundene HA-Instanz nicht neu. Die `api:`-Komponente sollte bleiben: `esphome logs` und Home Assistant nutzen sie.
 
 ### Was passiert, wenn der Broker nicht erreichbar ist?
 

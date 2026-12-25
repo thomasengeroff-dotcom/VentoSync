@@ -97,7 +97,7 @@ Die ESP-NOW Kommunikation nutzt ein hybrides Modell aus **Broadcast** und **Unic
 
 - 🚀 **Plug & Play** - Es müssen keine MAC-Adressen eingetragen werden, Peers finden sich von selbst
 - 🔄 **Zuverlässigkeit** - Unicast mit Empfangsbestätigung (Hardware-ACK)
-- 🛡️ **Sicher** - Authentifizierte Pakete (`espnow_key`) und Filterung nach Stockwerk und Raum
+- 🛡️ **Sicher** - Authentifizierte Pakete (Raumschlüssel) und Filterung nach Stockwerk und Raum
 
 ### 5. Speichern & Fertig
 
@@ -134,7 +134,7 @@ Geräte kommunizieren nur mit anderen Geräten, die:
 - ✅ **Gleiche Floor ID** haben
 - ✅ **Gleiche Room ID** haben
 - ✅ **Unterschiedliche Device ID** haben
-- ✅ **Gleichen `espnow_key`** haben (`secrets.yaml`) — Pakete mit anderem Schlüssel werden verworfen
+- ✅ **Gleichen Raumschlüssel** haben (im Web-Dashboard gesetzt, sonst der Standard `espnow_key` der Firmware) — Pakete mit anderem Schlüssel werden verworfen
 - ✅ **Gleiche ESP-NOW-Protokollversion** haben (aktuell v16) — alle Geräte eines Raums gemeinsam flashen
 
 ### Beispiel: Paar-Betrieb
@@ -234,7 +234,7 @@ Die Einstellungen erscheinen als **Number-Inputs** und **Select-Dropdown**:
 
 1. Prüfe Floor ID und Room ID (müssen identisch und dürfen nicht 0 sein!)
 2. Prüfe Device ID (müssen unterschiedlich sein!)
-3. Prüfe, ob alle Geräte dieselbe Firmware-Version und denselben `espnow_key` haben
+3. Prüfe, ob alle Geräte dieselbe Firmware-Version und denselben Raumschlüssel haben
 4. Drücke `Force ESPNOW Discovery`
 
 ### Falsche Luftrichtung

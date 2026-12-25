@@ -274,6 +274,85 @@ test('buttons ask before they act', async () => {
   assert.equal(questions.length, 4);
 });
 
+test('firmware update without Home Assistant', async () => {
+  const url = 'https://github.com/thomasengeroff-dotcom/VentoSync/releases/tag/v1.3.0';
+  await open({update: {state: 'unknown', latest: '', url: '', error: false}});
+  assert.match(await text('fw_text'), /Noch nicht nach Updates gesucht/);
+  await page.locator('#btn_firmware_check').click();
+  await toast('Ausgeführt: Suche nach Updates');
+  device.update({update: {state: 'unknown', latest: '', url: '', error: true}});
+  await eventually(async () => /Suche nach Updates ist fehlgeschlagen/.test(await text('fw_text')), true);
+  device.update({update: {state: 'current', latest: '1.2.3', url: url, error: false}});
+  await eventually(() => text('fw_text'), 'Die Firmware ist aktuell.');
+  assert.ok(!await visible('btn_firmware_install'));
+  // An available update never carries markup or script links into the page
+  device.update({update: {state: 'available', latest: '<b id=evil>', url: 'javascript:alert(1)', error: false}});
+  await page.locator('#btn_firmware_install').waitFor();
+  assert.equal(await page.locator('#evil').count() + await page.locator('#fw_text a').count(), 0);
+  // The error of an earlier attempt does not hide the new one
+  device.update({update: {state: 'available', latest: '1.3.0', url: url, error: true}});
+  await eventually(async () => /Installation ist fehlgeschlagen/.test(await text('fw_text')), true);
+  assert.equal(await page.locator('#fw_text a').getAttribute('href'), url);
+
+  let answer = false;
+  page.on('dialog', d => answer ? d.accept() : d.dismiss());
+  await page.locator('#btn_firmware_install').click();
+  assert.deepEqual(device.sets, [['firmware_check', '1']]);
+  answer = true;
+  await page.locator('#btn_firmware_install').click();
+  await eventually(async () => /Version 1.3.0 wird installiert/.test(await text('fw_text')), true);
+  assert.deepEqual(device.sets.slice(1), [['firmware_install', '1']]);
+  assert.ok(!await visible('btn_firmware_install') && !await visible('btn_firmware_check'));
+  device.update({update: {state: 'installing', latest: '1.3.0', url: url, progress: 41.7, error: false}});
+  await eventually(async () => (await text('fw_text')).includes('(42 %)'), true);
+  // Restarted with the new firmware: the page of the old one is replaced
+  const loaded = device.requests.filter(r => r === '/').length;
+  device.update({sys: {...device.state.sys, version: '1.3.0'}, update: {state: 'current', latest: '1.3.0', url: url, error: false}});
+  await eventually(() => device.requests.filter(r => r === '/').length, loaded + 1);
+  await eventually(() => text('fw_text'), 'Die Firmware ist aktuell.');
+});
+
+test('no update box and no room key on a device that does not report them', async () => {
+  delete device.state.update;
+  delete device.state.room_key_custom;
+  await open();
+  assert.ok(!await visible('fw_box'));
+  assert.ok(!await visible('room_key_box'));
+});
+
+test('room key: created, saved, never shown again', async () => {
+  await open();
+  assert.equal(await text('room_key_state'), 'Standard der Firmware');
+  assert.ok(!await visible('btn_room_key_clear'));
+  for (const bad of ['', 'zu kurz', 'ä'.repeat(17)]) {
+    await page.locator('#room_key').fill(bad);
+    await page.locator('#btn_room_key').click();
+    await toast(/Raumschlüssel: bitte 12 bis 32 Zeichen/);
+  }
+  assert.deepEqual(device.sets, []);
+  await page.getByRole('button', {name: 'Erzeugen'}).click();
+  const key = await page.locator('#room_key').inputValue();
+  assert.match(key, /^([A-HJ-NP-Z2-9]{4}-){3}[A-HJ-NP-Z2-9]{4}$/);
+  await page.getByRole('button', {name: 'Erzeugen'}).click();
+  assert.notEqual(await page.locator('#room_key').inputValue(), key);
+  await page.locator('#room_key').fill(` ${key} `);
+  await page.locator('#btn_room_key').click();
+  await toast(/Raumschlüssel gespeichert/);
+  assert.deepEqual(device.sets, [['room_key', key]]);
+  assert.equal(await page.locator('#room_key').inputValue(), '');
+  device.update({room_key_custom: true, room_key_mismatch: true});
+  await eventually(() => text('room_key_state'), 'eigener Schlüssel');
+  assert.match(await text('room_key_warn'), /anderen Raumschlüssel/);
+  let answer = false;
+  page.on('dialog', d => answer ? d.accept() : d.dismiss());
+  await page.locator('#btn_room_key_clear').click();
+  assert.equal(device.sets.length, 1);
+  answer = true;
+  await page.locator('#btn_room_key_clear').click();
+  await toast('Raumschlüssel entfernt');
+  assert.deepEqual(device.sets[1], ['room_key', '']);
+});
+
 // --- Connection -----------------------------------------------------------------
 
 test('polls when the stream is refused', async () => {
@@ -395,6 +474,11 @@ test('wizard: second device of a room', async () => {
   assert.match(await text('wiz_err'), /Raum-ID: bitte einen Wert von 1 bis 10/);
   assert.equal(await title(), 'Raum zuordnen');
   await page.locator('#wiz_room').fill('2');
+  await page.locator('#wiz_room_key').fill('zu kurz');
+  await next();
+  assert.match(await text('wiz_err'), /Raumschlüssel: bitte 12 bis 32/);
+  await page.locator('#wiz_room_key').fill('K7QM-3XFP-9TRW-2HND');
+  device.onSet = key => { if (key === 'room_key') device.update({room_key_custom: true, room_key_mismatch: true}); };
   await next();
   await eventually(title, 'Gerät im Raum');
   assert.match(await text('wiz_scan'), /Suche Geräte in Stockwerk 1, Raum 2/);
@@ -404,6 +488,7 @@ test('wizard: second device of a room', async () => {
   await page.locator('#wiz_dev_msg').getByText('ID 1 ist im Raum bereits vergeben').waitFor();
   await page.locator('#wiz_next:not([disabled])').waitFor({timeout: 12000});
   assert.match(await text('wiz_scan'), /1 weiteres Gerät/);
+  assert.match(await text('wiz_dev_msg'), /anderen Raumschlüssel/);
   assert.equal(await page.locator('#wiz_dev').inputValue(), '2');  // free ID, other phase
   assert.match(await page.locator('#wiz_phase').inputValue(), /Phase B/);
   await page.locator('#wiz_dev').fill('1');
@@ -414,7 +499,7 @@ test('wizard: second device of a room', async () => {
   device.onSet = key => { if (key === 'config_device_id') device.update({is_master: false}); };
   await next();
   await eventually(title, 'Betrieb & Smart-Automatik');
-  assert.deepEqual(device.sets, [['config_room_id', '2'], ['config_device_id', '2'], ['config_phase', 'Phase B (Startet mit Abluft)'],
+  assert.deepEqual(device.sets, [['room_key', 'K7QM-3XFP-9TRW-2HND'], ['config_room_id', '2'], ['config_device_id', '2'], ['config_phase', 'Phase B (Startet mit Abluft)'],
                                  ['fan_type', 'ebm-papst AxiRev 126'], ['device_name', 'Büro'], ['force_discovery', '1']]);
   // The Master's settings arrive: shown, and not sent back
   device.update({auto_co2_threshold: 850, automatik_max_luefterstufe: 5});
@@ -428,7 +513,7 @@ test('wizard: second device of a room', async () => {
   await next();
   await eventually(title, 'Einrichtung abgeschlossen');
   const summary = await text('wiz_summary');
-  for (const part of ['1 / 2', '850 ppm', 'AxiRev', 'Büro', 'an']) assert.ok(summary.includes(part), part);
+  for (const part of ['1 / 2', 'eigener Schlüssel', '850 ppm', 'AxiRev', 'Büro', 'an']) assert.ok(summary.includes(part), part);
   await next();
   await toast('Einrichtung abgeschlossen');
   assert.ok(!await visible('wiz'));

@@ -38,6 +38,8 @@
 #define USE_TEXT
 #define USE_SWITCH
 #define USE_BUTTON
+#define USE_UPDATE
+#define USE_API_NOISE
 #define USE_ESP32
 #define USE_WIFI
 
@@ -134,7 +136,8 @@ class Component {
   virtual float get_setup_priority() const { return 0.0f; }
   bool is_failed() const { return failed; }
   bool status_has_warning() const { return warning; }
-  bool failed = false, warning = false;
+  bool status_has_error() const { return error; }
+  bool failed = false, warning = false, error = false;
 
  protected:
   void set_timeout(uint32_t ms, std::function<void()> fn) { fake::after(ms, std::move(fn)); }
@@ -158,6 +161,7 @@ class Preference {
  private:
   std::string key_;
 };
+using ESPPreferenceObject = Preference;
 class Preferences {
  public:
   template<typename T> Preference make_preference(uint32_t hash, bool) { return Preference("pref" + std::to_string(hash)); }
@@ -307,6 +311,39 @@ class TextSensor : public EntityBase {
   std::string state;
 };
 }  // namespace text_sensor
+namespace update {
+struct UpdateInfo {
+  std::string latest_version, current_version, title, summary, release_url, firmware_url, md5;
+  bool has_progress{false};
+  float progress{0};
+};
+enum UpdateState : uint8_t { UPDATE_STATE_UNKNOWN, UPDATE_STATE_NO_UPDATE, UPDATE_STATE_AVAILABLE, UPDATE_STATE_INSTALLING };
+class UpdateEntity : public EntityBase {
+ public:
+  virtual ~UpdateEntity() = default;
+  virtual void perform(bool force) = 0;
+  void perform() { perform(false); }
+  UpdateInfo update_info;
+  UpdateState state{UPDATE_STATE_UNKNOWN};
+};
+}  // namespace update
+namespace http_request {
+/// Reads the "manifest" from sim::Sensors instead of GitHub.
+class HttpRequestUpdate : public update::UpdateEntity, public Component {
+ public:
+  void perform(bool force) override {
+    if (state == update::UPDATE_STATE_AVAILABLE || force) state = update::UPDATE_STATE_INSTALLING;
+  }
+  void check(const std::string &latest) {
+    error = latest.empty();
+    if (error) return;
+    update_info.current_version = "1.2.3";
+    update_info.latest_version = latest;
+    update_info.release_url = "https://github.com/thomasengeroff-dotcom/VentoSync/releases/tag/v" + latest;
+    state = latest == update_info.current_version ? update::UPDATE_STATE_NO_UPDATE : update::UPDATE_STATE_AVAILABLE;
+  }
+};
+}  // namespace http_request
 namespace button {
 class Button {
  public:
@@ -561,6 +598,11 @@ namespace api {
 struct APIServer {
   bool is_connected() const { return connected; }
   bool connected = false;
+  /// Key set by Home Assistant, kept in NVS.
+  bool clear_noise_psk(bool /*make_active*/) {
+    const int none = 0;
+    return Preference("api_key").save(&none);
+  }
 };
 inline APIServer api_instance;
 inline APIServer *global_api_server = &api_instance;

@@ -165,7 +165,7 @@ Without `discovery: false`, ESPHome's MQTT component would publish Home Assistan
 
 ### Can I use MQTT without Home Assistant (no native API)?
 
-Yes. `reboot_timeout: 0s` is already set in the `api:` block (`packages/base/esp32c6_common.yaml`), so the device does not reboot when no HA instance connects. Keep the `api:` component: the encrypted OTA update takes its key from it.
+Yes. `reboot_timeout: 0s` is already set in the `api:` block (`packages/base/esp32c6_common.yaml`), so the device does not reboot when no HA instance connects. Keep the `api:` component: `esphome logs` and Home Assistant use it.
 
 ### What happens when the broker is unreachable?
 

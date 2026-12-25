@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# VentoSync HRV – https://github.com/thomasengeroff-dotcom/VentoSync
+# Copyright (c) 2026 Thomas Engeroff
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# File:        web_installer/build.py
+# Description: Builds the web installer (GitHub Pages) from the binaries of a release.
+# Created:     2026-12-26
+# Modified:    2026-12-26
+"""Builds the static site of the web installer.
+
+    python3 web_installer/build.py <firmware dir> <version> <ESP Web Tools dir> <output dir>
+
+<firmware dir> holds the <variant>.factory.bin files of one release, <ESP Web Tools
+dir> the dist/web folder of the npm package esp-web-tools. The variants and their
+texts come from .github/variants.json (``installer``). The installer lives in
+install/, so the root stays free for a documentation site; until then it forwards.
+
+The binaries are copied into the site because browsers may not read the assets of a
+GitHub release from another page (no CORS header).
+"""
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VARIANTS_FILE = HERE.parent / ".github" / "variants.json"
+FORWARD = '<!DOCTYPE html><meta charset="utf-8"><title>VentoSync</title><meta http-equiv="refresh" content="0; url=install/">' \
+          '<a href="install/">VentoSync installieren / Install VentoSync</a>\n'
+
+
+def manifest(name: str, version: str) -> dict:
+    """ESP Web Tools manifest: one merged image from address 0."""
+    return {
+        "name": "VentoSync",
+        "version": version,
+        "home_assistant_domain": "esphome",
+        "new_install_prompt_erase": True,
+        "builds": [{"chipFamily": "ESP32-C6", "parts": [{"path": f"{name}.factory.bin", "offset": 0}]}],
+    }
+
+
+def main(argv: list) -> int:
+    if len(argv) != 4:
+        print(__doc__)
+        return 2
+    firmware, version, tools, out = Path(argv[0]), argv[1].removeprefix("v"), Path(argv[2]), Path(argv[3])
+    if not (tools / "install-button.js").is_file():
+        print(f"::error::{tools}: install-button.js of ESP Web Tools not found")
+        return 1
+
+    offered = [v for v in json.loads(VARIANTS_FILE.read_text(encoding="utf-8"))["variants"] if v["installer"]]
+    missing = [v["name"] for v in offered if not (firmware / f"{v['name']}.factory.bin").is_file()]
+    if missing:
+        print(f"::error::No factory.bin in release {version} for: {', '.join(missing)}")
+        return 1
+
+    site = out / "install"
+    (site / "firmware").mkdir(parents=True)
+    (out / "index.html").write_text(FORWARD, encoding="utf-8")
+    (out / ".nojekyll").touch()
+    shutil.copy(HERE / "index.html", site)
+    shutil.copytree(tools, site / "esp-web-tools")
+    for v in offered:
+        shutil.copy(firmware / f"{v['name']}.factory.bin", site / "firmware")
+        (site / "firmware" / f"{v['name']}.json").write_text(json.dumps(manifest(v["name"], version), indent=2), encoding="utf-8")
+    listing = {"version": version, "variants": [{"name": v["name"], **v["installer"]} for v in offered]}
+    (site / "variants.json").write_text(json.dumps(listing, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Web installer for {version} with {len(offered)} variants: {site}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

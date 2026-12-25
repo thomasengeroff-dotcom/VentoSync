@@ -9,12 +9,13 @@
 // Description: A room with several paired devices and checks shared by the simulation tests.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
 #include "sim.h"
 #include "ventilation_group/ventilation_packet.h"
+#include "ventilation_logic/room_key.h"
 
 using namespace sim;
 
