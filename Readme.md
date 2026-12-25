@@ -155,7 +155,7 @@ All devices in a room find each other automatically upon startup or room change 
 - 🌡️ **Air Quality & Climate Data — modular sensor boards**: Two plug-in Sensirion boards fit the same header (H2) of the main board; each room gets the one that matches its air:
   - ✅ **SCD43 board** (living room, bedroom, office): [Sensirion SCD43](https://sensirion.com/de/produkte/katalog/SCD43) with **photoacoustic sensing** for real CO2 (400–5000 ppm) instead of calculated equivalents, plus temperature and humidity. Datasheet of the SCD4x family (v1.7): `EasyEDA-Pro/components/SCD4x-Sensirion.pdf`
   - ✅ **SGP41 + SHT45 board** (kitchen, rooms with fireplace / combustion appliances): Sensirion **SGP41** VOC and **NOx** index (cooking fumes, odours, gas hob, fireplace) and **SHT45** temperature/humidity (±1 % rH / ±0.1 °C, thermally decoupled from the SGP41 and used for its humidity compensation). The VOC index drives the automatic as a CO2 equivalent; the NOx index drives the optional NOx boost.
-  - 🛡️ **Sensor failure detection**: if a board stops answering, its values turn "unavailable" after 2 minutes, so the regulation never runs on frozen values.
+  - 🛡️ **Sensor failure detection**: if a board stops answering, its values turn "unavailable" after 2 minutes, so the regulation never runs on frozen values. Since 1.1.9 a failed CO2 or VOC sensor is also reported in the Automatik-Status and as a problem sensor in Home Assistant.
   - ⚠️ **Note:** The SCD43 board (v1.0) is in operation since VentoSync 1.0; the SGP41 + SHT45 board (v1.0) is supported by the firmware. Flash the firmware variant that matches the fitted sensors — `ventosync_scd43_only.yaml` / `ventosync_v2_scd43_only.yaml` for the SCD43 board, `ventosync_sgp41.yaml` / `ventosync_v2_sgp41.yaml` for the SGP41 + SHT45 board (see [Configuration & Compilation](#️-configuration--compilation)).
   - 🏔️ **Air Pressure Measurement & Hardware Protection via BMP390 / BMP388**: The high-precision barometer sensor [Bosch BMP390](https://www.bosch-sensortec.com/en/products/environmental-sensors/pressure-sensors/pressure-sensors-bmp390.html) (PCB v1; PCB v2 carries the pin- and driver-compatible BMP388, because the BMP390 was not available at JLCPCB) not only provides local weather data and barometric compensation for the SCD43 but also acts as a **safety guard for the Traco power supply**:
     - **Automatic Derating Management**: Monitoring the internal temperature in the housing of the ventilation unit to comply with Traco specifications.
@@ -717,7 +717,7 @@ VentoSync/
 │   ├── io/                    # Fan PWM, buttons, PCA9685/MCP23017 hardware pinouts
 │   ├── sensors/               # Drivers & Mocks for SCD43, SGP41/SHT45, Radar, BMP390, NTCs
 │   └── ui/                    # On-device front panel controls & diagnostic entities
-├── tests/                     # C++ unit tests & native test runner suite
+├── tests/                     # Unit tests, device simulation, dashboard & script tests
 ├── ventosync.yaml             # Main configuration entry point (Full sensor variant)
 ├── ventosync_scd43_only.yaml  # Hardware variant: SCD43 CO2 sensor board only (no Radar)
 ├── ventosync_radar_only.yaml  # Hardware variant: Radar presence only (no climate sensors)
@@ -743,7 +743,7 @@ VentoSync/
 To guarantee 24/7 reliability, long-term maintainability, and clean code quality, VentoSync employs a strictly decoupled, layered software architecture:
 
 - **Strict YAML Modularization (`packages/`)**: The firmware is split into 9 specialized domain packages (`base`, `board`, `communication`, `globals`, `io`, `sensors`, `actuators`, `integration`, `ui`). Sensor mocks (`mock_*.yaml`) provide graceful compilation fallbacks and zero log noise for optional hardware variants.
-- **Native C++ Helper Core (`components/helpers/`)**: All complex lambdas are moved from YAML into modular, type-safe C++ headers (PID regulation, ESP-NOW state synchronization, button/LED handlers). Hardware-independent logic lives in `components/ventilation_logic/` and the state machine, which are covered by native C++ unit tests (ASan/UBSan) in CI; the ESPHome-bound helpers are verified by the firmware builds.
+- **Native C++ Helper Core (`components/helpers/`)**: All complex lambdas are moved from YAML into modular, type-safe C++ headers (PID regulation, ESP-NOW state synchronization, button/LED handlers). Hardware-independent logic lives in `components/ventilation_logic/` and the state machine, which are covered by native C++ unit tests (ASan/UBSan) in CI; the ESPHome-bound helpers run in a device simulation (`tests/device_sim/`: several complete devices over a simulated ESP-NOW radio), and the web dashboard is tested in a browser. CI fails below 90 % coverage.
 - **Technical & Runtime Excellence**: Thread-safe HTTP event handling with `std::lock_guard`, move semantics, NaN-safe PID control, flash wear-leveling (8h NVS buffering), and unified NTC filtering (`filter_ntc_combined`).
 - **Deterministic Boot Sequence**: Staged initialization sequence (`on_boot` priority -10) with cached peer restoration, delayed mesh discovery broadcasts, and LED hardware self-test.
 
@@ -757,7 +757,7 @@ Every merge into `master` publishes a firmware release; the version is managed p
 
 - **One version per PR**: `version.json` is the single source of truth. Each firmware PR bumps it once and adds the matching top entry to `CHANGELOG.md`; pure documentation/tooling PRs carry the label `no-release` instead.
 - **Version Guard**: A required PR check (`.github/scripts/check_version.py`) verifies that the version is higher than on `master`, matches the top CHANGELOG entry and that its tag does not exist yet.
-- **CI builds**: The firmware variants are listed once in `.github/variants.json`. Pull requests run the unit tests, a consistency check (variant list, YAML ↔ C++ factory defaults), the YAML validation of all variants and the firmware builds of `ventosync-full` and `ventosync-v2-sgp41`; after the merge all 11 variants (incl. the generated MQTT variant) are built.
+- **CI builds**: The firmware variants are listed once in `.github/variants.json`. Pull requests run the unit tests, the device simulation, the dashboard and script tests, a consistency check (variant list, YAML ↔ C++ factory defaults), the YAML validation of all variants and the firmware builds of `ventosync-full` and `ventosync-v2-sgp41`; after the merge all 11 variants (incl. the generated MQTT variant) are built.
 - **Release**: The merge creates the GitHub release `v<version>` with `.ota.bin` / `.factory.bin` and an OTA manifest per variant; the release notes are the top CHANGELOG section. An existing tag is never overwritten.
 - **OTA & transparency**: Devices find updates via their variant manifest (`update.firmware_update`); the version is shown in Home Assistant (`sensor.projektversion`) and on the local web dashboard.
 - **Local builds**: `version_bump.py` only bumps the version for local builds (`esphome compile`, `upload_all.sh`) — such bumps are never committed.

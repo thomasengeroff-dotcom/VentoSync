@@ -63,7 +63,7 @@ Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: d
 | :--- | :--- | :--- | :--- |
 | **Frostschutz** | Abschaltung bei Zuluft < 5°C | 📋 Geplant — **noch keine automatische Abschaltung**; die NTC-Temperaturen stehen in HA zur Verfügung | ⚠️ Original im Vorteil (bisher nur **Visualisierung** der Temperaturen) |
 | **Filterwechsel** | Timer-basiert (LED blinkt) | ✅ **Prädiktiver Alarm**: Betriebsstunden (>365d) + Kalenderzeit (>3 Jahre) + HA Push-Benachrichtigung + Reset-Button | ✅ **Präziser & proaktiv** |
-| **Fehlererkennung** | LED blinkt bei Tachofehler | ✅ **Master LED Strobe**: WiFi-Ausfall, ESP-NOW Timeout (3 Min), Hitze-Warnung | ✅ **Umfassender Schutz** |
+| **Fehlererkennung** | LED blinkt bei Tachofehler | ✅ **Master LED Strobe**: WiFi-Ausfall, ESP-NOW Timeout (3 Min), Hitze-Warnung; ausgefallener CO2-/VOC-Sensor als Störung in HA | ✅ **Umfassender Schutz** |
 | **Thermal Guard** | ❌ Nein | ✅ **Hardware-Self-Protection**: Stop & Deep-Sleep bei >60°C Platinen-Temperatur | ✅ **Brandschutz / HW-Schutz** |
 | **Stromversorgung** | Ventomaxx Netzteil | ✅ **Traco Power**: EN 60335-1 zertifiziert (Haushalt), hocheffizienter Standby | ✅ **Industriequalität** |
 | **Kommunikation** | Kabelgebunden (über Stromnetz), eventuell Phasenkoppler nötig | **ESP-NOW Funk** (Ausfallsicher, kein Router nötig, 2.4GHz Unicast) | ✅ **Keine Phasenkoppler nötig** |
@@ -87,7 +87,7 @@ Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: d
 | **Einstellungs-Sync** | ❌ Nein (jedes Gerät einzeln) | ✅ **Automatisch via ESP-NOW**: alle raumweiten Einstellungen werden im Raum synchronisiert | ✅ **Einmal einstellen, überall aktiv** |
 | **Gruppensteuerung** | Master/Slave über Kabel | ✅ **ESP-NOW Group Controller**: Alle Geräte als eine Einheit im HA Dashboard | ✅ **Intuitiv + kabellos** |
 | **Netzwerk-Visualisierung** | ❌ Nein | ✅ **ESP-NOW Live-Ansicht**: Status aller Peers im Dashboard | ✅ **Echtzeit-Monitoring** |
-| **Updates** | ❌ Nein (Hardware-Tausch nötig) | ✅ **OTA-Updates** (Over-the-Air) | ✅ **Zukunftssicher** |
+| **Updates** | ❌ Nein (Hardware-Tausch nötig) | ✅ **OTA-Updates** (Over-the-Air), über Home Assistant oder das Web-Dashboard des Geräts | ✅ **Zukunftssicher** |
 | **Konfiguration** | DIP-Schalter auf Platine (Gruppenzuordnung und Richtung) | **Einrichtungs-Assistent im Web-Dashboard** (Raum, Geräte-ID mit Prüfung auf Doppelvergabe, Phase mit Vorschlag, Grundeinstellungen mit Erklärung), dazu Web-Oberfläche / YAML / HA Slider | ✅ **Komfortabel, ohne Werkzeug** |
 | **System & Lizenz** | Geschlossen (proprietär) | ✅ **100% Open Source (GPL v3)** | ✅ **Kein Vendor-Lock-In** |
 

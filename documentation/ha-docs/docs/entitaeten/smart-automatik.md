@@ -126,6 +126,8 @@ Der Bypass startet, wenn **alle** Bedingungen erfüllt sind:
 
 Er endet, wenn `Sommerbetrieb` ausgeht, außen nicht mehr mindestens 0,5 °C kühler ist oder der Raum unter Schwelle − 0,5 °C abkühlt. Die Raumtemperatur kommt vom Klimasensor (SCD43 bzw. SHT45), ohne ihn vom Innen-NTC, die Außentemperatur vom Außen-NTC; fehlt ein Wert, gilt der eines anderen Geräts im Raum.
 
+Seit 1.1.10 entscheidet der Master für den ganzen Raum, die anderen Geräte übernehmen seinen Modus. `Sommerbetrieb` muss deshalb beim Master ankommen. Nur ein Gerät ohne erreichbaren Master entscheidet selbst.
+
 Während des Bypasses hängt `Automatik-Status` den Zusatz `· Sommer-Kühlung` an.
 
 ---

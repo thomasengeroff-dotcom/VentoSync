@@ -26,8 +26,8 @@ Der Luftdrucksensor **BMP390** sitzt auf der Platine und ist in allen Varianten 
 
 | Spalte | Entitäten, die ohne den Sensor fehlen |
 | --- | --- |
-| SCD43 | `SCD41 CO2`, `SCD41 Temperatur`, `SCD41 Luftfeuchtigkeit` |
-| SGP41 + SHT45 | `SHT45 …`, `SGP41 …` und `NOx-Stoßlüftung: Schwelle` |
+| SCD43 | `SCD41 CO2`, `SCD41 Temperatur`, `SCD41 Luftfeuchtigkeit`, `CO2-Sensor Störung` |
+| SGP41 + SHT45 | `SHT45 …`, `SGP41 …`, `VOC-Sensor Störung` und `NOx-Stoßlüftung: Schwelle` |
 | Radar | `Radar Anwesenheit`, `Radar Bewegung`, `Radar Stillstand`, `Radar Anzahl Ziele` |
 | NTC & WRG | `Temp. Abluft (Innen)`, `Temp. Zuluft (Außen)` (+ `RAW`), `Temp. Zuluft (nach WRG)`, `WRG Effizienz`, `WRG Effizienz (Zyklus)`, `WRG Energie (Zyklus)`, `WRG Referenz-Messpunkt` |
 | `Effektiver CO2 Wert` | `Effektiver CO2 Wert`, `CO2 Bewertung` |

@@ -117,7 +117,7 @@ Beim allerersten Einschalten ist **Modus 1 (Smart-Automatik)** aktiv (Werkseinst
   - Außentemperatur mindestens **1,5 °C** unter der Raumtemperatur,
   - die Klima-Koordination meldet keine aktive Klimaanlage (bei laufender Klimaanlage wird Wärmerückgewinnung erzwungen).
 
-  Zurück in die Wärmerückgewinnung geht es, wenn `sommerbetrieb` ausgeht, außen ≥ innen − 0,5 °C wird oder innen < Schwelle − 0,5 °C fällt. Eine Uhrzeit-Bedingung gibt es nicht — die „Nachtkühlung" ergibt sich aus der Temperaturbedingung.
+  Zurück in die Wärmerückgewinnung geht es, wenn `sommerbetrieb` ausgeht, außen ≥ innen − 0,5 °C wird oder innen < Schwelle − 0,5 °C fällt. Eine Uhrzeit-Bedingung gibt es nicht — die „Nachtkühlung" ergibt sich aus der Temperaturbedingung. Seit *1.1.10* entscheidet der Master für den ganzen Raum; `sommerbetrieb` muss deshalb beim Master ankommen (dessen Verbindung zu Home Assistant).
 - **Temperaturen während des Durchlüftens:** Bei konstantem Luftstrom kann jedes Gerät nur einen seiner beiden NTCs messen (ansaugende Geräte: außen, ausblasende Geräte: innen). Die Raumtemperatur misst, falls vorhanden, in jedem Fall die Sensorplatine (SCD43 / SHT45). Ein fehlender Wert kommt von einem Peer des Raums, sonst wird die letzte eigene Messung bis zu 30 min verwendet. Ist die Innen- oder Außentemperatur gar nicht verfügbar (z. B. die Außentemperatur bei einem einzelnen Phase-B-Gerät), kehrt die Automatik für mindestens 5 min in die Wärmerückgewinnung zurück, misst beide Temperaturen neu und darf erst dann wieder in den Bypass wechseln.
 
 ---
