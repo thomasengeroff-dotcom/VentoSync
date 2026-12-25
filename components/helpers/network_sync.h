@@ -1023,7 +1023,7 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
     // The running timer was already joined (sync_ventilation()): show the
     // duration only, never touch the timer here.
     if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&
-        vent_timer->state != static_cast<float>(pkt->vent_timer_min)) {
+        !(std::abs(vent_timer->state - static_cast<float>(pkt->vent_timer_min)) < 0.01f)) {  // also if NaN
       vent_timer->publish_state(pkt->vent_timer_min);
     }
   } else if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&

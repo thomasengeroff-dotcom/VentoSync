@@ -26,6 +26,9 @@ namespace {
 constexpr const char *MODES[] = {"Smart-Automatik", "Wärmerückgewinnung", "Durchlüften", "Stoßlüftung", "Aus"};
 enum { AUTO, WRG, VENT, STOSS, AUS };
 
+/// True if a HA number shows this integer value (false for NaN = no state).
+bool shows(float state, int value) { return std::abs(state - static_cast<float>(value)) < 0.01f; }
+
 /// Master (ID 1, phase A) + slaves (ID 2…, phase B, A, …), booted and paired.
 struct Room : World {
   explicit Room(int devices = 2, uint32_t seed = 1) : World(seed) {
@@ -54,7 +57,7 @@ struct Room : World {
     for (auto &n : nodes) {
       if (!n->powered()) continue;
       const Snapshot s = n->state();
-      if (s.level != level || s.level_cached != level || s.level_display != static_cast<float>(level))
+      if (s.level != level || s.level_cached != level || !shows(s.level_display, level))
         return "device " + std::to_string(s.device_id) + ": level " + std::to_string(s.level) + ", cached " +
                std::to_string(s.level_cached) + ", shown " + show(s.level_display) + ", expected " + show(level);
     }
@@ -501,7 +504,7 @@ SIM_TEST(settings_every_slider_from_a_slave_reaches_the_room) {
       r.slave()->set_number(id, static_cast<float>(value));
       r.run(2 * SECOND);
       for (auto &n : r.nodes)
-        CHECK_MSG((*n)->number(id) == static_cast<float>(value), id + " = " + show((*n)->number(id)) + ", expected " + show(value));
+        CHECK_MSG(shows((*n)->number(id), value), id + " = " + show((*n)->number(id)) + ", expected " + show(value));
     }
   }
   r.slave()->set_switch("hvac", true);
