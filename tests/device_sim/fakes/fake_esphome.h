@@ -9,7 +9,7 @@
 // Description: Minimal ESPHome / ESP-IDF stand-ins for the native device simulation.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -37,6 +37,9 @@
 #define USE_API
 #define USE_TEXT
 #define USE_SWITCH
+#define USE_BUTTON
+#define USE_ESP32
+#define USE_WIFI
 
 namespace fake {
 inline sim::Host *host = nullptr;
@@ -80,7 +83,7 @@ inline esp_err_t esp_read_mac(uint8_t *mac, esp_mac_type_t) {
 }
 enum esp_reset_reason_t {
   ESP_RST_UNKNOWN, ESP_RST_POWERON, ESP_RST_EXT, ESP_RST_SW, ESP_RST_PANIC, ESP_RST_INT_WDT,
-  ESP_RST_TASK_WDT, ESP_RST_WDT, ESP_RST_DEEPSLEEP, ESP_RST_BROWNOUT, ESP_RST_SDIO
+  ESP_RST_TASK_WDT, ESP_RST_WDT, ESP_RST_DEEPSLEEP, ESP_RST_BROWNOUT, ESP_RST_SDIO, ESP_RST_USB
 };
 inline esp_reset_reason_t esp_reset_reason() { return static_cast<esp_reset_reason_t>(fake::host->reset_reason()); }
 inline void esp_restart() { fake::host->restart(); }
@@ -100,6 +103,7 @@ inline void vTaskDelay(uint32_t) {}
 // --- ESPHome core ----------------------------------------------------------
 namespace esphome {
 inline uint32_t millis() { return fake::host->millis(); }
+inline uint64_t millis_64() { return fake::host->millis(); }
 inline void delay(uint32_t) {}
 inline uint32_t random_uint32() { return fake::host->random(); }
 template<typename T> using optional = std::optional<T>;
@@ -119,11 +123,15 @@ inline bool parse_hex(const char *hex, uint8_t *data, size_t count) {
   return true;
 }
 
+namespace setup_priority {
+constexpr float WIFI = 250.0f;
+}
 class Component {
  public:
   virtual ~Component() = default;
   virtual void setup() {}
   virtual void loop() {}
+  virtual float get_setup_priority() const { return 0.0f; }
   bool is_failed() const { return failed; }
   bool status_has_warning() const { return warning; }
   bool failed = false, warning = false;
@@ -241,19 +249,97 @@ class BinarySensor : public EntityBase {
 };
 }  // namespace binary_sensor
 namespace number {
+struct Traits {
+  float get_min_value() const { return min; }
+  float get_max_value() const { return max; }
+  float get_step() const { return 1.0f; }
+  float min = NAN, max = NAN;
+};
 class Number : public EntityBase {
  public:
+  /// Like NumberCall::perform(): values outside the range are only logged.
+  struct Call {
+    Number *parent;
+    float value = NAN;
+    void set_value(float v) { value = v; }
+    void perform() {
+      if (std::isnan(value) || value < parent->traits.min || value > parent->traits.max) {
+        ESP_LOGW("number", "'%s': value %f rejected", parent->name, value);
+        return;
+      }
+      parent->control(value);
+    }
+  };
+  Call make_call() { return Call{this}; }
+  Traits traits;
+  std::function<void(float)> control;
   void publish_state(float v) { state = v; has_state_ = true; }
   float state = NAN;
 };
 }  // namespace number
 namespace text {
+struct Traits {
+  int get_min_length() const { return 0; }
+  int get_max_length() const { return max; }
+  int max = 255;
+};
 class Text : public EntityBase {
  public:
+  struct Call {
+    Text *parent;
+    std::string value;
+    void set_value(const std::string &v) { value = v; }
+    void perform() {
+      if (static_cast<int>(value.size()) <= parent->traits.max) parent->control(value);
+    }
+  };
+  Call make_call() { return Call{this, {}}; }
+  Traits traits;
+  std::function<void(const std::string &)> control;
   void publish_state(const std::string &v) { state = v; has_state_ = true; }
   std::string state;
 };
 }  // namespace text
+namespace text_sensor {
+class TextSensor : public EntityBase {
+ public:
+  void publish_state(const std::string &v) { state = v; has_state_ = true; }
+  std::string state;
+};
+}  // namespace text_sensor
+namespace button {
+class Button {
+ public:
+  void press() { on_press(); }
+  std::function<void()> on_press;
+};
+}  // namespace button
+namespace select {
+struct Traits {
+  const std::vector<const char *> &get_options() const { return options; }
+  std::vector<const char *> options;
+};
+class Select : public EntityBase {
+ public:
+  /// Like SelectCall::perform(): unknown options are ignored.
+  struct Call {
+    Select *parent;
+    std::string option;
+    void set_option(const std::string &v) { option = v; }
+    void perform() {
+      for (const char *o : parent->traits.options) if (option == o) return parent->control(option);
+    }
+  };
+  Call make_call() { return Call{this, {}}; }
+  void publish_state(const std::string &v) { option_ = v; has_state_ = true; }
+  const std::string &current_option() const { return option_; }
+  Traits traits;
+  std::function<void(const std::string &)> control;
+
+ private:
+  std::string option_;
+};
+}  // namespace select
 namespace switch_ {
 class Switch : public EntityBase {
  public:
@@ -273,24 +359,13 @@ class TemplateSensor : public sensor::Sensor {
 };
 class TemplateBinarySensor : public binary_sensor::BinarySensor {};
 class TemplateSwitch : public switch_::Switch {};
-class TemplateTextSensor : public EntityBase {
- public:
-  void publish_state(const std::string &v) { state = v; has_state_ = true; }
-  std::string state;
-};
+class TemplateTextSensor : public text_sensor::TextSensor {};
 class TemplateEvent {
  public:
   void trigger(const char *type) { events.emplace_back(type); }
   std::vector<std::string> events;
 };
-template<bool, bool, bool, int> class TemplateSelectWithSetAction : public EntityBase {
- public:
-  void publish_state(const std::string &v) { option_ = v; has_state_ = true; }
-  const std::string &current_option() const { return option_; }
-
- private:
-  std::string option_;
-};
+template<bool, bool, bool, int> class TemplateSelectWithSetAction : public select::Select {};
 }  // namespace template_
 namespace homeassistant {
 class HomeassistantSensor : public sensor::Sensor {};
@@ -338,7 +413,7 @@ class HrvFan : public fan::Fan {
       if (f.preset != was_preset) f.on_preset_set(f.preset);
     }
   };
-  Call make_call() { return Call{this}; }
+  Call make_call() { return Call{this, {}}; }
   bool has_preset_mode() const { return !preset.empty(); }
   Preset get_preset_mode() const { return {preset}; }
   int speed = 0;
@@ -382,7 +457,7 @@ class LightState {
       if (effect) parent->effect = *effect;
     }
   };
-  Call make_call() { return Call{this}; }
+  Call make_call() { return Call{this, {}}; }
   Call turn_on() { return Call{this, true}; }
   Call turn_off() { return Call{this, false}; }
   bool on = false;
@@ -473,6 +548,7 @@ class SNTPComponent {
 namespace wifi {
 struct WiFiComponent {
   bool is_connected() const { return connected; }
+  int wifi_rssi() const { return -58; }
   bool connected = false;
 };
 inline WiFiComponent wifi_instance;
@@ -527,5 +603,7 @@ inline ESPNowComponent espnow_instance;
 inline ESPNowComponent *global_esp_now = &espnow_instance;
 }  // namespace espnow
 }  // namespace esphome
+
+#include "fake_web.h"
 
 using namespace esphome;

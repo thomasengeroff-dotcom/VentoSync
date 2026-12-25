@@ -9,7 +9,7 @@
 // Description: One simulated VentoSync device: the real helpers wired like the YAML packages.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 
 /// Stands in for the ESPHome-generated main.cpp: entity objects, include order
@@ -127,6 +127,21 @@ ENTITY(tpl::TemplateTextSensor, automatik_status);
 ENTITY(tpl::TemplateTextSensor, automatik_grund);
 ENTITY(tpl::TemplateEvent, lueftung_ereignis);
 ENTITY(esphome::text::Text, device_name);
+ENTITY(tpl::TemplateSwitch, setup_done_switch);
+ENTITY(tpl::TemplateTextSensor, effective_co2_bewertung);
+ENTITY(tpl::TemplateTextSensor, direction_display);
+ENTITY(tpl::TemplateTextSensor, hvac_status);
+ENTITY(tpl::TemplateTextSensor, dashboard_device_id);
+ENTITY(tpl::TemplateTextSensor, dashboard_floor_id);
+ENTITY(tpl::TemplateTextSensor, dashboard_room_id);
+ENTITY(tpl::TemplateTextSensor, dashboard_phase);
+ENTITY(tpl::TemplateSensor, heat_recovery_efficiency);
+ENTITY(tpl::TemplateSensor, temp_zuluft_wrg);
+ENTITY(tpl::TemplateSensor, filter_operating_days_sensor);
+ENTITY(tpl::TemplateBinarySensor, filter_change_alarm);
+ENTITY(esphome::button::Button, filter_reset_btn);
+ENTITY(esphome::button::Button, force_restart_button);
+ENTITY(esphome::button::Button, force_discovery_button);
 
 ENTITY(esphome::script::RestartScript<>, update_leds);
 ENTITY(esphome::script::RestartScript<>, ui_timeout_script);
@@ -169,6 +184,7 @@ ENTITY(esphome::VentilationController, ventilation_ctrl);
 #include "system_lifecycle.h"
 #include "led_feedback.h"
 #include "user_input.h"
+#include "wrg_dashboard/wrg_dashboard.h"
 
 namespace {
 
@@ -294,6 +310,7 @@ class SimDevice final : public sim::Device {
     v->set_nox_boost_enabled_global(nox_boost_enabled_val);
     v->set_auto_override_duration_global(auto_override_duration_val);
     v->set_device_name_text(device_name);
+    setup_dashboard();
   }
 
   void boot() override {
@@ -320,6 +337,20 @@ class SimDevice final : public sim::Device {
     ignore_window_guard_switch->publish_state(false);
     nox_state::sensor_component = &board_;
     nox_state::nox_index = sgp41_nox_index;
+
+    child_lock_switch->publish_state(id(child_lock_active));
+    smart_climate_control->publish_state(id(hvac_enabled_val));
+    nox_boost_switch->publish_state(id(nox_boost_enabled_val));
+    peer_check_switch->publish_state(id(peer_check_enabled));
+    int done = 0;
+    esphome::Preference("setup_done").load(&done);
+    setup_done_switch->publish_state(done != 0);
+    const sim::Mac mac = fake::host->mac();
+    char suffix[8];
+    snprintf(suffix, sizeof(suffix), "%02x%02x%02x", mac[3], mac[4], mac[5]);
+    esphome::App.name = std::string("ventosync-") + suffix;
+    dashboard_.set_html(sim::DASHBOARD_PAGE, sizeof(sim::DASHBOARD_PAGE));
+    dashboard_.setup();
 
     log_boot_diagnostics();
     ventilation_ctrl->setup();
@@ -352,6 +383,7 @@ class SimDevice final : public sim::Device {
     every(1000, [] { for (auto *g : esphome::globals::restoring) g->store(); });
     every(1000, [] { fan_speed_update->execute(); });
     every(3000, [] { ha_fan_sync_state(); });
+    every(1000, [this] { update_display_entities(); });
     every(5000, [this] {
       sample_ntcs();
       sample_efficiency();
@@ -396,6 +428,8 @@ class SimDevice final : public sim::Device {
       update_leds->execute();
     }
     sample_home_assistant();
+    fake::httpd_task();
+    dashboard_.loop();
     for (auto &i : intervals_) {
       if (now - i.last < i.period) continue;
       i.last = now;
@@ -538,6 +572,20 @@ class SimDevice final : public sim::Device {
   void select_vacation_mode(const std::string &option) override { vacation_set_preset_mode(option); }
   void freeze_controller() override { controller_frozen_ = true; }
   void discover() override { force_discovery_with_diagnostics(); }
+  sim::HttpResponse http(const sim::HttpRequest &request) override {
+    int fd = -1;
+    return handle(request, fd);
+  }
+  sim::HttpResponse http_stream(const sim::HttpRequest &request, int &fd, int send_buffer) override {
+    int ends[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, ends) != 0) std::abort();
+    fd = ends[0];
+    auto response = handle(request, fd);
+    if (fd == -1) close(ends[0]), close(ends[1]);
+    else fd = ends[1];
+    if (send_buffer > 0 && fd != -1) fake::connections[ends[0]].max_send = static_cast<size_t>(send_buffer);
+    return response;
+  }
   sim::Bytes build_packet(int type) override {
     return build_and_populate_packet(static_cast<esphome::MessageType>(type));
   }
@@ -554,6 +602,138 @@ class SimDevice final : public sim::Device {
     uint32_t period, last;
     std::function<void()> fn;
   };
+  /// One request in the httpd task; `fd` = our end of the connection, -1 if it is not kept open.
+  sim::HttpResponse handle(const sim::HttpRequest &request, int &fd) {
+    sim::HttpResponse response;
+    httpd_req_t raw;
+    raw.fd = fd;
+    raw.response = &response;
+    AsyncWebServerRequest req(request, &raw);
+    for (auto *handler : web_server_.handlers) {
+      if (!handler->canHandle(&req)) continue;
+      handler->handleRequest(&req);
+      break;
+    }
+    if (raw.sess_ctx == nullptr) {
+      fd = -1;
+    } else {
+      fake::connections[fd].ctx = raw.sess_ctx;
+      fake::connections[fd].free_ctx = raw.free_ctx;
+    }
+    return response;
+  }
+  /// wrg_dashboard: block of ventosync_core.yaml.
+  void setup_dashboard() {
+    namespace st = ventosync::settings;
+    auto &d = dashboard_;
+    d.set_web_server_base(&web_server_);
+    d.set_firmware_info("1.2.3", "ventosync-sim");
+    d.set_ventilation_ctrl(ventilation_ctrl);
+    d.set_scd41_co2(scd41_co2);
+    d.set_effective_co2(effective_co2);
+    d.set_scd41_temperature(scd41_temperature);
+    d.set_scd41_humidity(scd41_humidity);
+    d.add_sensor("temperature", temperature);
+    d.add_sensor("outdoor_humidity", outdoor_humidity);
+    d.add_sensor("temp_zuluft", temp_zuluft);
+    d.add_sensor("temp_abluft", temp_abluft);
+    d.add_sensor("temp_zuluft_wrg", temp_zuluft_wrg);
+    d.add_sensor("heat_recovery_efficiency", heat_recovery_efficiency);
+    d.add_sensor("fan_rpm", fan_rpm);
+    d.add_sensor("filter_operating_days", filter_operating_days_sensor);
+    d.add_sensor("auto_override_min", auto_override_remaining);
+    d.add_sensor("nox_index", sgp41_nox_index);
+    d.add_binary_sensor("filter_change_alarm", filter_change_alarm);
+    d.add_binary_sensor("radar_presence", radar_presence);
+    d.add_text_sensor("room_co2_bewertung", effective_co2_bewertung);
+    d.add_text_sensor("device_id", dashboard_device_id);
+    d.add_text_sensor("floor_id", dashboard_floor_id);
+    d.add_text_sensor("room_id", dashboard_room_id);
+    d.add_text_sensor("phase", dashboard_phase);
+    d.add_text_sensor("direction_display", direction_display);
+    d.add_text_sensor("auto_status", automatik_status);
+    d.add_text_sensor("auto_reason", automatik_grund);
+    d.add_text_sensor("hvac_status", hvac_status);
+    auto number = [&](const char *key, const char *id, st::Range range) {
+      auto *entity = numbers_.at(id).entity;
+      entity->name = id;
+      entity->traits = {static_cast<float>(range.min), static_cast<float>(range.max)};
+      entity->control = [this, id](float v) { set_number(id, v); };
+      d.add_number(key, entity);
+    };
+    for (const auto &s : st::ROOM_SETTINGS) {
+      if (s.kind == st::Kind::NUMBER && s.key != "led_max_brightness") number(s.key.data(), s.yaml_id.data(), s.range);
+    }
+    number("fan_intensity_display", "fan_intensity_display", {1, 10});
+    number("nox_boost_threshold", "nox_boost_threshold", {20, 100});
+    number("config_floor_id", "config_floor_id", {0, 9});
+    number("config_room_id", "config_room_id", {0, 10});
+    number("config_device_id", "config_device_id", {1, 25});
+    auto select = [&](const char *key, auto *entity, std::vector<const char *> options, std::function<void(const std::string &)> fn) {
+      entity->traits.options = std::move(options);
+      entity->control = std::move(fn);
+      d.add_select(key, entity);
+    };
+    const std::vector<const char *> modes(std::begin(MODE_NAMES), std::end(MODE_NAMES));
+    select("luefter_modus", luefter_modus, modes, set_operating_mode_select);
+    select("vacation_mode", vacation_mode_select, modes, vacation_set_preset_mode);
+    select("config_phase", config_phase, {PHASE_A, PHASE_B}, [this](const std::string &o) { set_phase(o == PHASE_A); });
+    select("fan_type", config_fan_type, {std::begin(ventosync::fan::FAN_TYPE_NAMES), std::end(ventosync::fan::FAN_TYPE_NAMES)},
+           set_fan_type);
+    peer_check_switch->write = [](bool on) {
+      id(peer_check_enabled) = on;
+      id(peer_check_switch).publish_state(on);
+    };
+    setup_done_switch->write = [](bool on) {
+      const int done = on;
+      esphome::Preference("setup_done").save(&done);
+      id(setup_done_switch).publish_state(on);
+    };
+    d.add_switch("hvac_enabled", smart_climate_control);
+    d.add_switch("nox_boost", nox_boost_switch);
+    d.add_switch("child_lock", child_lock_switch);
+    d.add_switch("ignore_window_guard", ignore_window_guard_switch);
+    d.add_switch("peer_check", peer_check_switch);
+    d.add_switch("setup_done", setup_done_switch);
+    device_name->traits.max = 31;
+    device_name->control = [this](const std::string &v) { set_name(v); };
+    d.add_text("device_name", device_name);
+    filter_reset_btn->on_press = [] {
+      id(filter_operating_hours) = 0.0f;
+      id(filter_last_change_ts) = id(sntp_time).now().timestamp;
+    };
+    force_restart_button->on_press = esp_restart;
+    force_discovery_button->on_press = force_discovery_with_diagnostics;
+    d.add_button("filter_reset", filter_reset_btn);
+    d.add_button("restart", force_restart_button);
+    d.add_button("force_discovery", force_discovery_button);
+    for (const auto &[key, value] : std::initializer_list<std::pair<const char *, int>>{
+             {"config_floor_id", 1}, {"config_room_id", 1}, {"config_device_id", 1}, {"fan_type", 0},
+             {"automatik_min_luefterstufe", df::AUTO_MIN_FAN_LEVEL}, {"automatik_max_luefterstufe", df::AUTO_MAX_FAN_LEVEL},
+             {"auto_co2_threshold", df::AUTO_CO2_THRESHOLD_PPM}, {"auto_humidity_threshold", df::AUTO_HUMIDITY_THRESHOLD_PCT},
+             {"auto_summer_cooling_threshold", 22}, {"auto_override_duration", 60},
+             {"vacation_intensity", df::VACATION_LEVEL}, {"vacation_mode", df::VACATION_MODE_INDEX}}) {
+      d.add_default(key, static_cast<float>(value));
+    }
+  }
+  /// Template sensors of ui_controls.yaml, device_config.yaml, logic_maintenance.yaml and sensor_hrv_efficiency.yaml.
+  void update_display_entities() {
+    effective_co2_bewertung->publish_state(get_co2_classification(effective_co2->state));
+    direction_display->publish_state(last_fan_pwm_level < 0.45f   ? "Abluft (Raus)"
+                                     : last_fan_pwm_level > 0.55f ? "Zuluft (Rein)" : "Stillstand");
+    hvac_status->publish_state(ventosync::hvac::state_label(hvac_state::last_decision.state));
+    dashboard_device_id->publish_state(std::to_string(ventilation_ctrl->device_id));
+    dashboard_floor_id->publish_state(std::to_string(ventilation_ctrl->floor_id));
+    dashboard_room_id->publish_state(std::to_string(ventilation_ctrl->room_id));
+    dashboard_phase->publish_state(get_phase_short());
+    heat_recovery_efficiency->publish_state(efficiency_);
+    temp_zuluft_wrg->publish_state(supply_temp_);
+    filter_operating_days_sensor->publish_state(id(filter_operating_hours) / 24.0f);
+    const int now = sntp_time->now().timestamp, changed = id(filter_last_change_ts);
+    filter_change_alarm->publish_state(id(filter_operating_hours) > 8760.0f ||
+                                       (changed > 0 && now > 0 && now - changed > 94608000));
+    auto_override_remaining->update();
+  }
   /// Scripts of logic_buttons.yaml: blink, then restore the display.
   static void flash_leds(int count, uint32_t on_ms, uint32_t off_ms) {
     if (count == 0) return restore_leds_after_flash();
@@ -659,6 +839,9 @@ class SimDevice final : public sim::Device {
   uint32_t ui_timeout_start_ = 0;
   bool ui_timeout_running_ = false;
   bool controller_frozen_ = false;
+  esphome::web_server_base::WebServerBase web_server_;
+  /// Never destroyed, like on the device (it owns the open /stream sessions).
+  esphome::wrg_dashboard::WrgDashboard &dashboard_ = *new esphome::wrg_dashboard::WrgDashboard();
 };
 
 }  // namespace

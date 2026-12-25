@@ -2,8 +2,16 @@
 
 This directory contains the automated testing environment for the VentoSync firmware. Since the ventilation control logic is complex (PID control, boost ventilation cycles, phase synchronization), we use a native C++ simulation environment to validate the core logic independently of the ESP32 hardware and the ESPHome framework.
 
-The communication between several devices (ESP-NOW, mode switching, reboots, packet loss) is tested by the
-[device simulation](device_sim/README.md): `./tests/device_sim/run.sh`. `./tests/coverage.sh` reports the coverage of both.
+| Tests | What | Command (from the repository root) |
+|---|---|---|
+| `simple_test_runner.cpp` | Pure logic, this page | see `CLAUDE.md`, *Commands* |
+| [`device_sim/`](device_sim/README.md) | Complete devices: ESP-NOW, mode switching, Smart-Automatik, reboots, packet loss, LEDs, dashboard server | `./tests/device_sim/run.sh [name filter]` |
+| `dashboard/` | The dashboard page in a real browser; run the simulation first, it writes the JSON answers | `node --test tests/dashboard/page.test.mjs` (needs Playwright) |
+| `python/` | CI scripts, `version_bump.py`, build step of the dashboard page | `python3 -m unittest discover tests/python` (needs ESPHome for the last part) |
+
+`./tests/coverage.sh` reports the coverage of the first two and fails below 90 % of the lines; the page tests fail below
+90 % of the page's script. A high percentage alone proves little: expected values come from the guides in
+`documentation/`, not from the code under test.
 
 ## Architecture
 
