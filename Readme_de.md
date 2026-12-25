@@ -343,6 +343,7 @@ Das maßgefertigte VentoSync-PCB wird als Drop-in-Replacement direkt in das Orig
 #### Gehäuse-Einbau & Kabelführung
 
 - **Passform**: Die Platine wird passgenau in die Führungsschienen des Originalgehäuses geschoben.
+- **Netzsicherung**: In den Halter FH1 gehört eine Feinsicherung 5×20 mm, **1,6 A träge** (250 V).
 - **Antennen-Ausrichtung**: Richte die externe Antenne (die Firmware nutzt keine Antenne auf der Platine) frei in den Raum aus, um maximale Reichweite für WLAN und ESP-NOW zu erzielen.
 - **Sensorkabel verlegen**: Das 14-polige FFC-Flachbandkabel zum Front-Bedienpanel führen und das optionale Sensorboard (SCD43 oder SGP41 + SHT45) an Header **H2** anbringen (optimal im Zuluftkanal positioniert). Bei PCB v2.0 werden seine Stifte direkt in die H2-Bohrungen gelötet — auf die Ausrichtung achten, siehe [Eigene Platine](#️-eigene-platine---pcb).
 

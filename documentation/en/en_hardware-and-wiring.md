@@ -15,6 +15,7 @@ This document provides detailed specifications of the central hardware component
 | :--- | :--- |
 | **MCU** | **PCB v2.0:** ESP32-C6-MINI-1U-H4 module directly on the board. **PCB v1.0:** [Seeed Studio XIAO ESP32C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) (both RISC-V, WiFi 6, Zigbee/Matter ready) |
 | **Power** | TRACO POWER TMPS 10-112 (230VAC to 12VDC, 10W) <br>– **Premium Choice:** Certified according to **EN 60335-1** (household appliances) and **EN 62368-1** (IT/industry). The choice fell on this high-end module from Traco Power (Switzerland) because it offers maximum safety through its double insulation (**protection class II**) and high insulation voltage (4kV). Unlike inexpensive power supplies, it meets the strict EMC requirements of **Class B** without external filters and is designed for maintenance-free continuous operation (>10 years) in residential spaces. |
+| **Mains fuse** | 5×20 mm fuse, **1.6 A slow-blow**, 250 V, in holder FH1. The "10 A" in the BOM is only the rating of the **holder** — do not fit a 10 A fuse. | - |
 | **DC/DC** | Diodes Inc. AP63205 (12V->5V) & AP63203 (12V->3.3V) <br>– **Custom Development:** These two professional step-down converters (Buck Converters) were implemented directly on the PCB for high-efficiency energy conversion (up to 94% efficiency). They ensure an extremely stable power supply for MCU and sensors with minimal heat generation – a key factor for the long-term stability of the system in continuous operation. |
 
 ### Actuators & Sensors
@@ -185,7 +186,7 @@ Block diagram of the current **PCB v2.0** (ESP32-C6-MINI-1U-H4, GPIO numbers of 
 
 ```mermaid
 graph TD
-    MAINS["230V AC"] -->|"fuse FH1"| TRACO["Traco TMPS10-112 (230V→12V)"]
+    MAINS["230V AC"] -->|"fuse FH1 (1.6 A slow-blow)"| TRACO["Traco TMPS10-112 (230V→12V)"]
     TRACO --> AP5V["AP63205 (12V→5V)"]
     TRACO -->|"diode-OR"| AP3V["AP63203 (→3.3V)"]
     USBC["USB-C"] -->|"diode-OR"| AP3V
