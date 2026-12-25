@@ -261,6 +261,11 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 - **Stoßlüftung schedule:** `remaining_duration_ms` carries the remaining time of the 4 h super-cycle (two bursts);
   slaves re-align to the **Master** only (`stoss_misaligned` in `ventilation_group.h`), so a rebooted slave never
   restarts the room's schedule and push-pull pairs never blow in the same direction.
+- **Durchlüften timer:** receivers join it with `sync_ventilation()` (configured duration kept, start backdated). Never set
+  `ventilation_duration_ms` from a packet elsewhere: remaining time and duration are different values.
+- **Master after a boot** (1.1.7): `is_holding_state()` keeps its MSG_SYNC pending until a status response arrived or
+  15 s passed (restarted by a Wi-Fi connect / room change while unsynced); otherwise it would push its old state to the room.
+- **Mode and level together** (vacation): wrap both setters in a `SettingsSyncBatch` so the room gets one `MSG_STATE`.
 - **Heartbeat:** `sync_interval_config` (default 1 min, range 1–5 min = `ventosync::room::SYNC_INTERVAL_*_MIN`; a
   `static_assert` keeps two heartbeats inside `PEER_TIMEOUT_MS`; clamped on input, boot restore and peer adoption). **Peer timeout:** `PEER_TIMEOUT_MS = 900000` (15 min)
   for mode/level following and the dashboard.

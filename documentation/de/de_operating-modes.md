@@ -108,7 +108,7 @@ Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig
 - **Funktion:** Konstanter unidirektionaler Luftstrom ohne Richtungswechsel (keine 5-s-Richtungsrampen).
 - **Betrieb:** Phase-A-Geräte ziehen kontinuierlich Außenluft ein, während Phase-B-Geräte Innenluft ausblasen. Dadurch entsteht ein Querlüftungseffekt zur passiven Nachtkühlung.
 - **Lüfterstufe:** Manuelle Stufe (1–10); die raumweite Anwesenheits-Anpassung wirkt (siehe Wärmerückgewinnung).
-- **Timer:** Der Timer startet mit der Auswahl des Modus. Nach Ablauf kehrt der Raum in die **Wärmerückgewinnung** zurück — HA-Auswahl, Fan-Preset und Panel-LEDs wechseln entsprechend auf `Wärmerückgewinnung`. Mit `0` läuft der Modus, bis ein anderer Modus gewählt wird. Eine Timer-Änderung während des Betriebs gilt ab dem ursprünglichen Start.
+- **Timer:** Der Timer startet mit der Auswahl des Modus. Nach Ablauf kehrt der Raum in die **Wärmerückgewinnung** zurück — HA-Auswahl, Fan-Preset und Panel-LEDs wechseln entsprechend auf `Wärmerückgewinnung`. Mit `0` läuft der Modus, bis ein anderer Modus gewählt wird. Eine Timer-Änderung während des Betriebs gilt ab dem ursprünglichen Start. Ein Gerät, das währenddessen neu startet, steigt mit der Restzeit ein (seit *1.1.7*).
 - **Automatischer Trigger (nur Smart-Automatik):** Die Smart-Automatik schaltet selbstständig auf dauerhaftes Durchlüften (ohne Timer; das Panel zeigt weiter die pulsierende `LED_WRG`), wenn **alle** Bedingungen erfüllt sind:
   - der HA-Binärsensor `binary_sensor.sommerbetrieb` ist `on` (HA-Template: April–Oktober **und** außen > 18 °C; ohne HA gilt er als aus → kein Bypass),
   - Raumtemperatur > Slider „Smart-Automatik: Sommerkühlung Schwelle" (18–30 °C, Standard **22 °C**),

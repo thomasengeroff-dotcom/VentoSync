@@ -1420,6 +1420,24 @@ bool test_set_mode_early_return() {
   // ventilation_start_time must be refreshed to now2
   TEST_ASSERT(sm.ventilation_start_time == now2);
 
+  // --- Joining a peer's running timer keeps the configured duration ---
+  esphome::VentilationStateMachine joined;
+  joined.sync_ventilation(100, 600000, 1800000);  // start lies before millis() 0
+  TEST_ASSERT(joined.ventilation_duration_ms == 1800000);
+  TEST_ASSERT(joined.get_remaining_duration(100) == 600000);
+  joined.update(600100);
+  TEST_ASSERT(joined.current_mode == esphome::MODE_VENTILATION);
+  joined.update(600101);
+  TEST_ASSERT(joined.current_mode == esphome::MODE_ECO_RECOVERY);
+  TEST_ASSERT(joined.ventilation_timer_expired);
+  // Firmware < 1.1.7: truncated duration below the remaining time
+  joined.sync_ventilation(700000, 90000, 60000);
+  TEST_ASSERT(joined.get_remaining_duration(700000) == 90000);
+  // Continuous operation
+  joined.sync_ventilation(700000, 0, 0);
+  joined.update(80000000);
+  TEST_ASSERT(joined.current_mode == esphome::MODE_VENTILATION);
+
   // --- Fall 3: Anderer Mode, gleiche Duration → Update ---
   now = 30000;
   sm.set_mode(esphome::MODE_ECO_RECOVERY, now, 0);

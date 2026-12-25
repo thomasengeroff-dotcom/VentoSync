@@ -23,7 +23,7 @@
 //              operating parameters, and the room-wide vacation preset.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-10-22
+// Modified:    2026-12-25
 //
 // Dependencies: globals.h (MODE_NAMES, MODE_NAME_AUTO, sync_settings_to_peers)
 //               automation_helpers.h (set_operating_mode_select,
@@ -270,7 +270,8 @@ inline void activate_vacation_mode() {
         target_intensity = INTENSITY_FALLBACK;
     }
 
-    // ── 4. Apply vacation configuration ──
+    // ── 4. Apply vacation configuration (one packet for mode and level) ──
+    SettingsSyncBatch batch;
     set_operating_mode_select(target_mode);
     set_fan_intensity_slider(target_intensity);
 
@@ -334,6 +335,10 @@ inline void deactivate_vacation_mode() {
     }
 
     // ── Restore pre-vacation state ──
+    // One packet for mode and level: without a Master several slaves restore at
+    // the same moment, and a packet with the restored mode but still the
+    // vacation level would overwrite the level the others just restored.
+    SettingsSyncBatch batch;
     set_operating_mode_select(mode_str);
     set_fan_intensity_slider(id(pre_vacation_intensity));
 

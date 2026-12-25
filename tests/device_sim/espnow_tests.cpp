@@ -255,7 +255,7 @@ SIM_TEST(mode_ha_fan_card_controls_the_room) {
   Room r(2);
   auto command = [&r](Node &n, const char *action, const char *value) {
     n->ha_fan(action, value);
-    r.run(10 * SECOND);  // longer than the loop guard of ha_fan_sync_state()
+    r.run(10 * SECOND);
   };
   r.run(10 * SECOND);
   command(r.slave(), "preset", MODES[WRG]);
@@ -269,13 +269,12 @@ SIM_TEST(mode_ha_fan_card_controls_the_room) {
   CHECK_LEVEL(r, 8);
 }
 
-SIM_KNOWN_BUG(mode_ha_fan_card_off_right_after_a_room_change,
-              "HA fan commands are dropped for up to 3 s after the card was synchronized (guard meant for 200 ms)") {
-  for (int delay = 0; delay < 6; delay++) {
+SIM_TEST(mode_ha_fan_card_off_right_after_a_room_change) {
+  for (int delay = 0; delay < 32; delay++) {  // every phase of the 3 s card sync
     Room r(2);
     r.run(10 * SECOND);
     r.slave()->select_mode(MODES[WRG]);
-    r.run(1000 + 500 * static_cast<uint64_t>(delay));
+    r.run(1000 + 100 * static_cast<uint64_t>(delay));
     r.master()->ha_fan("off", "");
     r.run(10 * SECOND);
     CHECK_MODE(r, AUS);
@@ -376,8 +375,7 @@ SIM_TEST(vent_timer_ends_room_wide) {
   CHECK_MODE(r, WRG);
 }
 
-SIM_KNOWN_BUG(vent_timer_running_room_joined_by_rebooted_slave,
-              "a joining slave restarts the Durchlüften timer with its full duration") {
+SIM_TEST(vent_timer_running_room_joined_by_rebooted_slave) {
   Room r(2);
   r.master()->set_number("vent_timer", 30);
   r.master()->select_mode(MODES[VENT]);
@@ -386,10 +384,38 @@ SIM_KNOWN_BUG(vent_timer_running_room_joined_by_rebooted_slave,
   r.run(2 * MINUTE);
   const auto a = r.master().state().remaining_ms, b = r.slave().state().remaining_ms;
   CHECK_MSG(b <= a + 5 * SECOND && a <= b + 5 * SECOND, "remaining: master " + show(a) + " ms, slave " + show(b) + " ms");
+  CHECK_EQ(r.slave()->number("vent_timer"), 30.0f);
 }
 
-SIM_KNOWN_BUG(vent_timer_not_extended_by_a_level_change,
-              "a level change at a rebooted slave restarts the Durchlüften timer of the whole room") {
+SIM_TEST(vent_timer_changed_while_running_counts_from_the_start) {
+  for (float minutes : {10.0f, 60.0f}) {  // already elapsed / longer
+    Room r(3);
+    r.master()->set_number("vent_timer", 30);
+    r.master()->select_mode(MODES[VENT]);
+    r.run(20 * MINUTE);
+    r.slave()->set_number("vent_timer", minutes);
+    r.run(5 * SECOND);
+    CHECK_MODE(r, minutes < 20 ? WRG : VENT);
+    r.run(39 * MINUTE);
+    CHECK_MODE(r, minutes < 20 ? WRG : VENT);
+    r.run(2 * MINUTE);
+    CHECK_MODE(r, WRG);
+  }
+}
+
+SIM_TEST(vent_continuous_joined_by_rebooted_units) {
+  Room r(2);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(20 * MINUTE);
+  r.slave().reboot();
+  r.run(2 * MINUTE);
+  r.master().reboot();
+  r.run(3 * HOUR);
+  CHECK_MODE(r, VENT);
+}
+
+SIM_TEST(vent_timer_not_extended_by_a_level_change) {
   Room r(2);
   r.master()->set_number("vent_timer", 30);
   r.master()->select_mode(MODES[VENT]);
@@ -566,8 +592,7 @@ SIM_TEST(outage_slaves_keep_working_without_the_master) {
   CHECK_LEVEL(r, 7);
 }
 
-SIM_KNOWN_BUG(outage_returning_master_adopts_the_room,
-              "a returning master broadcasts its old mode and level before it asks the room") {
+SIM_TEST(outage_returning_master_adopts_the_room) {
   Room r(3);
   r.master().power_off();
   r.run(20 * MINUTE);
@@ -580,6 +605,44 @@ SIM_KNOWN_BUG(outage_returning_master_adopts_the_room,
   r.run(3 * MINUTE);
   CHECK_MODE(r, WRG);
   CHECK_LEVEL(r, 7);
+}
+
+SIM_TEST(outage_returning_master_joins_running_timers) {
+  auto difference = [](Room &r) {
+    const auto a = r.master().state().remaining_ms, b = r.slave().state().remaining_ms;
+    return std::max(a, b) - std::min(a, b);
+  };
+  Room vent(2);
+  vent.master()->set_number("vent_timer", 60);
+  vent.master()->select_mode(MODES[VENT]);
+  vent.run(30 * MINUTE);
+  vent.master().reboot();
+  vent.run(3 * MINUTE);
+  CHECK_MODE(vent, VENT);
+  CHECK(vent.slave().state().remaining_ms < 28 * MINUTE);
+  CHECK(difference(vent) <= 3 * SECOND);
+
+  Room stoss(2);
+  stoss.master()->select_mode(MODES[STOSS]);
+  stoss.run(2 * HOUR + 5 * MINUTE);
+  stoss.master().reboot();
+  stoss.run(3 * MINUTE);
+  CHECK_MODE(stoss, STOSS);
+  CHECK(!stoss.master().state().direction_in);  // still the second, inverted burst
+  CHECK(difference(stoss) <= 3 * SECOND);
+}
+
+SIM_TEST(outage_master_without_an_answer_leads_with_its_own_state) {
+  Room r(2);
+  r.master()->select_mode(MODES[WRG]);
+  r.run(5 * SECOND);
+  r.link(r.master(), r.slave(), false);
+  r.slave()->select_mode(MODES[STOSS]);
+  r.master().reboot();
+  r.run(30 * SECOND);
+  r.link(r.master(), r.slave(), true);
+  r.run(3 * MINUTE);
+  CHECK_MODE(r, WRG);
 }
 
 SIM_TEST(outage_power_failure_of_the_whole_room) {
@@ -679,8 +742,7 @@ static void vacation_without_master(uint64_t between_slaves) {
 
 SIM_TEST(vacation_ends_after_the_master_failed) { vacation_without_master(5 * SECOND); }
 
-SIM_KNOWN_BUG(vacation_ends_after_the_master_failed_same_moment,
-              "two slaves restoring at once overwrite each other's level with the vacation level") {
+SIM_TEST(vacation_ends_after_the_master_failed_same_moment) {
   vacation_without_master(0);
 }
 

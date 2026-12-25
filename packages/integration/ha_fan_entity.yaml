@@ -39,7 +39,7 @@
 #
 # Author:      Thomas Engeroff
 # Created:     2025-05-11
-# Modified:    2025-05-11 (Refactored after Code Review)
+# Modified:    2026-12-25
 # ==========================================================================
 
 # ---------------------------------------------------------
@@ -49,10 +49,6 @@ globals:
   - id: ha_fan_syncing
     type: bool
     initial_value: "false"
-
-  - id: ha_fan_guard_set_ms
-    type: uint32_t
-    initial_value: "0"
 
 # ---------------------------------------------------------
 # FAN ENTITY

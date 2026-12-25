@@ -67,7 +67,6 @@ GLOBAL(bool, ui_active, false);
 GLOBAL(bool, intensity_bounce_up, true);
 GLOBAL(bool, thermal_warning_active, false);
 GLOBAL(bool, ha_fan_syncing, false);
-GLOBAL(uint32_t, ha_fan_guard_set_ms, 0);
 RestoringGlobalStringComponent<std::string, 255> *const espnow_peers =
     new RestoringGlobalStringComponent<std::string, 255>("espnow_peers");
 

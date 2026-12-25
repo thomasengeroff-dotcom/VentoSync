@@ -21,7 +21,7 @@
 // Description: State machine for ventilation modes and timing.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-10-22
+// Modified:    2026-12-25
 // ==========================================================================
 #pragma once
 
@@ -197,6 +197,18 @@ public:
    *                          (1 … STOSS_SUPER_CYCLE_MS); 0 or out of range is ignored.
    */
   void sync_stoss(uint32_t now, uint32_t remaining_ms);
+
+  /**
+   * @brief   Join a running MODE_VENTILATION timer of the room.
+   * @details Keeps the configured duration and backdates the start, so the
+   *          timer ends with the room's and packets of this device carry the
+   *          same duration (a later level change must not alter the timer).
+   * @param[in] now           Current system time in milliseconds.
+   * @param[in] remaining_ms  Peer's remaining time (0 with a duration: expired).
+   * @param[in] duration_ms   Peer's configured duration (0 with no remaining
+   *                          time: continuous operation).
+   */
+  void sync_ventilation(uint32_t now, uint32_t remaining_ms, uint32_t duration_ms);
 
   // --- Getters ---
 

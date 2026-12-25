@@ -21,7 +21,7 @@
 // Description: ESP-NOW peer synchronization and state mirroring.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-20
+// Modified:    2026-12-25
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -534,6 +534,7 @@ namespace settings_sync {
  */
 inline void sync_settings_to_peers() {
   if (ventilation_ctrl == nullptr || !esphome::espnow::global_esp_now) return;
+  if (SettingsSyncBatch::request()) return;
   
   // Rate-limit: max 1 sync per 500ms. A suppressed sync is sent later by
   // flush_deferred_settings_sync(), so the LAST change (e.g. fast Level
@@ -1018,7 +1019,14 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
   // Note: vent_timer intentionally does not set dirty because it does not
   // affect auto-mode evaluation (only the ventilation duration timer).
   const uint32_t vent_ms = static_cast<uint32_t>(pkt->vent_timer_min) * 60u * 1000u;
-  if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&
+  if (pkt->current_mode_index == MODE_INDEX_VENT) {
+    // The running timer was already joined (sync_ventilation()): show the
+    // duration only, never touch the timer here.
+    if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&
+        vent_timer->state != static_cast<float>(pkt->vent_timer_min)) {
+      vent_timer->publish_state(pkt->vent_timer_min);
+    }
+  } else if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&
       vent_ms != v->state_machine.ventilation_duration_ms) {
     v->state_machine.ventilation_duration_ms = vent_ms;
     vent_timer->publish_state(pkt->vent_timer_min);
@@ -1263,6 +1271,12 @@ inline void process_espnow_packet_local(const std::vector<uint8_t> &frame, const
       int mode_idx = pkt->current_mode_index;
 
       cycle_operating_mode(mode_idx);
+      // Join the running timer / burst schedule instead of starting a new one
+      if (pkt->current_mode == esphome::MODE_VENTILATION && mode_idx == MODE_INDEX_VENT) {
+        v->state_machine.sync_ventilation(millis(), pkt->remaining_duration_ms, pkt->vent_timer_min * 60000u);
+      } else if (pkt->current_mode == esphome::MODE_STOSSLUEFTUNG) {
+        v->state_machine.sync_stoss(millis(), pkt->remaining_duration_ms);
+      }
 
       if (fan_intensity_level != nullptr)
         fan_intensity_level->value() = 0;
@@ -1273,6 +1287,8 @@ inline void process_espnow_packet_local(const std::vector<uint8_t> &frame, const
       v->set_fan_intensity(pkt->fan_intensity, false);
       if (fan_intensity_level != nullptr)
         fan_intensity_level->value() = pkt->fan_intensity;
+      if (fan_intensity_display != nullptr)
+        fan_intensity_display->publish_state(pkt->fan_intensity);
 
       auto_override_adopt(pkt); // Rejoin a running level override
       // Room-wide settings from the Master at once, like its heartbeat
