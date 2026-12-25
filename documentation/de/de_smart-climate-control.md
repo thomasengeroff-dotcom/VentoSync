@@ -28,7 +28,7 @@ VentoSync bietet einen **dedizierten Schalter** in Home Assistant, mit dem Smart
 | `switch.klima_koordination` („Klima-Koordination") | `smart_climate_control` | **Switch**, raumweit | Aus | Aktivierung/Deaktivierung der HVAC-Koordination. Das Schalten an einem Gerät schaltet alle Geräte des Raums (ESP-NOW). Wird im Flash gespeichert. |
 
 Bei **deaktiviertem** Schalter ignoriert die Lüftung den Klima-Status vollständig und arbeitet normal.
-Bei **aktiviertem** Schalter reagiert VentoSync auf die Klimaanlagen-Entität des Raums und wendet das unten beschriebene eingeschränkte Profil **ausschließlich im Betriebsmodus `Smart-Automatik`** an. Manuelle Modi (Wärmerückgewinnung, Durchlüften, Stoßlüftung, Aus) werden nie verändert — das Feature ist ein *Modifikator* der Automatik, kein eigener Betriebsmodus.
+Bei **aktiviertem** Schalter wertet VentoSync den von Home Assistant gesendeten Klima-Status aus und wendet das unten beschriebene eingeschränkte Profil **ausschließlich im Betriebsmodus `Smart-Automatik`** an. Manuelle Modi (Wärmerückgewinnung, Durchlüften, Stoßlüftung, Aus) werden nie verändert — das Feature ist ein *Modifikator* der Automatik, kein eigener Betriebsmodus.
 
 ### Klimaanlagen-Status (aus Home Assistant)
 
@@ -38,7 +38,7 @@ Home Assistant **sendet** den Klima-Status mit der API-Action **`set_ac_active`*
 | :--- | :--- | :--- |
 | `esphome.<gerätename>_set_ac_active` | `active: true` / `false` | `true` = Klimaanlage ist in einem konditionierenden Modus eingeschaltet. |
 
-* **Raumweit:** Der gesendete Status wird per ESP-NOW mit allen Geräten des Raums geteilt (Flag in Protokoll v11). Home Assistant muss deshalb **mindestens ein** Gerät des Raums erreichen; die Action an alle Geräte zu senden erhöht die Redundanz. Jedes Gerät sendet nur den Status, den HA an *dieses* Gerät geschickt hat (nie das raumweite Ergebnis) — das Flag kann sich daher nicht gegenseitig festhalten.
+* **Raumweit:** Der gesendete Status wird per ESP-NOW mit allen Geräten des Raums geteilt (Raum-Flag, seit Protokoll v10). Home Assistant muss deshalb **mindestens ein** Gerät des Raums erreichen; die Action an alle Geräte zu senden erhöht die Redundanz. Jedes Gerät sendet nur den Status, den HA an *dieses* Gerät geschickt hat (nie das raumweite Ergebnis) — das Flag kann sich daher nicht gegenseitig festhalten.
 * **Unabhängig von der Raum-ID:** Anders als eine importierte Entität hängt die Action nicht von der Compile-Zeit-Substitution `room_id` ab — die zur Laufzeit eingestellte Raumzuordnung (`config_room_id`) bestimmt, welche Geräte den Status teilen.
 * **Ablauf:** Ein gesendeter Status gilt **15 Minuten** (`AC_STATE_MAX_AGE_MS`). Die HA-Automation sendet ihn regelmäßig erneut (empfohlen alle 5 min, siehe [Home-Assistant-Einrichtung](#️-home-assistant-einrichtung)); das deckt auch Geräteneustarts und HA-Neustarts ab.
 * **Diagnose:** Der zuletzt gesendete Wert erscheint als `binary_sensor.klima_aktiv_ha_signal` („Klima aktiv (HA-Signal)").
@@ -114,13 +114,15 @@ Das ursprüngliche Konzept hat die Feuchteregelung komplett deaktiviert. Das ist
 | **Eintritt** | Raumfeuchte ≥ **70 % rH** **und** Lüften kann den Raum trocknen (absolute Außenfeuchte < Innenfeuchte, Magnus-Formel — derselbe Enthalpie-Guard wie beim Feuchte-PID) | Wie beim CO2-Notfall: Einschränkungen aufgehoben, Dual-PID aktiv, Wärmerückgewinnung erzwungen. |
 | **Freigabe** | Raumfeuchte ≤ **65 % rH** **oder** Außenluft wird feuchter als Innenluft | Gedrosseltes Profil wird wieder aktiv. |
 
-Ist die Außenluft schwüler als der Raum, würde Lüften Feuchte *eintragen* — der Schutz bleibt stumm und überlässt die Entfeuchtung der Klimaanlage.
+Ist die Außenluft schwüler als der Raum, würde Lüften Feuchte *eintragen* — der Schutz bleibt stumm und überlässt die Entfeuchtung der Klimaanlage. Ohne `sensor.outdoor_humidity` ist diese Prüfung nicht möglich, der Schutz greift dann nie.
+
+> **NOx-Stoßlüftung (Räume mit SGP41-Board):** Ein **starkes** NOx-Ereignis (Index ≥ 150) hebt die Stufen-Obergrenze während der Stoßlüftung ebenfalls auf; eine schwächere Stoßlüftung bleibt innerhalb der Obergrenze. Siehe [Smart-Automatik Modus, Abschnitt 8](de_smart-automatic-logic.md#8-nox-stoßlüftung-sgp41--sht45-board-seit-01038).
 
 ### 3. Fehlender CO2-Messwert (raumweit)
 
 Die Gesundheitsgarantie dieses Features beruht auf einer CO2-Messung (SCD43 oder SGP41-VOC-CO2-Äquivalent über `effective_co2`). Die Messung gilt **raumweit**: Jedes Gerät teilt seinen eigenen effektiven CO2-Wert im ESP-NOW-Paket, und der Koordinator wertet den **höchsten** CO2-Wert aus lokalem Sensor und allen Peers aus, deren Wert höchstens 5 Minuten alt ist (`ventosync::room::PEER_DATA_MAX_AGE_MS`; bei längerem Sync-Intervall zwei Heartbeats). Ein Gerät ohne eigenen Sensor (Varianten `radar_only` / `nosensor` / `NTConly`) koordiniert damit auf Basis der Raummessung. Die Log-Zeile kennzeichnet Werte von einem Peer mit „via Peer".
 
-Der **Schimmelschutz** arbeitet genauso: Er nutzt die höchste relative Feuchte aus lokalem SCD41 und allen aktuellen Peers (`room_humidity`) sowie die am selben Ort gemessene Temperatur für den Vergleich der absoluten Feuchte. Damit greift er auch in Räumen, deren Master keinen Feuchtesensor hat.
+Der **Schimmelschutz** arbeitet genauso: Er nutzt die höchste relative Feuchte aus lokalem Sensorboard (SCD43 / SHT45) und allen aktuellen Peers (`room_humidity`) sowie die am selben Ort gemessene Temperatur für den Vergleich der absoluten Feuchte. Damit greift er auch in Räumen, deren Master keinen Feuchtesensor hat.
 
 Nur wenn **kein Gerät im Raum** einen CO2-Wert liefert, meldet der Koordinator **„Ausgesetzt (kein CO2-Wert im Raum)"** und drosselt **nicht**. Die Wärmerückgewinnung bleibt bei aktiver Klimaanlage weiterhin erzwungen.
 
@@ -128,7 +130,7 @@ Nur wenn **kein Gerät im Raum** einen CO2-Wert liefert, meldet der Koordinator 
 
 ## Übergangsverhalten
 
-* **Klimaanlage schaltet ein:** Das eingeschränkte Profil greift sofort auf dem Gerät, das die HA-Action erhalten hat, und auf den übrigen Geräten des Raums mit ihrem nächsten ESP-NOW-Heartbeat (Standard alle 60 s). Der Lüfter fährt um höchstens 1 Stufe pro 10-Sekunden-Zyklus herunter, z. B. Stufe 6 → 3 in ca. 30 s; das Stufenfenster wird immer durchgesetzt, auch wenn der Lüfter oberhalb der Obergrenze lief.
+* **Klimaanlage schaltet ein:** Das eingeschränkte Profil greift sofort auf dem Gerät, das die HA-Action erhalten hat, und kurz danach auf den übrigen Geräten des Raums: Ein geänderter Klima-Status wird sofort (innerhalb von etwa 1 s) per ESP-NOW gesendet und in deren nächstem 10-Sekunden-Zyklus angewendet; der Heartbeat (Standard alle 60 s) wiederholt ihn. Der Lüfter fährt um höchstens 1 Stufe pro 10-Sekunden-Zyklus herunter, z. B. Stufe 6 → 3 in ca. 30 s; das Stufenfenster wird immer durchgesetzt, auch wenn der Lüfter oberhalb der Obergrenze lief.
 * **Klimaanlage schaltet aus:** Die Firmware wartet auf **120 s durchgehendes „aus"**, bevor die Einschränkungen aufgehoben werden (`AC_RELEASE_DELAY_MS`). Das fängt kurze Home-Assistant-Reconnects und kurzzeitiges Umschalten ab. Bei Split-Geräten, deren Integration nur `hvac_action` liefert, den gesendeten Status aus einem Template-Binary-Sensor mit `delay_off` ableiten (siehe unten), um Kompressor-Taktung weiter zu glätten.
 * **Freigabe:** Grenzen und Sollwert kehren zu den Nutzerwerten zurück; das CO2-PID-Integral wird bei jedem Sollwertwechsel und das Feuchte-PID-Integral bei Wiederaktivierung zurückgesetzt, sodass kein Windup aus der gedrosselten Phase übernommen wird. Der Lüfter fährt mit ±1 Stufe pro 10 s wieder hoch.
 * **Sollwert-Autorität:** Der HA-Slider `auto_co2_threshold` und der ESP-NOW-Konfigurationsabgleich schreiben beide das CO2-PID-Ziel. Der Koordinator setzt das korrekte Ziel in jedem Zyklus erneut, sodass eine Slider-Änderung während des Klimabetriebs den gelockerten Sollwert nicht unbemerkt überschreiben kann.
@@ -193,7 +195,7 @@ Der Zustand wird als Diagnose-Textsensor **„Klima-Koordination Status"** (`hva
 | `Klima-Koordination Status` | `hvac_status` | Textsensor (Diagnose) | — | — | Aktueller Koordinator-Zustand (siehe Tabelle oben). |
 | `Klima aktiv (HA-Signal)` | `hvac_ac_active` | Binary-Sensor (Diagnose) | — | — | Zuletzt von Home Assistant an dieses Gerät gesendeter Klima-Status (Action `set_ac_active`). |
 
-Alle Slider und der Schalter sind `entity_category: config`, werden im NVS gespeichert und greifen beim nächsten Auswertezyklus. Der Schalter und die drei Slider sind **raumweite Einstellungen**: Eine Änderung an einem beliebigen Gerät wird sofort per ESP-NOW an alle Peers des Raums übertragen (`sync_settings_to_peers()`), und der Master-Heartbeat setzt sie erneut, genau wie die Smart-Automatik Min/Max-Stufen. Ihre Startwerte stammen aus den Substitutionen `hvac_default_co2_threshold`, `hvac_default_emergency_co2` und `hvac_default_max_fan_level` in `ventosync_base.yaml` (Schalter: aus). Werte von Peers werden nur innerhalb der obigen Slider-Bereiche übernommen; der Koordinator begrenzt sie zusätzlich (Konstanten `CO2_THRESHOLD_*`, `EMERGENCY_CO2_*`, `MAX_FAN_LEVEL_CONFIG_*` in `hvac_coordinator.h`). Feste Konstanten (`MIN_FAN_LEVEL = 1`, Schimmelschutz 70 % / 65 %, Freigabeverzögerung 120 s, Notfallabstand 100 ppm) sind in `hvac_coordinator.h` definiert.
+Alle Slider und der Schalter sind `entity_category: config`, werden im NVS gespeichert und greifen beim nächsten Auswertezyklus. Der Schalter und die drei Slider sind **raumweite Einstellungen**: Eine Änderung an einem beliebigen Gerät wird sofort per ESP-NOW an alle Peers des Raums übertragen (`sync_settings_to_peers()`), und der Master-Heartbeat setzt sie erneut, genau wie die Smart-Automatik Min/Max-Stufen. Ihre Startwerte stammen aus den Substitutionen `hvac_default_co2_threshold`, `hvac_default_emergency_co2` und `hvac_default_max_fan_level` in `packages/base/ventosync_core.yaml` (Schalter: aus). Werte von Peers werden nur innerhalb der obigen Slider-Bereiche übernommen; der Koordinator begrenzt sie zusätzlich (Konstanten `CO2_THRESHOLD_*`, `EMERGENCY_CO2_*`, `MAX_FAN_LEVEL_CONFIG_*` in `hvac_coordinator.h`). Feste Konstanten (`MIN_FAN_LEVEL = 1`, Schimmelschutz 70 % / 65 %, Freigabeverzögerung 120 s, Notfallabstand 100 ppm) sind in `hvac_coordinator.h` definiert.
 
 ---
 
@@ -236,9 +238,9 @@ automation:
 
 ---
 
-## Räume mit mehreren Geräten (ESP-NOW, Protokoll v11)
+## Räume mit mehreren Geräten (ESP-NOW)
 
-Das `VentilationPacket` trägt die Smart-Climate-Control-Felder `room_co2`, `hvac_co2_threshold`, `hvac_emergency_co2`, `hvac_max_fan_level` (seit v8) und `room_flags` (seit **v10**: Bit 0 = raumweiter Schalter, Bit 1 = eigener HA-Klima-Status des Senders; Bit 2 = eigener HA-Fensterstatus für die [Fenstersperre](de_window-guard-ha-setup.md); Bit 3 = eigene Radar-Anwesenheit seit 0.10.23). Alle Geräte eines Raums müssen dieselbe Firmware-Version fahren — gleichzeitiges OTA-Rollout, wie bei jedem Protokollbump. Fünf Mechanismen halten eine Raumgruppe konsistent:
+Das `VentilationPacket` trägt die Smart-Climate-Control-Felder `room_co2`, `hvac_co2_threshold`, `hvac_emergency_co2`, `hvac_max_fan_level` (seit v8) und `room_flags` (seit **v10**: Bit 0 = raumweiter Schalter, Bit 1 = eigener HA-Klima-Status des Senders; Bit 2 = eigener HA-Fensterstatus für die [Fenstersperre](de_window-guard-ha-setup.md); Bit 3 = eigene Radar-Anwesenheit seit 0.10.23; die übrigen Bits dienen der NOx-Stoßlüftung und dem Einrichtungsassistenten). Alle Geräte eines Raums müssen dieselbe Firmware-Version fahren — gleichzeitiges OTA-Rollout, wie bei jedem Protokollbump. Fünf Mechanismen halten eine Raumgruppe konsistent:
 
 1. **Geteilter CO2-Wert:** Jedes Gerät sendet seinen effektiven CO2-Wert; Geräte ohne Sensor werten den Koordinator mit dem Raumwert aus (siehe [Fehlender CO2-Messwert](#3-fehlender-co2-messwert-raumweit)).
 2. **Raumweite Einstellungen:** Der Schalter und die drei Slider werden über den bestehenden Config-Sync-Pfad (`handle_config_sync()`) abgeglichen: Eine Änderung an einem Gerät geht als `MSG_STATE` an alle Peers, der `MSG_SYNC`-Heartbeat des Masters setzt die Werte auf Slaves erneut.

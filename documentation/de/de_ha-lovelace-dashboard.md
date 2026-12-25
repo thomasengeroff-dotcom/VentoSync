@@ -7,6 +7,9 @@
 
 Dieses Dokument beschreibt das modulare Lovelace-Dashboard für **VentoSync**-Geräte in Home Assistant. Das Dashboard nutzt ein wiederverwendbares **Decluttering-Template**, das für beliebig viele VentoSync-Geräte instanziiert werden kann – pro Gerät sind nur 3 Zeilen YAML nötig.
 
+> [!NOTE]
+> Das vollständige Template `ventosync` ist **nicht Teil dieses Repositories** — die Anleitung beschreibt seinen Aufbau und die verwendeten Entitäten, damit du ein eigenes erstellen kannst. Ein direkt einfügbares, aber anderes und einfacheres Beispiel ist [`ha_dashboard_example.yaml`](../../ha_integration_example/ha_dashboard_example.yaml).
+
 ![Dashboard Vorschau](../screenshots/Control-Dashboard1.png)
 
 ---
@@ -40,7 +43,7 @@ Folgende Custom Cards müssen über [HACS](https://hacs.xyz/) (Frontend) install
 | **Mini Graph Card** | [kalkih/mini-graph-card](https://github.com/kalkih/mini-graph-card) | Verlaufsgraphen |
 | **Card Mod** | [thomasloven/lovelace-card-mod](https://github.com/thomasloven/lovelace-card-mod) | CSS-Anpassungen & Animationen |
 | **Stack In Card** | [custom-cards/stack-in-card](https://github.com/custom-cards/stack-in-card) | Nahtlose Kartenverschachtelung |
-| **Decluttering Card** | [jcwillox/lovelace-decluttering-card](https://github.com/jcwillox/lovelace-decluttering-card) | Wiederverwendbare Templates |
+| **Decluttering Card** | [custom-cards/decluttering-card](https://github.com/custom-cards/decluttering-card) | Wiederverwendbare Templates |
 
 ### Systemvoraussetzungen
 
@@ -65,7 +68,7 @@ Nach jeder HACS-Installation **zwingend** den Browser-Cache leeren:
 ### 3. Dashboard konfigurieren
 
 1. Dashboard öffnen → Oben rechts `⋮` → **Raw-Konfigurationseditor**
-2. Das `decluttering_templates:`-Block **vor** `views:` einfügen
+2. Den `decluttering_templates:`-Block **vor** `views:` einfügen
 3. In der gewünschten View die Geräte per `custom:decluttering-card` aufrufen
 4. Speichern
 
@@ -106,16 +109,19 @@ decluttering_templates:
 
 # Anwendung im Dashboard:
 views:
-  cards:
-    - type: custom:decluttering-card
-      template: ventosync
-      variables:
-        - device: ventosync_dg_buero   # ← Instanz 1
-    - type: custom:decluttering-card
-      template: ventosync
-      variables:
-        - device: ventosync_eg_wozi     # ← Instanz 2
+  - title: Lüftung
+    cards:
+      - type: custom:decluttering-card
+        template: ventosync
+        variables:
+          - device: ventosync_dg_buero   # ← Instanz 1
+      - type: custom:decluttering-card
+        template: ventosync
+        variables:
+          - device: ventosync_eg_wozi     # ← Instanz 2
 ```
+
+`device` ist der Geräteteil der Entitäts-IDs in Home Assistant (z.B. `ventosync_dg_buero` bei `select.ventosync_dg_buero_luftermodus`).
 
 ---
 
@@ -139,7 +145,7 @@ Das zentrale Element des Dashboards. Zeigt den aktuellen Betriebsmodus mit einem
   - ⚫ Disabled = Stillstand
 
 **Kompakte Sekundärzeile:**
-Zuluft (Rein) · 1680 RPM · 22% PWM · Stufe 5
+Zuluft (Rein) · 1680 RPM · 78% PWM · Stufe 5
 
 
 ### 2. Status Chips
@@ -207,18 +213,18 @@ Alle Entities folgen dem Schema `{domain}.{device}_{suffix}`:
 
 | Domain | Suffix | Typ | Beschreibung |
 |--------|--------|-----|-------------|
-| `select` | `_luftermodus` | Select | Betriebsmodus (Wärmerückgewinnung, Zuluft, Abluft, etc.) |
+| `select` | `_luftermodus` | Select | Betriebsmodus (`Smart-Automatik`, `Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`, `Aus`) |
 | `number` | `_lufter_intensitat` | Number | Lüfterstufe (manuell) |
 | `number` | `_maximale_led_helligkeit` | Number | Maximale LED-Helligkeit am Bedienfeld |
 | `sensor` | `_lufter_drehzahl` | Sensor | Aktuelle Drehzahl in RPM (negativ = Abluft) |
-| `sensor` | `_lufter_pwm` | Sensor | Aktueller PWM Duty Cycle in % |
+| `sensor` | `_lufter_pwm` | Sensor | Aktueller PWM Duty Cycle in % (50 % = Stillstand, > 50 % Zuluft, < 50 % Abluft) |
 | `sensor` | `_lufter_richtung` | Sensor | Aktuelle Richtung (z.B. "Zuluft (Rein)", "Abluft (Raus)") |
-| `sensor` | `_bmp390_temperatur` | Sensor | Gehäusetemperatur (BMP390) in °C |
+| `sensor` | `_bmp390_temperatur` | Sensor | Temperatur auf der Platine neben dem Netzteil (BMP390) in °C, nicht die Raumtemperatur |
 | `sensor` | `_fenstersperre_aktiv` | Sensor | Fenstersperre Status ("Ja" / "Nein") |
 | `switch` | `_fenstersperre_ignorieren` | Switch | Override: Fenstersperre ignorieren |
 | `switch` | `_kindersicherung` | Switch | Kindersicherung (Bedienfeld sperren) |
 
-> **Hinweis:** Die Entity-IDs werden automatisch durch ESPHome generiert, basierend auf dem `name:`-Feld in der ESPHome-Konfiguration. Alle VentoSync-Geräte müssen das gleiche Suffix-Schema verwenden.
+> **Hinweis:** Die Entity-IDs bildet Home Assistant aus Gerätename und Entitätsname (`name:`-Feld in der ESPHome-Konfiguration). Alle VentoSync-Geräte müssen das gleiche Suffix-Schema verwenden.
 
 ---
 

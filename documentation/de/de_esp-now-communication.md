@@ -27,13 +27,13 @@ Ein reiner Betrieb über herkömmliches WLAN hingegen erzeugt eine dauerhafte Ab
 ## ⚡ Zentrale Vorteile
 
 * 🌐 **Vollständige WLAN-Unabhängigkeit**: Die Geräte benötigen keinen aktiven WLAN-Router für den synchronen Lüftungsbetrieb. Fällt das Heim-WLAN aus, arbeitet die Raum-Lüftungsgruppe ungestört weiter.
-* 🛡️ **Netzwerk-Immunität**: Direkte Punkt-zu-Punkt-Kommunikation ist immun gegen Überlastungen oder Störungen im gewöhnlichen Heimnetzwerk.
-* ⚡ **Nahezu verzögerungsfreie Übertragung**: Da nach der Discovery keine TCP/IP-Handshakes erforderlich sind, werden Richtungswechsel und Taktzyklen synchron auf die Millisekunde genau übertragen.
+* 🛡️ **Netzwerk-Immunität**: Direkte Punkt-zu-Punkt-Kommunikation hängt nicht vom Router und dessen Auslastung ab. Sie nutzt aber denselben 2,4-GHz-Kanal wie das WLAN, starke Funkstörungen dort betreffen sie also ebenfalls.
+* ⚡ **Nahezu verzögerungsfreie Übertragung**: Nach der Discovery sind keine TCP/IP-Handshakes erforderlich. Jedes Gerät taktet seine Richtungswechsel selbst; der Master sendet seine Zyklusposition bei jedem Wechsel und mit jedem Heartbeat, und die anderen Geräte gleichen sich an, sobald sie um mehr als 500 ms abweichen.
 * 🔌 **Keine Steuerleitungen**: Kein Verlegen von Datenkabeln zwischen Wänden oder Räumen erforderlich.
 * 📡 **Dynamische Discovery & NVS-Persistenz**: Geräte im selben Raum finden sich automatisch und speichern die MAC-Adressen der Partnergeräte dauerhaft im Flash-Speicher (NVS).
   > [!NOTE]
-  > Durch die 254-Zeichen-Begrenzung in ESPHome Globals ist die persistente Peer-Liste für **bis zu ca. 14 Peers** pro Gerät ausgelegt — mehr als ausreichend für jeden Wohnraum.
-* ⚙️ **Effiziente Unicast-Kommunikation**: Nach der ersten Erkennung erfolgen alle Sync-, Status- und PID-Datenübertragungen über gezielte Unicast-Pakete, was das 2,4-GHz-Frequenzband schont und die Stabilität maximiert.
+  > Die Peer-Liste ist auf **10 Peers** pro Gerät begrenzt (`MAX_PEERS`) und passt damit immer in die 254-Zeichen-Begrenzung der ESPHome Globals — mehr als ausreichend für jeden Wohnraum.
+* ⚙️ **Effiziente Unicast-Kommunikation**: Nach der ersten Erkennung erfolgen alle Sync-, Status- und PID-Datenübertragungen über gezielte Unicast-Pakete (nur eine Statusabfrage ohne bekannte Peers geht als Broadcast hinaus), was das 2,4-GHz-Frequenzband schont und die Stabilität maximiert.
 * 🔄 **Echtzeit-Spiegelung von Einstellungen**: Änderungen an Parametern (CO2-Grenzwerte, Lüfterstufen, Betriebsmodi) an einem Gerät werden sofort drahtlos auf alle Peers der Raumgruppe übertragen.
 
 ---
@@ -48,7 +48,7 @@ sequenceDiagram
 
     D1->>D2: Broadcast ROOM_DISC (Floor ID, Room ID)
     Note over D2: Prüfung: Stimmen Floor ID & Room ID überein?
-    D2->>D1: Unicast ROOM_CONF (MAC, Floor ID, Room ID)
+    D2->>D1: Unicast ROOM_CONF (Floor ID, Room ID)
     Note over D1,D2: MAC-Adressen im Flash (NVS) speichern
     loop Normalbetrieb
         D1->>D2: Unicast Sync / Modus / PID-Bedarf
@@ -56,7 +56,7 @@ sequenceDiagram
     end
 ```
 
-1. **Broadcast (`ROOM_DISC`)**: Ein startendes Gerät sendet ein Suchpaket an alle (`FF:FF:FF:FF:FF:FF`).
+1. **Broadcast (`ROOM_DISC`)**: Ein startendes Gerät oder eines, dessen Etagen- oder Raum-ID geändert wurde, sendet ein Suchpaket an alle (`FF:FF:FF:FF:FF:FF`).
 2. **Matching**: Empfänger prüfen, ob Etagen- und Raum-ID mit den eigenen Parametern übereinstimmen.
 3. **Handshake (`ROOM_CONF`)**: Bei Übereinstimmung wird der Sender gespeichert und eine Unicast-Bestätigung zurückgesendet.
 4. **Persistenz**: Die Peer-Liste übersteht Neustarts und ermöglicht sofortige Synchronisation direkt nach dem Booten.
@@ -66,7 +66,7 @@ sequenceDiagram
 ## 🔒 Protokoll-Architektur & Paketvalidierung (v16)
 
 * **Frame-Authentifizierung (v13)**: Jeder Frame — Statuspakete, Heartbeats und die Discovery-Strings, Unicast wie Broadcast — trägt einen 16-Byte-Trailer mit Frame-Zähler und HMAC-SHA256-Tag (siehe *Sicherheit* unten). Frames ohne gültigen Tag oder mit veraltetem Zähler werden verworfen, bevor irgendetwas ausgewertet wird. Firmware ≥ 0.10.43 verwirft v12-Frames — **alle Geräte eines Raums flashen** und ihnen denselben `espnow_key` geben.
-* **Magic Header**: Jedes Datenpaket beginnt mit einem festen Prüfbyte (`0x42`), um fremde oder fehlerhafte 2,4-GHz-Pakete sofort zu verwerfen.
+* **Magic Header**: Jedes Statuspaket (`VentilationPacket`) beginnt mit einem festen Prüfbyte (`0x42`), um fremde oder fehlerhafte 2,4-GHz-Pakete sofort zu verwerfen.
 * **Firmware-Versionsprüfung**: Strikte Validierung verhindert Fehlinterpretationen bei unterschiedlichen Firmware-Ständen.
 * **Raumprüfung**: Pakete, deren Floor ID und Room ID nicht zum Empfänger passen, werden vollständig ignoriert (seit 1.0.2). Ein in einen anderen Raum verschobenes Gerät übernimmt daher keine Einstellungen und keine Stufen-Übersteuerung mehr aus seinem alten Raum, auch wenn die alten Geräte weiter an es senden.
 * **Schleifen-Schutz**: Übernommene Werte werden ohne neuen Broadcast angewendet (`notify = false`), und Geräte senden nur ihre **eigenen** Eingangswerte, nie einen aus Peers fusionierten Wert — gespiegelte Einstellungen und raumweite Maxima können daher nicht zwischen Geräten hin- und herspringen oder sich gegenseitig festhalten. (Sequenznummern gibt es im Paket nicht.)
@@ -96,12 +96,12 @@ Seit 0.10.43 (Protokoll v13) ist jeder ESP-NOW-Frame mit einem Raum-Schlüssel *
 * **Schlüssel in der Release-Firmware**: Der Schlüssel ist in die Firmware kompiliert. Bei den öffentlichen GitHub-Releases ist er für alle Nutzer gleich und lässt sich mit etwas Aufwand aus dem Binary auslesen — dieselbe Einschränkung wie beim API-Schlüssel (README *OTA-Sicherheit*). Für echten Schutz die Firmware selbst mit eigenem `espnow_key` bauen (`esphome run` / `upload_all.sh`) und auf diesen Geräten keine GitHub-Releases installieren.
 * **Replay-Fenster nach Funkstille oder Neustart**: Das Replay-Gedächtnis liegt im RAM. Nach einem Neustart eines Geräts — oder wenn ein Absender länger als die Replay-Ablaufzeit still war (15 Minuten; das ESP-NOW-Sync-Intervall ist seit *1.0.0* auf 5 min begrenzt, zwei Heartbeats passen also immer hinein) — wird der erste Frame jedes Absenders angenommen, auch wenn er ein alter Mitschnitt ist; der nächste echte Frame des Absenders (nächster Heartbeat) löst ihn ab. Die Ablaufzeit lässt ein Gerät, dessen Flash gelöscht wurde (USB-Flash, Zähler beginnt neu), wieder in seinen Raum, ohne die anderen neu zu starten; bis dahin werden seine Frames verworfen.
 * **Alle Geräte eines Raums brauchen denselben Schlüssel** — Geräte mit anderem Schlüssel ignorieren sich gegenseitig (Log: *bad tag*). Benachbarte VentoSync-Installationen mit eigenem Schlüssel sind damit nicht nur über Etagen-/Raum-ID getrennt.
-* **Warum nicht die eingebaute ESP-NOW-Verschlüsselung?** ESPHome (geprüft bis 2026.11.2) legt Peers immer unverschlüsselt an, die eingebaute Verschlüsselung deckt nur Unicast ab (Discovery und Statusabfragen sind Broadcasts) und ist auf wenige verschlüsselte Peers begrenzt.
+* **Warum nicht die eingebaute ESP-NOW-Verschlüsselung?** ESPHome (geprüft bis 2026.11.2) legt Peers immer unverschlüsselt an, die eingebaute Verschlüsselung deckt nur Unicast ab (Discovery und, ohne bekannte Peers, Statusabfragen sind Broadcasts) und ist auf wenige verschlüsselte Peers begrenzt.
 
 ---
 
 ## 📶 Funk- & Antennen-Optimierung
 
 Zur Gewährleistung maximaler Funkreichweite durch Betonwände und Decken:
-* **Externe U.FL-Antenne**: Der ESP32-C6 nutzt eine externe Rundstrahlantenne über einen U.FL-Konnektor.
-* **Antennen-Routing**: Die ESPHome-Firmware ist so konfiguriert, dass alle Funksignale über die externe Antenne statt über die interne PCB-Antenne geleitet werden, was die Signalstärke und Verbindungsqualität deutlich verbessert.
+* **Externe Antenne**: Der ESP32-C6 nutzt eine externe Rundstrahlantenne — auf PCB v1.0 (XIAO) über einen U.FL-Anschluss, auf PCB v2.0 (ESP32-C6-MINI-1U) über MHF III / W.FL.
+* **Antennen-Routing (PCB v1.0)**: Die ESPHome-Firmware ist so konfiguriert, dass alle Funksignale über die externe Antenne statt über die interne PCB-Antenne geleitet werden, was die Signalstärke und Verbindungsqualität deutlich verbessert. Das Modul von PCB v2.0 hat keine interne Antenne und braucht keine Umschaltung.

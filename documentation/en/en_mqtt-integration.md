@@ -28,7 +28,7 @@ VentoSync can be integrated into virtually any modern smart home ecosystem throu
 
 ## ✨ Overview
 
-The MQTT integration package (`packages/integration/mqtt.yaml`) adds ESPHome's built-in MQTT component alongside the existing native API. All registered entities (sensors, selects, numbers, switches, buttons, fans, text sensors, binary sensors, lights) are automatically published to an MQTT broker — no per-entity configuration required.
+The MQTT integration package (`packages/integration/mqtt.yaml`) adds ESPHome's built-in MQTT component alongside the existing native API. All registered entities (sensors, selects, numbers, switches, buttons, fans, text sensors, binary sensors, events) are automatically published to an MQTT broker — no per-entity configuration required.
 
 **Key design decisions:**
 
@@ -74,35 +74,48 @@ esphome compile ventosync.yaml
 esphome upload ventosync.yaml --device <IP>
 ```
 
+> [!NOTE]
+> The pre-built release firmware `ventosync-nosensor-mqtt` is compiled with a placeholder broker (`127.0.0.1`), because broker address and credentials are compile-time values. It never reaches a broker and therefore restarts every 15 minutes (see the [FAQ](#what-happens-when-the-broker-is-unreachable)). MQTT needs your own build.
+
 ---
 
 ## 📡 Example MQTT Topics
 
-After enabling MQTT, the device publishes state updates to topics under the `topic_prefix`, which is automatically derived from the device's existing ESP-NOW addressing (Floor/Room/Device ID). For a device configured with `floor_id: 1`, `room_id: 1`, `device_id: 1`, the topic prefix is `ventosync/1/1/1`:
+After enabling MQTT, the device publishes state updates to topics under the `topic_prefix`, which is built from the **substitutions** `floor_id`, `room_id` and `device_id` of the firmware build (default 1/1/1, see [Multi-Unit Setups](#-multi-unit-setups)). For a build with `floor_id: 1`, `room_id: 1`, `device_id: 1`, the topic prefix is `ventosync/1/1/1`:
 
 | Entity Type | Topic | Example Payload |
 |---|---|---|
 | **Sensor** (CO2) | `ventosync/1/1/1/sensor/scd41_co2/state` | `823` |
-| **Sensor** (Temperature) | `ventosync/1/1/1/sensor/scd41_temperature/state` | `22.4` |
-| **Select** (Mode) | `ventosync/1/1/1/select/luefter_modus/state` | `Smart-Automatik` |
+| **Sensor** (Temperature) | `ventosync/1/1/1/sensor/scd41_temperatur/state` | `22.4` |
+| **Select** (Mode) | `ventosync/1/1/1/select/l__ftermodus/state` | `Smart-Automatik` |
 | **Switch** (Child Lock) | `ventosync/1/1/1/switch/kindersicherung/state` | `ON` |
-| **Number** (Fan Intensity) | `ventosync/1/1/1/number/fan_intensity_display/state` | `5` |
+| **Number** (Fan Intensity) | `ventosync/1/1/1/number/l__fter_intensit__t/state` | `5` |
 | **Fan** (HRV Fan) | `ventosync/1/1/1/fan/ventosync_hrv/state` | `ON` |
-| **Binary Sensor** (Filter Alarm) | `ventosync/1/1/1/binary_sensor/filter_change_alarm/state` | `OFF` |
-| **Text Sensor** (Direction) | `ventosync/1/1/1/text_sensor/direction_display/state` | `Zuluft (Rein)` |
+| **Binary Sensor** (Filter Alarm) | `ventosync/1/1/1/binary_sensor/filterwechsel_alarm/state` | `OFF` |
+| **Text Sensor** (Direction) | `ventosync/1/1/1/sensor/l__fter_richtung/state` | `Zuluft (Rein)` |
 | **Availability** | `ventosync/1/1/1/status` | `online` |
 
-Command topics follow the pattern `ventosync/<floor>/<room>/<device>/<domain>/<entity_id>/command` for controllable entities.
+The last part is ESPHome's object ID, formed from the **entity name** (not the YAML ID and not the Home Assistant entity ID): lower case, spaces become `_`, and every other special character becomes `_` per UTF-8 byte — an umlaut therefore becomes **two** underscores (`Lüftermodus` → `l__ftermodus`). Text sensors are published under `sensor/`. To see all topics of a device: `mosquitto_sub -h <broker> -u <user> -P <password> -v -t 'ventosync/1/1/1/#'`.
+
+Command topics follow the pattern `ventosync/<floor>/<room>/<device>/<domain>/<object_id>/command` for controllable entities, e.g. `ventosync/1/1/1/select/l__ftermodus/command` with the payload `Smart-Automatik`. The fan level of the fan entity has its own topic: `…/fan/ventosync_hrv/speed_level/command` (1–10).
 
 ---
 
 ## 🏠 Multi-Unit Setups
 
-Multi-unit topic isolation works **automatically** — no additional configuration required.
+Every device needs its **own build with its own substitutions** — otherwise all devices publish to `ventosync/1/1/1`.
 
-The MQTT `topic_prefix` uses the same Floor/Room/Device ID substitutions (`${floor_id}`, `${room_id}`, `${device_id}`) that you already configure per device for ESP-NOW group coordination. Since every device in a VentoSync installation must have a unique address combination, the MQTT topics are guaranteed to be unique as well.
+The MQTT `topic_prefix` is fixed at compile time from the substitutions `${floor_id}`, `${room_id}` and `${device_id}` (default 1/1/1 in `packages/base/ventosync_core.yaml`). It does **not** follow the IDs set at runtime in Home Assistant or in the setup wizard. Set the substitutions in the variant YAML of each device to the same values as its runtime IDs:
 
-**Example:** Three units across two rooms produce fully isolated topic trees:
+```yaml
+substitutions:
+  # ... existing substitutions ...
+  floor_id: "1"
+  room_id: "2"
+  device_id: "1"
+```
+
+**Example:** Three units across two rooms, each built with its own IDs, produce isolated topic trees:
 
 | Device | Floor | Room | Device ID | Topic Prefix |
 |--------|-------|------|-----------|--------------|
@@ -152,15 +165,16 @@ Without `discovery: false`, ESPHome's MQTT component would publish Home Assistan
 
 ### Can I use MQTT without Home Assistant (no native API)?
 
-Yes, but you should set `reboot_timeout: 0s` in the `api:` block to prevent the device from rebooting every 15 minutes when no HA instance connects:
+Yes. `reboot_timeout: 0s` is already set in the `api:` block (`packages/base/esp32c6_common.yaml`), so the device does not reboot when no HA instance connects. Keep the `api:` component: the encrypted OTA update takes its key from it.
+
+### What happens when the broker is unreachable?
+
+ESPHome's MQTT component has its own `reboot_timeout` (default **15 min**): without a broker connection the device restarts every 15 minutes. To keep the ventilation running through a broker outage, add this to your variant YAML:
 
 ```yaml
-# In your variant YAML, add:
-api:
+mqtt:
   reboot_timeout: 0s
 ```
-
-The `api:` component is still required for OTA updates and the web server to function correctly.
 
 ### Does enabling MQTT affect performance?
 

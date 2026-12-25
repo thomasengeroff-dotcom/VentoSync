@@ -51,17 +51,17 @@ Exterior → Ceramic heat exchanger → Interior (pre-heated)
 
 ### NTC Sensors (Temperature Stabilization)
 
-The NTC sensors measure the temperature at the ceramic heat exchanger inside and outside (`temp_zuluft` and `temp_abluft`). Since the fan direction in heat recovery mode changes cyclically (e.g., every 70 seconds), the sensors require a certain amount of time due to their thermal mass to adapt to the new air temperature. To make the measurement as accurate as possible, very small NTC sensors are used with the lowest possible mass and high accuracy. This makes the adaptation to the changing temperature, depending on the ventilation direction, as fast and precise as possible.
+The NTC sensors measure the temperature at the ceramic heat exchanger outside and inside (`temp_zuluft` and `temp_abluft`). Since the fan direction in heat recovery mode changes cyclically (e.g., every 70 seconds), the sensors require a certain amount of time due to their thermal mass to adapt to the new air temperature. To make the measurement as accurate as possible, very small NTC sensors are used with the lowest possible mass and high accuracy. This makes the adaptation to the changing temperature, depending on the ventilation direction, as fast and precise as possible.
 To avoid incorrect intermediate values in Home Assistant and to accurately capture the true thermal limits, both sensors use **intelligent, unified, and phase-aware temperature stabilization**:
 
 - **Phase-Lock:** The system explicitly discards measurement values during the "wrong" airflow direction (e.g., indoor sensor during supply phase). This prevents the sliding window from being contaminated with recovered heat instead of true room air.
-- **Thermal Wait:** After each change of direction (Push/Pull), measurement value transmission is paused for **40% of the cycle duration (min. 15s)** to allow the NTC to adapt to the new air stream.
+- **Thermal Wait:** After each change of direction (Push/Pull), measurement value transmission is paused for **40% of the phase duration (one direction, min. 15s)** to allow the NTC to adapt to the new air stream.
 - **Combined Filter Logic:** All stages (Phase-Lock, History Invalidation, Stability Check, and Seasonal Selection) are merged into a single, high-performance C++ function (`filter_ntc_combined`).
 - **Dynamic Seasonal Selection:**
   - **Winter/Transition:** The outdoor sensor takes the minimum value (true cold outside air), and the indoor sensor takes the maximum value (true warm room air).
   - **Summer Cooling:** When outside air is hotter than inside air, the logic automatically reverses (outdoor takes max, indoor takes min).
 - **Median Fallback:** If the reference sensor is temporarily unavailable, the system uses the median of the last 3 values as a safe compromise.
-- **120s Failsafe Timeout:** A generous watchdog ensures the sensors stay "online" in Home Assistant even during long phases where values are legitimately blocked by the Phase-Lock.
+- **120s Failsafe Timeout:** A generous watchdog ensures the sensors stay "online" in Home Assistant while the Phase-Lock legitimately blocks values during the opposite phase. Without a direction change (e.g. *Durchlüften*) the NTC outside its own air stream turns *unknown* after about 2–3 minutes.
 
 *Note on redundancy:* `temp_zuluft` (Outdoor NTC) provides the actual outside temperature when the airflow is directed inward. `temp_abluft` (Indoor NTC) provides the room temperature when the airflow is directed outward and serves as redundancy for the more precise sensor board. Smart-Automatik takes the indoor temperature from the sensor board at H2 (SCD43 or SHT45), then from the indoor NTC; the BMP390 on the main board measures the board / power supply (10–15 K above the room) and is never used as room temperature.
 
@@ -116,8 +116,8 @@ entity stays hidden.
 
 | Parameter | Impact | Recommendation |
 | :--- | :--- | :--- |
-| **Cycle Duration** | Longer cycles = better storage | 70-90s optimal |
-| **Fan Speed** | Slower = more heat transfer | 60-80% |
+| **Cycle Duration** | Follows the fan level automatically (not adjustable) | 70 s per direction at level 1 → 50 s at level 10 |
+| **Fan Speed** | Slower = more heat transfer | Lowest level that keeps the air quality good |
 | **Ceramic Volume** | More mass = more storage | Larger is better |
 | **Outside Temperature** | Colder = higher efficiency possible | - |
 
@@ -129,7 +129,7 @@ When using several devices in the same room:
 
 ```text
 Device A: Phase A (Supply)  ←→  Device B: Phase B (Exhaust)
-         ↓ 70s switch ↓
+         ↓ switch after 50–70s ↓
 Device A: Phase B (Exhaust) ←→  Device B: Phase A (Supply)
 ```
 

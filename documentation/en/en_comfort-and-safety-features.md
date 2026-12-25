@@ -34,7 +34,7 @@ $$\text{New Remaining Time} = \text{New Duration per Direction} \times \left(1 -
 
 To protect the motor electronics and minimize acoustic disruption, all speed transitions are regulated via a software slew-rate limiter.
 
-* **Ramp Speed**: **10 % of full speed per second** (≈ 2.8 % PWM per second) — from level 1 to level 10 in about 9 s.
+* **Ramp Speed**: **10 % of full speed per second** — with the original fan ≈ 2.8 % PWM per second, from level 1 to level 10 in about 9 s.
 * **Smooth Reversals**: During directional changes (Heat Recovery) and at the start / end of each Boost Ventilation burst, the fan follows a smooth 5-second deceleration and acceleration curve.
 * **Benefit**: Prevents voltage dips and current spikes on the 12V rail and eliminates audible load jumps.
 
@@ -44,8 +44,8 @@ To protect the motor electronics and minimize acoustic disruption, all speed tra
 
 Not all installed fans include a physical tachometer output (e.g., the 3-PIN ebm-papst 4412 F/2 GLL).
 
-* **Virtual Calculation**: For fans without tachometer output, VentoSync estimates the RPM as *speed fraction × 4200 RPM* (the speed fraction follows the non-linear level curve: level 1 = 10 %, level 6 = 50 %, level 10 = 100 %), including the 5 s ramps.
-* **Physical Tachometer**: When a 4-PIN fan with tacho output (e.g. AxiRev) is installed, its pulses on GPIO20 (hardware pulse counter) are used instead. Readings above 6000 RPM — noise on an open tacho input, e.g. without a fan or with a 3-pin fan — are discarded in favour of the virtual calculation. The value is for display and diagnostics only — the fan speed is not closed-loop controlled.
+* **Virtual Calculation**: For fans without tachometer output (*Lüftertyp* `VentoMaxx Original`), VentoSync estimates the RPM as *speed fraction × 4200 RPM* (the speed fraction follows the non-linear level curve: level 1 = 10 %, level 6 = 50 %, level 10 = 100 %), including the 5 s ramps.
+* **Physical Tachometer**: When a 4-PIN fan with tacho output is installed, its pulses on GPIO20 (hardware pulse counter) are used instead. Readings above 6000 RPM — noise on an open tacho input, e.g. without a fan or with a 3-pin fan — are discarded. With *Lüftertyp* `VentoMaxx Original` the virtual calculation then applies; with `ebm-papst AxiRev 126` **only the tacho** counts: 0 while the rotor stands still, *unknown* on noise, never the virtual value. The value is for display and diagnostics only — the fan speed is not closed-loop controlled.
 * **Entity**: `sensor.lufter_drehzahl` ("Lüfter Drehzahl"), negative while extracting.
 
 ---

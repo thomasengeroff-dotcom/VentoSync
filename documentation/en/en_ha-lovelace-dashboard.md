@@ -6,6 +6,9 @@
 
 This document describes the modular Lovelace dashboard design for **VentoSync** devices in Home Assistant. The dashboard utilizes a reusable **Decluttering Template** that can be instantiated for any number of ventilation units with just 3 lines of YAML per device.
 
+> [!NOTE]
+> The complete `ventosync` template is **not part of this repository** — this guide documents its structure and the entities it uses, so you can build your own. A ready-to-paste but different, simpler example is [`ha_dashboard_example.yaml`](../../ha_integration_example/ha_dashboard_example.yaml).
+
 ![Dashboard Preview](../screenshots/Control-Dashboard1.png)
 
 ---
@@ -22,7 +25,7 @@ The following custom cards must be installed via [HACS](https://hacs.xyz/) (Fron
 | **Mini Graph Card** | [kalkih/mini-graph-card](https://github.com/kalkih/mini-graph-card) | Historical trend graphs |
 | **Card Mod** | [thomasloven/lovelace-card-mod](https://github.com/thomasloven/lovelace-card-mod) | Dynamic CSS animations and styling |
 | **Stack In Card** | [custom-cards/stack-in-card](https://github.com/custom-cards/stack-in-card) | Seamless card grouping |
-| **Decluttering Card** | [jcwillox/lovelace-decluttering-card](https://github.com/jcwillox/lovelace-decluttering-card) | Reusable UI templates |
+| **Decluttering Card** | [custom-cards/decluttering-card](https://github.com/custom-cards/decluttering-card) | Reusable UI templates |
 
 ### System Requirements
 
@@ -82,16 +85,19 @@ decluttering_templates:
 
 # Usage in view:
 views:
-  cards:
-    - type: custom:decluttering-card
-      template: ventosync
-      variables:
-        - device: ventosync_office
-    - type: custom:decluttering-card
-      template: ventosync
-      variables:
-        - device: ventosync_living_room
+  - title: Ventilation
+    cards:
+      - type: custom:decluttering-card
+        template: ventosync
+        variables:
+          - device: ventosync_office
+      - type: custom:decluttering-card
+        template: ventosync
+        variables:
+          - device: ventosync_living_room
 ```
+
+`device` is the device part of the entity IDs in Home Assistant (e.g. `ventosync_office` for `select.ventosync_office_luftermodus`). Every further unit needs only one more such card.
 
 ---
 
@@ -107,7 +113,7 @@ The focal point of the dashboard. Displays the operating mode with an animated f
 Three color-coded status pills:
 - **Direction:** `↓ Zuluft` (blue), `↑ Abluft` (orange), `⇅ Heat Recovery` (teal), `⏸ Idle` (gray).
 - **Window Guard:** 🟢 Closed / 🔴 Open (ventilation paused).
-- **Enclosure Temperature:** Real-time BMP390 power supply temperature.
+- **Enclosure Temperature:** BMP390 temperature on the board next to the power supply (not the room temperature).
 
 ### 3. Detail Cards
 Four Mushroom template cards displaying:
@@ -136,13 +142,13 @@ Entities follow the standardized schema `{domain}.{device}_{suffix}`:
 
 | Domain | Suffix | Type | Description |
 |--------|--------|-----|-------------|
-| `select` | `_luftermodus` | Select | Operating mode |
+| `select` | `_luftermodus` | Select | Operating mode (`Smart-Automatik`, `Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`, `Aus`) |
 | `number` | `_lufter_intensitat` | Number | Manual fan level |
 | `number` | `_maximale_led_helligkeit` | Number | Panel LED brightness |
-| `sensor` | `_lufter_drehzahl` | Sensor | Fan speed in RPM |
-| `sensor` | `_lufter_pwm` | Sensor | PWM duty cycle % |
+| `sensor` | `_lufter_drehzahl` | Sensor | Fan speed in RPM (negative = extract air) |
+| `sensor` | `_lufter_pwm` | Sensor | PWM duty cycle % (50 % = standstill, > 50 % supply, < 50 % extract) |
 | `sensor` | `_lufter_richtung` | Sensor | Airflow direction text |
 | `sensor` | `_bmp390_temperatur` | Sensor | Enclosure temperature (°C) |
-| `sensor` | `_fenstersperre_aktiv` | Sensor | Window guard active state |
+| `sensor` | `_fenstersperre_aktiv` | Sensor | Window guard active state (`Ja` / `Nein`) |
 | `switch` | `_fenstersperre_ignorieren` | Switch | Window guard bypass switch |
 | `switch` | `_kindersicherung` | Switch | Child lock toggle |

@@ -1,5 +1,7 @@
 # Erweiterung: Anwesenheitserkennung (Radar + PIR)
 
+> ⚠️ **Status:** Planungsdokument, in Teilen anders umgesetzt. Auf den fertigen Platinen sitzt der **Lüfter-Tacho auf GPIO20** (nicht GPIO2), GPIO20 ist also nicht für einen PIR frei. GPIO2 ist auf PCB v1.0 der Reset des MCP23017, auf PCB v2.0 der Power-Taster. Die Pinnummern 21–23 für GPA0–GPA2 gelten für das SSOP-Gehäuse; beim verbauten QFN-28 sind es 17–19. Die Taster haben externe 10-kΩ-Pull-ups. Umgesetzt sind HLK-LD2450, MCP23017 (nur PCB v1.0) und BMP390 (PCB v2.0: BMP388); PIR, SEN5x, SDP810 und Helligkeitssensor nicht. Der BME680 wird seit 0.11.0 nicht mehr unterstützt. Aktuell: [Hardware & Verdrahtung](../../documentation/de/de_hardware-and-wiring.md).
+
 Dieses Dokument beschreibt die geplante Erweiterung der Wohnraumlüftungssteuerung um zwei Bewegungssensoren:
 
 1. **HLK-LD2450** (24GHz mmWave Radar) für präzise Anwesenheitserkennung.

@@ -5,11 +5,11 @@
 
 ## Übersicht
 
-Statt die Geräte-IDs fest im YAML-Code zu definieren, können alle Lüftungsgeräte mit der **gleichen Firmware** geflasht werden. Die individuelle Konfiguration (Stockwerk, Raum, Geräte-ID, Phase) erfolgt dann bequem über **Home Assistant** nach dem ersten Einbinden ins WLAN.
+Statt die Geräte-IDs fest im YAML-Code zu definieren, können alle Lüftungsgeräte derselben Hardware-Variante mit der **gleichen Firmware** geflasht werden. Die individuelle Konfiguration (Stockwerk, Raum, Geräte-ID, Phase) erfolgt dann bequem über **Home Assistant** nach dem ersten Einbinden ins WLAN.
 
 ## ✨ Vorteile
 
-- ✅ **Eine Firmware für alle Geräte** - Keine individuellen Builds mehr nötig
+- ✅ **Eine Firmware je Hardware-Variante** - Keine individuellen Builds mehr nötig
 - ✅ **Einfache Konfiguration** - Einstellung über Home Assistant UI
 - ✅ **Persistent gespeichert** - Werte bleiben nach Neustart erhalten
 - ✅ **Jederzeit änderbar** - Flexibel anpassbar ohne Neu-Flashen
@@ -21,12 +21,12 @@ Statt die Geräte-IDs fest im YAML-Code zu definieren, können alle Lüftungsger
 
 | Parameter | Beschreibung | Bereich | Standard |
 | :--- | :--- | :--- | :--- |
-| **Stockwerk (Floor ID)** | Stockwerk-Nummer | 1-9 (0 = nicht eingerichtet) | 1 |
-| **Raum (Room ID)** | Raum-Nummer | 1-10 (0 = nicht eingerichtet) | 1 |
-| **Geräte-ID (Device ID)** | Eindeutige Geräte-ID | 1-25 | 1 |
-| **Geräte-Phase (A/B)** | Startphase des Geräts | A oder B | A |
+| **ID Stockwerk** | Stockwerk-Nummer | 1-9 (0 = nicht eingerichtet) | 1 |
+| **ID Raum** | Raum-Nummer | 1-10 (0 = nicht eingerichtet) | 1 |
+| **ID Gerät** | Geräte-ID, eindeutig im Raum (1 = Master) | 1-25 | 1 |
+| **Geräte-Phase (A\|B)** | Startphase des Geräts | A oder B | A |
+| **Gerätename** (*0.10.60*) | Optionaler sprechender Name, erscheint in den Web-Dashboards des Raums | max. 31 Byte | (leer) |
 | **Lüftertyp** (*1.1.0*) | In diesem Gerät eingebauter Lüfter — PWM-Kennlinie und Luftmenge je Stufe, siehe [Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp) | VentoMaxx Original (ebm-papst 4412) oder ebm-papst AxiRev 126 | VentoMaxx Original |
-| **Eigene MAC Adresse** | Anzeige der eigenen MAC | - | (automatisch) |
 
 > ⚠️ **Stockwerk und Raum 0 nicht verwenden:** Die Eingabefelder erlauben zwar 0, ein Gerät mit Stockwerk **oder** Raum 0 sendet aber keine Suchrufe (Discovery-Broadcasts) und findet die anderen Geräte seines Raums nicht. Die Nummerierung beginnt deshalb bei 1 — z. B. Stockwerk 1 = Erdgeschoss, Stockwerk 2 = Obergeschoss.
 
@@ -45,7 +45,7 @@ Die Phase bezieht sich auf den Raum (hinein / hinaus), nicht auf die Wand, an de
 
 ### 1. Firmware flashen (einmalig)
 
-Alle Geräte erhalten die **gleiche** Firmware:
+Alle Geräte derselben Hardware-Variante erhalten die **gleiche** Firmware (Beispiel: Vollvariante):
 
 ```bash
 esphome run ventosync.yaml
@@ -66,19 +66,19 @@ In Home Assistant unter dem Gerät findest du folgende Einstellungen:
 #### Beispiel: Wohnzimmer, Stockwerk 1, Gerät 1
 
 ```text
-Stockwerk (Floor ID):     1
-Raum (Room ID):          2  (z.B. Wohnzimmer)
-Geräte-ID (Device ID):   1  (Erstes Gerät im Raum)
-Geräte-Phase:            Phase A (Startet mit Zuluft)
+ID Stockwerk:         1
+ID Raum:              2  (z.B. Wohnzimmer)
+ID Gerät:             1  (Erstes Gerät im Raum = Master)
+Geräte-Phase (A|B):   Phase A (Startet mit Zuluft)
 ```
 
 #### Beispiel: Wohnzimmer, Stockwerk 1, Gerät 2 (Paar-Betrieb)
 
 ```text
-Stockwerk (Floor ID):     1
-Raum (Room ID):          2  (Gleicher Raum!)
-Geräte-ID (Device ID):   2  (Zweites Gerät im Raum)
-Geräte-Phase:            Phase B (Gegenstück zu Gerät 1 – ein Paar braucht A und B!)
+ID Stockwerk:         1
+ID Raum:              2  (Gleicher Raum!)
+ID Gerät:             2  (Zweites Gerät im Raum)
+Geräte-Phase (A|B):   Phase B (Startet mit Abluft) — Gegenstück zu Gerät 1, ein Paar braucht A und B!
 ```
 
 ### 4. ESP-NOW Kommunikation (automatisch)
@@ -89,15 +89,15 @@ Die ESP-NOW Kommunikation nutzt ein hybrides Modell aus **Broadcast** und **Unic
 
 ✅ **Broadcast zur Entdeckung:** Der Broadcast-Modus (`FF:FF:FF:FF:FF:FF`) wird **nur** verwendet, um neue Peers im gleichen Stockwerk und Raum automatisch zu identifizieren.
 ✅ **Unicast für den Betrieb:** Sobald sich Peers gefunden haben, erfolgt die gesamte operative Kommunikation (Status-Updates, Einstellungs-Sync) gezielt per **Unicast**. Dies ist deutlich zuverlässiger (Hardware-ACK) und reduziert die Funk-Last.
-✅ **Masterrolle (Device ID 1):** Das Gerät mit der **Device ID 1** übernimmt automatisch die Masterrolle für die zeitliche Synchronisation der Lüftungszyklen (Taktgeber).
-✅ **Dezentrale Befehlsverteilung:** Befehle (z.B. intensitätsänderungen oder Modus-Wechsel) werden von **jedem** Gerät in der Gruppe entgegengenommen. Das auslösende Gerät verteilt die Änderung sofort per Unicast an alle anderen Peers der Gruppe.
-✅ **Gruppen-Synchronität:** Da alle Geräte permanent ihren Status spiegeln und Änderungen sofort propagieren, bleibt eine Gruppe (gleiche Floor/Room ID) immer zu 100% synchron.
+✅ **Masterrolle (Device ID 1):** Das Gerät mit der **Device ID 1** übernimmt automatisch die Masterrolle: Es gibt den Takt der Lüftungszyklen vor, und sein Heartbeat bestätigt Modus, Lüfterstufe (Smart-Automatik) und die raumweiten Einstellungen.
+✅ **Dezentrale Befehlsverteilung:** Befehle (z.B. Intensitätsänderungen oder Modus-Wechsel) werden von **jedem** Gerät in der Gruppe entgegengenommen. Das auslösende Gerät verteilt die Änderung sofort per Unicast an alle anderen Peers der Gruppe.
+✅ **Gruppen-Synchronität:** Geht eine Änderung auf dem Funkweg verloren, korrigiert sie der nächste Heartbeat des Masters (`Sync Intervall`, Standard 1 min).
 
 **Vorteile:**
 
 - 🚀 **Plug & Play** - Es müssen keine MAC-Adressen eingetragen werden, Peers finden sich von selbst
 - 🔄 **Zuverlässigkeit** - Unicast mit Empfangsbestätigung (Hardware-ACK)
-- 🛡️ **Sicher** - Filterung nach Floor ID, Room ID und Device ID
+- 🛡️ **Sicher** - Authentifizierte Pakete (`espnow_key`) und Filterung nach Stockwerk und Raum
 
 ### 5. Speichern & Fertig
 
@@ -134,6 +134,8 @@ Geräte kommunizieren nur mit anderen Geräten, die:
 - ✅ **Gleiche Floor ID** haben
 - ✅ **Gleiche Room ID** haben
 - ✅ **Unterschiedliche Device ID** haben
+- ✅ **Gleichen `espnow_key`** haben (`secrets.yaml`) — Pakete mit anderem Schlüssel werden verworfen
+- ✅ **Gleiche ESP-NOW-Protokollversion** haben (aktuell v16) — alle Geräte eines Raums gemeinsam flashen
 
 ### Beispiel: Paar-Betrieb
 
@@ -152,11 +154,12 @@ Diese beiden Geräte synchronisieren sich automatisch:
 
 ### Persistenz
 
-Die Werte werden mit `restore_value: true` im **Flash-Speicher** gespeichert:
+Die drei IDs sind Template-Numbers mit `restore_value: true` (`packages/base/device_config.yaml`) und liegen im **Flash-Speicher**:
 
 ```yaml
 - platform: template
-  name: "Stockwerk (Floor ID)"
+  name: "ID Stockwerk"
+  id: config_floor_id
   restore_value: true  # ← Persistent!
 ```
 
@@ -167,9 +170,7 @@ Die Werte werden mit `restore_value: true` im **Flash-Speicher** gespeichert:
 ```yaml
 set_action:
   then:
-    - lambda: |-
-        auto *v = (esphome::VentilationController*)id(ventilation_ctrl);
-        v->set_floor_id((uint8_t)x);
+    - lambda: "update_config_id(ventosync::config::ConfigField::FLOOR_ID, x);"
 ```
 
 ### Logging
@@ -180,7 +181,7 @@ Alle Änderungen werden geloggt:
 [config] Floor ID updated to: 2
 [config] Room ID updated to: 3
 [config] Device ID updated to: 1
-[config] Phase updated to: B
+[config] Phase updated to: B (Phase B (Startet mit Abluft))
 ```
 
 ## 📱 Home Assistant UI
@@ -189,14 +190,14 @@ Die Einstellungen erscheinen als **Number-Inputs** und **Select-Dropdown**:
 
 ```text
 ┌─────────────────────────────────────┐
-│ ESPTest                             │
+│ VentoSync                           │
 ├─────────────────────────────────────┤
-│ Stockwerk (Floor ID)        [  1  ] │
-│ Raum (Room ID)              [  2  ] │
-│ Geräte-ID (Device ID)       [  1  ] │
-│ Geräte-Phase (A/B)          [ A ▼ ] │
+│ ID Stockwerk                [  1  ] │
+│ ID Raum                     [  2  ] │
+│ ID Gerät                    [  1  ] │
+│ Geräte-Phase (A|B)          [ A ▼ ] │
 ├─────────────────────────────────────┤
-│ Lüftungsmodus               [Wärme▼]│
+│ Lüftermodus                 [Wärme▼]│
 │ Durchlüften Dauer (min)     [ 30  ] │
 └─────────────────────────────────────┘
 ```
@@ -208,7 +209,7 @@ Die Einstellungen erscheinen als **Number-Inputs** und **Select-Dropdown**:
 1. **Stockwerk & Raum** zuerst setzen
 2. **Geräte-ID** eindeutig vergeben (1, 2, 3, ...)
 3. **Phase** so wählen, dass im Raum gleich viele Geräte Phase A und Phase B haben (Paar: A + B)
-4. **Warten** bis Gerät neu synchronisiert (max. 3 min oder manuell Neustart)
+4. Kein Neustart nötig: Das Gerät sucht nach einer Änderung von Stockwerk oder Raum sofort nach den Geräten des neuen Raums
 
 ### Phase-Auswahl
 
@@ -220,8 +221,8 @@ Die Einstellungen erscheinen als **Number-Inputs** und **Select-Dropdown**:
 ### Änderungen während Betrieb
 
 - Änderungen werden **sofort** wirksam
-- ESP-NOW Synchronisation erfolgt beim nächsten **Sync-Intervall** 
-- Für sofortige Synchronisation: **Gerät neu starten**
+- Eine neue **Stockwerk- oder Raum-ID** leert die Peer-Liste und startet sofort Suchruf und Statusabfrage im neuen Raum; daraus übernimmt das Gerät Modus und Stufe
+- Die Suche wiederholt sich alle 5 min; von Hand startet sie der Button `Force ESPNOW Discovery`
 
 ## 🔍 Troubleshooting
 
@@ -231,9 +232,10 @@ Die Einstellungen erscheinen als **Number-Inputs** und **Select-Dropdown**:
 
 **Lösung:**
 
-1. Prüfe Floor ID und Room ID (müssen identisch sein!)
+1. Prüfe Floor ID und Room ID (müssen identisch und dürfen nicht 0 sein!)
 2. Prüfe Device ID (müssen unterschiedlich sein!)
-3. Warte auf nächstes Sync-Intervall oder starte beide Geräte neu
+3. Prüfe, ob alle Geräte dieselbe Firmware-Version und denselben `espnow_key` haben
+4. Drücke `Force ESPNOW Discovery`
 
 ### Falsche Luftrichtung
 
@@ -251,16 +253,16 @@ Die Einstellungen erscheinen als **Number-Inputs** und **Select-Dropdown**:
 
 **Lösung:**
 
-1. Prüfe ob `restore_value: true` in YAML gesetzt ist
-2. Flash-Speicher könnte voll sein → Gerät komplett neu flashen
+1. ESPHome schreibt Änderungen verzögert in den Flash (bis zu 1 min) → direkt nach einer Änderung nicht den Strom trennen
+2. `Auf Standardwerte zurücksetzen` und ein USB-Flash, der den Flash löscht oder die Partitionstabelle ändert, setzen die IDs zurück
 3. Prüfe Logs auf Fehler
 
 ## 📚 Weiterführende Informationen
 
-- **ESP-NOW Kommunikation:** Siehe `components/ventilation_group/ventilation_group.h`
-- **Packet-Struktur:** `VentilationPacket` in Header-Datei
-- **Synchronisations-Logik:** `on_packet_received()` Funktion
+- **Konfigurations-Handler:** `components/helpers/config_helpers.h`
+- **Packet-Struktur:** `VentilationPacket` in `components/ventilation_group/ventilation_packet.h`
+- **Synchronisations-Logik:** `components/helpers/network_sync.h`
 
 ---
 
-**Vorteil dieser Lösung:** Du kannst eine **Master-Firmware** erstellen und auf alle Geräte flashen. Die individuelle Konfiguration erfolgt dann bequem über die Home Assistant UI - kein Code-Anpassen mehr nötig! 🎉
+**Vorteil dieser Lösung:** Du kannst **eine Firmware** je Hardware-Variante erstellen und auf alle Geräte dieser Variante flashen. Die individuelle Konfiguration erfolgt dann bequem über die Home Assistant UI - kein Code-Anpassen mehr nötig! 🎉

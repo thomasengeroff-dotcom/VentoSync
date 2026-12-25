@@ -14,7 +14,7 @@ Durch Drücken der **Modus-Taste (M)** werden die Programme in folgender Reihenf
 Smart-Automatik ──► Wärmerückgewinnung (Eco) ──► Durchlüften (Sommer) ──► Stoßlüftung ──► Aus ──► Smart-Automatik...
 ```
 
-Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig **Modus 1 (Smart-Automatik)** aktiv.
+Beim allerersten Einschalten ist **Modus 1 (Smart-Automatik)** aktiv (Werkseinstellung). Nach einem Neustart oder Stromausfall wird der zuletzt gewählte Modus wiederhergestellt.
 
 ---
 
@@ -34,7 +34,7 @@ Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig
 
 ### 1. 🤖 Smart-Automatik *(Standard / Empfohlen)* — `LED_WRG` 🟢 (pulsiert langsam)
 
-**Dieser Modus ist der Standard nach dem Einschalten** und übernimmt alle Lüftungsaufgaben vollkommen autonom („Einstellen und vergessen“). Das System regelt sich kontinuierlich anhand der Umweltsensordaten von Innen- und Außenbereich.
+**Dieser Modus ist die Werkseinstellung** und übernimmt alle Lüftungsaufgaben vollkommen autonom („Einstellen und vergessen“). Das System regelt sich kontinuierlich anhand der Umweltsensordaten von Innen- und Außenbereich.
 
 > **Stufen-Taste:** Ein Druck auf Stufe (+) übersteuert in diesem Modus die Automatik **raumweit für 60 Minuten** (einstellbar 30–300 min) — `LED_WRG` **pulsiert dann schnell**. Ein Moduswechsel beendet die Übersteuerung vorzeitig; danach regelt die Automatik sanft von der gewählten Stufe aus weiter. Details: [📄 Smart-Automatik Logik](de_smart-automatic-logic.md#7-stufen-übersteuerung-stufen-taste).
 
@@ -42,9 +42,9 @@ Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig
 
 | Funktion | Sensor(en) | Schwellwert / Regelmethode |
 | :--- | :--- | :--- |
-| ✅ **CO2-Regelung (PID)** | SCD43 (`sensor.scd41_co2`) | `number.smart_automatik_co2_grenzwert` (Sollwert, z.B. 1000 ppm) |
-| ✅ **Feuchtemanagement (PID)** | SCD43 (`sensor.scd41_luftfeuchtigkeit`) + HA `sensor.outdoor_humidity` | Entfeuchtung via Enthalpie-Check (absolute Feuchte) |
-| ✅ **Sommerkühlung** | NTC-Sensoren + ESP-NOW Gruppentemperatur + HA `binary_sensor.sommerbetrieb` | Raumtemperatur-Schwelle per Slider (Standard 22°C), außen ≥ 1,5°C kühler |
+| ✅ **CO2-Regelung (PID)** | SCD43 (`sensor.scd41_co2`) oder SGP41 (CO2-Äquivalent aus dem VOC-Index) | `number.smart_automatik_co2_grenzwert` (Sollwert, Standard 1000 ppm) |
+| ✅ **Feuchtemanagement (PID)** | SCD43 (`sensor.scd41_luftfeuchtigkeit`) oder SHT45 + HA `sensor.outdoor_humidity` | Entfeuchtung via Enthalpie-Check (absolute Feuchte) |
+| ✅ **Sommerkühlung** | SCD43 / SHT45 (innen), NTC-Sensoren, ESP-NOW Gruppentemperatur + HA `binary_sensor.sommerbetrieb` | Raumtemperatur-Schwelle per Slider (Standard 22°C), außen ≥ 1,5°C kühler |
 | ✅ **Gruppen-Unicast-Sync** | ESP-NOW | Synchronisiert Lüfterstufen und Bedarfsanforderungen aller Geräte im Raum |
 
 #### Logik im Detail
@@ -66,19 +66,21 @@ Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig
 | **0 min** | 820 ppm | Geringe Abweichung (+20 ppm) → P-Bedarf minimal → **Lüfter bleibt auf Stufe 2 (Min)** |
 | **15 min** | 870 ppm | Erhöht (+70 ppm), Integral baut sich langsam auf → **Lüfter bleibt auf Stufe 2** |
 | **30 min** | 920 ppm | Anhaltende Abweichung (+120 ppm), Integral akkumuliert → **Lüfter regelt sanft auf Stufe 3** |
-| **50 min** | 960 ppm | Kontinuierlicher Bedarf → **Lüfter regelt auf Stufe 4** |
-| **70 min** | 900 ppm | Luftqualität verbessert sich, Integral baut ab → **Lüfter regelt zurück auf Stufe 3** |
-| **90 min** | 790 ppm | Unter Schwellwert → Bedarf fällt auf Null → **Lüfter kehrt zu Stufe 2 (Min) zurück** |
+| **50 min** | 1010 ppm | Kontinuierlicher Bedarf (≈ 36 %) → **Lüfter regelt auf Stufe 4** |
+| **70 min** | 900 ppm | Luftqualität verbessert sich, das aufsummierte Integral bleibt aber bestehen → **Lüfter bleibt auf Stufe 4** |
+| **90 min** | 790 ppm | Sollwert erreicht, der Bedarf (≈ 28 %) kommt nur noch aus dem Integral → **Lüfter bleibt auf Stufe 4** |
+| **110 min** | 700 ppm | Deutlich unter dem Sollwert → **Lüfter regelt zurück auf Stufe 3** |
+| **130 min** | 600 ppm | Bedarf ist null → **Lüfter kehrt zu Stufe 2 (Min) zurück** |
 
 #### Wichtige Verhaltensregeln
 
-1. **Ramping-Begrenzung:** Die Lüfterdrehzahl ändert sich um **maximal ±1 Stufe pro 10-Sekunden-Zyklus**, um hörbare Drehzahlsprünge zu verhindern.
-2. **Grenzen-Einhaltung:** Die Stufe unterschreitet nie `automatik_min_luefterstufe` (Stufe 2) und überschreitet nie `automatik_max_luefterstufe` (standardmäßig Stufe 7).
+1. **Ramping-Begrenzung:** Die Lüfterdrehzahl ändert sich um **maximal ±1 Stufe pro 10-Sekunden-Zyklus**, um hörbare Drehzahlsprünge zu verhindern (einmalig ±2 direkt nach einem Wechsel zwischen Wärmerückgewinnung und Sommerkühlung).
+2. **Grenzen-Einhaltung:** Die Stufe unterschreitet nie `automatik_min_luefterstufe` (Stufe 2) und überschreitet nie `automatik_max_luefterstufe` (standardmäßig Stufe 7). Ausnahmen: eine Stufen-Übersteuerung (Stufen-Taste) und die Klima-Koordination, die bei laufender Klimaanlage Stufe 1 bis zu ihrer eigenen Maximalstufe (Standard 3) nutzt.
 3. **Signal-Arbitrierung:** Das System wählt das **Maximum** aus CO2- und Feuchtebedarf, damit kein Luftqualitätsparameter vernachlässigt wird.
-4. **Sanfter Einstieg:** Beim Umschalten *in* die Smart-Automatik werden die PID-Integrale zurückgesetzt, damit das Gerät stets mit der Minimalstufe startet und nur bei tatsächlichem Bedarf hochregelt.
+4. **Sanfter Einstieg:** Beim Umschalten *in* die Smart-Automatik werden die PID-Integrale zurückgesetzt; der Lüfter fährt zunächst in Richtung Minimalstufe und regelt nur bei tatsächlichem Bedarf hoch.
    **Anti-Windup:** Das Integral summiert nur, solange CO2 / Feuchte *über* dem Sollwert liegen (`max_integral: 0`). Lange Phasen mit guter Luft verzögern die Reaktion auf einen späteren Anstieg daher nicht.
 5. **Absolutfeuchte-Schutz:** Eine Entfeuchtung erhöht die Drehzahl nur, wenn die Außenluft absolut trockener ist als die Innenluft (Magnus-Formel). Ist die Außenluft feuchter (z.B. bei Regen), wird der Feuchtebedarf auf 0 gesetzt.
-6. **Raumweite Bedarfsfusion:** Jedes Gerät sendet per ESP-NOW den Bedarf seiner **eigenen** CO2- und Feuchte-PIDs (ohne Sensoren → kein Wert). Jedes Gerät regelt auf das **Maximum** aus lokalem Bedarf und dem aktuellen (≤ 5 min alten) Bedarf aller Peers. Ein Gerät ohne eigene Sensoren (Varianten `nosensor`, `radar_only`, `NTConly` — z. B. ein Master ohne SCD41) folgt damit dem Sensorgerät mit vollem PID-Verhalten, für CO2 **und** Luftfeuchtigkeit. Übernommene Werte werden nie weitergesendet, ein hoher Bedarf kann sich daher nicht zwischen Geräten „festhalten“.
+6. **Raumweite Bedarfsfusion:** Jedes Gerät sendet per ESP-NOW den Bedarf seiner **eigenen** CO2- und Feuchte-PIDs (ohne Sensoren → kein Wert). Jedes Gerät regelt auf das **Maximum** aus lokalem Bedarf und dem aktuellen Bedarf aller Peers (≤ 5 min alt; bei längerem Sync-Intervall bis zu zwei Heartbeats). Ein Gerät ohne eigene Sensoren (Varianten `nosensor`, `radar_only`, `NTConly` — z. B. ein Master ohne Sensorplatine) folgt damit dem Sensorgerät mit vollem PID-Verhalten, für CO2 **und** Luftfeuchtigkeit. Übernommene Werte werden nie weitergesendet, ein hoher Bedarf kann sich daher nicht zwischen Geräten „festhalten“.
 
 > [!TIP]
 > Für die vollständigen technischen Hintergründe und die C++ Implementierung siehe **[📄 smart-automatic-logic.md](de_smart-automatic-logic.md)** und **[📄 humidity-management.md](de_humidity-management.md)**.
@@ -89,7 +91,7 @@ Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig
 
 - **HA-Entität:** `select.luftermodus` → `Wärmerückgewinnung`
 - **Funktion:** Manueller Wärmerückgewinnungsbetrieb ohne automatische PID-Skalierung. Die Drehrichtung wechselt periodisch, der Keramikspeicher gewinnt die Wärme der Abluft zurück (Herstellerangabe bis zu 85 %; den tatsächlichen Wert misst die Firmware mit den NTC-Sensoren als `sensor.wrg_effizienz` („WRG Effizienz"), siehe [Wärmerückgewinnungs-Effizienz](de_heat-recovery-and-efficiency.md)).
-- **Lüfterstufe:** Konstante manuelle Stufe (1–10), änderbar über die +/- Tasten, die HA-Fan-Entität oder das Dashboard. Beim Wechsel aus der Smart-Automatik bleibt die zuletzt von der Automatik gesetzte Stufe als Ausgangswert erhalten.
+- **Lüfterstufe:** Konstante manuelle Stufe (1–10), änderbar über die Stufen-Taste (+), die HA-Fan-Entität oder das Dashboard. Beim Wechsel aus der Smart-Automatik bleibt die zuletzt von der Automatik gesetzte Stufe als Ausgangswert erhalten.
 - **Richtungsintervall:** Die Dauer pro Luftrichtung hängt von der Lüfterstufe ab — `round(70 − (Stufe − 1) · 20/9)` Sekunden:
 
   | Stufe | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
@@ -116,7 +118,7 @@ Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig
   - die Klima-Koordination meldet keine aktive Klimaanlage (bei laufender Klimaanlage wird Wärmerückgewinnung erzwungen).
 
   Zurück in die Wärmerückgewinnung geht es, wenn `sommerbetrieb` ausgeht, außen ≥ innen − 0,5 °C wird oder innen < Schwelle − 0,5 °C fällt. Eine Uhrzeit-Bedingung gibt es nicht — die „Nachtkühlung" ergibt sich aus der Temperaturbedingung.
-- **Temperaturen während des Durchlüftens:** Bei konstantem Luftstrom kann jedes Gerät nur einen seiner beiden NTCs messen (ansaugende Geräte: außen, ausblasende Geräte: innen). Der fehlende Wert kommt von einem Peer des Raums, sonst wird die letzte eigene Messung bis zu 30 min verwendet. Ist gar keine Temperatur verfügbar (z. B. einzelnes Phase-B-Gerät), kehrt die Automatik für mindestens 5 min in die Wärmerückgewinnung zurück, misst beide Temperaturen neu und darf erst dann wieder in den Bypass wechseln.
+- **Temperaturen während des Durchlüftens:** Bei konstantem Luftstrom kann jedes Gerät nur einen seiner beiden NTCs messen (ansaugende Geräte: außen, ausblasende Geräte: innen). Die Raumtemperatur misst, falls vorhanden, in jedem Fall die Sensorplatine (SCD43 / SHT45). Ein fehlender Wert kommt von einem Peer des Raums, sonst wird die letzte eigene Messung bis zu 30 min verwendet. Ist die Innen- oder Außentemperatur gar nicht verfügbar (z. B. die Außentemperatur bei einem einzelnen Phase-B-Gerät), kehrt die Automatik für mindestens 5 min in die Wärmerückgewinnung zurück, misst beide Temperaturen neu und darf erst dann wieder in den Bypass wechseln.
 
 ---
 
@@ -141,7 +143,7 @@ Nach dem ersten Einschalten oder einem Microcontroller-Reset ist standardmäßig
 - **Funktion:** Der Lüftermotor steht (50 % PWM = Stillstand, 0 RPM). Nur die Power-LED leuchtet (nach 30 s gedimmt).
 - **Raumweit:** Wie jeder andere Modus gilt `Aus` für den **ganzen Raum** — Ausschalten an einem beliebigen Gerät (HA, Web-Dashboard, Modus- oder Power-Taste) stoppt alle Geräte des Raums, Einschalten an einem beliebigen Gerät startet sie alle wieder.
 - **Aktive Sensoren:** WLAN, Home-Assistant-API, Web-Dashboard, ESP-NOW und alle Sensoren (SCD43 bzw. SGP41 + SHT45, BMP390, Radar, NTCs) bleiben für lückenlose Messwerterfassung aktiv; das Gerät teilt seine Sensordaten weiter mit dem Raum.
-- **Power-Taste:** Ein Druck (< 10 s) schaltet zwischen `Aus` und dem **zuletzt aktiven Modus** (Standard `Smart-Automatik`) um — raumweit. Das *Einschalten* der HA-Fan-Entität stellt denselben Modus wieder her. Ein sehr langer Druck (> 10 s) startet das Gerät neu; der Modus bleibt erhalten.
+- **Power-Taste:** Ein Druck (< 10 s) schaltet zwischen `Aus` und dem **zuletzt aktiven Modus** (Standard `Smart-Automatik`) um — raumweit. Das *Einschalten* der HA-Fan-Entität stellt denselben Modus wieder her. Ein sehr langer Druck (> 10 s, wirkt beim Loslassen) startet das Gerät neu; der Modus bleibt erhalten.
 - **Kein Schlafmodus:** Die Hardware (Platine Rev. 1) kann den ESP32 nicht per Taste aus dem Deep Sleep wecken, daher gibt es keinen Energiespar-Schlafzustand. Der frühere lange Druck (> 5 s, WLAN aus) wurde in 0.10.26 entfernt — er sparte kaum etwas (CPU, Sensoren und Radar liefen weiter) und endete nach 15 Minuten von selbst.
 
 ---

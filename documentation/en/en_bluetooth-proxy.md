@@ -89,7 +89,7 @@ ESPHome only supports Bluedroid; the smaller NimBLE stack is not an option.
 |---|---:|---|
 | `ventosync.yaml` (full), no BLE | 1,509,678 B | 82 % |
 | `ventosync_nosensor.yaml`, no BLE | 1,483,940 B | 81 % |
-| full + Bluetooth proxy | 2,121,936 B | ❌ 286 KB too large |
+| full + Bluetooth proxy | 2,121,936 B | ❌ 280 KB too large |
 | nosensor + Bluetooth proxy | 2,095,520 B | ❌ 254 KB too large |
 | nosensor + proxy + size optimisations (below) | 1,992,832 B | ❌ 154 KB too large |
 | full + proxy + optimisations, without HTTPS updater and ESPHome web UI | 1,828,472 B | 99.6 % — not maintainable |
@@ -121,9 +121,9 @@ Result (complete variant incl. switch and dashboard toggle): **1,988,608 B of 2,
 
 ### Consequences
 
-- ⚠️ **Little headroom.** A new ESPHome release or an extra package can exceed the partition. CI therefore
-  compiles this variant on **every pull request** — the build fails with `All app partitions are too small`
-  as soon as it no longer fits.
+- ⚠️ **Little headroom.** A new ESPHome release or an extra package can exceed the partition. CI compiles
+  this variant only **after the merge** into `master`, not on pull requests — compile it locally when a change adds
+  code. The build fails with `All app partitions are too small` as soon as it no longer fits.
 - ⚠️ **Only with the nosensor variant.** Sensor packages (SCD43, SGP41 + SHT45, radar) are not planned for this
   variant; ESP-NOW still delivers the room's sensor values from the other units.
 - ⚠️ **No OTA switch to this variant.** The partition table is only written by a serial/USB flash. An OTA
@@ -222,7 +222,7 @@ a USB flash of all units. With an 8 MB module it would be possible — see the
 
 **Is there a variant for PCB v2.0 or with sensors?**
 Not yet. The package is board-independent (`bluetooth_proxy: !include
-packages/integration/bluetooth_proxy.yaml`), but every sensor package reduces the ~41 KB headroom. Test a build
+packages/integration/bluetooth_proxy.yaml`), but every sensor package reduces the ~42 KB headroom. Test a build
 before relying on it.
 
 **How much RAM does it use?**

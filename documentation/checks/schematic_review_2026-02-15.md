@@ -2,6 +2,8 @@
 
 Cross-reference of EasyEDA schematic (V1.0, 2026-02-14) against component datasheets in `EasyEDA-Pro/components/`.
 
+> ℹ️ **Status note:** reviews the schematic of 2026-02-14, not the manufactured boards. Later changes: sections 5–7 and 13 (high-side switch, dual low-side MOSFETs, LC filter, D1–D3 as B5819WS) were dropped – only `QPWM1` drives the fan's PWM line; the buttons moved to an MCP23017 (PCB v1.0) or GPIO2 / 3 / 6 (PCB v2.0); PCA9685 `OE` is on GPIO21; the XIAO is supplied with 5 V. The buck converter pinout in section 2 is wrong: per datasheet it is 1 = FB, 2 = EN, 3 = VIN, 4 = GND, 5 = SW, 6 = BST. The varistor V1 is an S10K275, not S20.
+
 ---
 
 ## 1. Netzteil-Sektion (High Voltage → 12 V DC)

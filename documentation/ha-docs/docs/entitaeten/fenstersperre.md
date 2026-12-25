@@ -20,7 +20,7 @@ Den Fensterstatus sendet Home Assistant mit der Action [`set_window_open`](../in
 | Schritt | Verhalten |
 | --- | --- |
 | Fenster öffnet | Nach **5 s** durchgehend „offen“ greift die Sperre: Alle Geräte des Raums stoppen ihre Lüfter. |
-| Während der Sperre | `Lüftermodus` bleibt unverändert. Die Master-LED pulsiert 35 s lang (1 s an, 2 s aus) und geht dann aus — der Lüfter bleibt gestoppt. |
+| Während der Sperre | `Lüftermodus` bleibt unverändert. Die Master-LED pulsiert (1 s an, 2 s aus) von etwa 5 s bis 35 s nach dem Stopp und zeigt danach wieder ihren normalen Zustand — der Lüfter bleibt gestoppt. |
 | Fenster schließt | Die Sperre endet, der Raum läuft im vorherigen Modus weiter. |
 | Kein Signal mehr | Ein Status gilt **15 min**. Ohne neue Meldung gilt das Fenster als **geschlossen** — die Lüftung bleibt nie dauerhaft stehen. |
 

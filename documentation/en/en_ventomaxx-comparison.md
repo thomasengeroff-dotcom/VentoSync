@@ -7,7 +7,7 @@ This comparison is based on the analysis of the VentoMaxx manual (`MA-BA_Endmont
 
 ## 🏆 Summary
 
-The **VentoSync** offers **100% of the original functionality** and massively extends it by:
+The **VentoSync** offers **the original functionality** (exception: the automatic frost shutdown is [not implemented yet](en_roadmap-and-future-enhancements.md)) and massively extends it by:
 
 - **Smart Home Integration** (WiFi, Home Assistant, OTA updates)
 - **Precision Sensors** (plug-in sensor boards: SCD43 CO2 **or** SGP41 + SHT45 VOC/NOx; BMP390 air pressure, HLK-LD2450 radar, NTC temperatures)
@@ -23,12 +23,12 @@ The **VentoSync** offers **100% of the original functionality** and massively ex
 | :--- | :--- | :--- | :--- |
 | **Heat Recovery (HRV)** | Static cycle: **70 sec.** (fixed) | **Dynamic cycle**: 70 s (level 1) … 50 s (level 10) per direction | ✅ **Higher efficiency** through adjusted cycle times |
 | **Cross Ventilation (Summer)** | Only possible in paired configuration | ✅ Yes (via App/Panel/Automation) | ⚖️ Equivalent |
-| **Auto Summer Mode** | ❌ No (manual switch required) | ✅ **Automatic cross ventilation** when outdoor temp < indoor temp (NTC + ESP-NOW group data) | ✅ **No manual switching necessary** |
+| **Auto Summer Mode** | ❌ No (manual switch required) | ✅ **Automatic cross ventilation** in Smart-Automatik when Home Assistant reports summer (`Sommerbetrieb`), it is warmer indoors than the threshold (default 22 °C) and at least 1.5 °C cooler outdoors (NTC + ESP-NOW group data) | ✅ **No manual switching necessary** |
 | **Boost Ventilation** | 15 min. one-way, then 105 min pause | ✅ Yes (same 15/105 min cycle, one-way bursts; level freely selectable 1–10, synchronized room-wide) | ✅ **More flexible** |
 | **Fan Control** | 5 fixed levels | **10 levels (discrete PID control)** (levels 1–6 are spaced more finely than the higher levels to keep the lower levels quiet) | ✅ **Fine-grained** |
-| **Automation (CO2)** | ❌ No (only optional VOC estimation) | ✅ **SCD43 (Real CO2)**: Stepless PID control with deadband hysteresis, configurable min/max levels | ✅ **Precise & quiet** |
+| **Automation (CO2)** | ❌ No (only optional VOC estimation) | ✅ **SCD43 (Real CO2)**: PID control over the 10 levels with deadband hysteresis, configurable min/max levels | ✅ **Precise & quiet** |
 | **Automation (VOC / NOx)** | ❌ No | ✅ **SGP41 + SHT45 board**: VOC index as CO2 equivalent for the PID; **NOx boost** (gas hob, fireplace) with outdoor-air check that aborts if the NOx comes from outside | ✅ **Kitchen & combustion appliances** covered |
-| **Automation (Humidity)** | Fixed thresholds: 55%, 65%, 75% rH | ✅ **PID controller** with configurable limit (40-100%), outdoor humidity comparison, deadband hysteresis (±2%) | ✅ **Customizable** + Outdoor check |
+| **Automation (Humidity)** | Fixed thresholds: 55%, 65%, 75% rH | ✅ **PID controller** with configurable limit (40-100%), outdoor humidity comparison, deadband (±1%) | ✅ **Customizable** + Outdoor check |
 | **Presence** | ❌ No | ✅ **mmWave Radar (HLK-LD2450)**: room-wide level offset (-5 … +5) while occupied (manual modes) | ✅ **Demand-based** per room |
 | **Window Guard** | ❌ No | ✅ **Window Guard**: ventilation stops 5 s after a window opens (room-wide via ESP-NOW) and resumes the previous mode automatically once the windows are closed | ✅ **Energy saving & less noise** |
 | **Soft Start** | ✅ Built in | ✅ **Slew-rate limiter**: smooth transitions (~10 % of full speed per second) on speed changes, 5 s ramp on direction changes | ⚖️ Equivalent |
@@ -46,10 +46,10 @@ The **VentoSync** offers **100% of the original functionality** and massively ex
 | **CO2 Measurement** | ❌ No (only optional VOC module) | ✅ **SCD43**: Photoacoustic sensing, 400-5000 ppm | ✅ **Real CO2 values** instead of estimation |
 | **VOC / NOx** | Optional VOC module | ✅ **SGP41** (VOC + NOx index, humidity-compensated by the SHT45 on the same board) | ✅ **Combustion gases detected** |
 | **Temperature** | ❌ No display | ✅ **NTC sensors** (Supply/Extract air) + HA weather data | ✅ **Visualization & Automation** |
-| **Air Humidity** | Rudimentary (fixed thresholds) | ✅ **SCD43** (Internal) + **Outdoor humidity** (HA weather service/sensor) | ✅ **PID-controlled + Outdoor check** |
-| **Air Pressure** | ❌ No | ✅ **BMP390**: Weather trend, storm warning, SCD43 altitude compensation | ✅ **Additional environmental data** |
+| **Air Humidity** | Rudimentary (fixed thresholds) | ✅ **SCD43** or **SHT45** (Internal) + **Outdoor humidity** (HA weather service/sensor) | ✅ **PID-controlled + Outdoor check** |
+| **Air Pressure** | ❌ No | ✅ **BMP390**: Air pressure in HA, pressure compensation of the SCD43 | ✅ **Additional environmental data** |
 | **Presence** | ❌ No | ✅ **HLK-LD2450 mmWave Radar**: Presence, Moving/Still Targets, Target Count | ✅ **Room-accurate detection** |
-| **Direction Display** | ❌ No | ✅ **Plain-text sensor**: "Zuluft", "Abluft", "Stillstand" in HA | ✅ **Instant clarity** |
+| **Direction Display** | ❌ No | ✅ **Plain-text sensor**: "Zuluft (Rein)", "Abluft (Raus)", "Stillstand" in HA | ✅ **Instant clarity** |
 
 ---
 
@@ -57,7 +57,7 @@ The **VentoSync** offers **100% of the original functionality** and massively ex
 
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (This Project) | ESPHome Advantage |
 | :--- | :--- | :--- | :--- |
-| **Frost Protection** | Shutdown if supply air < 5°C | ✅ **NTC Monitoring** (Shutdown/Pre-heating coil) | ✅ **Visualization** of temperatures |
+| **Frost Protection** | Shutdown if supply air < 5°C | 📋 Planned — **no automatic shutdown yet**; the NTC temperatures are available in HA | ⚠️ Original ahead (so far only **visualization** of temperatures) |
 | **Filter Replacement** | Timer-based (LED flashes) | ✅ **Predictive Alarm**: Operating hours (>365d) + calendar time (>3 years) + HA push notification + reset button | ✅ **More precise & proactive** |
 | **Error Detection** | LED flashes on tacho error | ✅ **Master LED Strobe**: WiFi outage, ESP-NOW timeout (3 min), heat warning | ✅ **More comprehensive** |
 | **Thermal Guard** | ❌ No | ✅ **Hardware self-protection**: stop & deep sleep at > 60 °C board temperature | ✅ **Fire / hardware protection** |
@@ -73,7 +73,7 @@ The **VentoSync** offers **100% of the original functionality** and massively ex
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (This Project) | ESPHome Advantage |
 | :--- | :--- | :--- | :--- |
 | **Control Panel** | Buttons + LEDs | ✅ **Supports Original Panel** (full functionality) | ⚖️ **Identical look & feel** |
-| **LED Feedback** | Static / bright | ✅ **Auto-dimming**: smooth fade-out after 60 s, configurable brightness | ✅ **Bedroom-friendly** |
+| **LED Feedback** | Static / bright | ✅ **Auto-dimming**: smooth fade-out after 30 s, configurable brightness | ✅ **Bedroom-friendly** |
 | **Remote Control** | IR remote (optional) | **Any smartphone / tablet / PC** | ✅ **No additional costs** |
 | **Smart Home** | ❌ No (proprietary) | ✅ **Native Home Assistant API** | ✅ **Full integration** |
 | **Dashboard** | ❌ No | ✅ **Local (async web server)**: high-end UI with **Tailwind CSS** | ✅ **Premium UX** |
@@ -94,7 +94,7 @@ The ESPHome solution is a **"drop-in replacement"** for the original VentoMaxx c
 | :--- | :---: | :---: |
 | Operating Modes | 3 | **5+** (incl. automation) |
 | Sensors | 0-1 (opt. VOC) | **Modular**: SCD43 (CO2) or SGP41 + SHT45 (VOC, NOx), pressure, NTCs, radar |
-| Fan Levels | 5 | **10 + stepless (PID)** |
+| Fan Levels | 5 | **10 (discrete PID control)** |
 | Smart Home | ❌ | ✅ Home Assistant |
 | Maintenance Alarm | Timer LED | ✅ **Predictive + Push** |
 | Cable for Sync | Yes | ❌ **Wireless (ESP-NOW)** |

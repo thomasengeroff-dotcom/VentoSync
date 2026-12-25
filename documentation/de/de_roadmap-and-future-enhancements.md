@@ -42,6 +42,8 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🏠 Abwesenheits- & Außer-Haus-Logik
 
+> 🔶 **Teilweise umgesetzt:** Der raumweite [Urlaubsmodus](de_vacation-mode-ha-setup.md) schaltet alle Geräte über einen Home-Assistant-Helfer auf einen voreingestellten Modus und eine voreingestellte Stufe; eine Geofencing- oder Alarmanlagen-Automatisierung kann ihn setzen. Die radarbasierte Absenkung ist noch offen.
+
 * **HA-Geofencing & Alarmanlagen-Kopplung**: Erkennt Home Assistant die Abwesenheit aller Bewohner (GPS-Geofencing oder Scharfschaltung der Alarmanlage), wechseln alle Geräte auf eine hygienische Grundlüftungsstufe für maximale Energieersparnis.
 * **Kurzzeit-Abwesenheitsreduzierung**: Automatische Absenkung auf ein hygienisches Minimum bei leerem Raum (erkannt über den On-Board-Radarsensor).
 
@@ -49,7 +51,9 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## ❄️ Frostschutz-Automatik
 
-* **Regenerator-Schutz bei Minusgraden**: Bei extremen Außentemperaturen kann Feuchtigkeit im Keramikspeicher gefrieren. Durch kontinuierliche Überwachung des äußeren NTC-Temperatursensors passt VentoSync die Zykluszeiten an oder deaktiviert kurzzeitig die Zuluft, um den Wärmetauscher aufzutauen.
+> 💡 **Noch nicht umgesetzt** — die Firmware reagiert derzeit nicht auf Frost.
+
+* **Regenerator-Schutz bei Minusgraden**: Bei extremen Außentemperaturen kann Feuchtigkeit im Keramikspeicher gefrieren. Durch kontinuierliche Überwachung des äußeren NTC-Temperatursensors passt VentoSync die Zykluszeiten künftig an oder deaktiviert kurzzeitig die Zuluft, um den Wärmetauscher aufzutauen.
 
 ---
 
@@ -80,11 +84,15 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🔔 Erweiterte Alarm- & Filterüberwachung
 
+> 🔶 **Teilweise umgesetzt:** der Filteralarm (> 365 Betriebstage oder > 3 Jahre, [Push-Nachricht über HA](de_filter-change-alarm-ha-setup.md)), die Übertemperatur-Meldung und Blinkcodes der Master-LED für Peer-Ausfall, WLAN-Ausfall, Übertemperatur und Fenstersperre. Meldungen zu Luftfeuchtigkeit, Frost und Sensorausfall sind noch offen.
+
 * **Multi-Kanal-Benachrichtigung**: Optische Blinkcodes auf der Master-LED kombiniert mit Home Assistant Push-Nachrichten bei kritischen Zuständen (z. B. extreme Luftfeuchtigkeit >75% rH, Frostgefahr, Sensorausfall oder filterbetriebsstundenbasierte Reinigungserinnerungen).
 
 ---
 
 ## 🔄 Closed-Loop Drehzahlüberwachung
+
+> 🔶 **Teilweise umgesetzt:** Die Tachomessung funktioniert seit 1.1.1 mit dem Lüftertyp AxiRev 126 (`Lüfter Drehzahl`). Eine Regelung darauf gibt es derzeit nicht: Die Tacho-Korrektur aus 1.1.1 / 1.1.2 wurde in 1.1.3 durch eine feste Board-Kalibrierung ersetzt.
 
 * **Echtzeit-Tachomessung**: Kontinuierliches Monitoring der tatsächlichen Drehzahl über den GPIO20 Pulse-Counter bei 4-PIN PWM-Lüftern (z. B. AxiRev).
 * **Konstanter Volumenstrom**: Automatischer Ausgleich von Gegendruck bei starkem Wind oder zunehmender Filterverschmutzung.
@@ -108,6 +116,8 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🔌 Erweiterungen & Gebäudeautomations-Gateways
 
+> 🔶 **Teilweise umgesetzt:** Das SGP41 + SHT45-Board wird seit 0.10.36 als Alternative zum SCD43-Board unterstützt (VOC als CO2-Äquivalent, NOx-Stoßlüftung seit 0.10.38). Die Kombination beider Boards in einem Gerät ist noch offen.
+
 * **Mixed-Air VOC+CO2-Regelung**: Kombination von Sensirion SGP41 VOC/NOx-Messwerten mit SCD4x CO2-Daten für eine ganzheitliche Luftqualitätsregelung.
 * **Gebäudeleittechnik-Brücke (Modbus / KNX)**: Schnittstellen zur Einbindung von VentoSync in professionelle Gebäudeautomationssysteme zur gewerkeübergreifenden Abstimmung mit Heizung und Klimatechnik.
 
@@ -118,7 +128,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 > ✅ **Implementiert in Version 0.10.13.** Zur Referenz hier belassen; das Konzept wurde bei der Umsetzung geprüft und verfeinert.
 
 * **Intelligente Klima-Koordination**: Wenn eine Raumklimaanlage aktiv ist, drosselt VentoSync die Lüftung automatisch auf das Minimum, das für gesunde Raumluft (CO2-basiert) erforderlich ist — und verhindert so Energieverschwendung durch den Import heißer Außenluft. Wirkt ausschließlich als Modifikator der `Smart-Automatik`; manuelle Modi bleiben unberührt.
-* **Dedizierter Aktivierungsschalter**: Der Schalter `smart_climate_control` („Klima-Koordination") ermöglicht die geräteweise Aktivierung des HVAC-Koordinations-Features.
+* **Dedizierter Aktivierungsschalter**: Der Schalter `smart_climate_control` („Klima-Koordination") aktiviert das HVAC-Koordinations-Feature für den ganzen Raum (seit 0.10.22 per ESP-NOW synchronisiert).
 * **Reiner CO2-Luftqualitäts-Schutz**: Wechselt von Dual-PID (CO2 + Feuchte) auf eine gelockerte CO2-only-Regelschleife (Zielwert: 1200 ppm / DIN EN 13779 IDA 3) mit harter Lüfterstufen-Obergrenze (Standard: Stufe 3) und erzwungener Wärmerückgewinnung (kein Sommer-Bypass).
 * **Gesundheitsschutz**: Ein CO2-Notfall-Override (Standard 1500 ppm, Hysterese zurück auf 1200 ppm) und ein Schimmelschutz (≥ 70 % rH, solange die Außenluft trockener ist) heben die Einschränkungen automatisch auf. Ohne CO2-Messwert wird nie gedrosselt.
 * **Robuste Klima-Erkennung**: 120 s Freigabeverzögerung und Fail-Safe „Klima inaktiv" bei getrenntem Home Assistant; das HA-Mapping nutzt den gewählten `hvac_mode`, nicht die taktende Kompressor-`hvac_action`.

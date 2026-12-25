@@ -1,7 +1,7 @@
 
   > **⚙️ Voraussetzung für das Feuchte-Management: `sensor.outdoor_humidity` in Home Assistant**
   >
-  > Das Feuchte-Management benötigt eine Außenluftfeuchtigkeit aus Home Assistant. Der ESPHome-Code erwartet die Entity-ID `sensor.outdoor_humidity` (konfiguriert in `sensors_climate.yaml`). Es gibt zwei Wege, diesen Sensor bereitzustellen:
+  > Das Feuchte-Management benötigt eine Außenluftfeuchtigkeit aus Home Assistant. Der ESPHome-Code erwartet die Entity-ID `sensor.outdoor_humidity` (konfiguriert in `packages/integration/homeassistant.yaml`). Es gibt zwei Wege, diesen Sensor bereitzustellen:
   >
   > **Option A: Wetterdienst-Integration** (kein zusätzlicher Sensor nötig)
   >
@@ -31,10 +31,10 @@
   >         device_class: humidity
   > ```
   >
-  > **Alternativ:** Ändere direkt die `entity_id` in `sensors_climate.yaml` auf deinen Sensor:
+  > **Alternativ:** Wenn du die Firmware selbst baust, ändere direkt die `entity_id` in `packages/integration/homeassistant.yaml` auf deinen Sensor:
   >
   > ```yaml
   > entity_id: sensor.balkon_sht31_humidity  # statt sensor.outdoor_humidity
   > ```
   >
-  > 💡 **Ohne `sensor.outdoor_humidity`** funktioniert die Entfeuchtung trotzdem — der Outdoor-Check wird dann übersprungen und der PID regelt rein nach dem Innenfeuchte-Grenzwert.
+  > 💡 **Ohne `sensor.outdoor_humidity`** (fehlt oder `unavailable`) findet **keine Feuchteregelung** statt: Die Firmware kann nicht beurteilen, ob Außenluft den Raum trocknet, und ignoriert deshalb den Feuchtebedarf — ebenso den Schimmelschutz der Klima-Koordination. CO2-Regelung und Grundlüftung laufen weiter. Fehlen nur die Temperaturen, wird die relative statt der absoluten Feuchte verglichen.

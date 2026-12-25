@@ -6,7 +6,7 @@ sidebar_label: Sensoren
 Messwerte der verbauten Sensoren und daraus berechnete Größen. Alle Sensoren gelten **pro Gerät** — sie zeigen die eigenen Messwerte, nicht den Raum. Welche Sensoren eine Variante hat, steht unter [Hardware-Varianten](../konzepte/varianten.md).
 
 :::info Ausgefallene Sensoren
-Fällt ein Sensor aus oder fehlt die Sensorplatine, liefern SCD43, SHT45 und SGP41 nach 2 Minuten mit Lesefehlern **keinen Wert mehr** (in Home Assistant `unknown`) statt den letzten Wert einzufrieren. So regelt die Automatik nie nach veralteten Messwerten.
+Fällt ein Sensor aus oder fehlt die Sensorplatine, verwendet die Regelung die Werte von SCD43, SHT45 und SGP41 nach 2 Minuten mit Lesefehlern nicht mehr. `SCD41 …` und `SGP41 VOC CO2-Äquivalent` haben dann **keinen Wert mehr** (in Home Assistant `unknown`). `SHT45 …`, `SGP41 VOC Index` und `SGP41 NOx Index` können in Home Assistant dagegen den letzten Messwert weiter anzeigen.
 :::
 
 ## Berechnete Werte
@@ -101,4 +101,4 @@ Auf der Platine, alle Varianten.
 | BMP390 Luftdruck | `sensor.…_bmp390_luftdruck` | hPa | Absoluter Luftdruck; kompensiert die SCD43-Messung. |
 | BMP390 Temperatur | `sensor.…_bmp390_temperatur` | °C | Temperatur auf der Platine (Gehäusetemperatur, nicht Raumtemperatur — liegt 10–15 K über dem Raum und wird von der Regelung nie als Raumtemperatur verwendet). Überwacht das Netzteil: Warnung ab 50 °C, Not-Abschaltung ab 60 °C — siehe [Benachrichtigungen](../integration/actions.md#vom-gerät-ausgelöste-benachrichtigungen). |
 
-Aktualisierung alle 60 s.
+Aktualisierung: Luftdruck alle 60 s, Temperatur alle 5 min (Median über 5 Messungen).

@@ -3,6 +3,8 @@
 **ESPHome Wohnraumlüftung v2**  
 **Date**: 2026-02-06
 
+> ℹ️ **Status note:** record of the February 2026 prototype. Part list, designators and design differ from the manufactured boards: PCB v1.0 uses the MCP23017 for the buttons, AP63205 / AP63203 instead of the TSR 1-2450 and only one fan MOSFET (`QPWM1`); see the [BOM of 2026-03-01](../../EasyEDA-Pro/BOM_VentoSync_PWM_PCB_VentoSync-WRG_ESP32_PWM_2026-03-01.csv). The BME680 is no longer supported.
+
 ---
 
 ## 📋 Components NOT in BOM

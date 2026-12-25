@@ -78,7 +78,7 @@ Damit liegt auch die Position der Lüfterkabel fest (siehe [Einbaulage & Kabelsc
 | Nasen (links / rechts) | 4,6 mm breit × 0,7 mm radial × 12 mm hoch | `notch_w`, `key_clear`, `notch_depth`, `key_gap`, `key_h` |
 | Kabelschlitze | **−26° und −52°** (0° = 3 Uhr), 7 mm breit, volle Höhe, oben offen | `cable_angles`, `cable_w`, `fan_flipped` |
 | Schlitz −26° | bis zum Fenster offen (kein schmaler Ringrest) | `slot_merge` |
-| Luftöffnung (Bodenplatte) | Ø 116 mm — der Lüfterring liegt auf 1 mm Auflage | `bore_d` |
+| Luftöffnung (Bodenplatte) | Ø 116 mm — der Außenring des Lüfters (innen Ø ≈ 118 mm) liegt auf der Bodenplatte auf, die 1 mm weiter nach innen reicht | `bore_d` |
 | Schraublöcher | Ø 4,5 mm, Lochabstand 104,8 mm (4400er Serie), Dome Ø 10 mm | `hole_d`, `hole_pitch`, `boss_d` |
 | Klemmring | **128 × 128 × 3 mm**, Öffnung Ø 118 mm | `retainer_t`, `airflow_d` |
 | TPU-Platte (optional) | 125 × 125 × 1,5 mm | `decouple_t` (0 = ohne) |

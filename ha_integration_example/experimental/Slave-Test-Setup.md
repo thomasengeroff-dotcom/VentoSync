@@ -1,5 +1,7 @@
 # 🧪 Slave Test Setup (Simulation)
 
+> **Status: veraltet, mit der aktuellen Firmware nicht lauffähig.** `espslavetest.yaml` verweist auf Pfade und Helfer eines früheren Projektstands und verarbeitet die seit Protokoll v13 authentifizierten ESP-NOW-Pakete nicht. Die 1-Byte-Luftqualitätspakete für die Ampel sendet die Firmware nicht mehr. Der folgende Text beschreibt den damaligen Stand.
+
 Dieses Dokument beschreibt die `espslavetest.yaml` Konfiguration. Sie dient dazu, einen **zweiten Lüfter (Slave)** zu simulieren, ohne dass die komplette Hardware (Platine, Lüfter, Sensoren) angeschlossen sein muss.
 
 Das ist ideal, um die **ESP-NOW Synchronisation** und die **Luftqualitäts-Ampel** zu testen.

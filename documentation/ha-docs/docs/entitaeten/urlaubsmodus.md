@@ -20,7 +20,7 @@ Beide Einstellungen gelten **raumweit** (seit 0.10.52): Eine Änderung an einem 
 | Schritt | Verhalten |
 | --- | --- |
 | Helfer → `on` | Jedes Gerät sichert seinen aktuellen Modus und seine Stufe. Der Master jedes Raums schaltet den Raum auf `Urlaubsmodus Betriebsmodus` / `Urlaubsmodus Intensität`, die anderen Geräte übernehmen Modus **und** Stufe von ihm. |
-| Während des Urlaubs | Alle Geräte des Raums laufen auf der `Urlaubsmodus Intensität`; `Lüfter Intensität` zeigt diese Stufe. `Automatik-Status` zeigt `Urlaubsmodus → Stufe 3` (bei Intensität 3), `Automatik-Grund` ist `urlaub`. Ein Neustart (Gerät oder Home Assistant) ändert nichts. |
+| Während des Urlaubs | Alle Geräte des Raums laufen auf der `Urlaubsmodus Intensität`; `Lüfter Intensität` zeigt diese Stufe. `Automatik-Status` zeigt `Urlaubsmodus → Stufe 3` (bei Intensität 3), `Automatik-Grund` ist `urlaub`. Ausnahme: Mit dem Betriebsmodus `Smart-Automatik` ist die Intensität nur der Startwert, danach regelt die Automatik; bei `Aus` steht der Lüfter. Ein Neustart (Gerät oder Home Assistant) ändert nichts. |
 | Helfer → `off` | Der Master stellt den gesicherten Modus und die Stufe für den Raum wieder her. |
 | Helfer `unavailable` | Beendet den Urlaub **nicht** (z. B. während eines HA-Neustarts) — nur ein echtes `off`. |
 

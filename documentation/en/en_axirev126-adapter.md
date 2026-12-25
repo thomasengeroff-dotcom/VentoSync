@@ -77,7 +77,7 @@ This also fixes the position of the fan wires (see [Orientation & cable slots](#
 | Keys (left / right) | 4.6 mm wide × 0.7 mm radial × 12 mm high | `notch_w`, `key_clear`, `notch_depth`, `key_gap`, `key_h` |
 | Cable slots | **−26° and −52°** (0° = 3 o'clock), 7 mm wide, full height, open at the top | `cable_angles`, `cable_w`, `fan_flipped` |
 | Slot −26° | open up to the window (no narrow ring stub) | `slot_merge` |
-| Air opening (floor plate) | Ø 116 mm — the fan rim rests on a 1 mm ledge | `bore_d` |
+| Air opening (floor plate) | Ø 116 mm — the fan's outer ring (inner Ø ≈ 118 mm) rests on the floor plate, which projects 1 mm further inwards | `bore_d` |
 | Screw holes | Ø 4.5 mm, pitch 104.8 mm (4400 series), bosses Ø 10 mm | `hole_d`, `hole_pitch`, `boss_d` |
 | Retainer | **128 × 128 × 3 mm**, opening Ø 118 mm | `retainer_t`, `airflow_d` |
 | TPU plate (optional) | 125 × 125 × 1.5 mm | `decouple_t` (0 = without) |

@@ -41,7 +41,7 @@ Mode names are given in German as they appear on the device's Home Assistant and
 | change the **operating mode** | Press the **Mode button (M)** briefly – each press moves to the next mode |
 | ventilate **more or less** | Press the **Level button (+)** briefly (one level up) or hold it (levels cycle) |
 | **lock / unlock the buttons** (child lock) | Hold the **Mode button** for about **5 seconds** |
-| **restart** the unit | Hold the **Power button** for more than **10 seconds** |
+| **restart** the unit | Hold the **Power button** for more than **10 seconds**, then release it |
 | **see the current state** while the LEDs are dark | Press a button – or wait until something changes in the room |
 
 > [!IMPORTANT]
@@ -54,13 +54,13 @@ Mode names are given in German as they appear on the device's Home Assistant and
 
 The original VentoMaxx control panel is retained:
 
-- **3 buttons:** Power (I/O), Mode (M), Level (+)
+- **3 buttons** (label on the panel in brackets): Power ("ON/OFF"), Mode ("Progr."), Level (wedge symbol) – called Power (I/O), Mode (M) and Level (+) in this guide
 - **9 green LEDs:**
 
 | LED | Count | Purpose |
 | :--- | :---: | :--- |
 | **Power LED** | 1 | Ready indicator. Bright after an interaction, then permanently dim (10 %). |
-| **Master LED** (centre) | 1 | Glows dimly on the room's **Master unit** (device no. 1); shows errors and warnings by blink code on **every** unit. |
+| **Master LED** (far right, labelled "Master") | 1 | Glows dimly on the room's **Master unit** (device no. 1); shows errors and warnings by blink code on **every** unit. |
 | **Mode LED left** ("WRG") | 1 | Shows the operating mode together with the right mode LED. |
 | **Mode LED right** ("VEN") | 1 | Shows the operating mode together with the left mode LED. |
 | **Level LEDs** | 5 | Bar graph for fan level 1–10. |
@@ -79,7 +79,7 @@ The original VentoMaxx control panel is retained:
 | Action | Effect |
 | :--- | :--- |
 | **Short press** (up to 10 s) | Room **on**: switches to **Aus** (off – fans stop). <br>Room **off**: returns to the **last used mode** (factory default: Smart-Automatik). |
-| **Very long press** (over 10 s) | **Restarts** the unit. Mode and settings are kept. Useful if the unit stops responding or keeps reporting a connection error. |
+| **Very long press** (over 10 s) | **Restarts** the unit as soon as you release the button. Mode and settings are kept. Useful if the unit stops responding or keeps reporting a connection error. |
 
 > In **Aus** the sensors, Wi-Fi and the link to the other units stay active – the unit keeps measuring, only
 > the fans stop. There is no sleep or power-saving state.
@@ -88,15 +88,17 @@ The original VentoMaxx control panel is retained:
 
 | Action | Effect |
 | :--- | :--- |
-| **Short press** | Moves to the next mode:<br>**Smart-Automatik → Wärmerückgewinnung → Durchlüften → Stoßlüftung → Aus → Smart-Automatik …** |
+| **Short press** (tap, under about 0.3 s) | Moves to the next mode:<br>**Smart-Automatik → Wärmerückgewinnung → Durchlüften → Stoßlüftung → Aus → Smart-Automatik …** |
 | **Hold for about 5 s** | Toggles the **child lock** (see [Child Lock](#-child-lock)). The mode is **not** changed. |
+
+> A press that is longer than a tap but shorter than about 5 s has no effect.
 
 ### Level (+) – fan strength
 
 | Action | Effect |
 | :--- | :--- |
 | **Short press** | One level up (1 → 2 → … → 10 → 1). |
-| **Hold** | After about 0.75 s the levels cycle automatically (about 2 levels per second): up to 10, then back down to 1, and so on. **Release** when the desired level is reached. |
+| **Hold** | After about 0.75 s the levels cycle automatically (about 2 levels per second): up to 10, then back down to 1, and so on (the next hold continues in the last direction). **Release** when the desired level is reached. |
 
 Good to know:
 
@@ -219,10 +221,11 @@ Good to know:
 | After an interaction (for 30 s) | bright | Master unit: dim on · others: off | mode (see above) | level |
 | Idle (after 30 s) | dim (10 %) | Master unit: dim on · others: off | off | off |
 | Mode **Aus** | bright, then dim | as above | off | off |
-| Power-up / restart (about 3 s) | all LEDs bright (LED self-test) | | | |
+| Power-up / restart, once Wi-Fi is connected (about 3 s) | all LEDs bright (LED self-test) | | | |
 
 - The **maximum LED brightness** (5–100 %, default 80 %) is set in Home Assistant or the web dashboard and
-  applies to the whole room.
+  applies to the whole room. The pulsing mode LED in Smart-Automatik and the blink codes of the Master LED ignore it
+  (always up to full brightness).
 - When someone changes the mode or level on another unit in the room, **all units in the room light up
   together** and show the new state for 30 seconds.
 
@@ -237,13 +240,13 @@ Good to know:
 
 ## 🚨 Master LED Error and Warning Codes
 
-Faults and special states are shown by the **centre Master LED** with a repeating blink pattern. The codes
+Faults and special states are shown by the **Master LED** (far right) with a repeating blink pattern. The codes
 appear on **every** unit (not only the Master) and regardless of whether the panel is currently dimmed.
 
 | Pattern | Meaning | Cause | What to do |
 | :--- | :--- | :--- | :--- |
 | **2× long** (0.5 s each), then 5 s pause | **Lost connection to a partner unit** | A unit of the same room has not reported for more than 3 minutes (e.g. no power, defective, out of range). Only active when "ESP-NOW Peerprüfung" (peer check) is switched on in Home Assistant (on by default); at the earliest 3 minutes after start-up. | Check that all units of the room have power (Power LED lit?). Restart the affected unit if necessary (Power > 10 s). If a unit is permanently out of service, switch off the peer check in Home Assistant. |
-| **3× long** (0.5 s each), then 5 s pause | **Wi-Fi connection lost** | The unit has been connected to neither Wi-Fi nor Home Assistant for more than 30 seconds. | Check router / Wi-Fi. Ventilation **continues normally**; coordination between the units of the room also works without Wi-Fi. If the unit cannot rejoin the Wi-Fi at all, it opens its own hotspot for reconfiguration (see [Troubleshooting](#️-troubleshooting)). |
+| **3× long** (0.5 s each), then 5 s pause | **Wi-Fi connection lost** | The unit has been connected to neither Wi-Fi nor Home Assistant for more than 30 seconds. | Check router / Wi-Fi. Ventilation continues, and coordination between the units of the room also works without Wi-Fi. As long as there is no Wi-Fi, however, the unit **restarts itself about every 5 minutes** (short interruption). If it cannot rejoin the Wi-Fi at all, it opens its own hotspot for reconfiguration (see [Troubleshooting](#️-troubleshooting)). |
 | **4× very fast** (0.1 s each), then 2 s pause, **full brightness** | **Overheating warning** | The temperature inside the unit is **50–60 °C** (power supply limit range). | Find the heat source (direct sun on the indoor unit, heating, covered vents). The warning clears automatically below 48 °C. **At 60 °C the unit shuts down for protection** (see below). |
 | **Slow pulse** (1 s on, 2 s off) | **Window open – ventilation paused** | Home Assistant reports an open window in the room; after 5 s all fans of the room stop. The pulse is shown for only about **30 seconds** (then off so it does not disturb at night) – the pause itself continues. | Close the window – ventilation resumes automatically in the selected mode. |
 | **Permanently dim on** | **No error** – this unit is the room's **Master** | – | – |
@@ -273,7 +276,7 @@ usable.
 | :--- | :--- | :--- |
 | **Enable** | Hold the **Mode button** for about **5 seconds** | all LEDs flash **2×** |
 | **Disable** | Hold the **Mode button** again for about **5 seconds** | all LEDs flash **2×** |
-| Press a button while locked | – | all LEDs flash **3× quickly**, nothing happens |
+| Press a button briefly while locked | – | all LEDs flash **3× quickly**, nothing happens |
 
 - The Mode button can still be held for 5 seconds while locked – this is the only way to release the lock on
   the unit itself.
@@ -300,7 +303,9 @@ coordinate directly by radio – even without a Wi-Fi router.
 
 ## 🔌 Power-Up, Restart and Power Failure
 
-1. After power-up (or a restart) **all LEDs light up brightly for about 3 seconds** (self-test).
+1. After power-up (or a restart) **all LEDs light up brightly for about 3 seconds** (self-test) as soon as the unit has
+   connected to the Wi-Fi. The same happens whenever the Wi-Fi connection is re-established. Without Wi-Fi there is
+   no self-test.
 2. The panel then shows the current mode and level and dims after 30 s.
 3. During the first 10 seconds the Level button is ignored.
 4. Mode, level and child lock survive restarts and power failures. A restarting unit adopts the state of the
@@ -320,6 +325,7 @@ on the unit:
 | **Summer cooling** in Smart-Automatik | Constant airflow, left mode LED keeps pulsing | Normal, the automatic returns to heat recovery by itself. |
 | **Vacation mode** (via Home Assistant) | By default Stoßlüftung at level 1 (right mode LED, level LED 1 dim) | Ended via Home Assistant; the unit then restores the previous mode. |
 | **Air conditioning active** (climate coordination) | Smart-Automatik ventilates at most at level 3 | With very high CO2 or humidity the unit still ramps up. |
+| **NOx boost** (SGP41 sensor board only, off by default) | Smart-Automatik ramps up to its maximum level (factory default 7) | For combustion gases, e.g. from a gas hob; ends on its own after 60 minutes at the latest. |
 | **Overheating** | Master LED 4× fast, or unit completely dark | See [Emergency shutdown](#emergency-shutdown-on-overheating-above-60-c). |
 
 > The **filter change reminder** (after about 1 year of runtime or 3 years) is **not** shown on the unit; it is
@@ -335,14 +341,15 @@ on the unit:
 | **All** LEDs dark, including the Power LED | No power, or emergency shutdown due to overheating (up to 60 min) | Check the circuit breaker. If overheated, wait and remove the cause. |
 | Fan stopped, mode LED lit | Stoßlüftung pause, window open, or brief direction change (Wärmerückgewinnung) | Normal. |
 | Fan stopped, both mode LEDs off | Mode **Aus** | Press the Power button briefly. |
+| Mode button does not respond | Pressed too long (longer than a tap, but less than 5 s) or child lock (3× flash) | Tap the button briefly / release the lock. |
 | Level button does not respond | Mode **Aus**, unit just started (< 10 s) or child lock (3× flash) | Switch on / wait briefly / release the lock. |
 | Level jumps back in Smart-Automatik | The automatic sets the level itself | For a fixed level choose **Wärmerückgewinnung**. |
 | Durchlüften ends "by itself" | 30-minute timer expired | Normal; change the duration in Home Assistant / web dashboard (0 = unlimited). |
 | All LEDs flash 3× on every press | Child lock active | Hold the Mode button for 5 s. |
 | Another unit in the room changes too | Room-wide coordination | Normal and intended. |
-| Master LED keeps blinking 3× | No Wi-Fi | Check the router. If the Wi-Fi was changed: on your phone, look for the Wi-Fi **"VentoSync Hotspot"** (password `ventosync`), connect and enter your home Wi-Fi in the window that opens (otherwise `192.168.4.1`). |
+| Master LED keeps blinking 3× | No Wi-Fi | Check the router. If the Wi-Fi was changed: on your phone, look for the Wi-Fi **"ventosync Hotspot"** (appears after about 1.5 minutes without Wi-Fi; password `ventosync`, for self-compiled firmware the `appw` value from `secrets.yaml`), connect and enter your home Wi-Fi in the window that opens (otherwise `192.168.4.1`). |
 | Master LED keeps blinking 2× | Partner unit not reporting | Check / restart the partner unit. |
-| Unit does not respond at all | Software hang | Hold the Power button > 10 s (restart). If that does not help: switch the circuit breaker off and on again. |
+| Unit does not respond at all | Software hang | Hold the Power button > 10 s and release it (restart). If that does not help: switch the circuit breaker off and on again. |
 
 ---
 
