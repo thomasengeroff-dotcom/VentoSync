@@ -9,7 +9,7 @@
 // Description: ESP-NOW tests with several simulated devices in one room.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 
 #include "room.h"

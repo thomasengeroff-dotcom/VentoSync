@@ -9,7 +9,7 @@
 // Description: A room with several paired devices and checks shared by the simulation tests.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 

@@ -698,7 +698,7 @@
     }
     async function firmwareInstall() {
       const to = STATE.update.latest;
-      if (!confirm(`Version ${to} jetzt installieren?\n\nDie Lüftung steht dabei ein bis zwei Minuten still, alle Einstellungen bleiben erhalten. Alle Geräte eines Raums sollten dieselbe Version haben.`)) return;
+      if (!confirm(`Version ${to} jetzt installieren?\n\nDas dauert ein bis zwei Minuten. Solange regelt das Gerät nicht, danach startet es neu. Alle Einstellungen bleiben erhalten. Alle Geräte eines Raums sollten dieselbe Version haben.`)) return;
       if (await sendSet('firmware_install', 1, document.getElementById('btn_firmware_install'), true)) {
         FW_JOB = {to: to, at: Date.now()};
         renderUpdate(STATE);
@@ -1296,11 +1296,11 @@
             und teilen ihre Sensorwerte per ESP-NOW – direkt von Gerät zu Gerät, ohne WLAN-Router. Geräte anderer Räume beeinflussen sich nicht.</p>
           ${wizRow('Stockwerk-ID', wizInput('wiz_floor', 'config_floor_id', d.config_floor_id, '', 1), '', 0)}
           ${wizRow('Raum-ID', wizInput('wiz_room', 'config_room_id', d.config_room_id, '', 1), '', 0)}
-          ${d.room_key_custom === undefined ? '' : wizRow('Raumschlüssel', `<span class="flex items-center gap-2 min-w-0">
+          ${d.room_key_custom === undefined ? '' : wizRow('Raumschlüssel', '', `<span class="flex items-center gap-2 mb-2">
               <input type="text" id="wiz_room_key" maxlength="${((META.texts || {}).room_key || [0, 32])[1]}" autocomplete="off" spellcheck="false"
-                placeholder="${d.room_key_custom ? 'gesetzt – leer = unverändert' : 'optional'}" class="${INPUT_CLS} w-56 min-w-0">
-              <button onclick="roomKeyFill('wiz_room_key')" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors shrink-0">Erzeugen</button></span>`,
-              'Empfohlen, wenn Nachbarn ebenfalls VentoSync nutzen könnten: Nur Geräte mit demselben Schlüssel hören aufeinander. Beim ersten Gerät „Erzeugen“ antippen und den Schlüssel notieren (er wird nicht wieder angezeigt), bei den weiteren denselben eintragen. Ohne Eingabe gilt der Standard der Firmware, der öffentlich ist.', 0)}
+                placeholder="${d.room_key_custom ? 'gesetzt – leer = unverändert' : 'optional'}" class="${INPUT_CLS} flex-1 min-w-0">
+              <button onclick="roomKeyFill('wiz_room_key')" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors shrink-0">Erzeugen</button></span>
+              Empfohlen, wenn Nachbarn ebenfalls VentoSync nutzen könnten: Nur Geräte mit demselben Schlüssel hören aufeinander. Beim ersten Gerät „Erzeugen“ antippen und den Schlüssel notieren (er wird nicht wieder angezeigt), bei den weiteren denselben eintragen. Ohne Eingabe gilt der Standard der Firmware, der öffentlich ist.`, 0)}
           <p class="text-xs text-gray-500">Die Nummern sind frei wählbar, müssen aber auf allen Geräten eines Raums gleich sein und sich von
             anderen Räumen unterscheiden – z. B. Stockwerk 1 = Erdgeschoss, Raum 2 = Wohnzimmer. 0 ist hier nicht möglich: Mit Stockwerk
             oder Raum 0 sendet das Gerät keine Suchrufe nach anderen Geräten. Nach „Weiter“ sucht das Gerät die übrigen Geräte dieses Raums.</p>`;
