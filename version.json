@@ -1,5 +1,5 @@
 {
-    "project_version": "1.1.8",
+    "project_version": "1.1.9",
     "project_date": "2026-12-25",
-    "project_description": "Bug fix: vacation mode switched in Home Assistant while a device was off is applied after its restart."
+    "project_description": "A failed CO2 / VOC sensor is shown in the Automatik-Status and as a Home Assistant binary sensor."
 }
