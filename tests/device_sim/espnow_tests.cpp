@@ -12,61 +12,10 @@
 // Modified:    2026-12-25
 // ==========================================================================
 
-#include <chrono>
-#include <iostream>
-
-#include "sim.h"
-#include "ventilation_group/ventilation_packet.h"
+#include "room.h"
 #include "ventilation_logic/room_settings.h"
 
-using namespace sim;
-
 namespace {
-
-constexpr const char *MODES[] = {"Smart-Automatik", "Wärmerückgewinnung", "Durchlüften", "Stoßlüftung", "Aus"};
-enum { AUTO, WRG, VENT, STOSS, AUS };
-
-/// True if a HA number shows this integer value (false for NaN = no state).
-bool shows(float state, int value) { return std::abs(state - static_cast<float>(value)) < 0.01f; }
-
-/// Master (ID 1, phase A) + slaves (ID 2…, phase B, A, …), booted and paired.
-struct Room : World {
-  explicit Room(int devices = 2, uint32_t seed = 1) : World(seed) {
-    for (int i = 0; i < devices; i++) add(i + 1, i % 2 == 0);
-    for (auto &n : nodes) n->power_on();
-    run(20 * SECOND);
-    for (auto &n : nodes) CHECK_EQ(n->state().peer_cache, nodes.size() - 1);
-  }
-  Node &master() { return *nodes[0]; }
-  Node &slave(int i = 0) { return *nodes[static_cast<size_t>(i) + 1]; }
-
-  /// All powered units show the same mode everywhere a user can see it.
-  std::string mode_mismatch(int mode) {
-    for (auto &n : nodes) {
-      if (!n->powered()) continue;
-      const Snapshot s = n->state();
-      if (s.mode_index != mode || s.mode_select != MODES[mode] || s.auto_active != (mode == AUTO) ||
-          (mode == AUS) != (s.mode == esphome::MODE_OFF) || (mode == VENT) != (s.mode == esphome::MODE_VENTILATION) ||
-          (mode == STOSS) != (s.mode == esphome::MODE_STOSSLUEFTUNG))
-        return "device " + std::to_string(s.device_id) + ": index " + std::to_string(s.mode_index) + ", select '" +
-               s.mode_select + "', state machine " + std::to_string(s.mode) + ", expected " + MODES[mode];
-    }
-    return "";
-  }
-  std::string level_mismatch(int level) {
-    for (auto &n : nodes) {
-      if (!n->powered()) continue;
-      const Snapshot s = n->state();
-      if (s.level != level || s.level_cached != level || !shows(s.level_display, level))
-        return "device " + std::to_string(s.device_id) + ": level " + std::to_string(s.level) + ", cached " +
-               std::to_string(s.level_cached) + ", shown " + show(s.level_display) + ", expected " + show(level);
-    }
-    return "";
-  }
-};
-
-#define CHECK_MODE(room, mode) do { const auto m = (room).mode_mismatch(mode); CHECK_MSG(m.empty(), m); } while (0)
-#define CHECK_LEVEL(room, level) do { const auto m = (room).level_mismatch(level); CHECK_MSG(m.empty(), m); } while (0)
 
 esphome::VentilationPacket packet_of(const Bytes &b) {
   esphome::VentilationPacket p;
@@ -850,39 +799,4 @@ SIM_TEST(attack_random_frames_and_flood) {
   r.master()->select_mode(MODES[VENT]);
   r.run(2 * SECOND);
   CHECK_MODE(r, VENT);
-}
-
-int main(int argc, char **argv) {
-  const std::string filter = argc > 1 ? argv[1] : "";
-  int failed = 0, bugs = 0, count = 0;
-  for (const Test &t : tests) {
-    if (std::string(t.name).find(filter) == std::string::npos) continue;
-    count++;
-    const auto start = std::chrono::steady_clock::now();
-    std::string error;
-    try {
-      t.fn();
-    } catch (const std::exception &e) {
-      error = e.what();
-    }
-    const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    const char *result = error.empty() ? "[PASS]" : "[FAIL]";
-    if (t.known_bug != nullptr) {
-      if (error.empty()) {
-        result = "[FAIL]";
-        error = "known bug no longer reproduces: turn it into a SIM_TEST";
-      } else {
-        result = "[BUG ]";
-        error = std::string(t.known_bug) + "\n       " + error;
-        bugs++;
-      }
-    }
-    if (std::strcmp(result, "[FAIL]") == 0) failed++;
-    std::printf("%s %-62s %5.1f s\n", result, t.name, s);
-    if (!error.empty()) std::printf("       %s\n", error.c_str());
-    std::fflush(stdout);
-  }
-  std::printf("\n%d ESP-NOW simulation tests: %d passed, %d known bugs, %d failed\n", count, count - failed - bugs, bugs,
-              failed);
-  return failed == 0 && count > 0 ? 0 : 1;
 }

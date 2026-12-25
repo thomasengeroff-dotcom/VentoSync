@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and runs the ESP-NOW multi-device simulation (see README.md).
+# Builds and runs the multi-device simulation (see README.md).
 #   ./tests/device_sim/run.sh [--coverage] [test name filter]
 set -euo pipefail
 
@@ -38,10 +38,12 @@ for f in ventilation_logic/ventilation_logic ventilation_group/ventilation_state
   "$CXX" "${FLAGS[@]}" -Icomponents -fPIC -fvisibility=hidden -fno-gnu-unique -c "components/$f.cpp" \
       -o "$OUT/$(basename "$f").o" &
 done
-"$CXX" "${FLAGS[@]}" -Icomponents "-DSIM_OUT_DIR=\"$OUT\"" -c "$SRC/espnow_tests.cpp" -o "$OUT/espnow_tests.o" &
+for f in main espnow_tests auto_tests unit_tests; do
+  "$CXX" "${FLAGS[@]}" -Icomponents "-DSIM_OUT_DIR=\"$OUT\"" -c "$SRC/$f.cpp" -o "$OUT/$f.o" &
+done
 for job in $(jobs -p); do wait "$job"; done
 
 "$CXX" "${FLAGS[@]}" -shared -Wl,-Bsymbolic -o "$OUT/device.so" "$OUT/device.o" "$OUT/ventilation_logic.o" \
     "$OUT/ventilation_state_machine.o"
-"$CXX" "${FLAGS[@]}" -o "$OUT/espnow_tests" "$OUT/espnow_tests.o" -ldl
-"$OUT/espnow_tests" "$@"
+"$CXX" "${FLAGS[@]}" -o "$OUT/sim_tests" "$OUT/main.o" "$OUT/espnow_tests.o" "$OUT/auto_tests.o" "$OUT/unit_tests.o" -ldl
+"$OUT/sim_tests" "$@"

@@ -87,9 +87,13 @@ inline void esp_restart() { fake::host->restart(); }
 inline uint32_t esp_get_free_heap_size() { return 200000; }
 enum gpio_num_t { GPIO_NUM_3 = 3, GPIO_NUM_14 = 14 };
 enum gpio_mode_t { GPIO_MODE_OUTPUT };
-inline esp_err_t gpio_reset_pin(gpio_num_t) { return ESP_OK; }
-inline esp_err_t gpio_set_direction(gpio_num_t, gpio_mode_t) { return ESP_OK; }
-inline esp_err_t gpio_set_level(gpio_num_t, uint32_t) { return ESP_OK; }
+namespace fake {
+inline std::map<int, uint32_t> gpio_level;  ///< Pins driven as outputs
+inline std::map<int, bool> gpio_output;
+}
+inline esp_err_t gpio_reset_pin(gpio_num_t pin) { fake::gpio_output[pin] = false; return ESP_OK; }
+inline esp_err_t gpio_set_direction(gpio_num_t pin, gpio_mode_t) { fake::gpio_output[pin] = true; return ESP_OK; }
+inline esp_err_t gpio_set_level(gpio_num_t pin, uint32_t level) { fake::gpio_level[pin] = level; return ESP_OK; }
 #define pdMS_TO_TICKS(x) (x)
 inline void vTaskDelay(uint32_t) {}
 
@@ -218,9 +222,15 @@ class EntityBase {
 namespace sensor {
 class Sensor : public EntityBase {
  public:
-  void publish_state(float v) { state = v; has_state_ = true; }
-  void internal_send_state_to_frontend(float v) { publish_state(v); }
+  void publish_state(float v) { internal_send_state_to_frontend(v); }
+  void internal_send_state_to_frontend(float v) {
+    state = v;
+    has_state_ = true;
+    for (auto &fn : callbacks) fn(v);
+  }
+  void add_on_state_callback(std::function<void(float)> fn) { callbacks.push_back(std::move(fn)); }
   float state = NAN;
+  std::vector<std::function<void(float)>> callbacks;
 };
 }  // namespace sensor
 namespace binary_sensor {
@@ -384,24 +394,68 @@ namespace climate {
 enum ClimateMode { CLIMATE_MODE_OFF, CLIMATE_MODE_COOL };
 }
 namespace pid {
-/// Proportional part only: the integral moves the level over hours and is ESPHome code.
+/// PIDController::update() + PIDClimate::update_pid_() of the pinned ESPHome version without the
+/// D part, with the parameters of packages/actuators/logic_pid.yaml (COOL only, ki_multiplier 0).
 class PIDClimate {
  public:
   struct Call {
     PIDClimate *parent;
     void set_target_temperature(float v) { parent->target_temperature = v; }
     void set_mode(climate::ClimateMode v) { parent->mode = v; }
-    void perform() {}
+    void perform() { if (parent->mode == climate::CLIMATE_MODE_OFF) parent->output(0.0f); }
   };
   Call make_call() { return Call{this}; }
-  void reset_integral_term() { integral_resets++; }
-  float output(float value, float kp) const {
-    if (mode != climate::CLIMATE_MODE_COOL || std::isnan(value)) return 0.0f;
-    return std::clamp((value - target_temperature) * kp, 0.0f, 1.0f);
+  void reset_integral_term() { integral = 0.0f; }
+  /// Codegen: sensor, output, control and deadband parameters; setup() starts in COOL.
+  void configure(sensor::Sensor *source, std::function<void(float)> out, float kp, float ki, float deadband,
+                 float default_target) {
+    output = std::move(out);
+    kp_ = kp;
+    ki_ = ki;
+    deadband_ = deadband;
+    target_temperature = default_target;
+    mode = climate::CLIMATE_MODE_COOL;
+    source->add_on_state_callback([this](float v) { update(v); });
   }
-  float target_temperature = NAN;
+  float target_temperature = NAN, integral = 0.0f;
   climate::ClimateMode mode = climate::CLIMATE_MODE_OFF;
-  int integral_resets = 0;
+  std::function<void(float)> output;
+
+ private:
+  void update(float value) {
+    float u = 0.0f;  // NaN input or target: outputs off, controller untouched
+    if (!std::isnan(value) && !std::isnan(target_temperature)) u = controller(target_temperature - value);
+    output(mode == climate::CLIMATE_MODE_OFF || u >= 0.0f ? 0.0f : std::min(1.0f, -u));
+  }
+  float controller(float error) {
+    const uint32_t now = millis();
+    const float dt = last_ms_ == 0 ? 0.0f : static_cast<float>(now - last_ms_) / 1000.0f;
+    last_ms_ = now;
+    const bool in_deadband = -deadband_ < -error && -error < deadband_;
+    constexpr float KP_MULTIPLIER = 0.1f;  // default of deadband_parameters
+    float p = kp_ * error;
+    if (in_deadband) {
+      p *= KP_MULTIPLIER;
+    } else {
+      const float threshold = error < 0 ? deadband_ : -deadband_;
+      p += (threshold - KP_MULTIPLIER * threshold) * kp_;
+      integral += error * dt * ki_;
+    }
+    integral = std::clamp(integral, -1.0f, 0.0f);  // min_integral / max_integral
+    const size_t samples = in_deadband ? 1 : 5;    // output_averaging_samples
+    if (samples == 1) {
+      window_.clear();
+      return p + integral;
+    }
+    while (window_.size() >= samples) window_.pop_front();
+    window_.push_back(p + integral);
+    float sum = 0.0f;
+    for (float v : window_) sum += v;
+    return sum / static_cast<float>(window_.size());
+  }
+  float kp_ = 0.0f, ki_ = 0.0f, deadband_ = 0.0f;
+  uint32_t last_ms_ = 0;
+  std::deque<float> window_;
 };
 }  // namespace pid
 struct ESPTime {

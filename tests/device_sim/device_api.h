@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,12 @@ class Host {
   virtual bool nvs_load(const std::string &key, Bytes &value) = 0;
   virtual void nvs_save(const std::string &key, const Bytes &value) = 0;
   virtual void log(char level, const char *tag, const std::string &text) = 0;
+};
+
+/// One front panel LED as the user sees it.
+struct Led {
+  float brightness = 0;  ///< 0 = off
+  std::string effect = "None";
 };
 
 /// Observable state of a device: what the user, Home Assistant and the peers see.
@@ -71,18 +78,40 @@ struct Snapshot {
   size_t peers = 0;          ///< VentilationController::peers (dashboard, fusion)
   size_t peer_cache = 0;     ///< Unicast targets
   std::string peers_nvs;
-  std::string auto_reason;
+  std::string auto_reason;   ///< Automatik-Grund
+  std::string auto_status;   ///< Automatik-Status
+  std::string hvac_status;   ///< Klima-Koordination Status
+  std::vector<std::string> events;  ///< Lüftung Ereignis, since boot
+  float co2_setpoint = NAN;  ///< Target of the CO2 PID
+  float effective_co2 = NAN;
+  float temp_out = NAN, temp_in = NAN;  ///< Filtered NTCs
+  float efficiency = NAN, energy_wh = NAN, supply_temp = NAN;  ///< Last heat recovery cycle
+  float rpm = NAN;           ///< Lüfter Drehzahl
+  bool nox_active = false;   ///< This unit's own NOx boost
+  std::map<std::string, Led> leds;  ///< "power", "master", "wrg", "vent", "l1" ... "l5"
+  float pwm_hz = NAN;
+  bool external_antenna = false;    ///< PCB v1.0: RF switch on, U.FL selected
+  float filter_hours = 0;
+  int filter_changed = 0;           ///< Unix time of the last filter change
+  std::string config_summary, phase;
+  float live_efficiency = NAN;
   std::vector<int> peer_ids;
   std::vector<std::string> peer_names;
 };
 
-/// Sensor values as the drivers would publish them (NaN = not fitted).
+/// The world around a unit (NaN = sensor not fitted). The device samples it at the
+/// intervals of the YAML packages and through their filters.
 struct Sensors {
-  float co2 = NAN, humidity = NAN, room_temp = NAN;
-  float outdoor_humidity = NAN, ntc_out = NAN, ntc_in = NAN;
+  float co2 = NAN, humidity = NAN, room_temp = NAN;  ///< Sensor board at H2
+  float outdoor_humidity = NAN;                      ///< From Home Assistant
+  float ntc_out = NAN, ntc_in = NAN;                 ///< True outdoor / room air temperature at the unit
   float nox_index = NAN;
   bool presence = false;
-  bool summer = false;
+  bool summer = false;                               ///< From Home Assistant (Sommerbetrieb)
+  bool board_error = false;                          ///< I2C read errors of the board at H2
+  float tacho_rpm = 0.0f;
+  float board_temp = 35.0f;                          ///< BMP390 next to the power supply
+  int unix_time = 0;                                 ///< SNTP, 0 = no internet
 };
 
 class Device {
@@ -113,6 +142,9 @@ class Device {
   virtual void set_vacation(bool on) = 0;
   virtual void push_window(bool open) = 0;  ///< HA API action set_window_open
   virtual void push_ac(bool active) = 0;    ///< HA API action set_ac_active
+  virtual void select_fan_type(const std::string &option) = 0;       ///< HA select "Lüftertyp"
+  virtual void select_vacation_mode(const std::string &option) = 0;  ///< HA select "Urlaubsmodus Betriebsmodus"
+  virtual void freeze_controller() = 0;     ///< The controller's loop() is never called again
   virtual void discover() = 0;              ///< HA button "Force ESPNOW Discovery"
 
   // Wire access for forged / damaged packets

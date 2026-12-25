@@ -14,6 +14,7 @@
 #pragma once
 
 #include <dlfcn.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <filesystem>
@@ -98,8 +99,6 @@ class Node final : public Host {
 
 class World {
  public:
-  static constexpr uint64_t STEP = 50;
-
   explicit World(uint32_t seed = 1) : rng(seed) {}
 
   /// Adds a configured unit (as after the setup wizard); it is still switched off.
@@ -134,7 +133,7 @@ class World {
   }
 
   void step() {
-    now += STEP;
+    now += step_ms;
     std::vector<Frame> due;
     std::swap(due, air);
     for (auto &f : due) deliver(f);
@@ -154,6 +153,8 @@ class World {
   }
 
   uint64_t now = 0;
+  uint64_t step_ms = 50;       ///< Main loop period and radio latency; larger for runs over days
+  bool record = true;          ///< Keep every frame in `sniffed`
   std::vector<std::unique_ptr<Node>> nodes;
   std::vector<Frame> air;
   std::vector<Frame> sniffed;  ///< Every frame sent (an attacker's recording)
@@ -187,7 +188,7 @@ inline void Node::power_on(uint32_t uptime, int reset_reason) {
   booted_at = world_.now;
   restart_requested = false;
   // A private copy of the library = fresh RAM. It stays loaded until the process ends.
-  const std::string path = std::string(OUT_DIR) + "/tmp/device" + std::to_string(++copies) + ".so";
+  const std::string path = std::string(OUT_DIR) + "/tmp/device" + std::to_string(getpid()) + "_" + std::to_string(++copies) + ".so";
   std::filesystem::copy_file(std::string(OUT_DIR) + "/device.so", path, std::filesystem::copy_options::overwrite_existing);
   void *lib = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
   if (lib == nullptr) throw std::runtime_error(dlerror());
@@ -206,8 +207,10 @@ inline uint32_t Node::millis() {
 inline uint32_t Node::random() { return static_cast<uint32_t>(world_.rng()); }
 inline void Node::radio_send(const Mac &dest, const Bytes &frame, std::function<void(int)> ack) {
   Frame f{world_.now, mac(), dest, frame, std::move(ack), booted_at};
-  world_.sniffed.push_back(f);
-  world_.sniffed.back().ack = nullptr;
+  if (world_.record) {
+    world_.sniffed.push_back(f);
+    world_.sniffed.back().ack = nullptr;
+  }
   world_.air.push_back(std::move(f));
 }
 
