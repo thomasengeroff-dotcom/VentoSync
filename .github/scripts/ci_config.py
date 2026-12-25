@@ -10,7 +10,7 @@
 # Description: Single source for the firmware variant list (.github/variants.json)
 #              and consistency checks between YAML and C++ defaults.
 # Created:     2026-10-18
-# Modified:    2026-12-20
+# Modified:    2026-12-26
 # ==========================================================================
 """CI configuration helper (dependency-free, Python >= 3.8).
 
@@ -26,6 +26,8 @@ Subcommands (run from the repository root):
                     - name == firmware_variant substitution of the variant,
                     - every variant has a row in the CLAUDE.md variant table,
                     - generated variant files are not tracked by git,
+                    - every variant states its entry in the web installer
+                      (``installer``: board and texts, or false),
                     - default_* / hvac_default_* substitutions in
                       packages/base/ventosync_core.yaml equal the C++
                       constants (defaults.h, hvac_coordinator.h, fan_profile.h, ...),
@@ -242,6 +244,10 @@ def cmd_check() -> int:
     if not table:
         errors.append("CLAUDE.md: variant table ('| Variant YAML ...') not found")
     for v in variants:
+        installer = v.get("installer")
+        if installer is not False and not (isinstance(installer, dict) and installer.get("board") in ("v1", "v2")
+                                           and installer.get("de") and installer.get("en")):
+            errors.append(f"variants.json: {v['name']}: installer needs board (v1 / v2), de and en, or false")
         if "generate" in v:
             if not (ROOT / v["generate"]["from"]).exists():
                 errors.append(f"{v['yaml']}: generate.from {v['generate']['from']} does not exist")

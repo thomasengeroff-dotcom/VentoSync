@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-26
+
+The ready-made firmware can now be used by everyone: installable from the browser, without a key nobody knows, and with updates
+that also work without Home Assistant.
+
+> **Updating existing devices:** install this version with the update entity in Home Assistant. Afterwards Home Assistant asks
+> **once per device** (*Settings → Devices & services*) to confirm that the encryption key was removed, and sets its own key.
+> Entities, history and automations stay as they are. Until you confirm, the device is not available in Home Assistant; the
+> ventilation keeps running.
+
+### Added
+
+- **Install from the browser.** The [web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/) flashes a new board over
+  USB with Chrome or Edge: choose board and sensors, enter the Wi-Fi, done. It always offers the latest release.
+- **Updates without Home Assistant.** The web dashboard shows new releases under *Gerät & System* with a link to the changes and
+  installs them after a confirmation.
+- **Own ESP-NOW room key.** Set or generate it in the setup wizard or under *Gerätekonfiguration → Raumschlüssel* (12–32
+  characters, the same on all devices of the room). It keeps a neighbour's VentoSync with the same floor and room ID out and
+  survives updates. Without one everything stays as before. The dashboard warns when a device with another key uses the same IDs.
+- **Reset the Home Assistant key.** Button in the web dashboard for the case that Home Assistant was set up anew without a backup.
+
+### Changed
+
+- **No API key in the firmware.** Releases carried a fixed key that was never published, so only the maintainer could add them to
+  Home Assistant. Home Assistant now generates a key per device on the first connection.
+- **Direct uploads from the LAN** (`esphome run`, `upload_all.sh`) no longer need a key. A device that still runs ≤ 1.1.x rejects
+  them; update it once with the update entity.
+- `api_encryption_key` in `secrets.yaml` and the repository secret `API_ENCRYPTION_KEY` are no longer used. Your own build can still
+  use a fixed key (README, *OTA Security*).
+
+### Security / Stability
+
+- **M-1:** the API key in the public release binaries was the same for every device and could be extracted. It is gone. In exchange
+  the first Home Assistant in the network that connects to a new device sets the key, and firmware uploads from the LAN are
+  accepted without a key: the LAN is the trust boundary, as for the web dashboard.
+
+No ESP-NOW protocol change — devices can be updated individually.
+
 ## [1.1.10] - 2026-12-26
 
 Five fixes for errors found with the device simulation, most of them in rooms with several devices.

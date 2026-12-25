@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<!--
+  VentoSync HRV – https://github.com/thomasengeroff-dotcom/VentoSync
+  Copyright (c) 2026 Thomas Engeroff
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  File:        web_installer/index.html
+  Description: Installs the release firmware over USB from the browser (ESP Web Tools).
+               Every text exists in German and English: elements with lang="de" / lang="en".
+  Created:     2026-12-26
+  Modified:    2026-12-26
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VentoSync installieren</title>
+<script type="module" src="esp-web-tools/install-button.js"></script>
+<style>
+  :root { color-scheme: dark; --bg: #121212; --card: #1e1e1e; --line: #374151; --text: #e5e7eb; --muted: #9ca3af; --accent: #03dac6; --warn: #f2b84b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+  h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+  h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
+  p { margin: .5rem 0; }
+  a { color: var(--accent); }
+  section { background: var(--card); border: 1px solid #1f2937; border-radius: .75rem; padding: 1.25rem; margin-top: 1.25rem; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .warn { border-color: var(--warn); }
+  .options { display: grid; gap: .5rem; }
+  .options label { display: flex; gap: .75rem; align-items: baseline; padding: .75rem; border: 1px solid var(--line); border-radius: .5rem; cursor: pointer; }
+  .options label:has(input:checked) { border-color: var(--accent); background: rgb(3 218 198 / .08); }
+  .options input { accent-color: var(--accent); }
+  button { font: inherit; color: var(--text); background: #1f2937; border: 1px solid var(--line); border-radius: .5rem; padding: .4rem .8rem; cursor: pointer; }
+  button.main { background: var(--accent); border-color: var(--accent); color: #062b28; font-weight: 600; padding: .7rem 1.4rem; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ol { margin: .5rem 0; padding-left: 1.3rem; }
+  li { margin: .35rem 0; }
+  html[lang=de] [lang=en], html[lang=en] [lang=de] { display: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1><span lang="de">VentoSync installieren</span><span lang="en">Install VentoSync</span></h1>
+      <p class="muted"><span lang="de">Firmware-Version</span><span lang="en">Firmware version</span> <span id="version">…</span></p>
+    </div>
+    <button id="lang" type="button"><span lang="de">English</span><span lang="en">Deutsch</span></button>
+  </header>
+
+  <section class="warn">
+    <h2><span lang="de">Vorher</span><span lang="en">Before you start</span></h2>
+    <p lang="de"><b>Netzspannung abschalten.</b> Das Gerät darf beim Anschließen an den Computer nicht am 230-V-Netz hängen. Der Strom aus dem USB-Anschluss reicht zum Installieren.</p>
+    <p lang="en"><b>Switch off the mains.</b> The unit must not be connected to 230 V while it is plugged into the computer. USB power is enough for the installation.</p>
+    <p lang="de">Du brauchst einen Computer mit Chrome oder Edge und ein USB-C-Kabel, das auch Daten überträgt.</p>
+    <p lang="en">You need a computer with Chrome or Edge and a USB-C cable that also carries data.</p>
+    <p lang="de">Läuft auf dem Gerät schon VentoSync? Dann brauchst du diese Seite nicht: Updates installierst du über Home Assistant oder das Web-Dashboard des Geräts. Hier gehen alle Einstellungen des Geräts verloren.</p>
+    <p lang="en">Is VentoSync already running on the unit? Then you do not need this page: install updates from Home Assistant or from the unit's web dashboard. This page deletes all settings of the unit.</p>
+  </section>
+
+  <section>
+    <h2><span lang="de">1. Platine</span><span lang="en">1. Board</span></h2>
+    <div class="options" id="boards">
+      <label><input type="radio" name="board" value="v2"> <span><b>PCB v2.0</b><br><span class="muted"><span lang="de">Der ESP32-C6 ist direkt aufgelötet, der USB-C-Anschluss sitzt auf der Platine.</span><span lang="en">The ESP32-C6 is soldered directly to the board, which has its own USB-C port.</span></span></span></label>
+      <label><input type="radio" name="board" value="v1"> <span><b>PCB v1.0</b><br><span class="muted"><span lang="de">Mit dem kleinen Modul Seeed XIAO ESP32-C6, das den USB-C-Anschluss trägt.</span><span lang="en">With the small Seeed XIAO ESP32-C6 module, which carries the USB-C port.</span></span></span></label>
+    </div>
+  </section>
+
+  <section id="step_sensors" hidden>
+    <h2><span lang="de">2. Angeschlossene Sensoren</span><span lang="en">2. Connected sensors</span></h2>
+    <div class="options" id="variants"></div>
+  </section>
+
+  <section id="step_install" hidden>
+    <h2><span lang="de">3. Installieren</span><span lang="en">3. Install</span></h2>
+    <esp-web-install-button id="install">
+      <button class="main" slot="activate" type="button"><span lang="de">Verbinden und installieren</span><span lang="en">Connect and install</span></button>
+      <p slot="unsupported"><span lang="de">Dieser Browser kann nicht auf USB-Geräte zugreifen. Bitte öffne die Seite an einem Computer mit Chrome oder Edge.</span><span lang="en">This browser cannot access USB devices. Please open the page in Chrome or Edge on a computer.</span></p>
+      <p slot="not-allowed"><span lang="de">Die Installation funktioniert nur über eine sichere Verbindung (https).</span><span lang="en">The installation only works over a secure connection (https).</span></p>
+    </esp-web-install-button>
+    <p class="muted"><span lang="de">Ausgewählt:</span><span lang="en">Selected:</span> <code id="selected"></code></p>
+    <p class="muted" lang="de">Wähle im Browser-Fenster den Anschluss „USB JTAG/serial debug unit“. Der Installationsdialog ist englisch. Fragt er „Erase device“, wähle das bei einer Erstinstallation aus. Taucht kein Anschluss auf, probiere ein anderes USB-Kabel. Bei PCB v1.0 hilft auch: Taste BOOT auf dem XIAO-Modul gedrückt halten, USB-Kabel einstecken, loslassen.</p>
+    <p class="muted" lang="en">Select the port “USB JTAG/serial debug unit” in the browser window. If asked, choose “Erase device” for a first installation. If no port shows up, try another USB cable. On PCB v1.0 you can also hold the BOOT button of the XIAO module, plug in the USB cable and release it.</p>
+  </section>
+
+  <section>
+    <h2><span lang="de">Danach</span><span lang="en">Afterwards</span></h2>
+    <ol lang="de">
+      <li>Im selben Dialog dein WLAN eintragen. Alternativ öffnet das Gerät einen eigenen Hotspot „ventosync Hotspot“ (Passwort <code>ventosync</code>).</li>
+      <li>„Visit Device“ öffnet das Web-Dashboard des Geräts. Dort führt dich der Einrichtungs-Assistent durch Raum, Geräte-ID und Automatik.</li>
+      <li>Optional Home Assistant: Es findet das Gerät von selbst (Einstellungen → Geräte &amp; Dienste). Ein Schlüssel wird nicht abgefragt, Home Assistant legt ihn selbst fest.</li>
+      <li>Updates meldet das Gerät von da an selbst, in Home Assistant und im Web-Dashboard.</li>
+    </ol>
+    <ol lang="en">
+      <li>Enter your Wi-Fi in the same dialog. Alternatively the unit opens its own hotspot “ventosync Hotspot” (password <code>ventosync</code>).</li>
+      <li>“Visit Device” opens the unit's web dashboard. Its setup wizard (German) guides you through room, device ID and automatic mode.</li>
+      <li>Optional Home Assistant: it discovers the unit by itself (Settings → Devices &amp; services). You are not asked for a key, Home Assistant sets its own.</li>
+      <li>From then on the unit reports updates itself, in Home Assistant and in the web dashboard.</li>
+    </ol>
+  </section>
+
+  <p class="muted"><a href="https://github.com/thomasengeroff-dotcom/VentoSync">GitHub</a> ·
+    <a href="https://github.com/thomasengeroff-dotcom/VentoSync/releases/latest"><span lang="de">Was ist neu?</span><span lang="en">What's new?</span></a> ·
+    <a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a> (Apache 2.0)</p>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  function setLang(lang) {
+    document.documentElement.lang = lang;
+    document.title = lang === 'de' ? 'VentoSync installieren' : 'Install VentoSync';
+  }
+  setLang(navigator.language.startsWith('de') ? 'de' : 'en');
+  $('lang').addEventListener('click', () => setLang(document.documentElement.lang === 'de' ? 'en' : 'de'));
+
+  let LIST = [];
+  function text(tag, lang, value) {
+    const el = document.createElement(tag);
+    el.lang = lang;
+    el.textContent = value;
+    return el;
+  }
+  $('boards').addEventListener('change', e => {
+    $('variants').replaceChildren(...LIST.filter(v => v.board === e.target.value).map(v => {
+      const label = document.createElement('label'), input = document.createElement('input');
+      Object.assign(input, {type: 'radio', name: 'variant', value: v.name});
+      label.append(input, text('span', 'de', v.de), text('span', 'en', v.en));
+      return label;
+    }));
+    $('step_sensors').hidden = false;
+    $('step_install').hidden = true;  // the previous choice belongs to the other board
+  });
+  $('variants').addEventListener('change', e => {
+    $('install').manifest = `firmware/${e.target.value}.json`;
+    $('selected').textContent = e.target.value;
+    $('step_install').hidden = false;
+  });
+  fetch('variants.json').then(r => r.json()).then(d => {
+    LIST = d.variants;
+    $('version').textContent = d.version;
+  });
+</script>
+</body>
+</html>

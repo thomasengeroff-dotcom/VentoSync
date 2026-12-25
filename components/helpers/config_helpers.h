@@ -24,7 +24,7 @@
 //              peer cache invalidation, and ESP-NOW rediscovery triggers.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 //
 // Dependencies: globals.h (peer_cache, espnow_peers)
 //               VentilationController (ventilation_ctrl)
@@ -90,6 +90,27 @@ inline void invalidate_peer_cache_and_rediscover() {
     ESP_LOGI("config", "Peer cache cleared — triggering ESP-NOW rediscovery");
     send_discovery_broadcast();
     request_peer_status();  // peer cache empty: broadcast, answered by the new room
+}
+
+// ---------------------------------------------------------
+// API KEY (HOME ASSISTANT)
+// ---------------------------------------------------------
+
+/**
+ * @brief Forgets the API key set by Home Assistant.
+ *
+ * Release firmware has no key of its own: Home Assistant generates one on the
+ * first connection and the device keeps it. If that Home Assistant is gone (no
+ * backup), nobody can connect any more; without the key the next Home Assistant
+ * can. Without effect in builds with their own `api: encryption: key:`.
+ */
+inline void reset_api_key() {
+#if defined(USE_API_NOISE) && !defined(USE_API_NOISE_PSK_FROM_YAML)
+    ESP_LOGW("config", "API key removed — the next Home Assistant that connects sets a new one");
+    if (esphome::api::global_api_server != nullptr) esphome::api::global_api_server->clear_noise_psk(true);
+#else
+    ESP_LOGW("config", "The API key is part of this firmware (api: encryption: key:) and cannot be removed");
+#endif
 }
 
 // ---------------------------------------------------------

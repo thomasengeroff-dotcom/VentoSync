@@ -121,6 +121,38 @@ text:
         - lambda: "id(ventilation_ctrl).trigger_sync();"  # peers get the name with the next MSG_SYNC
 
 # ---------------------------------------------------------
+# ROOM KEY (ESP-NOW)
+# ---------------------------------------------------------
+# Passphrase of the room, entered in the web dashboard (setup wizard or device
+# configuration); replaces the ESP-NOW key of the firmware (room_key.h). Must be the
+# same on every device of the room; empty = key of the firmware. Write-only: never
+# published, internal (not in Home Assistant), only the derived key is stored.
+# max_length = ventosync::room_key::MAX_LENGTH; the minimum is checked in
+# update_room_key(), because an empty value is allowed.
+  - platform: template
+    name: "Raumschlüssel"
+    id: room_key_text
+    internal: true
+    mode: password
+    max_length: 32
+    update_interval: never
+    set_action:
+      then:
+        - lambda: "update_room_key(x);"
+
+binary_sensor:
+  - platform: template
+    name: "Eigener Raumschlüssel"
+    id: room_key_custom
+    internal: true
+    lambda: "return espnow_auth_state::custom_room_key;"
+  - platform: template
+    name: "Anderer Raumschlüssel im Raum"
+    id: room_key_mismatch
+    internal: true
+    lambda: "return is_foreign_room_key_heard();"
+
+# ---------------------------------------------------------
 # SETUP WIZARD STATE
 # ---------------------------------------------------------
 # Set by the dashboard's setup wizard when it finishes (or is skipped). While
@@ -216,6 +248,24 @@ button:
     on_press:
       then:
         - lambda: "force_discovery_with_diagnostics();"
+
+  # Web dashboard only: the key belongs to the connection with Home Assistant
+  - platform: template
+    name: "Home-Assistant-Verbindung zurücksetzen"
+    id: api_key_reset_button
+    internal: true
+    on_press:
+      then:
+        - lambda: "reset_api_key();"
+
+  # Web dashboard: updates from the GitHub releases without Home Assistant
+  - platform: template
+    name: "Firmware Update suchen"
+    id: firmware_check_button
+    internal: true
+    on_press:
+      then:
+        - component.update: firmware_update
 
 # ---------------------------------------------------------
 # CONFIGURATION SENSORS

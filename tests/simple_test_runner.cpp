@@ -31,6 +31,7 @@
 #include "../components/ventilation_logic/nox_boost.h"
 #include "../components/ventilation_logic/auto_status.h"
 #include "../components/ventilation_logic/espnow_auth.h"
+#include "../components/ventilation_logic/room_key.h"
 #include "../components/ventilation_logic/auto_level.h"
 #include "../components/ventilation_logic/summer_bypass.h"
 #include "../components/ventilation_logic/history.h"
@@ -1921,6 +1922,21 @@ static std::string to_hex(const uint8_t *d, size_t n) {
   return s;
 }
 
+bool test_room_key() {
+  namespace rk = ventosync::room_key;
+  // Same value as espnow_auth_key_hex() of ventilation_group/__init__.py (hashlib)
+  const auto key = rk::derive("K7QM-3XFP-9TRW-2HND");
+  TEST_ASSERT(to_hex(key.data(), key.size()) == "a69466aca611f52248cbca43826daa3c0a8ff3ba4eabab2eccc0d30562344628");
+  TEST_ASSERT(rk::derive("k7qm-3xfp-9trw-2hnd") != key);
+  TEST_ASSERT(!rk::is_valid(""));
+  TEST_ASSERT(!rk::is_valid(std::string(rk::MIN_LENGTH - 1, 'x')));
+  TEST_ASSERT(rk::is_valid(std::string(rk::MIN_LENGTH, 'x')));
+  TEST_ASSERT(rk::is_valid(std::string(rk::MAX_LENGTH, 'x')));
+  TEST_ASSERT(!rk::is_valid(std::string(rk::MAX_LENGTH + 1, 'x')));
+  TEST_ASSERT(rk::Stored{}.active == 0); // an empty record must not replace the firmware's key
+  return true;
+}
+
 bool test_espnow_auth() {
   namespace ea = ventosync::espnow_auth;
   ea::Digest out;
@@ -3015,6 +3031,7 @@ int main() {
     {"T-8j: AxiRev board calibration and PWM frequency", test_fan_calibration},
     {"T-8k: Room-wide settings registry (slider ranges, keys)", test_room_settings},
     {"T-8l: Smart-Automatik level decision chain", test_auto_level_decide},
+    {"T-8m: ESP-NOW room key (derivation, length, NVS record)", test_room_key},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {

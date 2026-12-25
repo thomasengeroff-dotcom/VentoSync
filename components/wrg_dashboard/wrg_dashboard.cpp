@@ -21,7 +21,7 @@
 // Description: Web server component for the room ventilation dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-20
+// Modified:    2026-12-26
 // ==========================================================================
 
 #include "wrg_dashboard.h"
@@ -356,6 +356,9 @@ bool WrgDashboard::is_writable_key_(const std::string &key) const {
 #ifdef USE_BUTTON
   for (const auto &e : this->buttons_) if (key == e.key) return true;
 #endif
+#ifdef USE_UPDATE
+  if (this->firmware_update_ != nullptr && key == FIRMWARE_INSTALL_KEY) return true;
+#endif
   return this->is_text_key_(key);
 }
 
@@ -412,6 +415,13 @@ void WrgDashboard::dispatch_set_(const DashboardAction &action) {
       call.perform();
       return;
     }
+  }
+#endif
+#ifdef USE_UPDATE
+  if (this->firmware_update_ != nullptr && action.key == FIRMWARE_INSTALL_KEY) {
+    ESP_LOGI(TAG, "Dashboard installs firmware %s", this->firmware_update_->update_info.latest_version.c_str());
+    this->firmware_update_->perform();  // ignored unless an update is available
+    return;
   }
 #endif
   ESP_LOGW(TAG, "Unknown action trigger received: %s", action.key.c_str());
@@ -629,6 +639,22 @@ std::string WrgDashboard::build_state_json_() {
       }
     }
   }
+
+#ifdef USE_UPDATE
+  if (const auto *u = this->firmware_update_) {
+    JsonObject up = doc["update"].to<JsonObject>();
+    switch (u->state) {
+      case update::UPDATE_STATE_NO_UPDATE:  up["state"] = "current"; break;
+      case update::UPDATE_STATE_AVAILABLE:  up["state"] = "available"; break;
+      case update::UPDATE_STATE_INSTALLING: up["state"] = "installing"; break;
+      default:                              up["state"] = "unknown"; break;  // no successful check yet
+    }
+    up["latest"] = u->update_info.latest_version;
+    up["url"] = u->update_info.release_url;
+    if (u->update_info.has_progress) up["progress"] = u->update_info.progress;
+    up["error"] = this->firmware_update_status_->status_has_error();  // last check or installation failed
+  }
+#endif
 
   JsonObject sys = doc["sys"].to<JsonObject>();
   sys["version"] = this->project_version_;

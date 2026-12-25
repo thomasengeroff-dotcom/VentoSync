@@ -20,10 +20,11 @@ so fixes are best effort; you will be credited in the CHANGELOG unless you prefe
 The following limitations are documented and by design; reports about them are welcome only if you see a practical
 way to improve them:
 
-- **Public release binaries share their keys.** The API / OTA encryption key and the ESP-NOW room key are compiled
-  into the public release firmware and can be extracted from it. Every installation running an unmodified release
-  binary therefore uses the same keys. If this matters in your environment, build your own firmware with your own
-  `api_encryption_key` and `espnow_key` in `secrets.yaml`.
+- **The local network is trusted.** Release firmware has no API key of its own: the first Home Assistant that connects
+  sets one per device. Firmware uploads from the local network (`ota: platform: esphome`) are accepted without a key.
+  Your own build can use a fixed key instead ([README: OTA Security](Readme.md#-ota-security--api-key)).
+- **The default ESP-NOW key is public.** It is compiled into the release firmware and can be extracted from it. Set
+  your own room key on every device (setup wizard or web dashboard); it is sent to the device over plain HTTP.
 - **ESP-NOW frames are authenticated, not encrypted** (HMAC-SHA256 with replay protection since protocol v13).
   Anyone within radio range can read the values, but cannot inject commands without the room key.
 - **The local web dashboard has no login by default.** It accepts changes only via same-origin `POST` requests with

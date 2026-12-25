@@ -21,7 +21,7 @@
 # Description: CORE CONFIGURATION & VERSIONING
 # Author:      Thomas Engeroff
 # Created:     2026-03-07
-# Modified:    2026-10-26
+# Modified:    2026-12-26
 # ==========================================================================
 
 substitutions:
@@ -103,22 +103,27 @@ api:
   # installations (web dashboard + ESP-NOW, no Home Assistant) would otherwise
   # restart every 15 minutes. Wi-Fi loss is still handled by wifi.reboot_timeout.
   reboot_timeout: 0s
+  # Encrypted, but without a fixed key: Home Assistant generates one per device on
+  # the first connection and the device stores it in NVS (same as commercial ESPHome
+  # products). Until then any Home Assistant in the LAN can connect. A key compiled
+  # into the public release binaries would lock out everyone who does not know it.
+  # Never add a key here for release builds. For your own build with a fixed key:
+  #   encryption:
+  #     key: !secret api_encryption_key
+  # and `encryption:` below `ota: - platform: esphome` (makes it mandatory for uploads).
   encryption:
-    key: !secret api_encryption_key
 
 # ---------------------------------------------------------
 # OVER-THE-AIR UPDATES (OTA)
 # ---------------------------------------------------------
 # Allows flashing new firmware wirelessly without USB cable.
-# `encryption:` without a key reuses the api encryption key above and makes
-# encrypted uploads mandatory (ESPHome 2026.9+). Every uploader (esphome CLI,
-# upload_all.sh, ESPHome dashboard) authenticates with that key; plaintext and
-# password uploads are rejected. The CI release binaries keep this block, so
-# they are protected by the API_ENCRYPTION_KEY repository secret.
-# The http_request platform (GitHub release updates) is not affected.
+# platform esphome: direct uploads from the LAN (esphome CLI, upload_all.sh). The
+# key set by Home Assistant is not known at build time, so ESPHome cannot make
+# encryption mandatory here: uploads from the LAN are accepted without a key. The
+# LAN is the trust boundary, as for the web dashboard (README, "OTA Security").
+# platform http_request: GitHub release updates (update entity, web dashboard).
 ota:
   - platform: esphome
-    encryption:
   - platform: http_request
 
 # ---------------------------------------------------------
@@ -131,6 +136,7 @@ http_request:
 update:
   - platform: http_request
     name: "Firmware Update"
+    id: firmware_update
     # Uses per-variant manifest from GitHub Releases for OTA updates.
     # Each variant (full, nosensor, radar-only, sgp41, ...) has its own manifest.
     source: "https://github.com/thomasengeroff-dotcom/VentoSync/releases/latest/download/manifest-${firmware_variant}.json"
@@ -160,8 +166,10 @@ wifi:
 # Captive portal for WiFi provisioning via browser (when in AP mode)
 captive_portal:
 
-# Serial provisioning via ESPHome dashboard or improv-wifi.com
+# Wi-Fi setup over USB, used by the web installer (web_installer/). Afterwards the
+# installer links to the device's dashboard, where the setup wizard opens.
 improv_serial:
+  next_url: "http://{{ip_address}}/"
 
 # ---------------------------------------------------------
 # WEB INTERFACE
@@ -179,11 +187,9 @@ web_server:
   local: false
   log: false
   # No firmware upload via http://<device-ip>/update: that endpoint is plaintext
-  # and unauthenticated and would bypass the OTA encryption above. The captive
+  # and unauthenticated, reachable by any web page in the browser. The captive
   # portal keeps its upload page while the fallback hotspot is active (recovery).
-  # Disables the endpoint (USE_WEBSERVER_OTA_DISABLED); since ESPHome 2026.9.1
-  # this also silences the "OTA encryption does not cover the web_server OTA
-  # platform" warning.
+  # Disables the endpoint (USE_WEBSERVER_OTA_DISABLED).
   ota: false
   # Optional login for the VentoSync dashboard (/, /ui, /state,
   # /set — registered via add_handler(), so covered by this auth). Off in the

@@ -26,7 +26,7 @@
 #                ventosync_base_v2.yaml  → PCB v2.0 (ESP32-C6-MINI-1U-H4, native GPIO)
 # Author:      Thomas Engeroff
 # Created:     2026-01-27
-# Modified:    2026-12-04
+# Modified:    2026-12-26
 # ==========================================================================
 substitutions:
   device_name: ventosync
@@ -193,6 +193,7 @@ ventilation_group:
   id: ventilation_ctrl
   # Room key for authenticated ESP-NOW frames (protocol v13) — identical on
   # every device of a room. Release firmware: repository secret ESPNOW_KEY.
+  # A room key set in the web dashboard (room_key_text) replaces it.
   espnow_key: !secret espnow_key
   floor_id: ${floor_id}
   room_id: ${room_id}
@@ -250,6 +251,8 @@ wrg_dashboard:
   auto_override_remaining_id: auto_override_remaining
   filter_change_alarm_id: filter_change_alarm
   radar_presence_id: radar_presence
+  room_key_custom_id: room_key_custom
+  room_key_mismatch_id: room_key_mismatch
   scd41_co2_bewertung_id: effective_co2_bewertung
   device_id_id: dashboard_device_id
   floor_id_id: dashboard_floor_id
@@ -281,12 +284,16 @@ wrg_dashboard:
   filter_reset_button_id: filter_reset_btn
   restart_button_id: force_restart_button
   discovery_button_id: force_discovery_button
+  api_key_reset_button_id: api_key_reset_button
+  firmware_check_button_id: firmware_check_button
+  firmware_update_id: firmware_update
   config_floor_id_id: config_floor_id
   config_room_id_id: config_room_id
   config_device_id_id: config_device_id
   config_phase_id: config_phase
   config_fan_type_id: config_fan_type
   device_name_id: device_name
+  room_key_id: room_key_text
   auto_status_id: automatik_status
   auto_reason_id: automatik_grund
   hvac_status_id: hvac_status

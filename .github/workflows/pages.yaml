@@ -1,0 +1,108 @@
+# =============================================================
+# VentoSync – web installer on GitHub Pages
+# =============================================================
+# Publishes web_installer/ with the binaries of the latest release:
+# https://thomasengeroff-dotcom.github.io/VentoSync/install/
+#
+# Runs after every successful firmware build of master (the release exists
+# then) and by hand. Needs once: Settings → Pages → Source "GitHub Actions";
+# until then the run ends with a notice.
+# =============================================================
+
+name: Web Installer
+
+on:
+  workflow_run:
+    workflows: ["Build ESPHome Firmware"]
+    types: [completed]
+    branches: ["master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  ESP_WEB_TOOLS_VERSION: "10.5.2"
+  # npm view esp-web-tools@<version> dist.integrity
+  ESP_WEB_TOOLS_INTEGRITY: "sha512-i5qsHv1bnrb/9gmKEN7qIaDTMOMy6OctrgFVXStrU2s79erY2Z7IKydveNk0eDhQTarfwyR4eXspOUIF6kYawg=="
+
+jobs:
+  build:
+    name: Build Web Installer
+    # Only builds of pushes to master (never of a pull request) publish anything
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' ||
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - name: Is GitHub Pages enabled?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type 2>/dev/null || true)" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Web installer not published: enable GitHub Pages (Settings → Pages → Source: GitHub Actions)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Repository
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+
+      - name: Download ESP Web Tools
+        if: steps.pages.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          npm pack --silent "esp-web-tools@${ESP_WEB_TOOLS_VERSION}"
+          actual="sha512-$(openssl dgst -sha512 -binary esp-web-tools-*.tgz | base64 -w0)"
+          if [ "$actual" != "$ESP_WEB_TOOLS_INTEGRITY" ]; then
+            echo "::error::Checksum mismatch of esp-web-tools ${ESP_WEB_TOOLS_VERSION}"
+            exit 1
+          fi
+          tar xzf esp-web-tools-*.tgz
+
+      - name: Build the site from the latest release
+        if: steps.pages.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh release view --json tagName --jq .tagName)
+          gh release download "$TAG" --pattern '*.factory.bin' --dir "$RUNNER_TEMP/firmware"
+          python3 web_installer/build.py "$RUNNER_TEMP/firmware" "$TAG" "$RUNNER_TEMP/tools/package/dist/web" "$RUNNER_TEMP/site"
+
+      - name: Upload the site
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true
+
+  deploy:
+    name: Publish Web Installer
+    needs: build
+    if: needs.build.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}install/
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

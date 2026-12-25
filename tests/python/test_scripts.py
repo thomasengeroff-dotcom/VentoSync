@@ -254,6 +254,14 @@ class CiConfig(InTempDir):
         self.assert_error("generate.from gone.yaml does not exist")
         self.assert_error("duplicate name ventosync-full")
 
+    def test_every_variant_states_its_installer_entry(self):
+        data = json.loads(Path(".github/variants.json").read_text(encoding="utf-8"))
+        del data["variants"][0]["installer"]
+        data["variants"][1]["installer"]["board"] = "v3"
+        self.write(".github/variants.json", json.dumps(data))
+        self.assert_error("ventosync-full: installer needs board")
+        self.assert_error("ventosync-nosensor: installer needs board")
+
     def test_every_default_is_compared(self):
         core = Path("packages/base/ventosync_core.yaml").read_text(encoding="utf-8")
         for key in self.module.DEFAULTS:
@@ -358,6 +366,64 @@ class VersionBump(InTempDir):
 
 
 @unittest.skipUnless(HAS_ESPHOME, "needs ESPHome")
+class WebInstaller(InTempDir):
+    main = staticmethod(load("web_installer/build.py").main)
+
+    def setUp(self):
+        super().setUp()
+        self.variants = json.loads((ROOT / ".github/variants.json").read_text(encoding="utf-8"))["variants"]
+        for v in self.variants:
+            self.write(f"firmware/{v['name']}.factory.bin", v["name"])
+        self.write("tools/install-button.js", "")
+
+    def build(self):
+        return self.run_main(lambda: self.main(["firmware", "v1.2.3", "tools", "site"]))
+
+    def test_site(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertIn("url=install/", Path("site/index.html").read_text(encoding="utf-8"))
+        site = Path("site/install")
+        listing = json.loads((site / "variants.json").read_text(encoding="utf-8"))
+        self.assertEqual(listing["version"], "1.2.3")
+        # The MQTT variant carries a dummy broker, it only works self-built
+        names = {v["name"] for v in self.variants} - {"ventosync-nosensor-mqtt"}
+        self.assertEqual({v["name"] for v in listing["variants"]}, names)
+        for name in names:
+            manifest = json.loads((site / f"firmware/{name}.json").read_text(encoding="utf-8"))
+            build, = manifest["builds"]
+            self.assertEqual((manifest["version"], build["chipFamily"]), ("1.2.3", "ESP32-C6"))
+            part, = build["parts"]
+            self.assertEqual(part["offset"], 0)
+            self.assertEqual((site / "firmware" / part["path"]).read_text(), name)
+        self.assertTrue((site / "esp-web-tools/install-button.js").is_file())
+        self.assertIn('src="esp-web-tools/install-button.js"', (site / "index.html").read_text(encoding="utf-8"))
+
+    def test_incomplete_input_publishes_nothing(self):
+        Path("firmware/ventosync-v2-sgp41.factory.bin").unlink()
+        code, out = self.build()
+        self.assertEqual(code, 1)
+        self.assertIn("ventosync-v2-sgp41", out)
+        Path("tools/install-button.js").unlink()
+        self.assertEqual(self.build()[0], 1)
+        self.assertFalse(Path("site").exists())
+        self.assertEqual(self.run_main(lambda: self.main([]))[0], 2)
+
+
+class RoomKey(unittest.TestCase):
+    """The limits of room_key.h are repeated in the YAML entity and in the page."""
+
+    def test_limits(self):
+        header = (ROOT / "components/ventilation_logic/room_key.h").read_text(encoding="utf-8")
+        low, high = (int(re.search(rf"{n} = (\d+)", header)[1]) for n in ("MIN_LENGTH", "MAX_LENGTH"))
+        page = (ROOT / "components/wrg_dashboard/dashboard.html").read_text(encoding="utf-8")
+        self.assertEqual(int(re.search(r"ROOM_KEY_MIN = (\d+)", page)[1]), low)
+        text = (ROOT / "packages/base/device_config.yaml").read_text(encoding="utf-8").split("id: room_key_text")[1]
+        self.assertEqual(int(re.search(r"max_length: (\d+)", text)[1]), high)
+        server = (ROOT / "components/wrg_dashboard/wrg_dashboard.h").read_text(encoding="utf-8")
+        self.assertGreaterEqual(int(re.search(r"MAX_VALUE_LEN = (\d+)", server)[1]), high)
+
+
 class DashboardBuild(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
