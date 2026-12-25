@@ -204,7 +204,7 @@ SIM_TEST(web_rejects_invalid_values) {
     CHECK_MSG(set(n, "auto_co2_threshold", value).status == 400, value);
     CHECK_MSG(set(n, "child_lock", value).status == 400, value);
   }
-  CHECK_EQ(set(n, "device_name", std::string(33, 'x')).status, 400);
+  CHECK_EQ(set(n, "device_name", std::string(65, 'x')).status, 400);
   // Accepted for dispatch, but rejected by the entity
   CHECK_EQ(set(n, "device_name", std::string(32, 'x')).status, 200);
   CHECK_EQ(set(n, "luefter_modus", "Turbo").status, 200);
@@ -267,7 +267,6 @@ SIM_TEST(web_every_option_and_switch_can_be_selected) {
   for (const auto &key : limits.keys("selects")) {
     for (const auto &index : limits.keys("selects." + key)) {
       const std::string option = limits.at("selects." + key + "." + index);
-      if (option == ORIGINAL_FAN) continue;  // see the next test
       CHECK_EQ(set(n, key, option).status, 200);
       r.run(2 * SECOND);
       CHECK_MSG(state(r, n).at(key) == option, key + " = " + state(r, n).at(key) + ", set to " + option);
@@ -285,9 +284,8 @@ SIM_TEST(web_every_option_and_switch_can_be_selected) {
   CHECK(state(r, n).at("device_name") == "Bad \"Süd\" <1>");
 }
 
-// The way back from the AxiRev is only possible in Home Assistant.
-SIM_KNOWN_BUG(web_original_fan_can_be_selected_again,
-              "The option has 35 bytes, handle_set_() accepts 32 (MAX_VALUE_LEN)") {
+// The longest option (35 bytes): rejected as "Value too long" until 1.1.10.
+SIM_TEST(web_original_fan_can_be_selected_again) {
   Room r(1);
   Node &n = r.master();
   CHECK_EQ(set(n, "fan_type", "ebm-papst AxiRev 126").status, 200);

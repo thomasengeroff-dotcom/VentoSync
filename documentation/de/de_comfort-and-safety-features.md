@@ -36,6 +36,7 @@ Zur Schonung der Motorelektronik und zur akustischen Optimierung werden alle Dre
 
 * **Rampen-Geschwindigkeit**: **10 % der vollen Geschwindigkeit pro Sekunde** — beim Original-Lüfter ≈ 2,8 % PWM pro Sekunde, von Stufe 1 auf Stufe 10 in etwa 9 s.
 * **Sanfte Richtungsumkehr**: Beim Richtungswechsel (Wärmerückgewinnung) sowie zu Beginn und am Ende jedes Stoßlüftungs-Durchgangs wird der Lüfter über eine sanfte 5-Sekunden-Brems- und Anlauframpe geführt.
+* **Moduswechsel mitten in einer Phase** *(seit 1.1.10)*: Kehrt ein Moduswechsel die gewünschte Richtung um, bremst der Lüfter zuerst bis zum Stillstand ab und läuft dann in der neuen Richtung an (jeweils höchstens 5 s), statt sofort von voller Abluft auf volle Zuluft umzuschalten. Der Wechsel auf `Aus` stoppt den Lüfter sofort.
 * **Vorteil**: Verhindert Stromspitzen auf der 12V-Schiene und eliminiert störende Lastwechselgeräusche im Wohnraum.
 
 ---

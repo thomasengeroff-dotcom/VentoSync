@@ -21,7 +21,7 @@
 // Description: Global component pointers and constants.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -493,6 +493,8 @@ extern esphome::globals::RestoringGlobalStringComponent<std::string, 255>
 inline float last_fan_pwm_level = 0.5f; // Default: Stop
 inline float current_smoothed_speed = 0.0f; // Track active slew-rate mapped speed
 inline uint32_t last_slew_update_ms = 0;    // Timestamp of last slew step
+inline float fan_output_speed = 0.0f;       // Signed speed at the motor (+ supply, - extract air)
+inline bool fan_output_ramping = false;     // Motor output still on its way to the wanted speed / direction
 /// @}
 
 /// @name NTC Stabilization State

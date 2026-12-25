@@ -22,7 +22,7 @@
 //              Final refactored version addressing all safety and maintainability concerns.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -841,7 +841,7 @@ inline void auto_override_adopt(const esphome::VentilationPacket *pkt) {
 inline void auto_override_clear(const char *reason) {
   auto *v = ventilation_ctrl;
   if (v == nullptr || v->level_override.level == 0) return;
-  v->level_override.clear();
+  v->level_override.end(millis());
   override_state::co2_guard.latched = false;
   ESP_LOGI("auto_mode", "Level override ended (%s)", reason);
   if (update_leds != nullptr) update_leds->execute();
@@ -911,10 +911,18 @@ inline void evaluate_auto_mode(bool force) {
   hvac_state::prev_suppress_humidity = hvac.suppress_humidity;
 
   // 3. Mode Management (Summer Cooling) — heat recovery enforced while AC active
-  esphome::VentilationMode target_mode = auto_mode::determine_auto_operating_mode(eff_in, eff_out, current_mode,
-                                                                                  hvac.lock_eco_mode);
-  target_mode = auto_mode::guard_summer_bypass(current_mode, target_mode, eff_in, eff_out, now);
-  
+  //    The Master decides for the room; a slave takes its mode over (auto_level.h
+  //    master_mode()) and only decides itself without a reachable Master.
+  esphome::VentilationMode target_mode;
+  const std::optional<uint8_t> master_mode = is_master() ? std::nullopt : ventosync::auto_level::master_mode(
+      v->peers, now, PEER_TIMEOUT_MS, MASTER_DEVICE_ID, MODE_INDEX_AUTO);
+  if (master_mode.has_value()) {
+    target_mode = (*master_mode == esphome::MODE_VENTILATION) ? esphome::MODE_VENTILATION : esphome::MODE_ECO_RECOVERY;
+  } else {
+    target_mode = auto_mode::determine_auto_operating_mode(eff_in, eff_out, current_mode, hvac.lock_eco_mode);
+    target_mode = auto_mode::guard_summer_bypass(current_mode, target_mode, eff_in, eff_out, now);
+  }
+
   if (current_mode != target_mode) {
     v->set_mode(target_mode);
     current_mode = target_mode; // Update local snapshot for correct demand mapping
@@ -953,6 +961,12 @@ inline void evaluate_auto_mode(bool force) {
       automatik_min_fan_level->value(), automatik_max_fan_level->value(), hvac.restrict_levels, hvac.min_level,
       hvac.max_level, nox_active, nox_strong);
 
+  // Fresh Master level (slaves only, maximum staleness PEER_TIMEOUT_MS)
+  std::optional<int> master_level;
+  if (!is_master()) {
+    master_level = ventosync::auto_level::master_level(v->peers, now, PEER_TIMEOUT_MS, MASTER_DEVICE_ID);
+  }
+
   // Snapshot for the "Automatik-Status" text (completed live in update_auto_status()).
   {
     auto &st = auto_status_state::last;
@@ -974,7 +988,8 @@ inline void evaluate_auto_mode(bool force) {
     st.emergency_humidity = hvac.state == ventosync::hvac::State::EMERGENCY_HUMIDITY;
     st.emergency_co2 = hvac.state == ventosync::hvac::State::EMERGENCY_CO2 ||
                        (v->level_override.active(now) && override_state::co2_guard.latched);
-    st.ac_cap = window.ac_cap;
+    st.ac_cap = window.ac_cap &&
+                !ventosync::auto_level::master_lifts_cap(master_level, window.ac_cap, window.max_level);
     st.ac_max_level = hvac.max_level;
     auto_status_state::has_demand_snapshot = true;
   }
@@ -1009,9 +1024,7 @@ inline void evaluate_auto_mode(bool force) {
   in.user_max = automatik_max_fan_level->value();
   in.current_level = current_level;
   in.mode = static_cast<uint8_t>(current_mode);
-  if (!is_master()) {
-    in.master_level = ventosync::auto_level::master_level(v->peers, now, PEER_TIMEOUT_MS, MASTER_DEVICE_ID);
-  }
+  in.master_level = master_level;
   in.override_active = v->level_override.active(now);
   in.override_level = v->level_override.level;
   in.health_emergency = auto_mode::override_emergency(now, hvac);
@@ -1026,6 +1039,10 @@ inline void evaluate_auto_mode(bool force) {
 
   // 6. Commit State Updates
   const int target_level = d.target_level;
+  // The level this device broadcasts: also corrected when the fan keeps its
+  // level but a received packet has changed the cache (e.g. an override that
+  // an emergency overrules) — otherwise the room would follow the wrong value.
+  v->current_fan_intensity = target_level;
   if (current_level != target_level) {
     if (d.following_master) {
        ESP_LOGD("auto_mode", "Slave following Master level: %d (Local demand: %.2f)", target_level, d.demand);
@@ -1033,7 +1050,8 @@ inline void evaluate_auto_mode(bool force) {
 
     fan_intensity_level->value() = target_level;
     fan_intensity_display->publish_state(target_level);
-    v->current_fan_intensity = target_level;
+    // Slaves follow the Master's level: send it now, not with the next heartbeat.
+    if (is_master()) v->trigger_sync();
 
     fan_speed_update->execute();
     update_leds->execute();

@@ -36,6 +36,7 @@ To protect the motor electronics and minimize acoustic disruption, all speed tra
 
 * **Ramp Speed**: **10 % of full speed per second** — with the original fan ≈ 2.8 % PWM per second, from level 1 to level 10 in about 9 s.
 * **Smooth Reversals**: During directional changes (Heat Recovery) and at the start / end of each Boost Ventilation burst, the fan follows a smooth 5-second deceleration and acceleration curve.
+* **Mode change in the middle of a phase** *(since 1.1.10)*: If a mode change turns the wanted direction, the fan first slows down to standstill and then accelerates in the new direction (at most 5 s each) instead of switching from full extract to full supply air at once. Switching to `Aus` stops the fan immediately.
 * **Benefit**: Prevents voltage dips and current spikes on the 12V rail and eliminates audible load jumps.
 
 ---

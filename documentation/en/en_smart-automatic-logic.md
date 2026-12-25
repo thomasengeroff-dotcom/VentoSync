@@ -67,9 +67,9 @@ graph TD
     subgraph Level_Commit [Intensity Commitment]
     Master -- Yes --> CalcLevel[Calc Level from Demand + Hysteresis]
     Master -- No --> Follow[Follow Master's Discrete Level]
-    CalcLevel --> Clamp
-    Follow --> Clamp[Clamp into the local level window]
-    Clamp --> Ramp[Soft Ramp: Max +/- 1 per 10s]
+    CalcLevel --> Clamp[Clamp into the local level window]
+    Clamp --> Ramp
+    Follow --> Ramp[Soft Ramp: Max +/- 1 per 10s]
     end
 
     Ramp --> Final([Apply PWM & Notify Peers])
@@ -124,6 +124,7 @@ Since decentralized units typically lack a physical bypass flap, the logic simul
 - **Condition**: Indoor Temp > threshold (slider, default 22°C) AND Outdoor Temp < (Indoor - 1.5°C) AND HA "Sommerbetrieb" is ON AND no active AC (Smart Climate Control).
 - **Release**: "Sommerbetrieb" OFF, or Outdoor ≥ Indoor − 0.5°C, or Indoor < threshold − 0.5°C.
 - **Action**: Switch to `MODE_VENTILATION` (one-way flow, no timer).
+- **Room-wide** *(since 1.1.10)*: the Master decides, slaves take its mode over (`ventosync::auto_level::master_mode()`). Temperatures that differ by a degree or a missing "Sommerbetrieb" at one device no longer split the room. Only a slave without a reachable Master (15 min) decides itself. `Sommerbetrieb` must therefore reach the Master.
 - **Indoor temperature**: sensor board at H2 (SCD43 or SHT45), else the indoor NTC, else a peer / the last reading (≤ 30 min). The BMP390 on the main board is never used — it measures the board / power supply (10–15 K above the room; until 0.11.0 it kept the bypass on).
 - **Temperatures**: In one-way flow only the NTC facing its own air stream is measurable (intake: outdoor, exhaust: indoor). The other value comes from a peer, else from the device's last reading (≤ 30 min); if still unknown, `guard_summer_bypass()` returns to heat recovery and blocks re-entry for 5 min (`ventosync::summer::REMEASURE_MS`) to re-measure.
 - **Benefit**: Draws in cool night air efficiently without warming it up in the ceramic heat exchanger.
@@ -131,7 +132,7 @@ Since decentralized units typically lack a physical bypass flap, the logic simul
 ### 5. Master/Slave Synchronization (Room Authority)
 To avoid different fans in the same room running at different speeds (which causes pressure imbalance), the system uses an **Authority Rule**:
 - **Master (ID=1)**: Calculates the target level (1–10) from the room demand (local + fused peer demand) via `VentilationLogic::calculate_auto_target_level()`.
-- **Slaves (ID > 1)**: Mirror the Master's discrete level instead of computing one from their own demand — but still **clamp it into their own level window** `[min, max]`. Because the window settings and the AC state are room-wide, that window is normally identical to the Master's; it only differs transiently, e.g. until the next heartbeat carries a changed AC state.
+- **Slaves (ID > 1)**: Mirror the Master's discrete level instead of computing one from their own demand. The Master has already applied the room's level window, and it sends every level change at once. If its level is above the Smart Climate Control cap, it has lifted the cap (health emergency) and the slave does not hold its own cap against it *(since 1.1.10)*.
 - **Master offline**: if no packet from device ID 1 arrived within `PEER_TIMEOUT_MS` (15 min), the slave falls back to computing the level from the demand itself, so the room keeps regulating.
 - **Soft Ramping**: All devices apply a max transition of **+/- 1 level per 10 seconds** (±2 in the cycle right after a mode change) for silent and motor-friendly speed changes. A shrinking window — e.g. the Smart Climate Control cap — is therefore approached one level per cycle, not in one jump.
 
@@ -150,6 +151,7 @@ Pressing the **Level button (+)** (short press or hold) in Smart-Automatik — o
 - **Target level**: the chosen level replaces the computed one — on slaves too (otherwise a slave would be pulled back to the stale Master level until the next heartbeat). The automatic window `[min, max]` does **not** apply to the override.
 - **Safety first** (`resolve_level()`): the Smart Climate Control cap clamps the override. During a health emergency the automatic may go higher (maximum of override and automatic level): Smart Climate Control's CO2 emergency / mold guard, or the override's own CO2 guard (`Co2Guard`: room-wide max CO2 ≥ `hvac_emergency_co2`, release ≤ `auto_co2_threshold`), which also works without Smart Climate Control.
 - **Room-wide (protocol v12)**: `auto_override_level` + `auto_override_remaining_s` (+ the setting `auto_override_duration_min`) in every packet. `MSG_STATE` from any device is adopted in full (incl. "no override"); the Master heartbeat and the boot status response only start / re-align an override and never end it — so a rebooted device cannot cancel the room's override.
+- **Ending it** *(since 1.1.10)*: for 5 s after an explicit end, heartbeats cannot start the override again (`RESTART_BLOCK_MS`). Before, the Master's answer to the start could arrive after the end and restart it on one device.
 - **Countdown**: each device counts down on its own clock; an adoption never restarts the countdown (deviations > 5 s are re-aligned). After expiry the automatic continues from the override level with the normal ramp (±1 level per cycle).
 - **End**: expiry, mode change (`cycle_operating_mode()`, including re-selecting Smart-Automatik) or leaving Smart-Automatik. The override lives in RAM only.
 - **Display**: `LED_WRG` pulses fast (effect `Automatik Override`); HA sensor `Automatik-Übersteuerung Restzeit` (min, 0 = automatic regulates, published immediately on every change); web dashboard hint below the level slider (`/state` key `auto_override_min`).

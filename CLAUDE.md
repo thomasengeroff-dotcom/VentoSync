@@ -311,7 +311,8 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   Level button in Smart-Automatik holds its level room-wide for `auto_override_duration_val` (30–300 min, default 60,
   room-wide setting synced like the min/max levels). Room-wide **state** like the mode, not a fused
   value: `MSG_STATE` from any device is adopted in full (incl. "none"); the Master heartbeat / boot status response
-  only start or re-align it, never end it (a rebooted device must not cancel it). Countdown on each device's own clock,
+  only start or re-align it, never end it (a rebooted device must not cancel it), and cannot restart it within
+  `RESTART_BLOCK_MS` after `end()`. Countdown on each device's own clock,
   never restarted by an adoption. Ended by expiry or `cycle_operating_mode()`. Safety: HVAC cap clamps it, a health
   emergency (HVAC CO2 / mold guard or the override's `Co2Guard`) lets the automatic go higher (`resolve_level()`).
 - **NOx boost** (`nox_boost.h`, `ventosync::nox`, only fed on the `sgp41` variants via `nox_state` in `globals.h`):
@@ -352,7 +353,7 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`globals.h`** — Central `extern` registry and shared pointers for all ESPHome sensors and entities
 - **`auto_mode.h`** — Dual-PID demand evaluation, CO2 priority hysteresis, summer bypass, room demand fusion, HVAC glue
   (incl. the HA API action handlers `hvac_on_ha_ac_state()` and `window_on_ha_state()`)
-- **`automation_helpers.h`** — Fan motor actuation, V-curve PWM duty calculation, soft ramps, thermal cutoff
+- **`automation_helpers.h`** — Fan motor actuation, V-curve PWM duty calculation, soft ramps, signed output limiter (`fan_output_speed`, direction only through standstill), thermal cutoff
 - **`climate.h`** — Phase-locked NTC stabilization filter, sensor mapping, and human-readable AQI formatting
 - **`config_helpers.h`** — Dynamic runtime configuration (Room, Floor, Device ID, Phase) and NVS persistence
 - **`espnow_helpers.h`** — Unified incoming packet validation, source tagging (`RxSource`), and dispatch routing
@@ -386,7 +387,8 @@ Complex YAML lambda logic is extracted into focused header files:
     `SensorFault` (5 min without a value).
   - `espnow_auth.h` (`ventosync::espnow_auth`): SHA-256 / HMAC-SHA256, frame trailer `seal()` / `verify()`, `ReplayGuard`.
   - `auto_level.h` (`ventosync::auto_level`): Smart-Automatik soft ramp (`ramp_level()`, ±1 / ±2 after a mode
-    change), `master_level()` (slaves follow a fresh Master), `level_window()` and `decide()` — the level decision of
+    change), `master_level()` / `master_mode()` (slaves follow a fresh Master's level and
+    summer bypass, never their own window or decision; `master_lifts_cap()`), `level_window()` and `decide()` — the level decision of
     `evaluate_auto_mode()` as one pure function (NOx boost, NaN hold, window / AC cap, Master following, demand mapping,
     level override, ramp). `evaluate_auto_mode()` only collects the `Inputs` and applies the `Decision`; put new level
     rules into `decide()` with a T-8l scenario, not into the glue.

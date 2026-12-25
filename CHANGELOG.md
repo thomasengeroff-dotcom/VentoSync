@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.10] - 2026-12-26
+
+Five fixes for errors found with the device simulation, most of them in rooms with several devices.
+
+### Fixed
+
+- **Summer cooling no longer splits the room.** Every device decided about the summer bypass itself. With temperatures one
+  degree apart, or `Sommerbetrieb` known to one device only, one device blew in one direction while the other one alternated.
+  The Master now decides and the slaves take its mode over; a slave decides itself only without a reachable Master.
+  Rooms in which `Sommerbetrieb` reaches only a slave no longer cool: enable the Home Assistant connection of the Master.
+- **CO2 emergency with a running air conditioner.** After a lost packet one device could lift the fan cap while the other kept
+  it, until the CO2 fell below the setpoint. Slaves now always run the Master's level, and the Master sends every
+  level change at once instead of with the next heartbeat.
+- **An override ended within about a second of its start** was restarted on that device by the Master's answer and
+  held its level for the full duration. Heartbeats can no longer start an override for 5 s after its end.
+- **A device whose fan kept its level against an override** (health emergency) broadcast the override level instead of its real one.
+- **Mode change in the middle of a phase.** The fan switched from full extract to full supply air at once. It now slows down to
+  standstill and accelerates in the new direction, at most 5 s each. Switching to `Aus` still stops it immediately.
+- **Web dashboard: the original fan can be selected again.** `VentoMaxx Original (ebm-papst 4412)` was rejected as too long, so
+  the way back from the AxiRev was only possible in Home Assistant.
+
+No ESP-NOW protocol change — devices can be updated individually; update all devices of a room to get all fixes.
+
 ## [1.1.9] - 2026-12-25
 
 ### Fixed

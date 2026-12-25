@@ -763,6 +763,9 @@ class SimDevice final : public sim::Device {
       sgp41_nox_index->publish_state(sensors_.nox_index);
     }
     invalidate_stale_sensors(&board_, {scd41_co2, scd41_temperature, scd41_humidity}, board_ok_ms_);
+    // Only the variants with a sensor board have the failure sensor.
+    had_co2_ = had_co2_ || !std::isnan(sensors_.co2);
+    if (had_co2_) update_air_sensor_fault(scd41_co2->state, "CO2-Sensor");
   }
   /// on_value_range of logic_safety.yaml: warning from 50 °C, all-clear below 48 °C.
   void check_board_temperature() {
@@ -833,6 +836,7 @@ class SimDevice final : public sim::Device {
   esphome::Component board_;  ///< Driver of the sensor board at H2 (SCD43 or SGP41 + SHT45)
   sim::Sensors sensors_;
   uint32_t board_ok_ms_ = 0, co2_ok_ms_ = 0;
+  bool had_co2_ = false;
   std::array<uint32_t, 2> ntc_ok_ms_{};
   bool last_was_supply_ = false;
   float efficiency_ = NAN, energy_wh_ = NAN, supply_temp_ = NAN;

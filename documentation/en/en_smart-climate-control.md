@@ -248,7 +248,7 @@ The `VentilationPacket` carries the Smart Climate Control fields `room_co2`, `hv
 4. **Mode sync:** The Master's periodic sync packet carries the enforced heat-recovery mode; slaves adopt it.
 5. **Shared AC state:** A device treats the AC as active if HA pushed "active" to it **or** to any fresh peer (freshness: 5 min, extended to two heartbeats for longer sync intervals).
 
-Each device still evaluates the coordinator locally with the room-wide inputs, so a slave whose Master is offline throttles on its own. Slaves following the Master additionally clamp the adopted level to their own level window.
+Each device still evaluates the coordinator locally with the room-wide inputs, so a slave whose Master is offline throttles on its own. A slave with a reachable Master always runs the Master's level: the emergencies are latched per device, so after a lost packet `Klima-Koordination Status` can differ between two devices for a while, but the level no longer does (since 1.1.10).
 
 ---
 

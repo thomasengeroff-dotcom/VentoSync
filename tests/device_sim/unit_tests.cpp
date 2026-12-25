@@ -9,7 +9,7 @@
 // Description: Tests of one unit: fan, temperature filter, heat recovery, LEDs, buttons, setup, health.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 
 #include "room.h"
@@ -133,9 +133,7 @@ SIM_TEST(fan_reverses_only_after_a_stop_in_heat_recovery) {
   CHECK(reversals >= 11 && reversals <= 13);  // every 50 s
 }
 
-SIM_KNOWN_BUG(fan_mode_change_does_not_reverse_at_full_speed,
-              "documented: all speed transitions are smoothed; the limiter only knows the speed, not the direction, so a "
-              "mode change in the middle of a phase switches the PWM from full extract to full supply air at once") {
+SIM_TEST(fan_mode_change_does_not_reverse_at_full_speed) {
   Room r(1);
   Node &n = r.master();
   n->select_mode(MODES[WRG]);
@@ -147,9 +145,34 @@ SIM_KNOWN_BUG(fan_mode_change_does_not_reverse_at_full_speed,
   for (int i = 0; i < 400; i++) {
     r.run(50);
     const float pwm = n.state().pwm;
-    CHECK_MSG((before - 0.5f) * (pwm - 0.5f) >= 0, "PWM " + show(before) + " -> " + show(pwm));
+    // Through standstill (PWM 50 %, dead band 30-50-70 %), at most 5 s per direction
+    CHECK_MSG((before - 0.5f) * (pwm - 0.5f) >= 0 || std::abs(before - pwm) < 0.45f,
+              "PWM " + show(before) + " -> " + show(pwm));
+    if (std::abs(before - 0.5f) > 0.21f && std::abs(pwm - 0.5f) > 0.21f) {
+      CHECK_MSG(std::abs(before - pwm) < 0.01f, "PWM " + show(before) + " -> " + show(pwm));
+    }
     before = pwm;
+    if (i == 60) CHECK_MSG(pwm < 0.5f, show(pwm));  // after 3 s still slowing down
   }
+  CHECK(close(before, 0.95f, 0.001f));
+}
+
+SIM_TEST(fan_return_to_the_same_direction_is_ramped_too) {
+  // Off stops at once; switching on again in the middle of a phase must not jump to the old speed.
+  Room r(1);
+  Node &n = r.master();
+  n->select_mode(MODES[WRG]);
+  n->set_number("fan_intensity_display", 10);
+  middle_of_phase(r, true);
+  CHECK(n.state().pwm > 0.94f);
+  n->select_mode(MODES[AUS]);
+  r.run(SECOND);
+  CHECK(close(n.state().pwm, 0.5f, 0.001f));
+  n->select_mode(MODES[VENT]);
+  r.run(200);
+  CHECK_MSG(n.state().pwm < 0.75f, show(n.state().pwm));
+  r.run(12 * SECOND);
+  CHECK(close(n.state().pwm, 0.95f, 0.001f));
 }
 
 SIM_TEST(fan_after_a_blocked_main_loop) {

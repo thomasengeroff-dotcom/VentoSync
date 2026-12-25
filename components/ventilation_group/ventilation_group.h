@@ -21,7 +21,7 @@
 // Description: Definitions for the ventilation group component.
 // Author:      Thomas Engeroff
 // Created:     2026-01-28
-// Modified:    2026-12-25
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -67,6 +67,7 @@ static constexpr uint8_t MASTER_DEVICE_ID = 1;
 void update_fan_logic();
 float get_current_target_speed();
 extern float current_smoothed_speed;
+extern bool fan_output_ramping;
 
 // Forward declaration of the ESP-NOW queue drain function (defined in
 // network_sync.h). Must be declared here because this component header
@@ -417,7 +418,7 @@ public:
     HardwareState state = state_machine.get_target_state(now);
 
     // Check if we need to actively update fan slew-rate target
-    bool is_slewing = false;
+    bool is_slewing = fan_output_ramping;
     float current_target = get_current_target_speed();
     if (std::abs(current_target - current_smoothed_speed) > 0.01f) {
       is_slewing = true;

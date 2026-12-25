@@ -21,7 +21,7 @@
 // Description: Web server component definitions for the dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-10-26
+// Modified:    2026-12-26
 // ==========================================================================
 
 #pragma once
@@ -94,9 +94,9 @@ public:
   /// every 100 ms, so a human using the UI never gets near it; a client
   /// flooding /set gets HTTP 503 instead of exhausting the heap.
   static constexpr size_t MAX_PENDING_ACTIONS = 16;
-  /// Maximum length of a /set value in bytes (longest legit values: a mode
-  /// name, the device name with max. 31 bytes).
-  static constexpr size_t MAX_VALUE_LEN = 32;
+  /// Maximum length of a /set value in bytes (longest legit values: a fan
+  /// type name with 35 bytes, the device name with max. 31 bytes).
+  static constexpr size_t MAX_VALUE_LEN = 64;
   /// /state is rebuilt this often while a client polls.
   static constexpr uint32_t STATE_REBUILD_MS = 1000;
   /// Stop rebuilding /state this long after the last request (no client).
