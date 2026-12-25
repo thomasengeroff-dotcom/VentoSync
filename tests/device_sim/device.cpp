@@ -118,6 +118,7 @@ ENTITY(esphome::ntc::NTC, temp_zuluft);
 ENTITY(esphome::ntc::NTC, temp_abluft);
 ENTITY(esphome::homeassistant::HomeassistantSensor, outdoor_humidity);
 ENTITY(esphome::homeassistant::HomeassistantBinarySensor, sommerbetrieb);
+ENTITY(esphome::homeassistant::HomeassistantBinarySensor, vacation_mode_ha);
 ENTITY(esphome::binary_sensor::BinarySensor, radar_presence);
 ENTITY(tpl::TemplateBinarySensor, window_locked);
 ENTITY(tpl::TemplateBinarySensor, hvac_ac_active);
@@ -347,6 +348,7 @@ class SimDevice final : public sim::Device {
       process_pending_broadcast();
       flush_deferred_settings_sync();
     });
+    every(1000, [] { vacation_sync_with_ha(); });
     every(1000, [] { for (auto *g : esphome::globals::restoring) g->store(); });
     every(1000, [] { fan_speed_update->execute(); });
     every(3000, [] { ha_fan_sync_state(); });
@@ -529,7 +531,7 @@ class SimDevice final : public sim::Device {
     const int phase_b = phase_a ? 0 : 1;
     esphome::Preference("config_phase").save(&phase_b);
   }
-  void set_vacation(bool on) override { on ? activate_vacation_mode() : deactivate_vacation_mode(); }
+  void set_vacation(bool on) override { vacation_mode_ha->publish_state(on); }
   void push_window(bool open) override { window_on_ha_state(open); }
   void push_ac(bool active) override { hvac_on_ha_ac_state(active); }
   void select_fan_type(const std::string &option) override { set_fan_type(option); }

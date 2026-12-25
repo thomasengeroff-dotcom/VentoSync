@@ -323,6 +323,8 @@ extern esphome::homeassistant::HomeassistantSensor
     *const outdoor_humidity; ///< Outdoor Humidity (HA)
 extern esphome::homeassistant::HomeassistantBinarySensor
     *const sommerbetrieb; ///< Summer mode gate (HA: season + outdoor temp > 18°C)
+extern esphome::homeassistant::HomeassistantBinarySensor
+    *const vacation_mode_ha; ///< Vacation helper (HA toggle), read by vacation_sync_with_ha()
 extern esphome::template_::TemplateBinarySensor
     *const window_locked; ///< Diagnostic: window state last pushed by HA (API action set_window_open)
 /// @}

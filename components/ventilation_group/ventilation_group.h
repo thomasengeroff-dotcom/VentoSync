@@ -528,9 +528,15 @@ public:
    *          room was off — its own state applies. User changes (MSG_STATE) are
    *          never held back.
    */
-  bool is_holding_state() {
+  bool is_holding_state() { return is_asking_room() && device_id == MASTER_DEVICE_ID; }
+
+  /**
+   * @brief   True after a boot (any device) until the room answered the status
+   *          request or STATE_HOLD_MS passed without an answer.
+   */
+  bool is_asking_room() {
     if (state_hold_ && (is_state_synced || millis() - state_hold_start_ms_ >= STATE_HOLD_MS)) state_hold_ = false;
-    return state_hold_ && device_id == MASTER_DEVICE_ID;
+    return state_hold_;
   }
 
   /**

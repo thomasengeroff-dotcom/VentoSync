@@ -1269,6 +1269,7 @@ inline void process_espnow_packet_local(const std::vector<uint8_t> &frame, const
       register_peer_dynamic(src_mac);
 
       int mode_idx = pkt->current_mode_index;
+      vacation_note_room_state(mode_idx, pkt->fan_intensity);
 
       cycle_operating_mode(mode_idx);
       // Join the running timer / burst schedule instead of starting a new one

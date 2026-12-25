@@ -68,7 +68,7 @@ An automated, energy-saving mode designed for extended absences, switched by a H
 ### How It Works
 1. **Activation (room-wide)**: The **Master** (device ID 1) of each room saves its current operating mode and fan level and switches the room to the configured vacation preset (default: *Boost Ventilation at level 1*). The other devices take over the Master's mode and level over ESP-NOW — they do not apply the preset themselves, so no device can accidentally save the vacation state as its "previous" state.
 2. **Restoration**: Disabling vacation mode makes the Master restore the saved mode and level for the whole room.
-3. **Without a reachable Master** a device applies and restores the vacation mode on its own. The vacation state is stored persistently (`vacation_state`), so a reboot or a repeated trigger during the vacation never overwrites the saved state.
+3. **Without a reachable Master** a device applies and restores the vacation mode on its own. The vacation state is stored persistently (`vacation_state`), so a reboot or a repeated trigger during the vacation never overwrites the saved state. A helper switched while a device was off takes effect after its restart (since 1.1.8).
 
 > [!NOTE]
 > Devices that were already in vacation mode when updating to 0.10.27 do not know about the active vacation yet: toggle the helper off and on once, or restore the mode manually after the vacation.

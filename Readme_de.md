@@ -600,7 +600,7 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
 - **Urlaubsmodus** *(Konfiguration)*:
   - `select.urlaubsmodus_betriebsmodus` — Betriebsmodus bei aktivem Urlaubsmodus (Standard: `Stoßlüftung`)
   - `number.urlaubsmodus_intensitat` — Lüfterstufe bei aktivem Urlaubsmodus, 1–10 (Standard: `1`)
-  > Beide gelten **raumweit** (ESP-NOW-Protokoll v14) — eine Änderung an einem beliebigen Gerät übernimmt der ganze Raum. Der **Master** (Geräte-ID 1) schaltet und stellt den Urlaubsmodus für den Raum wieder her, die übrigen Geräte übernehmen Modus und Stufe.
+  > Beide gelten **raumweit** (ESP-NOW-Protokoll v14) — eine Änderung an einem beliebigen Gerät übernimmt der ganze Raum. Der **Master** (Geräte-ID 1) schaltet und stellt den Urlaubsmodus für den Raum wieder her, die übrigen Geräte übernehmen Modus und Stufe. Wird der Helper umgeschaltet, während ein Gerät aus ist, wirkt das nach dessen Neustart (seit 1.1.8).
 - **Diagnose**: Anzeige von RPM, Temperatur, Feuchte und **CO2-Gehalt (ppm)**
 
 👉 **Tipp:** Eine detaillierte Übersicht aller verfügbaren Home Assistant Entitäten inklusive ihrer technischen Namen (`ID`) und Funktion findest du im Dokument **[Entities_Documentation.md](documentation/de/de_home-assistant-entities.md)**. Eine ausführliche Home-Assistant-Dokumentation im Stil von developers.home-assistant.io — alle Entitäten mit Wertebereichen und Gültigkeit (Raum / Gerät), API-Actions, Events sowie Beispiel-Automationen und Dashboard-Karten — liegt unter **[documentation/ha-docs](documentation/ha-docs/docs/intro.md)** (Docusaurus-Site, auf Deutsch).

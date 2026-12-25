@@ -483,7 +483,9 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   (rev. 1 PCB cannot wake from deep sleep). `api.reboot_timeout: 0s` keeps standalone devices (no HA client) from
   rebooting every 15 min. The Power button toggles `Aus` ↔ `last_active_mode_index`.
 - **Vacation mode is led by the Master:** only device ID 1 (or a device without a reachable Master) snapshots,
-  applies and restores (`vacation_is_room_leader()`); `vacation_state` (NVS) makes triggers idempotent.
+  applies and restores (`vacation_is_room_leader()`); `vacation_state` (NVS) makes repeated calls idempotent.
+  `vacation_sync_with_ha()` compares it with the HA helper every second, after a boot once the room answered
+  (`is_asking_room()`). Never go back to `on_press` / `on_release`: ESPHome skips them for the first state after a boot.
   Followers take the leader's snapshot from the packet (`vacation_adopt_leader_snapshot()`, protocol v11), so a
   device that joins or is promoted mid-vacation still restores the room's pre-vacation mode and level.
 - **`vent_timer` = 0 means continuous** (`ventilation_duration_ms = 0`); only values > 0 are clamped to 1–1440 min.

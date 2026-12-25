@@ -698,6 +698,165 @@ SIM_TEST(vacation_ends_after_the_master_failed_same_moment) {
   vacation_without_master(0);
 }
 
+/// Home Assistant reports the helper to a unit that just booted once its API connects.
+static void boot_with_helper(Room &r, Node &n, bool on, uint64_t api_delay = 4 * SECOND) {
+  n.power_on();
+  r.run(api_delay);
+  n->set_vacation(on);
+}
+
+/// Room in Wärmerückgewinnung, level 6, then in vacation mode (Stoßlüftung, level 1).
+static void start_vacation(Room &r) {
+  for (auto &n : r.nodes) (*n)->set_vacation(false);
+  r.master()->select_mode(MODES[WRG]);
+  r.master()->set_number("fan_intensity_display", 6);
+  r.run(5 * SECOND);
+  for (auto &n : r.nodes) (*n)->set_vacation(true);
+  r.run(2 * MINUTE);
+  CHECK_MODE(r, STOSS);
+  CHECK_LEVEL(r, 1);
+}
+
+static void check_no_vacation(Room &r) {
+  for (auto &n : r.nodes) if (n->powered()) CHECK_EQ(n->state().vacation_state, 0);
+}
+
+SIM_TEST(vacation_ends_while_a_single_unit_is_off) {
+  for (const uint64_t api_delay : {SECOND, 4 * SECOND, 40 * SECOND}) {
+    Room r(1);
+    start_vacation(r);
+    r.master().power_off();
+    r.run(HOUR);
+    boot_with_helper(r, r.master(), false, api_delay);
+    r.run(30 * SECOND);
+    CHECK_MODE(r, WRG);
+    CHECK_LEVEL(r, 6);
+    check_no_vacation(r);
+  }
+}
+
+SIM_TEST(vacation_ends_while_the_whole_room_is_off) {
+  Room r(3);
+  start_vacation(r);
+  for (auto &n : r.nodes) n->power_off();
+  r.run(HOUR);
+  for (auto &n : r.nodes) n->power_on();
+  r.run(4 * SECOND);
+  for (auto &n : r.nodes) (*n)->set_vacation(false);
+  r.run(MINUTE);
+  CHECK_MODE(r, WRG);
+  CHECK_LEVEL(r, 6);
+  check_no_vacation(r);
+}
+
+SIM_TEST(vacation_ends_during_a_short_master_outage) {
+  Room r(3);
+  start_vacation(r);
+  r.master().power_off();
+  r.run(5 * MINUTE);  // the slaves still wait for the master
+  r.slave(0)->set_vacation(false);
+  r.slave(1)->set_vacation(false);
+  r.run(MINUTE);
+  boot_with_helper(r, r.master(), false);
+  r.run(MINUTE);
+  CHECK_MODE(r, WRG);
+  CHECK_LEVEL(r, 6);
+  check_no_vacation(r);
+}
+
+SIM_TEST(vacation_returning_master_keeps_what_the_room_does_now) {
+  Room r(3);
+  start_vacation(r);
+  r.master().power_off();
+  r.run(20 * MINUTE);
+  r.slave(0)->set_vacation(false);  // the slaves restore the room
+  r.slave(1)->set_vacation(false);
+  r.run(MINUTE);
+  CHECK_MODE(r, WRG);
+  r.slave()->select_mode(MODES[AUTO]);
+  r.run(MINUTE);
+  boot_with_helper(r, r.master(), false);
+  r.run(2 * MINUTE);
+  CHECK_MODE(r, AUTO);
+  check_no_vacation(r);
+}
+
+SIM_TEST(vacation_returning_slave_keeps_what_the_room_does_now) {
+  for (const uint64_t api_delay : {SECOND, 4 * SECOND, 40 * SECOND}) {
+    Room r(3);
+    start_vacation(r);
+    r.slave().power_off();
+    r.run(MINUTE);
+    r.master()->set_vacation(false);
+    r.slave(1)->set_vacation(false);
+    r.run(MINUTE);
+    r.master()->select_mode(MODES[AUTO]);
+    r.run(MINUTE);
+    boot_with_helper(r, r.slave(), false, api_delay);
+    r.run(2 * MINUTE);
+    CHECK_MODE(r, AUTO);
+    check_no_vacation(r);
+  }
+}
+
+SIM_TEST(vacation_starts_while_a_single_unit_is_off) {
+  Room r(1);
+  r.master()->set_vacation(false);
+  r.master()->select_mode(MODES[WRG]);
+  r.master()->set_number("fan_intensity_display", 6);
+  r.run(2 * MINUTE);
+  r.master().power_off();
+  r.run(HOUR);
+  boot_with_helper(r, r.master(), true);
+  r.run(30 * SECOND);
+  CHECK_MODE(r, STOSS);
+  CHECK_LEVEL(r, 1);
+  r.master()->set_vacation(false);
+  r.run(5 * SECOND);
+  CHECK_MODE(r, WRG);
+  CHECK_LEVEL(r, 6);
+}
+
+/// The vacation starts during a master outage; the master must not save the vacation state as "before".
+static void vacation_starts_without_master(uint64_t outage) {
+  Room r(3);
+  for (auto &n : r.nodes) (*n)->set_vacation(false);
+  r.master()->select_mode(MODES[WRG]);
+  r.master()->set_number("fan_intensity_display", 6);
+  r.run(2 * MINUTE);
+  r.master().power_off();
+  r.run(outage);
+  r.slave(0)->set_vacation(true);
+  r.slave(1)->set_vacation(true);
+  r.run(2 * MINUTE);
+  boot_with_helper(r, r.master(), true);
+  r.run(2 * MINUTE);
+  CHECK_MODE(r, STOSS);
+  CHECK_LEVEL(r, 1);
+  for (auto &n : r.nodes) (*n)->set_vacation(false);
+  r.run(MINUTE);
+  CHECK_MODE(r, WRG);
+  CHECK_LEVEL(r, 6);
+  check_no_vacation(r);
+}
+
+SIM_TEST(vacation_starts_during_a_short_master_outage) { vacation_starts_without_master(MINUTE); }
+
+SIM_TEST(vacation_starts_during_a_long_master_outage) { vacation_starts_without_master(20 * MINUTE); }
+
+SIM_TEST(vacation_reboot_during_the_vacation_changes_nothing) {
+  Room r(2);
+  start_vacation(r);
+  r.master().power_off();
+  boot_with_helper(r, r.master(), true);
+  r.run(MINUTE);
+  CHECK_MODE(r, STOSS);
+  for (auto &n : r.nodes) (*n)->set_vacation(false);
+  r.run(MINUTE);
+  CHECK_MODE(r, WRG);
+  CHECK_LEVEL(r, 6);
+}
+
 // === Forged and damaged frames ===============================================
 
 SIM_TEST(attack_unauthenticated_frames_change_nothing) {

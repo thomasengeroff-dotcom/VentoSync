@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.8] - 2026-12-25
+
+### Fixed
+
+- **Vacation mode switched while a device was off.** ESPHome does not run `on_press` / `on_release` for the first helper
+  state after a boot. A device that was without power or restarting when the vacation ended therefore stayed in vacation
+  mode; one that missed the start did not enter it. Every device now compares the helper with its stored vacation state
+  once per second (`vacation_sync_with_ha()`), after a boot as soon as the room has answered (at most 15 s).
+- A device that returns after the end of the vacation restores the saved mode and level only if the room is still in the
+  vacation state. If the room has already moved on, it keeps the room's current mode and level.
+- A Master that returns to a vacation started without it takes over the saved state of the leading device. Before, it could
+  save the vacation mode itself as the state to restore.
+
+No ESP-NOW protocol change — devices can be updated individually; update all devices of a room to get all fixes.
+
 ## [1.1.7] - 2026-12-25
 
 Four fixes for rooms with several devices, found with the new ESP-NOW device simulation.

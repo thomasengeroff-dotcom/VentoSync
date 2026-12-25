@@ -139,7 +139,7 @@ class Device {
   virtual void set_switch(const std::string &id, bool on) = 0;
   virtual void set_name(const std::string &name) = 0;
   virtual void set_phase(bool phase_a) = 0;
-  virtual void set_vacation(bool on) = 0;
+  virtual void set_vacation(bool on) = 0;   ///< State of the HA helper; the first one after a boot is the initial state
   virtual void push_window(bool open) = 0;  ///< HA API action set_window_open
   virtual void push_ac(bool active) = 0;    ///< HA API action set_ac_active
   virtual void select_fan_type(const std::string &option) = 0;       ///< HA select "Lüftertyp"
