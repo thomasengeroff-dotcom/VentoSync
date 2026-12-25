@@ -25,15 +25,14 @@
 //              re-triggering between card input and system state sync.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-10-11
+// Modified:    2026-12-25
 //
 // Dependencies: globals.h (MODE_NAMES, MODE_NAME_OFF, MODE_NAME_AUTO,
 //                           ventilation_enabled, last_active_mode_index,
 //                           current_mode_index, fan_intensity_level)
 //               automation_helpers.h (set_operating_mode_select,
 //                                     set_fan_intensity_slider)
-//               ha_fan_entity.yaml (ventosync_hrv_fan, ha_fan_syncing,
-//                                    ha_fan_guard_set_ms)
+//               ha_fan_entity.yaml (ventosync_hrv_fan, ha_fan_syncing)
 // ==========================================================================
 
 #pragma once
@@ -47,16 +46,6 @@
 
 namespace ventosync {
 namespace ha_fan {
-
-/// Propagation window after a sync write.
-/// ESPHome processes call.perform() asynchronously in the next loop cycle.
-/// We must block on_speed_set/on_preset_set during this window to prevent
-/// the feedback loop: sync → perform → on_speed_set → set_intensity → sync...
-static constexpr uint32_t GUARD_PROPAGATION_MS = 200;
-
-/// Maximum time the guard may stay active before forced reset.
-/// Safety net against permanent lockout if something goes wrong.
-static constexpr uint32_t GUARD_STUCK_TIMEOUT_MS = 5000;
 
 /// Mode index that represents "Aus" (Off).
 static constexpr int MODE_INDEX_OFF = 4;
@@ -72,67 +61,14 @@ static constexpr int MODE_INDEX_MAX_ACTIVE = 3;
 // ---------------------------------------------------------
 
 /**
- * @brief Checks if the sync guard is currently active.
+ * @brief True while ha_fan_sync_state() writes the system state to the entity.
  *
- * When the guard is active, all on_speed_set / on_preset_set /
- * on_turn_on / on_turn_off callbacks should return immediately
- * without processing the event – it was triggered by our own
- * sync interval, not by user input.
- *
- * @return true if the guard is active (skip callback processing)
+ * FanCall::perform() publishes the state and runs the on_* triggers
+ * synchronously (ESPHome fan/automation.h), so the flag only covers that
+ * call. Any other trigger is user input and must never be dropped.
  */
 inline bool ha_fan_guard_active() {
     return id(ha_fan_syncing);
-}
-
-/**
- * @brief Attempts to release the sync guard if the propagation window has elapsed.
- *
- * Called at the top of each sync cycle. The guard is released when:
- *   - Normal: >200ms have elapsed since it was set
- *   - Emergency: >5s have elapsed (stuck guard, should never happen)
- *
- * @return true if the guard was active and we should skip this sync cycle
- *         (still within propagation window).
- *         false if the guard is released and sync can proceed.
- */
-inline bool ha_fan_try_release_guard() {
-    using namespace ventosync::ha_fan;
-
-    if (!id(ha_fan_syncing)) {
-        return false;  // Guard not active, proceed normally
-    }
-
-    const uint32_t elapsed = millis() - id(ha_fan_guard_set_ms);
-
-    // Emergency: Force-reset stuck guard
-    if (elapsed > GUARD_STUCK_TIMEOUT_MS) {
-        ESP_LOGW("ha_fan", "Guard stuck for %lu ms → forced reset",
-                 static_cast<unsigned long>(elapsed));
-        id(ha_fan_syncing) = false;
-        return false;  // Released, proceed with sync
-    }
-
-    // Normal: Release after propagation window
-    if (elapsed > GUARD_PROPAGATION_MS) {
-        id(ha_fan_syncing) = false;
-        return false;  // Released, proceed with sync
-    }
-
-    // Still within propagation window – skip this cycle
-    return true;
-}
-
-/**
- * @brief Activates the sync guard.
- *
- * Must be called BEFORE call.perform() to block any re-entrant
- * triggers from on_speed_set / on_preset_set that fire when
- * ESPHome processes the state change.
- */
-inline void ha_fan_set_guard() {
-    id(ha_fan_syncing) = true;
-    id(ha_fan_guard_set_ms) = millis();
 }
 
 // ---------------------------------------------------------
@@ -212,27 +148,17 @@ inline void ha_fan_on_turn_off() {
  * (mode, intensity, on/off) and publishes it to the fan entity so the
  * ventosync-card stays in sync.
  *
- * Implements a 3-phase approach:
- *   1. Guard management (release previous cycle's guard)
- *   2. Read system state + detect changes
- *   3. Apply changes via fan.make_call() + set guard
+ * Reads the system state, detects changes and applies them via
+ * fan.make_call() under the guard.
  *
  * The guard prevents the feedback loop:
  *   sync → call.perform() → on_speed_set fires → set_intensity
  *   → intensity changes → next sync detects change → loop forever
  *
- * By setting the guard BEFORE call.perform() and releasing it at the
- * TOP of the NEXT sync cycle (after 200ms propagation), we ensure
- * ESPHome has fully processed the state change before accepting
- * new user input.
+ * The guard is set around call.perform() only: the callbacks run inside it.
  */
 inline void ha_fan_sync_state() {
     using namespace ventosync::ha_fan;
-
-    // ── Phase 0: Guard management ──
-    if (ha_fan_try_release_guard()) {
-        return;  // Still within propagation window, skip
-    }
 
     // ── Phase 1: Read current system state ──
     bool sys_on = id(ventilation_enabled);
@@ -272,9 +198,7 @@ inline void ha_fan_sync_state() {
         return;
     }
 
-    // ── Phase 3: Apply changes + set guard ──
-    ha_fan_set_guard();
-
+    // ── Phase 3: Apply changes under the guard ──
     auto call = fan.make_call();
     if (sys_on) {
         call.set_state(true);
@@ -285,7 +209,9 @@ inline void ha_fan_sync_state() {
     } else {
         call.set_state(false);
     }
+    id(ha_fan_syncing) = true;
     call.perform();
+    id(ha_fan_syncing) = false;
 
     ESP_LOGD("ha_fan", "Synced → on:%s speed:%d preset:%s",
              sys_on ? "yes" : "no",

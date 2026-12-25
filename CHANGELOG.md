@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.7] - 2026-12-25
+
+Four fixes for rooms with several devices, found with the new ESP-NOW device simulation.
+
+### Fixed
+
+- **Durchlüften timer after a restart.** A slave that restarted while the timer ran began again with the full duration,
+  and a level change at that slave then changed the timer of the whole room. It now joins with the remaining time and
+  keeps the configured duration (`VentilationStateMachine::sync_ventilation()`). Shortening the timer below the time
+  already elapsed ends the mode in the whole room; before, the other devices started a new timer.
+- **A returning Master no longer overwrites the room.** After a restart it broadcast its old mode and level about one
+  second after the boot, before it had asked the room. It now holds its heartbeat back until a device has answered, at most
+  15 s, and also joins a running Durchlüften timer or Stoßlüftung schedule. Without an answer it continues with its own
+  state. Room-wide *settings* changed while the Master was off are still replaced by the Master's values.
+- **Home Assistant fan card: commands no longer dropped.** For up to 3 s after a mode or level change in the room the card's
+  commands were ignored. The loop guard now only covers the card update itself.
+- **End of vacation without a Master.** Two slaves that restored at the same moment overwrote each other's level with the
+  vacation level. Mode and level now go out in one packet (`SettingsSyncBatch`).
+- `Lüfter Intensität` shows the level taken over from the room right after a restart.
+
+### Added
+
+- **Device simulation** (`tests/device_sim/`): complete devices run the real firmware code over a simulated ESP-NOW radio.
+  170 tests of the communication, the Smart-Automatik, the hardware helpers and the dashboard server.
+- **Tests of the dashboard page** in a browser (`tests/dashboard/`) and of the CI scripts (`tests/python/`).
+- **CI fails below 90 % test coverage** of the C++ code (`tests/coverage.sh`) and of the page's script.
+
+No ESP-NOW protocol change — devices can be updated individually; update all devices of a room to get all fixes.
+
 ## [1.1.6] - 2026-12-20
 
 Refactoring from the tech-debt review (phases 1–3): one registry for the room-wide settings, the Smart-Automatik level

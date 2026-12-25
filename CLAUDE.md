@@ -74,7 +74,7 @@ VentoSync/
 │   ├── io/                    # Fan PWM, buttons, PCA9685/MCP23017 hardware pinouts
 │   ├── sensors/               # Drivers & mocks for SCD4x, SGP41/SHT45, Radar, BMP390, NTCs
 │   └── ui/                    # On-device front panel controls & diagnostic entities
-├── tests/                     # Native C++ unit tests (simple_test_runner.cpp) & hardware test guide
+├── tests/                     # Unit tests, device simulation, dashboard page & Python script tests, hardware test guide
 ├── ventosync*.yaml            # Variant entry points (see Hardware Variants)
 ├── upload_all.sh              # Multi-device batch compilation & OTA flash script (bumps version locally)
 ├── version_bump.py            # Local build version bump (disabled in CI)
@@ -183,6 +183,15 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-f
     components/ventilation_logic/ventilation_logic.cpp \
     components/ventilation_group/ventilation_state_machine.cpp \
     -Icomponents && ./simple_test && rm -f simple_test
+
+# Device simulation: one or several devices running the real components (also in CI; filters e.g. auto_, web_) and
+# coverage report (needs gcovr, fails below 90 % of the lines)
+./tests/device_sim/run.sh [name filter]
+./tests/coverage.sh
+
+# Dashboard page in a browser (needs Playwright and a previous run of the simulation), CI scripts and version_bump.py
+node --test tests/dashboard/page.test.mjs
+python3 -m unittest discover tests/python
 ```
 
 Always validate before uploading. CI pins ESPHome to `2026.11.2` (needs Python 3.12–3.15) — use the same version
@@ -190,7 +199,9 @@ locally; `upload_all.sh` aborts on a mismatch (override `ALLOW_ESPHOME_MISMATCH=
 **ESPHome upgrade:** change `ESPHOME_VERSION` in `.github/workflows/build.yaml`, `.github/workflows/lint.yaml` and
 `upload_all.sh`, plus the version in this file and both READMEs; validate all variants (see `lint.yaml`).
 Pure logic belongs in `components/ventilation_logic/` (no ESPHome dependencies) so it can be unit-tested;
-`components/helpers/` is only compiled by ESPHome and has no native tests.
+`components/helpers/` is tested natively only through the device simulation in `tests/device_sim/`, whose `device.cpp`
+repeats the YAML wiring (entities, intervals, set_actions, codegen setters): change it together with `packages/`.
+Fixing a `SIM_KNOWN_BUG` makes the run fail until the macro is changed to `SIM_TEST`.
 
 ---
 
@@ -259,6 +270,11 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 - **Stoßlüftung schedule:** `remaining_duration_ms` carries the remaining time of the 4 h super-cycle (two bursts);
   slaves re-align to the **Master** only (`stoss_misaligned` in `ventilation_group.h`), so a rebooted slave never
   restarts the room's schedule and push-pull pairs never blow in the same direction.
+- **Durchlüften timer:** receivers join it with `sync_ventilation()` (configured duration kept, start backdated). Never set
+  `ventilation_duration_ms` from a packet elsewhere: remaining time and duration are different values.
+- **Master after a boot** (1.1.7): `is_holding_state()` keeps its MSG_SYNC pending until a status response arrived or
+  15 s passed (restarted by a Wi-Fi connect / room change while unsynced); otherwise it would push its old state to the room.
+- **Mode and level together** (vacation): wrap both setters in a `SettingsSyncBatch` so the room gets one `MSG_STATE`.
 - **Heartbeat:** `sync_interval_config` (default 1 min, range 1–5 min = `ventosync::room::SYNC_INTERVAL_*_MIN`; a
   `static_assert` keeps two heartbeats inside `PEER_TIMEOUT_MS`; clamped on input, boot restore and peer adoption). **Peer timeout:** `PEER_TIMEOUT_MS = 900000` (15 min)
   for mode/level following and the dashboard.
@@ -531,7 +547,9 @@ Triggered on push and pull request to `master`:
   of the `no-release` label — a firmware PR labelled `no-release` is still compiled. Adding a docs-only
   directory: extend `DOC_ONLY_PATTERNS`.
 - **`build.yaml`**
-  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above).
+  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above), the device
+    simulation, the dashboard page tests (Chrome) and the coverage report in the job summary. Fails below 90 % of the C++
+    lines (`coverage.sh`) or of the page's script (`page.test.mjs`).
   - *Build* matrix from `.github/variants.json` (`ci_config.py matrix`, computed in the *Detect Changes* job):
     **pull requests build the `"pr": true` variants `ventosync-full`** (required check `Build ventosync-full`) **and
     `ventosync-v2-sgp41`** (PCB v2.0 board package + the only variant with the SGP41/SHT45 drivers); the size-critical
@@ -544,7 +562,7 @@ Triggered on push and pull request to `master`:
     of `CHANGELOG.md`. **Skipped if the tag already exists** (never silently overwrites a release).
 - **`lint.yaml`**: `ci_config.py check` (variant list ↔ files / `firmware_variant` / CLAUDE.md table, YAML
   `default_*` substitutions ↔ C++ defaults, `room_settings.h` ranges ↔ YAML sliders; runs on every change), `build_css.sh --check` (dashboard stylesheet up to
-  date) and `esphome config` validation of **all** variants
+  date), the Python tests (`tests/python/`) and `esphome config` validation of **all** variants
   of `variants.json` incl. the generated MQTT one (dummy secrets) — catches YAML errors of the variants that PRs no
   longer compile.
 - **`codeql.yaml`**: CodeQL analysis of the C/C++ code (`build-mode: none`, `security-extended` +

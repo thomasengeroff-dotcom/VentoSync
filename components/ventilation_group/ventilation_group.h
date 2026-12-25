@@ -21,7 +21,7 @@
 // Description: Definitions for the ventilation group component.
 // Author:      Thomas Engeroff
 // Created:     2026-01-28
-// Modified:    2026-11-05
+// Modified:    2026-12-25
 // ==========================================================================
 #pragma once
 
@@ -196,6 +196,12 @@ public:
   bool pending_broadcast =
       false; ///< True = YAML should send a packet next loop.
 
+  /// The boot sequence asks the room until 7 s after the start, the Wi-Fi
+  /// connect script 2 s after the connection.
+  static constexpr uint32_t STATE_HOLD_MS = 15000;
+  uint32_t state_hold_start_ms_{0};
+  bool state_hold_{false};
+
   bool window_guard_active_{false};
   bool ignore_window_guard_{false};
   uint32_t window_sensor_on_start_ms_{0};
@@ -357,6 +363,8 @@ public:
       ESP_LOGW("vent", "WDT registration failed: %s", esp_err_to_name(wdt_err));
     }
     
+    restart_state_hold();
+
     // Announce presence on boot with random jitter (0-2s) to prevent "Boot Storm"
     // collisions when multiple units power up simultaneously.
     this->set_timeout(esphome::random_uint32() % 2000, [this]() {
@@ -501,6 +509,28 @@ public:
     sync_interval_ms = ms;
     ESP_LOGI("vent", "Sync interval updated to %lu ms", static_cast<unsigned long>(sync_interval_ms));
     trigger_sync();
+  }
+
+  /**
+   * @brief   (Re)starts the time in which a Master without room state asks the
+   *          room before it broadcasts (boot, Wi-Fi connect, room change).
+   */
+  void restart_state_hold() {
+    state_hold_start_ms_ = millis();
+    state_hold_ = true;
+  }
+
+  /**
+   * @brief   True while the Master must not send its heartbeat yet.
+   * @details Slaves adopt every Master heartbeat. After a boot the Master only
+   *          knows its own old mode and level, so it first waits for a status
+   *          response. No answer within STATE_HOLD_MS: it is alone or the whole
+   *          room was off — its own state applies. User changes (MSG_STATE) are
+   *          never held back.
+   */
+  bool is_holding_state() {
+    if (state_hold_ && (is_state_synced || millis() - state_hold_start_ms_ >= STATE_HOLD_MS)) state_hold_ = false;
+    return state_hold_ && device_id == MASTER_DEVICE_ID;
   }
 
   /**
@@ -663,8 +693,12 @@ public:
 
         // Set logical state without triggering an echo broadcast
         // current_mode is range-checked in validate_and_parse_packet()
-        state_machine.set_mode(static_cast<VentilationMode>(pkt->current_mode), now,
-                               pkt->remaining_duration_ms);
+        if (pkt->current_mode == MODE_VENTILATION) {
+          state_machine.sync_ventilation(now, pkt->remaining_duration_ms, pkt->vent_timer_min * 60000u);
+        } else {
+          state_machine.set_mode(static_cast<VentilationMode>(pkt->current_mode), now,
+                                 pkt->remaining_duration_ms);
+        }
         update_hardware();
         changed = true;
       }

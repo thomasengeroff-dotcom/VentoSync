@@ -21,7 +21,7 @@
 // Description: Global component pointers and constants.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-04
+// Modified:    2026-12-25
 // ==========================================================================
 #pragma once
 
@@ -108,6 +108,8 @@ static_assert(sizeof(MODE_NAMES) / sizeof(MODE_NAMES[0]) == 5,
 static constexpr int MODE_INDEX_AUTO = 0;
 /// @brief Mode index of "Wärmerückgewinnung" (fallback for invalid indices).
 static constexpr int MODE_INDEX_WRG = 1;
+/** @brief Index of "Durchlüften" in MODE_NAMES. */
+static constexpr int MODE_INDEX_VENT = 2;
 /// @brief Mode index of "Aus" (fan stopped, room-wide like every other mode).
 static constexpr int MODE_INDEX_AUS = 4;
 /// @brief Number of operating modes (valid indices: 0 … MODE_INDEX_COUNT - 1).
@@ -531,6 +533,35 @@ inline void send_discovery_confirmation(const uint8_t *target_mac);
 inline void send_sync_to_all_peers(const std::vector<uint8_t> &data);
 /** @brief Broadcasts current settings to all peers. */
 inline void sync_settings_to_peers();
+/**
+ * @brief   Combines all sync_settings_to_peers() calls of a scope into one
+ *          MSG_STATE at its end.
+ *
+ * @details For changes of mode AND level: a packet sent between the two would
+ *          carry the new mode with the old level, which the room adopts.
+ */
+class SettingsSyncBatch {
+ public:
+  SettingsSyncBatch() { depth_++; }
+  ~SettingsSyncBatch() {
+    if (--depth_ > 0 || !requested_) return;
+    requested_ = false;
+    sync_settings_to_peers();
+  }
+  SettingsSyncBatch(const SettingsSyncBatch &) = delete;
+  SettingsSyncBatch &operator=(const SettingsSyncBatch &) = delete;
+
+  /// @return true if a batch is open; the packet is then sent at its end.
+  static bool request() {
+    if (depth_ == 0) return false;
+    requested_ = true;
+    return true;
+  }
+
+ private:
+  inline static int depth_ = 0;
+  inline static bool requested_ = false;
+};
 /** @brief High-level ESP-NOW receive entry point. */
 inline void handle_espnow_receive(const std::vector<uint8_t> &data, const uint8_t *src_mac);
 /** @brief Drains the thread-safe RX queue. */

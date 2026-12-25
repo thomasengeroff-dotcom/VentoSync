@@ -153,6 +153,34 @@ jobs:
           set -euo pipefail
           ./simple_test
 
+      # Several complete devices over a simulated ESP-NOW radio, Smart-Automatik and
+      # dashboard server (tests/device_sim/)
+      - name: Device Simulation
+        if: env.FIRMWARE == 'true'
+        run: ./tests/device_sim/run.sh
+
+      # dashboard.html in the runner's Chrome, with the JSON answers the simulation just
+      # wrote; fails below 90 % coverage of the page's script
+      - name: Dashboard Page Tests
+        if: env.FIRMWARE == 'true'
+        env:
+          PLAYWRIGHT_MODULE: /tmp/playwright/node_modules/playwright-core
+          BROWSER_CHANNEL: chrome
+        run: |
+          set -euo pipefail
+          npm install --silent --no-audit --no-fund --prefix /tmp/playwright playwright-core@1.63.0
+          node --test --test-reporter=spec tests/dashboard/page.test.mjs
+
+      # Fails below 90 % of the C++ lines in components/ (threshold in coverage.sh)
+      - name: Test Coverage
+        if: env.FIRMWARE == 'true'
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/gcovr
+          /tmp/gcovr/bin/pip install --quiet gcovr==8.9
+          PATH="/tmp/gcovr/bin:$PATH" ./tests/coverage.sh --markdown /tmp/coverage.md
+          cat /tmp/coverage.md >> "$GITHUB_STEP_SUMMARY"
+
   # ==================================================================
   # JOB 2 – FIRMWARE BUILD (MATRIX)
   # The variants come from .github/variants.json (ci_config.py matrix) —
