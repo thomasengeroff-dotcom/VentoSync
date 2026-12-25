@@ -77,6 +77,7 @@ VentoSync/
 ├── tests/                     # Unit tests, device simulation, dashboard page & Python script tests, hardware test guide
 ├── ventosync*.yaml            # Variant entry points (see Hardware Variants)
 ├── upload_all.sh              # Multi-device batch compilation & OTA flash script (bumps version locally)
+├── web_installer/             # Browser installer for GitHub Pages (ESP Web Tools): page + build.py
 ├── version_bump.py            # Local build version bump (disabled in CI)
 └── version.json               # Current semantic release version & metadata
 ```
@@ -144,7 +145,7 @@ compilation in `globals.h`; substitutions control which entities are visible in 
 - PCB v2 variants use their own `firmware_variant` (`ventosync-v2-*`) and therefore their own OTA manifest —
   a v1 device is never offered v2 firmware and vice versa.
 - Adding a variant or flag: add it to **`.github/variants.json`** (single source of the CI build matrix, the YAML lint
-  and the generated MQTT variant; `"pr": true` = also compiled on pull requests) and to this table.
+  and the generated MQTT variant; `"pr": true` = also compiled on pull requests; `installer` = entry in the web installer) and to this table.
   `python3 .github/scripts/ci_config.py check` (runs in `lint.yaml`) fails if a `ventosync*.yaml` is not listed, its
   `firmware_variant` differs from the `name`, or the table misses it. `upload_all.sh` is **not** derived from it — it
   only lists the maintainer's manually updated test devices; do not extend it.
@@ -253,7 +254,13 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   heartbeats, or replays pass in every silent gap. HMAC on the device = mbedtls (`#if ESP_PLATFORM`), the portable
   SHA-256 is the native test implementation; `self_test()` (RFC 4231) gates ESP-NOW at runtime. The pre-queue
   duplicate guard in `handle_espnow_receive()` hashes the whole frame (counter makes genuine frames unique).
-  Not encrypted — payloads stay readable; the release key is extractable (documented like the API key).
+  Not encrypted — payloads stay readable; the default key in the releases is extractable.
+- **Own room key** (1.2.0, `room_key.h`, `ventosync::room_key`): `room_key_text` (dashboard / wizard, internal, write-only: never
+  published, logged or put into `/state`) → `update_room_key()` (`network_sync.h`) derives it like `espnow_auth_key_hex()`,
+  stores only the derived key (preference `ventosync_room_key`) and replaces `VentilationController::espnow_auth_key`; loaded once by
+  `espnow_auth_key_ready()` before the first frame. Empty = back to the compiled `espnow_key`. The compiled key must never change
+  between releases, or rooms without an own key split during an update. `is_foreign_room_key_heard()`: a packet of the own
+  floor / room failed the tag check (dashboard hint only, unauthenticated — never act on it).
 - **Safe deserialization:** only via `std::memcpy` into a stack-local struct in `ventosync::packet::parse()`
   (pure, unit-tested; `espnow_handler::validate_and_parse_packet()` only logs) — **never** cast `uint8_t*` to a
   struct pointer.
@@ -344,7 +351,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::config`, `ventosync::espnow`, `ventosync::ha_fan`, `ventosync::health`, `ventosync::hrv`,
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
-`ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`.
+`ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -385,6 +392,7 @@ Complex YAML lambda logic is extracted into focused header files:
   - `nox_boost.h` (`ventosync::nox`): NOx boost `Detector` (trigger, hold, cap, outdoor-air test, lockout).
   - `auto_status.h` (`ventosync::auto_status`): Automatik-Status reason/text (`describe()`), keys, `ReasonTracker`,
     `SensorFault` (5 min without a value).
+  - `room_key.h` (`ventosync::room_key`): derivation, length limits and NVS record of the user's ESP-NOW room key.
   - `espnow_auth.h` (`ventosync::espnow_auth`): SHA-256 / HMAC-SHA256, frame trailer `seal()` / `verify()`, `ReplayGuard`.
   - `auto_level.h` (`ventosync::auto_level`): Smart-Automatik soft ramp (`ramp_level()`, ±1 / ±2 after a mode
     change), `master_level()` / `master_mode()` (slaves follow a fresh Master's level and
@@ -434,6 +442,9 @@ Complex YAML lambda logic is extracted into focused header files:
   so a new slave shows — and never overwrites — the room's values. Steps 3/4 are data-driven (`WIZ_GROUPS`: groups, rows
   with a room-wide flag → **RAUMWEIT** / orange **PRÜFEN** badge, optional `when`, e.g. NOx only with `nox_index`); the
   summary reuses the groups. RAUMWEIT / PRÜFEN come from `/meta` `room_wide` (`roomWide()`), never from a flag in the rows.
+  **Firmware update** (1.2.0): `/state` `update` (`firmware_update_id`), `/set` keys `firmware_check` / `firmware_install`
+  (`FIRMWARE_INSTALL_KEY` → `UpdateEntity::perform()`). The main loop blocks while flashing, so `/state` stands still and the page
+  tracks the installation itself (`FW_JOB`) and reloads when `sys.version` changes.
   Chart.js is pinned (version + SRI hash in `dashboard.html`); to update it, take the sha384 of `dist/chart.umd.min.js` from the
   npm tarball.
 
@@ -508,13 +519,13 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   include it as if it were an NDIR value. The SGP41 VOC index is relative to the
   last 24 h — a constant pollution level drifts back to index 100 (≈ 600 ppm).
 - **Local builds bump `version.json`** via `version_bump.py` — never commit that local bump.
-- **OTA is encrypted with the api key** (`ota: - platform: esphome` + bare `encryption:`, since 0.10.31): no OTA
-  password, uploads without the key are rejected, `web_server: ota: false` closes the plaintext `/update` endpoint
-  (ESPHome ≥ 2026.9.1 no longer warns about it). All devices and the repository secret `API_ENCRYPTION_KEY` must
-  share one key; `build.yaml` refuses to build non-PR firmware without that secret. Never re-add `password:` —
-  ESPHome rejects `password` together with `encryption`.
-  The key is compiled into the **public** release binaries, so for release firmware it is not secret (extractable);
-  the encryption only raises the bar. Keep that limitation documented (README "OTA Security").
+- **No API key in the firmware** (since 1.2.0): `api: encryption:` stays **without** `key:` — Home Assistant generates one per
+  device on the first connection and the device stores it (NVS). Never add a key to the committed YAML: the unpublished key of
+  0.10.31–1.1.10 locked everybody else out of the releases. Consequences: a bare `ota: encryption:` is a config error, so
+  LAN uploads are accepted without a key (documented in README "OTA Security"); `web_server: ota: false` keeps `/update`
+  closed. A device coming from ≤ 1.1.10 triggers one reauth confirmation in Home Assistant
+  (`reauth_encryption_removed_confirm`); it must take that update over the update entity. `reset_api_key()`
+  (`config_helpers.h`, dashboard button `api_key_reset`) is the way out when the Home Assistant with the key is gone.
 
 ---
 
@@ -582,9 +593,15 @@ Triggered on push and pull request to `master`:
   greater than on `master`, match the top `CHANGELOG.md` entry, and its tag must not exist yet.
   Label `no-release` skips the check. Run locally: `python3 .github/scripts/check_version.py`.
 
-Devices use NVS-stored Wi-Fi credentials; secrets are stripped from release binaries — except the api key
-(`API_ENCRYPTION_KEY` repository secret), which also authenticates OTA uploads; push/`workflow_dispatch` builds fail
-without it, PR builds fall back to the public dummy key.
+- **`pages.yaml`**: web installer (`web_installer/`, https://thomasengeroff-dotcom.github.io/VentoSync/install/) on GitHub Pages, after every
+  successful master build and by hand. `build.py` copies the `factory.bin` files of the latest release into the site (release
+  assets have no CORS header) and writes the ESP Web Tools manifests; texts and boards come from `variants.json` (`installer`,
+  `false` = not offered, e.g. MQTT with its dummy broker). ESP Web Tools is pinned (version + npm integrity). Ends with a notice
+  while Pages is not enabled (Settings → Pages → Source: GitHub Actions).
+
+Devices use NVS-stored Wi-Fi credentials; secrets are stripped from release binaries — except the default ESP-NOW key
+(`ESPNOW_KEY` repository secret, never change it); push/`workflow_dispatch` builds fail without it, PR builds fall back to the public
+example key.
 
 ---
 

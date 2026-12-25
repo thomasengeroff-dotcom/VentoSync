@@ -23,7 +23,7 @@ Beschrieben ist die Firmware-Version **1.1.9** (ESP-NOW-Protokoll v16, ESPHome 2
 
 ## Schnellstart
 
-1. **Gerät einbinden.** Nach dem ersten Flashen erkennt Home Assistant das Gerät automatisch (*Einstellungen → Geräte & Dienste → ESPHome*). Den API-Schlüssel aus der `secrets.yaml` beim Hinzufügen eingeben.
+1. **Gerät einbinden.** Nach dem ersten Flashen erkennt Home Assistant das Gerät automatisch (*Einstellungen → Geräte & Dienste → ESPHome*). Einen Schlüssel musst du nicht eingeben, Home Assistant legt ihn seit 1.2.0 selbst fest.
 2. **Raum zuordnen.** Unter *Konfiguration* auf der Geräteseite `ID Stockwerk`, `ID Raum` und `ID Gerät` setzen. Geräte mit gleichem Stockwerk und Raum bilden eine Gruppe, Gerät 1 ist der Master. Details: [Raum, Master & raumweite Einstellungen](konzepte/raum-und-master.md).
 3. **Betriebsmodus wählen.** Über die Fan-Entität `VentoSync HRV` oder den Select `Lüftermodus`, z. B. `Smart-Automatik`.
 4. **Optionale Eingänge anlegen.** `sensor.outdoor_humidity`, `binary_sensor.sommerbetrieb` und `input_boolean.ventosync_vacation_mode` — siehe [Eingänge aus Home Assistant](integration/ha-eingaenge.md).

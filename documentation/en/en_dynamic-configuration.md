@@ -131,7 +131,7 @@ Devices only exchange sync packets with peers that share:
 - ✅ **Identical Floor ID**
 - ✅ **Identical Room ID**
 - ✅ **Different Device ID**
-- ✅ **Identical `espnow_key`** (`secrets.yaml`) — frames with a different key are rejected
+- ✅ **Identical room key** (*Raumschlüssel* in the web dashboard, else the default `espnow_key` of the firmware) — frames with a different key are rejected
 - ✅ **Identical ESP-NOW protocol version** (currently v16) — flash all units of a room together
 
 ### Example: Paired Operation
@@ -183,6 +183,6 @@ The log (`esphome logs`) confirms every change, e.g. `Floor ID updated to: 2` or
 
 | Problem | Solution |
 | :--- | :--- |
-| Units do not synchronize | Verify that floor and room ID match (not 0), device IDs are unique and all units have the same firmware version and `espnow_key`; then press `Force ESPNOW Discovery` |
+| Units do not synchronize | Verify that floor and room ID match (not 0), device IDs are unique and all units have the same firmware version and room key (*Raumschlüssel*); then press `Force ESPNOW Discovery` |
 | Paired units blow in the same direction | A pair needs different phases (one A, one B). If a unit blows the wrong way despite the right phase, its fan is mounted or wired the other way round — toggle its phase so the two units run opposite again |
 | Settings reset after reboot | ESPHome writes changes to flash with a delay (up to 1 min) — do not cut the power right after a change. `Auf Standardwerte zurücksetzen` and a USB flash that erases the flash or changes the partition table reset the IDs |

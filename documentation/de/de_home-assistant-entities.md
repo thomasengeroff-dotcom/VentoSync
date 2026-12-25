@@ -172,6 +172,7 @@ Die Panel-LEDs selbst steuert die Firmware; sie sind **keine** Light-Entitäten 
   Luftmenge je Stufe und den Volumenstrom für die zurückgewonnene Energie. Pro Gerät (im NVS gespeichert, nicht raumweit) und
   wird von *Auf Standardwerte zurücksetzen* nicht verändert. Profile: [Hardware & Verkabelung → Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp).
 * **`button.auf_standardwerte_zurucksetzen`** („Auf Standardwerte zurücksetzen“, Konfiguration) — setzt Stockwerk-, Raum- und Geräte-ID sowie die Phase zurück; das Web-Dashboard bietet danach wieder den Einrichtungs-Assistenten an (0.10.56).
+* **`update.firmware_update`** („Firmware Update“) — neue GitHub-Releases; das Installieren von hier behält alle Einstellungen. Das Web-Dashboard bietet dasselbe Update seit *1.2.0* an. Nach dem Update von ≤ 1.1.x auf 1.2.0 bittet Home Assistant einmal je Gerät um die Bestätigung, dass die Verschlüsselung entfernt wurde (README *OTA-Sicherheit*).
 * **`button.force_espnow_discovery`** („Force ESPNOW Discovery“, Diagnose) — sucht nach Peers des Raums.
 * **`number.sync_intervall`** („Sync Intervall“, YAML-ID `sync_interval_config`) — Heartbeat-Intervall des Masters über ESP-NOW, raumweit (1–5 min, Standard 1; bis *0.11.2* 1–360 min — bei längeren Intervallen liefen Peers zwischen zwei Heartbeats ab, größere gespeicherte oder empfangene Werte werden auf 5 min gesenkt).
 * **`sensor.gerate_konfiguration`** („Geräte-Konfiguration“), **`sensor.id_stockwerk`**, **`sensor.id_raum`**, **`sensor.id_gerat`** — aktive IDs und Phase (Diagnose).
