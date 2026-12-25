@@ -25,6 +25,7 @@ und nur dieses Home Assistant hat Zugriff.
 | *Lüfter Intensität* | Lüfterstufe |
 | *Automatik-Status* | Grund für die aktuelle Stufe |
 | *Filterwechsel Alarm* | Filter wechseln |
+| *CO2-Sensor Störung* oder *VOC-Sensor Störung* | Sensorplatine liefert seit mindestens 5 Minuten keine Werte |
 | *Firmware Update* | neue Firmware verfügbar |
 
 Eine vollständige Liste der Einstellungen steht im [Anhang](#anhang).

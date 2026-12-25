@@ -39,6 +39,8 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | | *ESP-NOW Discovery starten* unter *Gerätekonfiguration* drücken. |
 | | Alle Geräte müssen im selben WLAN sein, damit sie denselben Funkkanal nutzen. |
 | Geräte folgen einander nicht | Genau ein Gerät braucht die Geräte-ID 1, jede andere ID nur einmal vergeben. |
+| Einstellung springt nach einiger Zeit zurück | Der Master war aus, als sie geändert wurde. Seine Werte gelten für den Raum. Master einschalten und die Änderung wiederholen. |
+| Dashboard meldet ein Gerät mit anderem Raumschlüssel | Gehört es zum Raum, dort denselben [Raumschlüssel](#raumschluessel) eintragen. Sonst eine andere Raum-ID wählen. |
 | Master-LED blinkt nach Ausbau eines Geräts | Die anderen Geräte vergessen es normalerweise von selbst. Blinkt die LED weiter, *ESP-NOW Peerprüfung* ausschalten. |
 
 ## Automatik und Messwerte {: #st-werte }
@@ -47,7 +49,8 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 |---|---|
 | Automatik bleibt auf der Mindeststufe | Luft ist gut, oder es gibt im Raum keinen Sensorwert. Kachel *Luftqualität* prüfen. |
 | Entfeuchtung startet nicht | `sensor.outdoor_humidity` fehlt in Home Assistant, oder die Außenluft ist feuchter. |
-| Sommerkühlung startet nicht | Bedingungen unter [Sommerkühlung](#sommerkuehlung) prüfen. |
+| Sommerkühlung startet nicht | Bedingungen unter [Sommerkühlung](#sommerkuehlung) prüfen. Ist der Master mit Home Assistant verbunden? |
+| „CO2-Sensor ausgefallen“ oder „VOC-Sensor ausgefallen“ | Gerät neu starten. Bleibt die Meldung, die Sensorplatine von einer Elektrofachkraft prüfen lassen. Ohne Sensorplatine passt die Firmware-Variante nicht. |
 | CO₂-Wert zeigt `--` | Falsche Firmware-Variante, oder die Sensorplatine hat keinen Kontakt. |
 | Wirkungsgrad unplausibel | Fühler innen und außen vertauscht. Werte gibt es nur in Betrieb mit Wärmerückgewinnung. |
 | Platinentemperatur viel höher als im Raum | normal, der Sensor sitzt neben dem Netzteil |

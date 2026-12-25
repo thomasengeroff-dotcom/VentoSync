@@ -49,6 +49,8 @@ den Raum. Das geschieht nur, wenn alle Bedingungen erfüllt sind:
 - Die Außenluft ist mindestens 1,5 °C kühler als der Raum.
 - Die Klimaanlage läuft nicht.
 
+Der **Master** entscheidet für den ganzen Raum. Er muss deshalb mit Home Assistant verbunden sein.
+
 ## Luftwerte verstehen {: #luftwerte }
 
 | CO₂-Wert | Bewertung im Dashboard |
@@ -67,4 +69,4 @@ den Raum. Das geschieht nur, wenn alle Bedingungen erfüllt sind:
 ## Warum läuft der Lüfter gerade so {: #automatik-status }
 
 Der *Automatik-Status* im Web-Dashboard und in Home Assistant nennt den Grund im Klartext, zum Beispiel
-„CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5“ oder „Pausiert: Fenster offen“.
+„CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5“, „Pausiert: Fenster offen“ oder „CO2-Sensor ausgefallen → Stufe 2“.
