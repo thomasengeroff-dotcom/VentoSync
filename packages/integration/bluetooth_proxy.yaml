@@ -33,8 +33,8 @@
 #                - disables the unused BLE 5.0 host code, silences
 #                  assertions and lowers the log level to INFO.
 #              Measured with ventosync_nosensor_btproxy.yaml (ESPHome
-#              2026.9.0): 1,994,218 B of the 2,031,616 B app partition —
-#              only ~37 KB headroom.
+#              2026.11.2, 1.2.0): 2,024,048 B of the 2,031,616 B app
+#              partition — only ~7 KB headroom.
 #              Only use it with the nosensor variant; sensor packages or a
 #              newer ESPHome release can exceed the partition.
 #
@@ -45,7 +45,7 @@
 #
 # Author:      Thomas Engeroff
 # Created:     2026-10-02
-# Modified:    2026-10-22
+# Modified:    2026-12-26
 # ==========================================================================
 
 esp32:

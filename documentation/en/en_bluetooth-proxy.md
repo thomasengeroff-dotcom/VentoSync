@@ -117,7 +117,7 @@ hours). In addition the package applies three loss-free size optimisations:
 - `assertion_level: SILENT` — assertions still abort, but without file/line strings.
 - `logger: level: INFO` — DEBUG log strings are not compiled in.
 
-Result (complete variant incl. switch and dashboard toggle): **1,988,608 B of 2,031,616 B → ~42 KB headroom (97.9 %, 0.10.56 with ESPHome 2026.10.0; 0.10.50: 1,989,418 B; 0.10.49 with 2026.9.1: 2,003,762 B).**
+Result (complete variant incl. switch and dashboard toggle): **2,024,048 B of 2,031,616 B → ~7 KB headroom (99.6 %, 1.2.0 with ESPHome 2026.11.2; 0.10.56 with 2026.10.0: 1,988,608 B; 0.10.50: 1,989,418 B; 0.10.49 with 2026.9.1: 2,003,762 B).**
 
 ### Consequences
 
@@ -222,7 +222,7 @@ a USB flash of all units. With an 8 MB module it would be possible — see the
 
 **Is there a variant for PCB v2.0 or with sensors?**
 Not yet. The package is board-independent (`bluetooth_proxy: !include
-packages/integration/bluetooth_proxy.yaml`), but every sensor package reduces the ~42 KB headroom. Test a build
+packages/integration/bluetooth_proxy.yaml`), but every sensor package reduces the ~7 KB headroom. Test a build
 before relying on it.
 
 **How much RAM does it use?**
