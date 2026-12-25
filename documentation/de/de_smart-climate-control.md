@@ -248,7 +248,7 @@ Das `VentilationPacket` trägt die Smart-Climate-Control-Felder `room_co2`, `hva
 4. **Modus-Abgleich:** Das periodische Sync-Paket des Masters trägt den erzwungenen WRG-Modus; Slaves übernehmen ihn.
 5. **Geteilter Klima-Status:** Ein Gerät wertet die Klimaanlage als aktiv, wenn HA „aktiv" an dieses Gerät **oder** an einen aktuellen Peer gesendet hat (Aktualität: 5 min, bei längerem Sync-Intervall zwei Heartbeats).
 
-Jedes Gerät wertet den Koordinator dennoch lokal mit den raumweiten Eingangsdaten aus, sodass ein Slave bei ausgefallenem Master selbstständig drosselt. Slaves, die dem Master folgen, begrenzen die übernommene Stufe zusätzlich auf ihr eigenes Stufenfenster.
+Jedes Gerät wertet den Koordinator dennoch lokal mit den raumweiten Eingangsdaten aus, sodass ein Slave bei ausgefallenem Master selbstständig drosselt. Ein Slave mit erreichbarem Master läuft immer auf dessen Stufe: Die Notfälle rastet jedes Gerät selbst ein, nach einem verlorenen Paket kann sich der `Klima-Koordination Status` zweier Geräte daher eine Zeit lang unterscheiden, die Stufe aber nicht mehr (seit 1.1.10).
 
 ---
 

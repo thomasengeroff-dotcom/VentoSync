@@ -62,6 +62,11 @@ jobs:
         if: steps.changes.outputs.firmware == 'true'
         run: pip install "esphome==${ESPHOME_VERSION}"
 
+      # CI scripts, version_bump.py and the build step of the dashboard page
+      - name: Python tests
+        if: steps.changes.outputs.firmware == 'true'
+        run: python3 -m unittest discover tests/python
+
       # All variants (.github/variants.json) are validated here on every PR —
       # the firmware build of a PR only compiles the "pr": true variants of
       # variants.json (full, v2-sgp41), the others after the merge.

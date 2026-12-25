@@ -21,7 +21,7 @@
 // Description: Implementation of the ventilation state machine.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-10-22
+// Modified:    2026-12-25
 // ==========================================================================
 #include "ventilation_state_machine.h"
 #include <climits>
@@ -218,6 +218,19 @@ void VentilationStateMachine::sync_stoss(uint32_t now, uint32_t remaining_ms) {
     stoss_cycle_start = now - pos;
     stoss_active_phase = (pos % STOSS_CYCLE_MS) < STOSS_ACTIVE_MS;
     stoss_direction_flip = pos >= STOSS_CYCLE_MS;
+}
+
+/**
+ * @brief   Joins a running MODE_VENTILATION timer (see the header).
+ * @param[in] now           Current system time in milliseconds.
+ * @param[in] remaining_ms  Peer's remaining time.
+ * @param[in] duration_ms   Peer's configured duration.
+ */
+void VentilationStateMachine::sync_ventilation(uint32_t now, uint32_t remaining_ms, uint32_t duration_ms) {
+    // Firmware < 1.1.7 can send a duration below the remaining time.
+    const uint32_t duration = std::max(duration_ms, remaining_ms);
+    set_mode(MODE_VENTILATION, now, duration);
+    ventilation_start_time = now - (duration - remaining_ms);
 }
 
 /**

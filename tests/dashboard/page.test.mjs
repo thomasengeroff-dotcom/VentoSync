@@ -1,0 +1,471 @@
+// VentoSync HRV – https://github.com/thomasengeroff-dotcom/VentoSync
+// Copyright (c) 2026 Thomas Engeroff
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// File:        page.test.mjs
+// Description: Tests of the web dashboard page (dashboard.html) in a real browser.
+// Created:     2026-12-26
+// Modified:    2026-12-26
+
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {after, afterEach, before, beforeEach, test} from 'node:test';
+
+import {FakeDevice, fixture, PAGE} from './fake_device.mjs';
+
+// require() also finds a playwright outside the repository (NODE_PATH)
+const require = createRequire(import.meta.url);
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+const MIN_COVERAGE = 90;  // percent of the page's script
+/// Replaces the Chart.js CDN and keeps the charts for the tests.
+const CHART_STUB = `window.CHARTS_MADE = [];
+  window.Chart = class { constructor(ctx, cfg) { Object.assign(this, cfg); this.id = ctx.canvas.id; CHARTS_MADE.push(this); } update() {} };`;
+
+let browser, context, page, device, errors;
+const covered = new Uint8Array(PAGE.length);
+
+before(async () => { browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL}); });
+after(async () => {
+  await browser.close();
+  const start = PAGE.lastIndexOf('<script>') + 8, end = PAGE.lastIndexOf('</script>');
+  let total = 0, hit = 0;
+  for (let i = start; i < end; i++) {
+    if (/\s/.test(PAGE[i])) continue;
+    total++;
+    hit += covered[i];
+  }
+  const percent = 100 * hit / total;
+  console.log(`Page script coverage: ${percent.toFixed(1)} %`);
+  if (process.env.COVERAGE_DETAILS) {
+    PAGE.slice(start, end).split('\n').reduce((pos, line) => {
+      if (line.trim() && ![...line].some((_, i) => covered[pos + i])) console.log('  not run: ' + line.trim().slice(0, 120));
+      return pos + line.length + 1;
+    }, start);
+  }
+  if (![...process.argv, ...process.execArgv].some(a => a.startsWith('--test-name-pattern'))) assert.ok(percent >= MIN_COVERAGE, `below ${MIN_COVERAGE} %`);
+});
+
+beforeEach(async () => {
+  device = new FakeDevice();
+  await device.start();
+  context = await browser.newContext({viewport: {width: 1200, height: 900}});
+  page = await context.newPage();
+  await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({contentType: 'text/javascript',
+    headers: {'Access-Control-Allow-Origin': '*'}, body: CHART_STUB}));
+  // The integrity hash belongs to the real library
+  await page.route(device.url, async route => {
+    const response = await route.fetch();
+    route.fulfill({response, body: (await response.text()).replace(/integrity="[^"]*"/, m => m.replace(/./g, ' '))});
+  });
+  errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.coverage.startJSCoverage({resetOnNavigation: false});
+});
+afterEach(async () => {
+  for (const script of await page.coverage.stopJSCoverage()) {
+    if (script.url !== device.url || script.source.length < 10000) continue;
+    const offset = PAGE.indexOf(script.source.slice(0, 200)), run = new Uint8Array(script.source.length);
+    // Outer ranges first, inner ones refine them
+    for (const f of script.functions) for (const r of f.ranges) run.fill(r.count > 0 ? 1 : 0, r.startOffset, r.endOffset);
+    run.forEach((v, i) => { covered[offset + i] |= v; });
+  }
+  await context.close();
+  device.stop();
+  assert.deepEqual(errors, []);
+});
+
+const text = async id => (await page.locator('#' + id).innerText()).trim();
+const visible = id => page.locator('#' + id).isVisible();
+/// Waits until the page shows it (the page updates asynchronously).
+async function eventually(check, expected) {
+  let actual;
+  for (let i = 0; i < 100; i++) {
+    actual = await check();
+    if (actual === expected) return;
+    await new Promise(done => setTimeout(done, 50));
+  }
+  assert.equal(actual, expected);
+}
+const toast = message => page.locator('#toasts').getByText(message).first().waitFor({timeout: 9000});
+async function open(state = {}) {
+  Object.assign(device.state, state);
+  await page.goto(device.url);
+  await eventually(() => text('conn_label'), 'Live-Verbindung (Stream)');
+  await page.locator('#luefter_modus option').first().waitFor({state: 'attached'});
+  await openCards();
+}
+const openCards = () => page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+async function setNumber(id, value) {
+  await page.locator('#' + id).fill(String(value));
+  await page.locator('#' + id).blur();
+}
+
+// --- Display -----------------------------------------------------------------
+
+test('shows the values of the device', async () => {
+  await open();
+  assert.equal(await text('val_room_co2'), '1200');
+  assert.equal(await text('val_room_temperature'), '21.5');
+  assert.equal(await text('val_room_humidity'), '48.0');
+  assert.equal(await text('val_room_co2_bewertung'), device.state.room_co2_bewertung);
+  assert.equal(await text('val_auto_status'), device.state.auto_status);
+  assert.equal(await text('val_direction_display'), device.state.direction_display);
+  assert.equal(await text('val_filter_change_alarm'), 'OK');
+  assert.equal(await text('val_auto_room_rh'), '51.0 %');
+  assert.equal(await text('val_wrg_gain'), '(+14.4 °C)');
+  assert.equal(await text('sys_uptime'), '2 h 0 min');
+  assert.equal(await text('sys_heap'), '176 KB (117 KB)');
+  assert.equal(await text('sys_rssi'), '-58 dBm');
+  assert.equal(await page.locator('#luefter_modus').inputValue(), 'Smart-Automatik');
+  assert.equal(await text('label_fan_intensity'), '6');
+  assert.ok(await visible('master_badge'));
+  assert.equal(await page.title(), 'Wohnraumlüftung Dashboard');
+});
+
+test('missing and failed sensors clear the last value', async () => {
+  await open();
+  device.update({room_co2: null, room_temperature: null, room_humidity: null, temp_zuluft_wrg: null, auto_room_co2: null,
+                 nox_index: null, sys: {version: '1.2.3', uptime_s: 90061}});
+  await eventually(() => text('val_room_co2'), '--');
+  for (const id of ['val_room_temperature', 'val_room_humidity', 'val_temp_zuluft_wrg', 'val_auto_room_co2', 'val_nox_index',
+                    'sys_rssi', 'sys_heap', 'sys_reset']) assert.equal(await text(id), '--', id);
+  assert.equal(await text('val_wrg_gain'), '');
+  assert.equal(await text('sys_uptime'), '1 d 1 h 1 min');
+  assert.ok(await visible('own_air_note'));
+});
+
+test('state chips and warnings', async () => {
+  await open();
+  assert.match(await text('status_chips'), /Anwesenheit im Raum/);
+  assert.doesNotMatch(await text('status_chips'), /Urlaub|Fenster|Klima|Filter|Kinder|Übersteuert/);
+  device.update({vacation_active: true, window_guard: true, window_paused: true, auto_override_min: 25, hvac_enabled: true,
+                 child_lock: true, filter_change_alarm: true, radar_presence: true, auto_reason: 'nox'});
+  await eventually(() => text('val_filter_change_alarm'), 'ALARM');
+  const chips = await text('status_chips');
+  for (const part of ['Urlaubsmodus', 'Fenster offen – pausiert', 'Übersteuert – noch 25 min', 'Klima: Deaktiviert',
+                      'Kindersicherung aktiv', 'Filterwechsel fällig', 'NOx-Stoßlüftung']) assert.ok(chips.includes(part), part);
+  assert.match(await text('override_hint'), /noch 25 min/);
+  assert.equal(await text('val_radar_presence'), 'Ja');
+  device.update({window_paused: false, luefter_modus: 'Durchlüften', auto_reason: 'manuell'});
+  await eventually(async () => (await text('status_chips')).includes('Sperre ignoriert'), true);
+  assert.doesNotMatch(await text('status_chips'), /Übersteuert/);
+  assert.equal(await text('override_hint'), '');
+  assert.ok(!await visible('auto_room_vals'));
+});
+
+test('cards of the other devices; names cannot inject HTML', async () => {
+  const [peer] = fixture('state').peers;
+  await open({device_name: '<img src=x onerror="window.HACKED=1">', peers: [peer,
+    {device_id: 3, master: false, mode_index: 7, speed: 0, age_s: 400, fresh: false, presence: false, window: true, ac: true, nox: true, phase_cfg: 'A'}]});
+  const cards = page.locator('#peers_container > div');
+  assert.equal(await cards.count(), 3);
+  const [own, bath, third] = await cards.allInnerTexts();
+  assert.match(own, /<img src=x/);
+  assert.match(bath, /<b>Bad<\/b> & "Süd"/);
+  for (const part of ['OUT', '950 ppm', '51.0 %', '20.5 °C', 'Mäßig', 'Automatik', '2100']) assert.ok(bath.includes(part), part);
+  assert.match(bath, /PRÄSENZ|Präsenz/i);
+  assert.match(third, /Unbekannt/);
+  for (const part of [/Fenster offen/i, /Klima an/i, /NOx/i, /zuletzt vor 400 s/, /--/]) assert.match(third, part);
+  assert.equal(await cards.nth(1).locator('a').getAttribute('href'), 'http://ventosync-000002.local/');
+  assert.equal(await cards.nth(2).locator('a').count(), 0);
+  assert.equal(await cards.nth(2).locator('[title^=Veraltet]').count(), 1);
+  assert.equal(await page.title(), '<img src=x onerror="window.HACKED=1">');
+  assert.equal(await page.evaluate(() => window.HACKED), undefined);
+});
+
+test('settings rows follow the equipment, badges the list of the device', async () => {
+  device.state.voc_index = 123.4;
+  delete device.state.nox_boost;
+  delete device.state.nox_boost_threshold;
+  await open();
+  assert.equal(await text('val_voc_index'), '123');
+  assert.match(await text('lbl_room_co2'), /Äquivalent/);
+  assert.ok(await page.locator('[data-row=auto_co2_threshold]').isVisible());
+  assert.ok(!await page.locator('[data-row=nox_boost]').isVisible());
+  assert.ok(!await page.locator('[data-row=bt_proxy]').isVisible());
+  assert.ok(await page.locator('[data-rw=auto_co2_threshold]').isVisible());
+  assert.ok(!await page.locator('[data-rw=config_device_id]').isVisible());
+  const input = page.locator('#auto_co2_threshold');
+  assert.deepEqual([await input.getAttribute('min'), await input.getAttribute('max')], ['400', '2000']);
+});
+
+// --- Changing settings ----------------------------------------------------------
+
+test('a change is sent and confirmed once the device shows it', async () => {
+  await open();
+  await page.locator('#luefter_modus').selectOption('Wärmerückgewinnung');
+  await toast('Gespeichert: Lüfter Modus');
+  await setNumber('auto_co2_threshold', 900);
+  await toast('Gespeichert: CO2-Grenzwert');
+  await page.locator('#child_lock').check();
+  await toast('Gespeichert: Kindersicherung (Tasten sperren)');
+  await setNumber('device_name', '  Büro  ');
+  await toast('Gespeichert: Gerätename');
+  assert.deepEqual(device.sets, [['luefter_modus', 'Wärmerückgewinnung'], ['auto_co2_threshold', '900'], ['child_lock', '1'],
+                                 ['device_name', 'Büro']]);
+  await eventually(() => text('hdr_title'), 'Büro');
+});
+
+test('a value the device does not take is reported', async () => {
+  await open();
+  device.ignoreSets = true;
+  await setNumber('auto_co2_threshold', 900);
+  await page.waitForTimeout(5100);
+  device.update({});
+  await toast('Nicht übernommen: CO2-Grenzwert (aktuell 1000)');
+  await eventually(() => page.locator('#auto_co2_threshold').inputValue(), '1000');
+});
+
+test('invalid values are not sent', async () => {
+  await open();
+  await setNumber('auto_co2_threshold', 2001);
+  await toast('CO2-Grenzwert: Wert außerhalb 400–2000');
+  await setNumber('auto_co2_threshold', '');
+  await setNumber('device_name', 'äöüäöüäöüäöüäöüä');  // 16 characters, 32 bytes
+  await toast(/Gerätename: zu lang/);
+  assert.deepEqual(device.sets, []);
+});
+
+test('rejected and failed requests are reported', async () => {
+  await open();
+  const answers = [[400, 'ungültiger Wert'], [403, 'Sicherheitsprüfung'], [503, 'Gerät ausgelastet'], [500, 'HTTP 500']];
+  for (const [i, [status, message]] of answers.entries()) {
+    device.setStatus = status;
+    await setNumber('vent_timer', 10 + i);
+    await toast(message);
+  }
+  await page.route('**/set', route => route.abort());
+  await setNumber('vent_timer', 99);
+  await toast('keine Verbindung zum Gerät');
+});
+
+test('the value being edited is not overwritten', async () => {
+  await open();
+  await page.locator('#auto_co2_threshold').focus();
+  await page.locator('#auto_co2_threshold').fill('7');
+  device.update({auto_co2_threshold: 1100, room_co2: 666});
+  await eventually(() => text('val_room_co2'), '666');
+  assert.equal(await page.locator('#auto_co2_threshold').inputValue(), '7');
+});
+
+test('fan level slider', async () => {
+  await open();
+  await page.locator('#fan_intensity_display').fill('9');
+  await toast('Gespeichert: Lüfter Intensität');
+  assert.deepEqual(device.sets, [['fan_intensity_display', '9']]);
+  assert.equal(await text('label_fan_intensity'), '9');
+});
+
+test('buttons ask before they act', async () => {
+  await open();
+  let answer = false;
+  const questions = [];
+  page.on('dialog', d => { questions.push(d.message()); return answer ? d.accept() : d.dismiss(); });
+  await page.locator('#btn_restart').click();
+  await page.locator('#btn_filter_reset').click();
+  assert.deepEqual(device.sets, []);
+  answer = true;
+  await page.locator('#btn_restart').click();
+  await page.locator('#btn_filter_reset').click();
+  await page.locator('#btn_force_discovery').click();  // harmless: no question
+  await toast('Ausgeführt: Filterwechsel');
+  await eventually(() => device.sets.length, 3);
+  assert.equal(questions.length, 4);
+});
+
+// --- Connection -----------------------------------------------------------------
+
+test('polls when the stream is refused', async () => {
+  device.streaming = false;
+  await page.goto(device.url);
+  await eventually(() => text('conn_label'), 'Verbunden (Abfrage alle 2 s)');
+  device.update({room_co2: 777});
+  await eventually(() => text('val_room_co2'), '777');
+  await openCards();
+  await page.locator('#luefter_modus').selectOption('Aus');
+  await toast('Gespeichert: Lüfter Modus');
+});
+
+test('waits for a device that is not ready yet', async () => {
+  device.streaming = false;
+  const meta = device.meta;
+  device.meta = null;
+  let refused = 0;
+  await page.route('**/state', route => refused++ < 1 ? route.fulfill({status: 503, body: 'Not ready'}) : route.continue());
+  await page.goto(device.url);
+  await eventually(() => text('val_room_co2'), '1200');
+  assert.equal(await page.locator('#luefter_modus option').count(), 0);
+  device.meta = meta;
+  await eventually(() => page.locator('#luefter_modus option').count(), 5);
+});
+
+test('shows a lost connection and recovers', async () => {
+  await open();
+  assert.ok(!await visible('conn_banner'));
+  device.goOffline();
+  await page.locator('#conn_banner').waitFor({timeout: 12000});
+  assert.equal(await text('conn_label'), 'Keine Verbindung');
+  assert.match(await text('conn_age'), /^\d+ s$/);
+  device.online = true;
+  device.state.room_co2 = 555;
+  await page.locator('#conn_banner').waitFor({state: 'hidden', timeout: 12000});
+  assert.equal(await text('val_room_co2'), '555');
+});
+
+// --- Charts ---------------------------------------------------------------------
+
+test('history charts and statistics', async () => {
+  device.history = {interval_s: 300, age_s: 60, scale: {co2: 1, t: 10, rh: 10, level: 10, demand: 1000, eff: 10, t_out: 10, t_in: 10, t_sup: 10},
+    series: {co2: [800, null, 1000], t: [200, 200, 200], rh: [500, 500, 500], level: [20, 30, 40], demand: [0, null, 500],
+             eff: [null, null, null], t_out: [-50, 0, 50], t_in: [210, 210, 210], t_sup: [null, null, 170]}};
+  await open();
+  assert.match(await text('hist_note'), /Live/);
+  await page.locator('[data-range="24"]').click();
+  assert.match(await text('hist_note'), /vorhanden seit 15 min/);
+  const [control, climate, hrv] = await page.evaluate(() => CHARTS_MADE.map(c => c.data.datasets.map(d => d.data)));
+  assert.deepEqual(control, [[800, null, 1000], [2, 3, 4], [0, null, 50]]);
+  assert.deepEqual(climate, [[20, 20, 20], [8.6, 8.6, 8.6], [50, 50, 50]]);  // 20 °C, 50 % = 8.6 g/m³
+  assert.deepEqual(hrv[0], [-5, 0, 5]);
+  const rows = await page.locator('#stats_body tr').allInnerTexts();
+  assert.match(rows[0], /CO2\s+800 ppm\s+900 ppm\s+1000 ppm/);
+  assert.ok(!rows.some(r => r.includes('Wirkungsgrad')));  // no values
+  assert.match(await text('stats_span'), /15 min/);
+  // The choice survives a reload
+  await page.reload();
+  await eventually(async () => /5-Minuten/.test(await text('hist_note')), true);
+  await page.locator('[data-range=live]').click();
+  assert.match(await text('hist_note'), /Live/);
+});
+
+test('no history yet, and a full day', async () => {
+  device.history.series = Object.fromEntries(Object.keys(device.history.series).map(k => [k, []]));
+  await open();
+  await page.locator('[data-range="6"]').click();
+  assert.match(await text('hist_note'), /Noch keine Verlaufsdaten/);
+  assert.match(await text('stats_body'), /Noch keine Verlaufsdaten/);
+  device.history.series = Object.fromEntries(Object.keys(device.history.series).map(k => [k, Array(288).fill(100)]));
+  await page.reload();
+  await eventually(async () => /letzte 24 h/.test(await page.locator('#stats_span').textContent()), true);
+  const points = await page.evaluate(() => CHARTS_MADE[0].data.labels.length);
+  assert.ok(points >= 70 && points <= 72, String(points));  // 6 h
+});
+
+test('works without internet (no chart library)', async () => {
+  await page.unroute('https://cdn.jsdelivr.net/**');
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+  await open();
+  assert.match(await text('hist_note'), /Diagramme nicht verfügbar/);
+  assert.equal(await text('val_room_co2'), '1200');
+  await page.locator('[data-range="24"]').click();
+});
+
+// --- Setup wizard ---------------------------------------------------------------
+
+const next = () => page.locator('#wiz_next').click();
+const title = () => text('wiz_title');
+async function openNew(changes = {}) {
+  device.state = fixture('state_new');
+  await open(changes);
+}
+
+test('wizard: opens only on a device that is not set up', async () => {
+  await open();
+  assert.ok(!await visible('wiz'));
+  await openNew({config_room_id: 3});  // configured before the wizard existed
+  assert.ok(!await visible('wiz'));
+  await openNew();
+  assert.ok(await visible('wiz'));
+  await page.keyboard.press('Escape');
+  assert.ok(!await visible('wiz'));
+  await page.reload();
+  await page.locator('#wiz').waitFor();
+  await page.locator('#wiz_alt').click();
+  await page.locator('#wiz').waitFor({state: 'hidden'});
+  assert.deepEqual(device.sets, [['setup_done', '1']]);
+});
+
+test('wizard: second device of a room', async () => {
+  const [peer] = fixture('state').peers;
+  await openNew({peers: []});
+  await next();
+  assert.equal(await title(), 'Raum zuordnen');
+  await page.locator('#wiz_room').fill('0');
+  await next();
+  assert.match(await text('wiz_err'), /Raum-ID: bitte einen Wert von 1 bis 10/);
+  assert.equal(await title(), 'Raum zuordnen');
+  await page.locator('#wiz_room').fill('2');
+  await next();
+  await eventually(title, 'Gerät im Raum');
+  assert.match(await text('wiz_scan'), /Suche Geräte in Stockwerk 1, Raum 2/);
+  assert.ok(await page.locator('#wiz_next').isDisabled());
+  // The Master of the room answers
+  device.update({peers: [{...peer, device_id: 1, master: true, phase_cfg: 'A', name: 'Süd'}]});
+  await page.locator('#wiz_dev_msg').getByText('ID 1 ist im Raum bereits vergeben').waitFor();
+  await page.locator('#wiz_next:not([disabled])').waitFor({timeout: 12000});
+  assert.match(await text('wiz_scan'), /1 weiteres Gerät/);
+  assert.equal(await page.locator('#wiz_dev').inputValue(), '2');  // free ID, other phase
+  assert.match(await page.locator('#wiz_phase').inputValue(), /Phase B/);
+  await page.locator('#wiz_dev').fill('1');
+  assert.ok(await page.locator('#wiz_next').isDisabled());  // never two devices with one ID
+  await page.locator('#wiz_dev').fill('2');
+  await page.locator('#wiz_fan_type').selectOption('ebm-papst AxiRev 126');
+  await page.locator('#wiz_name').fill('Büro');
+  device.onSet = key => { if (key === 'config_device_id') device.update({is_master: false}); };
+  await next();
+  await eventually(title, 'Betrieb & Smart-Automatik');
+  assert.deepEqual(device.sets, [['config_room_id', '2'], ['config_device_id', '2'], ['config_phase', 'Phase B (Startet mit Abluft)'],
+                                 ['fan_type', 'ebm-papst AxiRev 126'], ['device_name', 'Büro'], ['force_discovery', '1']]);
+  // The Master's settings arrive: shown, and not sent back
+  device.update({auto_co2_threshold: 850, automatik_max_luefterstufe: 5});
+  await eventually(() => page.locator('#wiz_auto_co2_threshold').inputValue(), '850');
+  assert.match(await text('wiz_role'), /kommen vom Master/);
+  const sent = device.sets.length;
+  await next();
+  await eventually(title, 'Weitere Funktionen');
+  assert.equal(device.sets.length, sent);
+  await page.locator('#wiz_child_lock').check();
+  await next();
+  await eventually(title, 'Einrichtung abgeschlossen');
+  const summary = await text('wiz_summary');
+  for (const part of ['1 / 2', '850 ppm', 'AxiRev', 'Büro', 'an']) assert.ok(summary.includes(part), part);
+  await next();
+  await toast('Einrichtung abgeschlossen');
+  assert.ok(!await visible('wiz'));
+  assert.deepEqual(device.sets.slice(sent), [['child_lock', '1'], ['setup_done', '1']]);
+});
+
+test('wizard: single device, defaults and failures', async () => {
+  await openNew({peers: [], auto_co2_threshold: 700, luefter_modus: 'Aus'});
+  await next();
+  await next();  // room unchanged: only searches
+  await eventually(title, 'Gerät im Raum');
+  await page.locator('#wiz_next:not([disabled])').waitFor({timeout: 12000});
+  assert.match(await text('wiz_scan'), /Keine weiteren Geräte/);
+  assert.match(await text('wiz_dev_msg'), /wird der Master/);
+  await page.locator('#wiz_dev').fill('4');
+  await eventually(async () => /kein Master/.test(await text('wiz_dev_msg')), true);
+  await page.locator('#wiz_dev').fill('1');
+  await page.locator('#wiz_rescan').click();
+  assert.match(await text('wiz_scan'), /Suche Geräte/);
+  await page.locator('#wiz_next:not([disabled])').waitFor({timeout: 12000});
+  await next();
+  await eventually(title, 'Betrieb & Smart-Automatik');
+  assert.deepEqual(device.sets, [['force_discovery', '1'], ['force_discovery', '1']]);
+  await page.locator('#wiz_auto_humidity_threshold').fill('101');
+  await next();
+  assert.match(await text('wiz_err'), /von 40 bis 100/);
+  await page.getByRole('button', {name: /Standard|Werk/}).click();
+  assert.equal(await page.locator('#wiz_auto_co2_threshold').inputValue(), '1000');
+  assert.equal(await page.locator('#wiz_luefter_modus').inputValue(), 'Smart-Automatik');
+  device.setStatus = 503;
+  await next();
+  await toast('Gerät ausgelastet');
+  assert.equal(await title(), 'Betrieb & Smart-Automatik');  // nothing is skipped silently
+  device.setStatus = 200;
+  await next();
+  await eventually(title, 'Weitere Funktionen');
+  await page.locator('#wiz_back').click();
+  assert.equal(await title(), 'Betrieb & Smart-Automatik');
+  assert.deepEqual(device.sets.slice(2), [['luefter_modus', 'Smart-Automatik'], ['auto_co2_threshold', '1000']]);
+});

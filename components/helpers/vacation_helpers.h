@@ -23,7 +23,7 @@
 //              operating parameters, and the room-wide vacation preset.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-10-22
+// Modified:    2026-12-25
 //
 // Dependencies: globals.h (MODE_NAMES, MODE_NAME_AUTO, sync_settings_to_peers)
 //               automation_helpers.h (set_operating_mode_select,
@@ -57,6 +57,12 @@ static constexpr float INTENSITY_FALLBACK = static_cast<float>(ventosync::defaul
 static constexpr int VACATION_INACTIVE  = 0;
 static constexpr int VACATION_FOLLOWING = 1;  ///< Active, the room leader applied it
 static constexpr int VACATION_LEADING   = ventosync::room::VACATION_STATE_LEADING;  ///< Active, this device applied it
+
+/// True once the HA helper state was compared with `vacation_state` after this boot.
+inline bool ha_state_seen = false;
+/// True if the running room was in another mode or level than this device had
+/// stored when it booted: the room moved on while the device was off.
+inline bool room_moved_on = false;
 
 }  // namespace vacation
 }  // namespace ventosync
@@ -220,7 +226,7 @@ inline void vacation_adopt_leader_snapshot() {
  *      (factory defaults, ventosync::defaults).
  *   4. Applies the vacation configuration via the unified setters.
  *
- * @note Called from script `handle_vacation_mode_on` in logic_automation.yaml.
+ * @note Called by vacation_sync_with_ha().
  * @note Idempotent via the persistent `vacation_state`. Every device takes a
  *       snapshot (fallback), but only the room leader (vacation_is_room_leader())
  *       applies the vacation mode; the other devices follow its MSG_STATE.
@@ -247,6 +253,17 @@ inline void activate_vacation_mode() {
         ESP_LOGI("vacation", "Vacation Mode ACTIVATED — following the Master's room state");
         return;
     }
+
+    // The room already is in vacation mode, led by another device (this one was
+    // away when it started): the own state is the vacation state, so take the
+    // leader's snapshot instead and leave the room as it is.
+    auto *v = ventilation_ctrl;
+    if (v != nullptr && ventosync::room::leader_vacation_snapshot(v->peers, millis(), PEER_TIMEOUT_MS).valid()) {
+        id(vacation_state) = VACATION_FOLLOWING;
+        vacation_adopt_leader_snapshot();
+        ESP_LOGI("vacation", "Vacation Mode ACTIVATED — joined the running vacation of the room");
+        return;
+    }
     id(vacation_state) = VACATION_LEADING;
 
     // ── 2. Read the room-wide vacation preset ──
@@ -270,7 +287,8 @@ inline void activate_vacation_mode() {
         target_intensity = INTENSITY_FALLBACK;
     }
 
-    // ── 4. Apply vacation configuration ──
+    // ── 4. Apply vacation configuration (one packet for mode and level) ──
+    SettingsSyncBatch batch;
     set_operating_mode_select(target_mode);
     set_fan_intensity_slider(target_intensity);
 
@@ -293,7 +311,7 @@ inline void activate_vacation_mode() {
  *       update adding/removing modes), falls back to MODE_NAME_AUTO as the
  *       safest default for unattended operation.
  *
- * @note Called from script `handle_vacation_mode_off` in logic_automation.yaml.
+ * @note Called by vacation_sync_with_ha().
  * @note Restores only on the device that applied the vacation mode or, if the
  *       Master is unreachable, on the device that has to lead now; the other
  *       devices follow its MSG_STATE.
@@ -334,6 +352,10 @@ inline void deactivate_vacation_mode() {
     }
 
     // ── Restore pre-vacation state ──
+    // One packet for mode and level: without a Master several slaves restore at
+    // the same moment, and a packet with the restored mode but still the
+    // vacation level would overwrite the level the others just restored.
+    SettingsSyncBatch batch;
     set_operating_mode_select(mode_str);
     set_fan_intensity_slider(id(pre_vacation_intensity));
 
@@ -341,4 +363,60 @@ inline void deactivate_vacation_mode() {
              "Vacation Mode DEACTIVATED: restored mode='%s' (idx=%d), "
              "intensity=%d",
              mode_str.c_str(), mode_idx, saved_intensity);
+}
+
+// ---------------------------------------------------------
+// HOME ASSISTANT HELPER
+// ---------------------------------------------------------
+
+/**
+ * @brief   Remembers whether the room left the state this device had stored.
+ *
+ * @details Called with the first status response after a boot, before it is
+ *          adopted. In Smart-Automatik the level changes by itself, so only
+ *          the mode counts there.
+ */
+inline void vacation_note_room_state(int mode_index, int level) {
+    ventosync::vacation::room_moved_on =
+        mode_index != id(current_mode_index) ||
+        (mode_index != MODE_INDEX_AUTO && level != id(fan_intensity_level));
+}
+
+/**
+ * @brief   Brings the device in line with the vacation helper of Home Assistant.
+ *
+ * @details Compares states instead of reacting to on_press / on_release:
+ *          ESPHome does not run these triggers for the first state after a
+ *          boot, so a helper switched while the device was off went unnoticed
+ *          and the device stayed in the vacation mode (or never entered it).
+ *
+ *          After a boot it waits until the room answered (is_asking_room()).
+ *          If the vacation ended while the device was off, it restores the
+ *          saved state only if nobody else did: a room led by a Master, or
+ *          one that is no longer in the stored state, is left alone.
+ *
+ *          An unavailable helper keeps its last state and ends nothing.
+ *
+ * @note    Called every second from logic_automation.yaml.
+ */
+inline void vacation_sync_with_ha() {
+    using namespace ventosync::vacation;
+    auto *v = ventilation_ctrl;
+    if (v == nullptr || vacation_mode_ha == nullptr || !vacation_mode_ha->has_state()) return;
+    if (v->is_asking_room()) return;
+
+    const bool first = !ha_state_seen;
+    ha_state_seen = true;
+
+    const bool wanted = vacation_mode_ha->state;
+    if (wanted == (id(vacation_state) != VACATION_INACTIVE)) return;
+
+    if (wanted) {
+        activate_vacation_mode();
+    } else if (first && (room_moved_on || !vacation_is_room_leader())) {
+        id(vacation_state) = VACATION_INACTIVE;
+        ESP_LOGI("vacation", "Vacation ended while this device was off — keeping the room's current state");
+    } else {
+        deactivate_vacation_mode();
+    }
 }

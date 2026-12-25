@@ -24,16 +24,6 @@ switch:
 # SCRIPTS
 # ---------------------------------------------------------
 script:
-  - id: handle_vacation_mode_on
-    mode: restart
-    then:
-      - lambda: "activate_vacation_mode();"
-
-  - id: handle_vacation_mode_off
-    mode: restart
-    then:
-      - lambda: "deactivate_vacation_mode();"
-
   - id: set_fan_speed_and_direction
     parameters:
       speed: float
@@ -77,6 +67,11 @@ interval:
       - lambda: "handle_ventilation_timer_expiry();"
       - lambda: "process_pending_broadcast();"
       - lambda: "flush_deferred_settings_sync();"
+
+  # Vacation helper of Home Assistant (also a change while the device was off)
+  - interval: 1s
+    then:
+      - lambda: "vacation_sync_with_ha();"
 
   # Periodic controller config sync (catch HA state drift)
   - interval: 60s

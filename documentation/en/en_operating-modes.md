@@ -111,7 +111,7 @@ On the very first power-on **Mode 1 (Smart Automatic)** is active (factory defau
 - **Function:** Unidirectional constant airflow without periodic direction reversal (no 5 s direction ramps).
 - **Operation:** Phase-A units continuously pull outside air in, while Phase-B units continuously blow inside air out, creating an effective cross-draft through the living area for passive night cooling.
 - **Fan level:** Manual level (1–10); the room-wide presence adjustment applies (see Heat Recovery).
-- **Timer:** The timer starts when the mode is selected. When it expires, the room returns to **Heat Recovery** — the HA select, the fan preset and the panel LEDs switch to `Wärmerückgewinnung` accordingly. With `0` the mode runs until another mode is selected. Changing the timer while the mode runs takes effect relative to the original start.
+- **Timer:** The timer starts when the mode is selected. When it expires, the room returns to **Heat Recovery** — the HA select, the fan preset and the panel LEDs switch to `Wärmerückgewinnung` accordingly. With `0` the mode runs until another mode is selected. Changing the timer while the mode runs takes effect relative to the original start. A device that restarts meanwhile joins with the remaining time (since *1.1.7*).
 - **Automatic trigger (Smart Automatic only):** Smart Automatic switches to continuous cross-ventilation on its own (no timer; the panel keeps the pulsing `LED_WRG`) when **all** of the following hold:
   - the HA binary sensor `binary_sensor.sommerbetrieb` is `on` (HA template: April–October **and** outdoor > 18 °C; without HA it counts as off → no bypass),
   - indoor temperature > the slider "Smart-Automatik: Sommerkühlung Schwelle" (18–30 °C, default **22 °C**),

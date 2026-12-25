@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-20
+// Modified:    2026-12-26
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -459,6 +459,42 @@ bool test_auto_status() {
   Inputs d = base;
   d.demand = nan;
   TEST_ASSERT(describe(d).reason == Reason::NO_DATA);
+
+  // Failed sensor: shown only without demand and without a CO2 value in the room
+  Inputs f = base;
+  f.level = 2;
+  TEST_ASSERT(describe(f).reason == Reason::BASE);  // no sensor board: base ventilation
+  f.failed_sensor = "CO2-Sensor";
+  TEST_ASSERT(describe(f).reason == Reason::NO_DATA);
+  TEST_ASSERT(describe(f).text == "CO2-Sensor ausgefallen → Stufe 2");
+  TEST_ASSERT(std::string(reason_key(describe(f).reason)) == "keine_daten");
+  f.room_co2 = 700.0f;  // another device still measures
+  TEST_ASSERT(describe(f).reason == Reason::BASE);
+  f.room_co2 = nan;
+  f.room_rh = 68.0f;  // SGP41 failed, SHT45 still regulates the humidity
+  f.demand = 0.2f;
+  TEST_ASSERT(describe(f).reason == Reason::HUMIDITY);
+  f.demand = 0.0f;
+  f.override_active = true;
+  TEST_ASSERT(describe(f).reason == Reason::OVERRIDE);
+  f.override_active = false;
+  f.auto_mode = false;
+  TEST_ASSERT(describe(f).reason == Reason::MANUAL);
+
+  // SensorFault: warm-up after boot, delay, instant recovery, millis() wrap
+  {
+    constexpr uint32_t DELAY = SENSOR_FAULT_DELAY_MS;
+    SensorFault sf;
+    uint32_t t = 0xFFFFFFFFu - 60000u;  // wraps during the warm-up
+    TEST_ASSERT(!sf.update(false, t));
+    TEST_ASSERT(!sf.update(false, t + DELAY - 1));
+    TEST_ASSERT(sf.update(false, t + DELAY));    // missing since boot
+    TEST_ASSERT(sf.update(false, t - 1));        // stays latched a full wrap later
+    t += DELAY + 10000;
+    TEST_ASSERT(!sf.update(true, t));            // recovers at once
+    TEST_ASSERT(!sf.update(false, t + DELAY - 1));
+    TEST_ASSERT(sf.update(false, t + DELAY));    // lost during operation
+  }
 
   // Outside the automatic
   Inputs m = base;
@@ -1420,6 +1456,24 @@ bool test_set_mode_early_return() {
   // ventilation_start_time must be refreshed to now2
   TEST_ASSERT(sm.ventilation_start_time == now2);
 
+  // --- Joining a peer's running timer keeps the configured duration ---
+  esphome::VentilationStateMachine joined;
+  joined.sync_ventilation(100, 600000, 1800000);  // start lies before millis() 0
+  TEST_ASSERT(joined.ventilation_duration_ms == 1800000);
+  TEST_ASSERT(joined.get_remaining_duration(100) == 600000);
+  joined.update(600100);
+  TEST_ASSERT(joined.current_mode == esphome::MODE_VENTILATION);
+  joined.update(600101);
+  TEST_ASSERT(joined.current_mode == esphome::MODE_ECO_RECOVERY);
+  TEST_ASSERT(joined.ventilation_timer_expired);
+  // Firmware < 1.1.7: truncated duration below the remaining time
+  joined.sync_ventilation(700000, 90000, 60000);
+  TEST_ASSERT(joined.get_remaining_duration(700000) == 90000);
+  // Continuous operation
+  joined.sync_ventilation(700000, 0, 0);
+  joined.update(80000000);
+  TEST_ASSERT(joined.current_mode == esphome::MODE_VENTILATION);
+
   // --- Fall 3: Anderer Mode, gleiche Duration → Update ---
   now = 30000;
   sm.set_mode(esphome::MODE_ECO_RECOVERY, now, 0);
@@ -1809,6 +1863,17 @@ bool test_level_override() {
   TEST_ASSERT(hb.active(t0) && hb.remaining_ms(t0) == 600000u);
   // "No override" via MSG_STATE ends a running one (visible), no-op otherwise
   TEST_ASSERT(a.adopt(0, 0, t0));
+  // ... and a heartbeat sent before that cannot start it again (5 s), a new start can
+  TEST_ASSERT(!a.adopt(9, 3600, t0 + 1000u, false) && !a.active(t0 + 1000u));
+  {
+    LevelOverride again = a;
+    TEST_ASSERT(again.adopt(9, 3600, t0 + 1000u));
+    again = a;
+    TEST_ASSERT(again.adopt(9, 3600, t0 + RESTART_BLOCK_MS, false));
+    again.end(0xFFFFFF00u);  // wrap-safe
+    TEST_ASSERT(!again.adopt(9, 3600, 0x00000100u, false));
+    TEST_ASSERT(again.adopt(9, 3600, 0x00000100u + RESTART_BLOCK_MS, false));
+  }
   TEST_ASSERT(!a.active(t0) && a.level == 0);
   TEST_ASSERT(!a.adopt(0, 0, t0));
   TEST_ASSERT(c.adopt(4, 0, t0)); // level without time = none
@@ -2218,6 +2283,21 @@ bool test_auto_level() {
   std::vector<P> wrap = {{1, 0xFFFFFF00u, 6}};
   auto w = al::master_level(wrap, 0x00000100u, TIMEOUT, 1);
   TEST_ASSERT(w.has_value() && *w == 6);
+
+  // Summer bypass: slaves take the Master's mode over while it runs Smart-Automatik
+  struct M {
+    uint8_t device_id;
+    uint32_t last_seen_ms;
+    uint8_t current_mode;
+    uint8_t current_mode_index;
+  };
+  std::vector<M> room = {{2, 1000u, ECO, 0}, {1, 1000u, VENT, 0}};
+  auto mode = al::master_mode(room, 2000u, TIMEOUT, 1, 0);
+  TEST_ASSERT(mode.has_value() && *mode == VENT);
+  TEST_ASSERT(!al::master_mode(room, 1000u + TIMEOUT, TIMEOUT, 1, 0).has_value());  // stale
+  room[1].current_mode_index = 2;  // manual Durchlüften is not a summer bypass
+  TEST_ASSERT(!al::master_mode(room, 2000u, TIMEOUT, 1, 0).has_value());
+  TEST_ASSERT(!al::master_mode(std::vector<M>{{2, 1000u, VENT, 0}}, 2000u, TIMEOUT, 1, 0).has_value());
   return true;
 }
 
@@ -2683,7 +2763,7 @@ bool test_auto_level_decide() {
     const al::Decision lifted = al::decide(in, ramp);
     TEST_ASSERT(!lifted.window.ac_cap && lifted.window.max_level == 7 && lifted.target_level == 7);
   }
-  // Slave follows a fresh Master (not its own demand), clamped into the window
+  // Slave follows a fresh Master (not its own demand or window)
   {
     al::RampState ramp;
     al::Inputs in = base();
@@ -2694,9 +2774,30 @@ bool test_auto_level_decide() {
     TEST_ASSERT(d.following_master && d.target_level == 5);
     in.master_level = 9;
     in.current_level = 7;
-    TEST_ASSERT(al::decide(in, ramp).target_level == 7);  // clamped to the max level
-    in.hvac_restrict = true;                               // AC state not yet in the Master's heartbeat
-    TEST_ASSERT(al::decide(in, ramp).target_level == 6);   // local cap 3, ramped
+    TEST_ASSERT(al::decide(in, ramp).target_level == 8);  // above the own maximum (7)
+    in.master_level = 0;                                   // never outside 1-10
+    in.current_level = 1;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 1);
+  }
+  // AC running: a Master above the cap has lifted it — for the override too
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.hvac_restrict = true;
+    in.current_level = 3;
+    in.master_level = 3;
+    al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(d.target_level == 3 && d.window.ac_cap && !d.master_lifted_cap);
+    in.master_level = 6;
+    d = al::decide(in, ramp);
+    TEST_ASSERT(d.target_level == 4 && !d.window.ac_cap && d.master_lifted_cap && d.window.max_level == 7);
+    in.override_active = true;
+    in.override_level = 1;
+    d = al::decide(in, ramp);
+    TEST_ASSERT(d.override_emergency && d.target_level == 4);
+    in.hvac_restrict = false;  // no cap to lift: the override holds
+    d = al::decide(in, ramp);
+    TEST_ASSERT(!d.override_emergency && d.target_level == 2);
   }
   // Level override replaces the automatic, outside its window too
   {

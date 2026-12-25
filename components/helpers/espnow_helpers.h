@@ -24,7 +24,7 @@
 //              and periodic peer rediscovery.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-05-16
+// Modified:    2026-12-25
 //
 // Dependencies: globals.h (peer_cache)
 //               espnow_protocol.h / network_sync.h
@@ -160,6 +160,8 @@ inline bool wifi_just_connected() {
 
     if (is_connected && !was_connected) {
         was_connected = true;
+        // The channel may have changed: earlier status requests can be lost
+        if (!get_controller()->is_state_synced) get_controller()->restart_state_hold();
         ESP_LOGI("wifi_edge", "WiFi connection established — triggering reconnect actions");
         return true;
     }
@@ -190,6 +192,10 @@ inline void process_pending_broadcast() {
     auto *v = get_controller();
 
     if (!v->pending_broadcast) {
+        return;
+    }
+    // A Master that just booted asks the room first (stays pending)
+    if (v->is_holding_state()) {
         return;
     }
 

@@ -34,7 +34,7 @@
 #              the self-heating near the Traco power supply.
 # Author:      Thomas Engeroff
 # Created:     2026-10-15
-# Modified:    2026-10-26
+# Modified:    2026-12-25
 # ==========================================================================
 
 globals:
@@ -164,6 +164,21 @@ sensor:
       static uint32_t last_ok_ms = millis();
       return VentilationLogic::voc_index_to_co2eq(
           sensor_value_or_nan(id(sgp41_sensor), id(sgp41_voc_index).state, last_ok_ms));
+
+# Failure of the VOC-Sensor (no value for 5 min). Exists only in variants with a
+# sensor board, so a room that never had a sensor reports nothing.
+binary_sensor:
+  - platform: template
+    name: "VOC-Sensor Störung"
+    id: air_sensor_fault
+    device_class: problem
+    entity_category: diagnostic
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          id(air_sensor_fault).publish_state(update_air_sensor_fault(id(voc_co2eq).state, "VOC-Sensor"));
 
 # Web dashboard: VOC / NOx index rows, CO2 value labelled "CO2-Äquivalent (VOC)",
 # NOx boost threshold setting

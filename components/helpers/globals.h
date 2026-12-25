@@ -21,7 +21,7 @@
 // Description: Global component pointers and constants.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-04
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -108,6 +108,8 @@ static_assert(sizeof(MODE_NAMES) / sizeof(MODE_NAMES[0]) == 5,
 static constexpr int MODE_INDEX_AUTO = 0;
 /// @brief Mode index of "Wärmerückgewinnung" (fallback for invalid indices).
 static constexpr int MODE_INDEX_WRG = 1;
+/** @brief Index of "Durchlüften" in MODE_NAMES. */
+static constexpr int MODE_INDEX_VENT = 2;
 /// @brief Mode index of "Aus" (fan stopped, room-wide like every other mode).
 static constexpr int MODE_INDEX_AUS = 4;
 /// @brief Number of operating modes (valid indices: 0 … MODE_INDEX_COUNT - 1).
@@ -321,6 +323,8 @@ extern esphome::homeassistant::HomeassistantSensor
     *const outdoor_humidity; ///< Outdoor Humidity (HA)
 extern esphome::homeassistant::HomeassistantBinarySensor
     *const sommerbetrieb; ///< Summer mode gate (HA: season + outdoor temp > 18°C)
+extern esphome::homeassistant::HomeassistantBinarySensor
+    *const vacation_mode_ha; ///< Vacation helper (HA toggle), read by vacation_sync_with_ha()
 extern esphome::template_::TemplateBinarySensor
     *const window_locked; ///< Diagnostic: window state last pushed by HA (API action set_window_open)
 /// @}
@@ -400,6 +404,10 @@ namespace auto_status_state {
   inline ventosync::auto_status::Inputs last;
   inline bool has_demand_snapshot = false;
   inline ventosync::auto_status::ReasonTracker tracker;
+  /// Own CO2 / VOC sensor, fed by the sensor board packages only
+  /// (update_air_sensor_fault()); failed_sensor stays nullptr without a board.
+  inline ventosync::auto_status::SensorFault sensor_fault;
+  inline const char *failed_sensor = nullptr;
 }
 /// @}
 
@@ -485,6 +493,8 @@ extern esphome::globals::RestoringGlobalStringComponent<std::string, 255>
 inline float last_fan_pwm_level = 0.5f; // Default: Stop
 inline float current_smoothed_speed = 0.0f; // Track active slew-rate mapped speed
 inline uint32_t last_slew_update_ms = 0;    // Timestamp of last slew step
+inline float fan_output_speed = 0.0f;       // Signed speed at the motor (+ supply, - extract air)
+inline bool fan_output_ramping = false;     // Motor output still on its way to the wanted speed / direction
 /// @}
 
 /// @name NTC Stabilization State
@@ -531,6 +541,35 @@ inline void send_discovery_confirmation(const uint8_t *target_mac);
 inline void send_sync_to_all_peers(const std::vector<uint8_t> &data);
 /** @brief Broadcasts current settings to all peers. */
 inline void sync_settings_to_peers();
+/**
+ * @brief   Combines all sync_settings_to_peers() calls of a scope into one
+ *          MSG_STATE at its end.
+ *
+ * @details For changes of mode AND level: a packet sent between the two would
+ *          carry the new mode with the old level, which the room adopts.
+ */
+class SettingsSyncBatch {
+ public:
+  SettingsSyncBatch() { depth_++; }
+  ~SettingsSyncBatch() {
+    if (--depth_ > 0 || !requested_) return;
+    requested_ = false;
+    sync_settings_to_peers();
+  }
+  SettingsSyncBatch(const SettingsSyncBatch &) = delete;
+  SettingsSyncBatch &operator=(const SettingsSyncBatch &) = delete;
+
+  /// @return true if a batch is open; the packet is then sent at its end.
+  static bool request() {
+    if (depth_ == 0) return false;
+    requested_ = true;
+    return true;
+  }
+
+ private:
+  inline static int depth_ = 0;
+  inline static bool requested_ = false;
+};
 /** @brief High-level ESP-NOW receive entry point. */
 inline void handle_espnow_receive(const std::vector<uint8_t> &data, const uint8_t *src_mac);
 /** @brief Drains the thread-safe RX queue. */

@@ -74,7 +74,7 @@ VentoSync/
 │   ├── io/                    # Fan PWM, buttons, PCA9685/MCP23017 hardware pinouts
 │   ├── sensors/               # Drivers & mocks for SCD4x, SGP41/SHT45, Radar, BMP390, NTCs
 │   └── ui/                    # On-device front panel controls & diagnostic entities
-├── tests/                     # Native C++ unit tests (simple_test_runner.cpp) & hardware test guide
+├── tests/                     # Unit tests, device simulation, dashboard page & Python script tests, hardware test guide
 ├── ventosync*.yaml            # Variant entry points (see Hardware Variants)
 ├── upload_all.sh              # Multi-device batch compilation & OTA flash script (bumps version locally)
 ├── version_bump.py            # Local build version bump (disabled in CI)
@@ -183,6 +183,15 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-f
     components/ventilation_logic/ventilation_logic.cpp \
     components/ventilation_group/ventilation_state_machine.cpp \
     -Icomponents && ./simple_test && rm -f simple_test
+
+# Device simulation: one or several devices running the real components (also in CI; filters e.g. auto_, web_) and
+# coverage report (needs gcovr, fails below 90 % of the lines)
+./tests/device_sim/run.sh [name filter]
+./tests/coverage.sh
+
+# Dashboard page in a browser (needs Playwright and a previous run of the simulation), CI scripts and version_bump.py
+node --test tests/dashboard/page.test.mjs
+python3 -m unittest discover tests/python
 ```
 
 Always validate before uploading. CI pins ESPHome to `2026.11.2` (needs Python 3.12–3.15) — use the same version
@@ -190,7 +199,9 @@ locally; `upload_all.sh` aborts on a mismatch (override `ALLOW_ESPHOME_MISMATCH=
 **ESPHome upgrade:** change `ESPHOME_VERSION` in `.github/workflows/build.yaml`, `.github/workflows/lint.yaml` and
 `upload_all.sh`, plus the version in this file and both READMEs; validate all variants (see `lint.yaml`).
 Pure logic belongs in `components/ventilation_logic/` (no ESPHome dependencies) so it can be unit-tested;
-`components/helpers/` is only compiled by ESPHome and has no native tests.
+`components/helpers/` is tested natively only through the device simulation in `tests/device_sim/`, whose `device.cpp`
+repeats the YAML wiring (entities, intervals, set_actions, codegen setters): change it together with `packages/`.
+Fixing a `SIM_KNOWN_BUG` makes the run fail until the macro is changed to `SIM_TEST`.
 
 ---
 
@@ -259,6 +270,11 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 - **Stoßlüftung schedule:** `remaining_duration_ms` carries the remaining time of the 4 h super-cycle (two bursts);
   slaves re-align to the **Master** only (`stoss_misaligned` in `ventilation_group.h`), so a rebooted slave never
   restarts the room's schedule and push-pull pairs never blow in the same direction.
+- **Durchlüften timer:** receivers join it with `sync_ventilation()` (configured duration kept, start backdated). Never set
+  `ventilation_duration_ms` from a packet elsewhere: remaining time and duration are different values.
+- **Master after a boot** (1.1.7): `is_holding_state()` keeps its MSG_SYNC pending until a status response arrived or
+  15 s passed (restarted by a Wi-Fi connect / room change while unsynced); otherwise it would push its old state to the room.
+- **Mode and level together** (vacation): wrap both setters in a `SettingsSyncBatch` so the room gets one `MSG_STATE`.
 - **Heartbeat:** `sync_interval_config` (default 1 min, range 1–5 min = `ventosync::room::SYNC_INTERVAL_*_MIN`; a
   `static_assert` keeps two heartbeats inside `PEER_TIMEOUT_MS`; clamped on input, boot restore and peer adoption). **Peer timeout:** `PEER_TIMEOUT_MS = 900000` (15 min)
   for mode/level following and the dashboard.
@@ -295,7 +311,8 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   Level button in Smart-Automatik holds its level room-wide for `auto_override_duration_val` (30–300 min, default 60,
   room-wide setting synced like the min/max levels). Room-wide **state** like the mode, not a fused
   value: `MSG_STATE` from any device is adopted in full (incl. "none"); the Master heartbeat / boot status response
-  only start or re-align it, never end it (a rebooted device must not cancel it). Countdown on each device's own clock,
+  only start or re-align it, never end it (a rebooted device must not cancel it), and cannot restart it within
+  `RESTART_BLOCK_MS` after `end()`. Countdown on each device's own clock,
   never restarted by an adoption. Ended by expiry or `cycle_operating_mode()`. Safety: HVAC cap clamps it, a health
   emergency (HVAC CO2 / mold guard or the override's `Co2Guard`) lets the automatic go higher (`resolve_level()`).
 - **NOx boost** (`nox_boost.h`, `ventosync::nox`, only fed on the `sgp41` variants via `nox_state` in `globals.h`):
@@ -308,6 +325,10 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   (reason + level, every 10 s), `automatik_grund` (stable key) and event entity `lueftung_ereignis` (reason key after
   30 s debounce, NOx aborts). `evaluate_auto_mode()` stores a snapshot in `auto_status_state::last`; keep the
   `event_types` list in `ui_controls.yaml` in sync with `reason_key()`.
+- **Sensor failure** (1.1.9): only the sensor board packages (`sensor_SCD41.yaml`, `sensor_SGP41_SHT45.yaml`) call
+  `update_air_sensor_fault()` (`climate.h`) and define the binary sensor `air_sensor_fault`; variants without a board never report
+  a failure ("Grundlüftung" is correct there). Without a CO2 value in the room the reason is `keine_daten`. Display only — the
+  level stays the minimum level. Peers see only NaN, not the failure (no room flag bit left).
 - **HA-pushed room inputs** (API actions in `packages/integration/homeassistant.yaml`): `set_ac_active`,
   `set_window_open`. Stored as `ventosync::room::HaPushedFlag` (expires after 15 min, false while the API is
   down), shared room-wide via `room_flags`; a local change triggers an immediate `MSG_SYNC`
@@ -332,7 +353,7 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`globals.h`** — Central `extern` registry and shared pointers for all ESPHome sensors and entities
 - **`auto_mode.h`** — Dual-PID demand evaluation, CO2 priority hysteresis, summer bypass, room demand fusion, HVAC glue
   (incl. the HA API action handlers `hvac_on_ha_ac_state()` and `window_on_ha_state()`)
-- **`automation_helpers.h`** — Fan motor actuation, V-curve PWM duty calculation, soft ramps, thermal cutoff
+- **`automation_helpers.h`** — Fan motor actuation, V-curve PWM duty calculation, soft ramps, signed output limiter (`fan_output_speed`, direction only through standstill), thermal cutoff
 - **`climate.h`** — Phase-locked NTC stabilization filter, sensor mapping, and human-readable AQI formatting
 - **`config_helpers.h`** — Dynamic runtime configuration (Room, Floor, Device ID, Phase) and NVS persistence
 - **`espnow_helpers.h`** — Unified incoming packet validation, source tagging (`RxSource`), and dispatch routing
@@ -362,10 +383,12 @@ Complex YAML lambda logic is extracted into focused header files:
   - `level_override.h` (`ventosync::auto_override`): Smart-Automatik level override (30–300 min) (`LevelOverride`
     countdown + packet adoption, `Co2Guard`, `resolve_level()`).
   - `nox_boost.h` (`ventosync::nox`): NOx boost `Detector` (trigger, hold, cap, outdoor-air test, lockout).
-  - `auto_status.h` (`ventosync::auto_status`): Automatik-Status reason/text (`describe()`), keys, `ReasonTracker`.
+  - `auto_status.h` (`ventosync::auto_status`): Automatik-Status reason/text (`describe()`), keys, `ReasonTracker`,
+    `SensorFault` (5 min without a value).
   - `espnow_auth.h` (`ventosync::espnow_auth`): SHA-256 / HMAC-SHA256, frame trailer `seal()` / `verify()`, `ReplayGuard`.
   - `auto_level.h` (`ventosync::auto_level`): Smart-Automatik soft ramp (`ramp_level()`, ±1 / ±2 after a mode
-    change), `master_level()` (slaves follow a fresh Master), `level_window()` and `decide()` — the level decision of
+    change), `master_level()` / `master_mode()` (slaves follow a fresh Master's level and
+    summer bypass, never their own window or decision; `master_lifts_cap()`), `level_window()` and `decide()` — the level decision of
     `evaluate_auto_mode()` as one pure function (NOx boost, NaN hold, window / AC cap, Master following, demand mapping,
     level override, ramp). `evaluate_auto_mode()` only collects the `Inputs` and applies the `Decision`; put new level
     rules into `decide()` with a T-8l scenario, not into the glue.
@@ -472,7 +495,9 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   (rev. 1 PCB cannot wake from deep sleep). `api.reboot_timeout: 0s` keeps standalone devices (no HA client) from
   rebooting every 15 min. The Power button toggles `Aus` ↔ `last_active_mode_index`.
 - **Vacation mode is led by the Master:** only device ID 1 (or a device without a reachable Master) snapshots,
-  applies and restores (`vacation_is_room_leader()`); `vacation_state` (NVS) makes triggers idempotent.
+  applies and restores (`vacation_is_room_leader()`); `vacation_state` (NVS) makes repeated calls idempotent.
+  `vacation_sync_with_ha()` compares it with the HA helper every second, after a boot once the room answered
+  (`is_asking_room()`). Never go back to `on_press` / `on_release`: ESPHome skips them for the first state after a boot.
   Followers take the leader's snapshot from the packet (`vacation_adopt_leader_snapshot()`, protocol v11), so a
   device that joins or is promoted mid-vacation still restores the room's pre-vacation mode and level.
 - **`vent_timer` = 0 means continuous** (`ventilation_duration_ms = 0`); only values > 0 are clamped to 1–1440 min.
@@ -531,7 +556,9 @@ Triggered on push and pull request to `master`:
   of the `no-release` label — a firmware PR labelled `no-release` is still compiled. Adding a docs-only
   directory: extend `DOC_ONLY_PATTERNS`.
 - **`build.yaml`**
-  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above).
+  - *Run Unit Tests*: native `g++` build of `tests/simple_test_runner.cpp` with ASan/UBSan (command above), the device
+    simulation, the dashboard page tests (Chrome) and the coverage report in the job summary. Fails below 90 % of the C++
+    lines (`coverage.sh`) or of the page's script (`page.test.mjs`).
   - *Build* matrix from `.github/variants.json` (`ci_config.py matrix`, computed in the *Detect Changes* job):
     **pull requests build the `"pr": true` variants `ventosync-full`** (required check `Build ventosync-full`) **and
     `ventosync-v2-sgp41`** (PCB v2.0 board package + the only variant with the SGP41/SHT45 drivers); the size-critical
@@ -544,7 +571,7 @@ Triggered on push and pull request to `master`:
     of `CHANGELOG.md`. **Skipped if the tag already exists** (never silently overwrites a release).
 - **`lint.yaml`**: `ci_config.py check` (variant list ↔ files / `firmware_variant` / CLAUDE.md table, YAML
   `default_*` substitutions ↔ C++ defaults, `room_settings.h` ranges ↔ YAML sliders; runs on every change), `build_css.sh --check` (dashboard stylesheet up to
-  date) and `esphome config` validation of **all** variants
+  date), the Python tests (`tests/python/`) and `esphome config` validation of **all** variants
   of `variants.json` incl. the generated MQTT one (dummy secrets) — catches YAML errors of the variants that PRs no
   longer compile.
 - **`codeql.yaml`**: CodeQL analysis of the C/C++ code (`build-mode: none`, `security-extended` +

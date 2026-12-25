@@ -70,11 +70,13 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | SCD41 CO2 | `sensor.…_scd41_co2` | sensor | – | SCD43 | [Sensoren](sensoren.md#scd43-co2-temperatur-feuchte) |
 | SCD41 Temperatur | `sensor.…_scd41_temperatur` | sensor | – | SCD43 | [Sensoren](sensoren.md#scd43-co2-temperatur-feuchte) |
 | SCD41 Luftfeuchtigkeit | `sensor.…_scd41_luftfeuchtigkeit` | sensor | – | SCD43 | [Sensoren](sensoren.md#scd43-co2-temperatur-feuchte) |
+| CO2-Sensor Störung | `binary_sensor.…_co2_sensor_storung` | binary_sensor | diagnostic | SCD43 | [Sensoren](sensoren.md#störungsanzeige) |
 | SHT45 Temperatur | `sensor.…_sht45_temperatur` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | SHT45 Luftfeuchtigkeit | `sensor.…_sht45_luftfeuchtigkeit` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | SGP41 VOC Index | `sensor.…_sgp41_voc_index` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | SGP41 NOx Index | `sensor.…_sgp41_nox_index` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | SGP41 VOC CO2-Äquivalent | `sensor.…_sgp41_voc_co2_aquivalent` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
+| VOC-Sensor Störung | `binary_sensor.…_voc_sensor_storung` | binary_sensor | diagnostic | SGP41 | [Sensoren](sensoren.md#störungsanzeige) |
 | BMP390 Luftdruck | `sensor.…_bmp390_luftdruck` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | BMP390 Temperatur | `sensor.…_bmp390_temperatur` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | Radar Anwesenheit | `binary_sensor.…_radar_anwesenheit` | binary_sensor | – | Radar | [Radar](radar.md) |

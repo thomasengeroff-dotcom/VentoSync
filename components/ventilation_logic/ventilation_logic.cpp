@@ -21,7 +21,7 @@
 // Description: Core ventilation math and logic implementation.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-04
+// Modified:    2026-12-26
 // ==========================================================================
 #include "ventilation_logic.h"
 
@@ -96,6 +96,18 @@ float VentilationLogic::calculate_ramp_down(int iteration) {
     if (iteration > 100) return 0.0f;
     // 100 to 0 in 100 steps
     return (100.0f - (float)iteration) / 100.0f;
+}
+
+/**
+ * @brief   Moves a value towards its target by at most `max_step`.
+ * @param[in] current   Current value.
+ * @param[in] target    Wanted value (reached exactly).
+ * @param[in] max_step  Largest change in this call (>= 0).
+ * @return  The new value.
+ */
+float VentilationLogic::approach(float current, float target, float max_step) {
+    if (std::abs(target - current) <= max_step) return target;
+    return target > current ? current + max_step : current - max_step;
 }
 
 /**
