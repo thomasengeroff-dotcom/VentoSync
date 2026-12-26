@@ -12,6 +12,13 @@
 [Passt das zu mir?](#passt-das-zu-meiner-lüftung) · [Funktionen](#was-kann-ventosync) · [Sensoren](#welcher-sensor-für-welchen-raum) · [Loslegen](#so-gehts-los) · [Häufige Fragen](#häufige-fragen) · [Alle Anleitungen](#alle-anleitungen)
 
 <p align="center">
+  <a href="documentation/video/VentoSync-Erklaervideo.mp4"><img src="documentation/video/VentoSync-Erklaervideo.jpg" width="80%" alt="Erklärvideo abspielen: VentoSync in gut zwei Minuten" /></a>
+</p>
+<p align="center">
+  <em>▶️ <a href="documentation/video/VentoSync-Erklaervideo.mp4">Erklärvideo ansehen</a>: VentoSync in gut zwei Minuten (Sprache: Deutsch).</em>
+</p>
+
+<p align="center">
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB.jpg" width="48%" alt="VentoSync Platine im VentoMaxx V-WRG Gehäuse" />
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB_Radarsensor.jpg" width="48%" alt="VentoSync Platine mit Radar-Sensor im VentoMaxx V-WRG Gehäuse" />
 </p>

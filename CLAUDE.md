@@ -57,7 +57,8 @@ VentoSync/
 │   ├── checks/                # Dated hardware reviews (BOM, schematic)
 │   ├── ha-docs/               # Docusaurus documentation site
 │   ├── datasheets/            # Component PDF datasheets
-│   └── screenshots/           # UI & dashboard screenshots
+│   ├── screenshots/           # UI & dashboard screenshots
+│   └── video/                 # Explainer video (German) and its preview image, linked at the top of both READMEs
 ├── EasyEDA-Pro/               # PCB documentation (layout PDF, BOM, datasheets, photos; no Gerber files)
 ├── ESPHome-VentoMaxx-Analyser/# Hardware analysis & PWM oscilloscope verification tools
 ├── ha_integration_example/    # Home Assistant dashboard templates & master-node configs

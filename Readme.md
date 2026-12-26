@@ -12,6 +12,13 @@
 [Does it fit?](#does-it-fit-my-ventilation) · [Features](#what-can-ventosync-do) · [Sensors](#which-sensor-for-which-room) · [Get started](#getting-started) · [FAQ](#frequently-asked-questions) · [All guides](#all-guides)
 
 <p align="center">
+  <a href="documentation/video/VentoSync-Erklaervideo.mp4"><img src="documentation/video/VentoSync-Erklaervideo.jpg" width="80%" alt="Play the explainer video: VentoSync in just over two minutes" /></a>
+</p>
+<p align="center">
+  <em>▶️ <a href="documentation/video/VentoSync-Erklaervideo.mp4">Watch the explainer video</a>: VentoSync in just over two minutes (spoken in German).</em>
+</p>
+
+<p align="center">
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB.jpg" width="48%" alt="VentoSync PCB in VentoMaxx V-WRG housing" />
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB_Radarsensor.jpg" width="48%" alt="VentoSync PCB with mmWave radar sensor in VentoMaxx V-WRG housing" />
 </p>
