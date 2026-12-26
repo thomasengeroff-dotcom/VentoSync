@@ -30,7 +30,7 @@ Diese Lösung ist ein **Drop-in Replacement** für die [VentoMaxx V-WRG / WRG PL
 
 ## 🏆 Zusammenfassung
 
-Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: die automatische Frostschutz-Abschaltung ist [noch nicht umgesetzt](de_roadmap-and-future-enhancements.md)) und erweitert diese massiv um:
+Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** und erweitert diese massiv um:
 
 - **Smart-Home-Integration** (WiFi 6, Home Assistant Native API, OTA-Updates)
 - **Komfort & Automatik** (Feuchtigkeitsmanagement, Fenstersperre, LED-Auto-Dimming, Sanftanlauf)
@@ -84,7 +84,7 @@ Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: d
 
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (Dieses Projekt) | Vorteil ESPHome |
 | :--- | :--- | :--- | :--- |
-| **Frostschutz** | Abschaltung bei Zuluft < 5°C | 📋 Geplant — **noch keine automatische Abschaltung**; die NTC-Temperaturen stehen in HA zur Verfügung | ⚠️ Original im Vorteil (bisher nur **Visualisierung** der Temperaturen) |
+| **Frostschutz** | Durch den Richtungswechsel, laut [älterer V-WRG-Plus-Anleitung](https://visionair.eu/wp-content/uploads/2024/08/visionair_ba_v-wrg-rondo_plus_1601_ver5_0_kurz-3122.pdf) (S. 11) bis −20 °C frostsicher; eine temperaturabhängige Abschaltung ist in den Anleitungen nicht beschrieben | Gleiches Prinzip in der Wärmerückgewinnung (bei Frost nicht eigens geprüft); NTC-Temperaturen in HA sichtbar, [Zusatzschutz geplant](de_roadmap-and-future-enhancements.md) | ⚖️ Gleichwertig |
 | **Filterwechsel** | Timer-basiert (LED blinkt) | ✅ **Prädiktiver Alarm**: Betriebsstunden (>365d) + Kalenderzeit (>3 Jahre) + HA Push-Benachrichtigung + Reset-Button | ✅ **Präziser & proaktiv** |
 | **Fehlererkennung** | LED blinkt bei Tachofehler | ✅ **Master LED Strobe**: WiFi-Ausfall, ESP-NOW Timeout (3 Min), Hitze-Warnung; ausgefallener CO2-/VOC-Sensor als Störung in HA | ✅ **Umfassender Schutz** |
 | **Thermal Guard** | ❌ Nein | ✅ **Hardware-Self-Protection**: Stop & Deep-Sleep bei >60°C Platinen-Temperatur | ✅ **Brandschutz / HW-Schutz** |

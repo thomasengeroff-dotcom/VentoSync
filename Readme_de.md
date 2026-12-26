@@ -59,7 +59,7 @@ VentoSync ersetzt die Steuerung der VentoMaxx V-WRG Lüftungsgeräte durch eine 
 | Einrichtung | DIP-Schalter auf der Platine | Einrichtungs-Assistent im Browser |
 | Smart Home und Dashboard | ❌ | ✅ |
 | Updates | Gerät einschicken | über WLAN (OTA) |
-| Automatische Frostschutz-Abschaltung | ✅ | ❌ [noch nicht umgesetzt](documentation/de/de_roadmap-and-future-enhancements.md) |
+| Frostschutz | durch den Richtungswechsel, laut Hersteller bis −20 °C | gleiches Prinzip, [Zusatzschutz geplant](documentation/de/de_roadmap-and-future-enhancements.md) |
 | Lizenz | proprietär | Open Source (GPL v3) |
 
 👉 Punkt für Punkt: **[Funktionsvergleich mit VentoMaxx](documentation/de/de_ventomaxx-comparison.md)**

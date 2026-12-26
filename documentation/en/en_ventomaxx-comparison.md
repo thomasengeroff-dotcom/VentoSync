@@ -30,7 +30,7 @@ This solution is a **drop-in replacement** for the [VentoMaxx V-WRG / WRG PLUS](
 
 ## 🏆 Summary
 
-The **VentoSync** offers **the original functionality** (exception: the automatic frost shutdown is [not implemented yet](en_roadmap-and-future-enhancements.md)) and massively extends it by:
+The **VentoSync** offers **the original functionality** and massively extends it by:
 
 - **Smart Home Integration** (WiFi, Home Assistant, OTA updates)
 - **Precision Sensors** (plug-in sensor boards: SCD43 CO2 **or** SGP41 + SHT45 VOC/NOx; BMP390 air pressure, HLK-LD2450 radar, NTC temperatures)
@@ -80,7 +80,7 @@ The **VentoSync** offers **the original functionality** (exception: the automati
 
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (This Project) | ESPHome Advantage |
 | :--- | :--- | :--- | :--- |
-| **Frost Protection** | Shutdown if supply air < 5°C | 📋 Planned — **no automatic shutdown yet**; the NTC temperatures are available in HA | ⚠️ Original ahead (so far only **visualization** of temperatures) |
+| **Frost Protection** | By reversing the airflow, frost-proof down to −20 °C according to an [older V-WRG Plus manual](https://visionair.eu/wp-content/uploads/2024/08/visionair_ba_v-wrg-rondo_plus_1601_ver5_0_kurz-3122.pdf) (p. 11, German); the manuals describe no temperature-dependent shutdown | Same principle in heat recovery (not specifically tested in frost); NTC temperatures visible in HA, [extra protection planned](en_roadmap-and-future-enhancements.md) | ⚖️ Equivalent |
 | **Filter Replacement** | Timer-based (LED flashes) | ✅ **Predictive Alarm**: Operating hours (>365d) + calendar time (>3 years) + HA push notification + reset button | ✅ **More precise & proactive** |
 | **Error Detection** | LED flashes on tacho error | ✅ **Master LED Strobe**: WiFi outage, ESP-NOW timeout (3 min), heat warning; failed CO2 / VOC sensor as a problem in HA | ✅ **More comprehensive** |
 | **Thermal Guard** | ❌ No | ✅ **Hardware self-protection**: stop & deep sleep at > 60 °C board temperature | ✅ **Fire / hardware protection** |
