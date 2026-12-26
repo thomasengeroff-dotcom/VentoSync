@@ -65,7 +65,7 @@ Die Sensoren werden jede Minute aktualisiert. Sie tragen denselben Namen wie die
 | Force ESPNOW Discovery | `button.…_force_espnow_discovery` | Button | — | Gerät | diagnostic |
 
 - **Sync Intervall** — Abstand der Heartbeats, mit denen der Master den Raum abgleicht. Kürzer = schnellere Anzeige der Peer-Werte im Web-Dashboard, länger = weniger Funkverkehr. Änderungen am Modus oder an Einstellungen werden unabhängig davon sofort übertragen.
-- **ESP-NOW Peers** — die erreichbaren Geräte des eigenen Raums. Leer bleibt die Liste bei einem Einzelgerät oder wenn Stockwerk/Raum nicht übereinstimmen.
+- **ESP-NOW Peers** — die erreichbaren Geräte des eigenen Raums. Leer bleibt die Liste bei einem Einzelgerät oder wenn Stockwerk, Raum oder [Raumschlüssel](../konzepte/raum-und-master.md#raumgruppe) nicht übereinstimmen.
 - **ESP-NOW Peerprüfung** — bei `an` blinkt die Master-LED, wenn ein bekanntes Gerät des Raums länger als 3 Minuten nichts gesendet hat. Bei Einzelgeräten ausschalten.
 - **Force ESPNOW Discovery** — sucht sofort nach Geräten des Raums. Automatisch geschieht das beim Start, nach dem Ändern von Stockwerk oder Raum und jede Minute, solange kein Peer bekannt ist.
 
@@ -82,12 +82,18 @@ Die Sensoren werden jede Minute aktualisiert. Sie tragen denselben Namen wie die
 | Watchdog Restarts | `sensor.…_watchdog_restarts` | Anzahl | diagnostic | Neustarts durch Watchdog, Absturz oder Spannungseinbruch. |
 | Internal ESP32-C6 Temperature | `sensor.…_internal_esp32_c6_temperature` | °C | diagnostic | Chiptemperatur. |
 | ESPHome Version | `sensor.…_esphome_version` | Text | – | ESPHome-Version der Firmware. |
-| Projektversion | `sensor.…_projektversion` | Text | diagnostic | VentoSync-Version, z. B. `0.10.39`. |
+| Projektversion | `sensor.…_projektversion` | Text | diagnostic | VentoSync-Version, z. B. `1.2.0`. |
 | Firmware Update | `update.…_firmware_update` | Update | – | Neue VentoSync-Version aus GitHub Releases (Prüfung alle 30 min). |
 
 ### Firmware Update
 
-Die Update-Entität prüft das Release-Manifest der eigenen Variante auf GitHub. Eine neue Version erscheint in Home Assistant unter *Einstellungen → Updates* und lässt sich dort installieren.
+Die Update-Entität prüft das Release-Manifest der eigenen Variante auf GitHub. Eine neue Version erscheint in Home Assistant unter *Einstellungen → Updates* und lässt sich dort installieren. Seit 1.2.0 geht das auch ohne Home Assistant, im Web-Dashboard des Geräts unter *Gerät & System*.
+
+:::caution Einmalige Bestätigung beim Umstieg auf 1.2.0
+Seit 1.2.0 enthält die Firmware keinen festen API-Schlüssel mehr. Nach dem Update von 1.1.x oder älter ist das Gerät in Home Assistant zunächst *nicht verfügbar*. Unter *Einstellungen → Geräte & Dienste* bestätigst du **einmal je Gerät**, dass die Verschlüsselung entfernt wurde; den neuen Schlüssel legt Home Assistant selbst fest. Entitäten, Verlauf und Automationen bleiben erhalten, die Lüftung läuft währenddessen weiter.
+
+Wurde Home Assistant ohne Backup neu aufgesetzt, lässt sich der gespeicherte Schlüssel im Web-Dashboard löschen (*Gerätekonfiguration → Home-Assistant-Schlüssel zurücksetzen*).
+:::
 
 ```yaml
 action: update.install

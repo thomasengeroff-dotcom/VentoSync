@@ -51,7 +51,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## ❄️ Frostschutz-Automatik
 
-> 💡 **Noch nicht umgesetzt** — die Firmware reagiert derzeit nicht auf Frost.
+> 💡 **Noch nicht umgesetzt** — die Firmware reagiert derzeit nicht auf Frost. In der Wärmerückgewinnung schützt wie beim Original der ständige Richtungswechsel; im Betrieb in einer Richtung (`Durchlüften`, `Stoßlüftung`) fehlt dieser Schutz.
 
 * **Regenerator-Schutz bei Minusgraden**: Bei extremen Außentemperaturen kann Feuchtigkeit im Keramikspeicher gefrieren. Durch kontinuierliche Überwachung des äußeren NTC-Temperatursensors passt VentoSync die Zykluszeiten künftig an oder deaktiviert kurzzeitig die Zuluft, um den Wärmetauscher aufzutauen.
 
@@ -84,7 +84,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🔔 Erweiterte Alarm- & Filterüberwachung
 
-> 🔶 **Teilweise umgesetzt:** der Filteralarm (> 365 Betriebstage oder > 3 Jahre, [Push-Nachricht über HA](de_filter-change-alarm-ha-setup.md)), die Übertemperatur-Meldung und Blinkcodes der Master-LED für Peer-Ausfall, WLAN-Ausfall, Übertemperatur und Fenstersperre. Meldungen zu Luftfeuchtigkeit, Frost und Sensorausfall sind noch offen.
+> 🔶 **Teilweise umgesetzt:** der Filteralarm (> 365 Betriebstage oder > 3 Jahre, [Push-Nachricht über HA](de_filter-change-alarm-ha-setup.md)), die Übertemperatur-Meldung und Blinkcodes der Master-LED für Peer-Ausfall, WLAN-Ausfall, Übertemperatur und Fenstersperre. Einen Sensorausfall zeigen seit 1.1.9 der Automatik-Status und die Störungssensoren `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; eine fertige Push-Nachricht oder ein Blinkcode dafür fehlt noch. Meldungen zu Luftfeuchtigkeit und Frost sind noch offen.
 
 * **Multi-Kanal-Benachrichtigung**: Optische Blinkcodes auf der Master-LED kombiniert mit Home Assistant Push-Nachrichten bei kritischen Zuständen (z. B. extreme Luftfeuchtigkeit >75% rH, Frostgefahr, Sensorausfall oder filterbetriebsstundenbasierte Reinigungserinnerungen).
 

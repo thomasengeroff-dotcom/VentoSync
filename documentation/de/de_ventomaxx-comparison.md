@@ -5,9 +5,32 @@
 
 Dieser Vergleich basiert auf der Analyse der VentoMaxx Bedienungsanleitung (`MA-BA_Endmontage_V1_V3-WRG_DE_2502.pdf`) und dem aktuellen Funktionsumfang der VentoSync ESPHome-Firmware (Stand: Dezember 2026).
 
+## 👀 Auf einen Blick
+
+Diese Lösung ist ein **Drop-in Replacement** für die [VentoMaxx V-WRG / WRG PLUS](https://www.ventomaxx.de/dezentrale-lueftung-produktuebersicht/aktive-luefter-mit-waermerueckgewinnung/) Steuerung — mechanisch kompatibel, funktional massiv erweitert:
+
+| | VentoMaxx (Original) | ESPHome Smart WRG |
+| :--- | :---: | :---: |
+| Betriebsmodi | 3 | **5+** (inkl. Automatiken) |
+| Sensorik | 0-1 (opt. VOC) | **Modular pro Raum**: SCD43-Board (echtes CO2) **oder** SGP41 + SHT45-Board (VOC, NOx), dazu Temperatur/Feuchte, Luftdruck, NTC Zu-/Abluft, mmWave-Radar |
+| Luftqualitätsregelung | Feste Feuchte-Schwellen | ✅ CO2- + Feuchte-PID (Enthalpie-Schutz), **NOx-Stoßlüftung** für Gasherd / Kamin mit Außenluft-Prüfung |
+| Lüfterregelung | 5 feste Stufen | **10 Stufen (diskrete PID-Regelung)** |
+| Transparenz | ❌ | ✅ `Automatik-Status` in HA (was die Lüftung macht und warum) + HA-Ereignisse |
+| Smart Home | ❌ | ✅ Home Assistant (nativ) |
+| Web-Dashboard | ❌ | ✅ Eigenes Dashboard auf jedem Gerät (Browser, ohne App, Home Assistant oder Internet): Live-Werte, 24-h-Verlauf, Einstellungen, Geräte im Raum |
+| Einrichtung | DIP-Schalter auf der Platine (Gruppenzuordnung und Richtung) | ✅ **Einrichtungs-Assistent** im Web-Dashboard: Raum, Geräte-ID mit Prüfung auf Doppelvergabe, Phase mit Vorschlag anhand der Geräte im Raum, Grundeinstellungen – alles erklärt |
+| Wartungsalarm | Timer-LED | ✅ Prädiktiv + Push |
+| Synchronisation | Stromleitung | ✅ Kabellos (**ESP-NOW Protocol**) & Echtzeit-Sync |
+| Updates | nur per Servicetechniker (muss eingeschickt werden) | ✅ Over-the-Air (OTA) |
+| Versionierung | Manuell | ✅ Automatisches Release pro Änderung, OTA-Manifest pro Hardware-Variante |
+| Erweiterbarkeit | ❌ | ✅ System kann mit zusätzlichen Sensoren und Aktoren oder individuellen Funktionen erweitert werden |
+| Lizenz | Proprietär | ✅ Open Source (GPL v3) |
+
+---
+
 ## 🏆 Zusammenfassung
 
-Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: die automatische Frostschutz-Abschaltung ist [noch nicht umgesetzt](de_roadmap-and-future-enhancements.md)) und erweitert diese massiv um:
+Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** und erweitert diese massiv um:
 
 - **Smart-Home-Integration** (WiFi 6, Home Assistant Native API, OTA-Updates)
 - **Komfort & Automatik** (Feuchtigkeitsmanagement, Fenstersperre, LED-Auto-Dimming, Sanftanlauf)
@@ -61,9 +84,9 @@ Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: d
 
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (Dieses Projekt) | Vorteil ESPHome |
 | :--- | :--- | :--- | :--- |
-| **Frostschutz** | Abschaltung bei Zuluft < 5°C | 📋 Geplant — **noch keine automatische Abschaltung**; die NTC-Temperaturen stehen in HA zur Verfügung | ⚠️ Original im Vorteil (bisher nur **Visualisierung** der Temperaturen) |
+| **Frostschutz** | Durch den Richtungswechsel, laut [älterer V-WRG-Plus-Anleitung](https://visionair.eu/wp-content/uploads/2024/08/visionair_ba_v-wrg-rondo_plus_1601_ver5_0_kurz-3122.pdf) (S. 11) bis −20 °C frostsicher; eine temperaturabhängige Abschaltung ist in den Anleitungen nicht beschrieben | Gleiches Prinzip in der Wärmerückgewinnung (bei Frost nicht eigens geprüft); NTC-Temperaturen in HA sichtbar, [Zusatzschutz geplant](de_roadmap-and-future-enhancements.md) | ⚖️ Gleichwertig |
 | **Filterwechsel** | Timer-basiert (LED blinkt) | ✅ **Prädiktiver Alarm**: Betriebsstunden (>365d) + Kalenderzeit (>3 Jahre) + HA Push-Benachrichtigung + Reset-Button | ✅ **Präziser & proaktiv** |
-| **Fehlererkennung** | LED blinkt bei Tachofehler | ✅ **Master LED Strobe**: WiFi-Ausfall, ESP-NOW Timeout (3 Min), Hitze-Warnung | ✅ **Umfassender Schutz** |
+| **Fehlererkennung** | LED blinkt bei Tachofehler | ✅ **Master LED Strobe**: WiFi-Ausfall, ESP-NOW Timeout (3 Min), Hitze-Warnung; ausgefallener CO2-/VOC-Sensor als Störung in HA | ✅ **Umfassender Schutz** |
 | **Thermal Guard** | ❌ Nein | ✅ **Hardware-Self-Protection**: Stop & Deep-Sleep bei >60°C Platinen-Temperatur | ✅ **Brandschutz / HW-Schutz** |
 | **Stromversorgung** | Ventomaxx Netzteil | ✅ **Traco Power**: EN 60335-1 zertifiziert (Haushalt), hocheffizienter Standby | ✅ **Industriequalität** |
 | **Kommunikation** | Kabelgebunden (über Stromnetz), eventuell Phasenkoppler nötig | **ESP-NOW Funk** (Ausfallsicher, kein Router nötig, 2.4GHz Unicast) | ✅ **Keine Phasenkoppler nötig** |
@@ -87,7 +110,7 @@ Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: d
 | **Einstellungs-Sync** | ❌ Nein (jedes Gerät einzeln) | ✅ **Automatisch via ESP-NOW**: alle raumweiten Einstellungen werden im Raum synchronisiert | ✅ **Einmal einstellen, überall aktiv** |
 | **Gruppensteuerung** | Master/Slave über Kabel | ✅ **ESP-NOW Group Controller**: Alle Geräte als eine Einheit im HA Dashboard | ✅ **Intuitiv + kabellos** |
 | **Netzwerk-Visualisierung** | ❌ Nein | ✅ **ESP-NOW Live-Ansicht**: Status aller Peers im Dashboard | ✅ **Echtzeit-Monitoring** |
-| **Updates** | ❌ Nein (Hardware-Tausch nötig) | ✅ **OTA-Updates** (Over-the-Air) | ✅ **Zukunftssicher** |
+| **Updates** | ❌ Nein (Hardware-Tausch nötig) | ✅ **OTA-Updates** (Over-the-Air), über Home Assistant oder das Web-Dashboard des Geräts | ✅ **Zukunftssicher** |
 | **Konfiguration** | DIP-Schalter auf Platine (Gruppenzuordnung und Richtung) | **Einrichtungs-Assistent im Web-Dashboard** (Raum, Geräte-ID mit Prüfung auf Doppelvergabe, Phase mit Vorschlag, Grundeinstellungen mit Erklärung), dazu Web-Oberfläche / YAML / HA Slider | ✅ **Komfortabel, ohne Werkzeug** |
 | **System & Lizenz** | Geschlossen (proprietär) | ✅ **100% Open Source (GPL v3)** | ✅ **Kein Vendor-Lock-In** |
 

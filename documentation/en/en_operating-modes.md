@@ -118,7 +118,7 @@ On the very first power-on **Mode 1 (Smart Automatic)** is active (factory defau
   - outdoor temperature at least **1.5 °C** below indoor,
   - Smart Climate Control does not report an active AC (heat recovery is enforced while the AC runs).
 
-  It switches back to heat recovery when `sommerbetrieb` turns off, outdoor ≥ indoor − 0.5 °C, or indoor < threshold − 0.5 °C. There is no time-of-day condition — "night cooling" results from the temperature condition.
+  It switches back to heat recovery when `sommerbetrieb` turns off, outdoor ≥ indoor − 0.5 °C, or indoor < threshold − 0.5 °C. There is no time-of-day condition — "night cooling" results from the temperature condition. Since *1.1.10* the Master decides for the whole room, so `sommerbetrieb` must reach the Master (its connection to Home Assistant).
 - **Temperatures during cross-ventilation:** With constant airflow each unit can measure only one of its two NTCs (intake units: outdoor, exhaust units: indoor). The indoor temperature is measured by the sensor board (SCD43 / SHT45) in any case, if fitted. A missing value comes from a peer of the room, otherwise the unit's last measurement is used for up to 30 min. If the indoor or outdoor temperature is not available at all (e.g. the outdoor value of a single Phase-B unit), the automatic returns to heat recovery for at least 5 min to re-measure both temperatures before it may re-enter the bypass.
 
 ---

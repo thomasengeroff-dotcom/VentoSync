@@ -45,4 +45,4 @@ Alle Geräte eines Raums brauchen **dieselbe Firmware-Version**, die Varianten d
 
 !!! hinweis "Eigene Firmware bauen"
     Für die meisten Anlagen ist das nicht nötig. Wer die Firmware ändern oder MQTT nutzen möchte, findet die Anleitung in der
-    Datei `Readme_de.md` des Projekts.
+    Datei `documentation/de/de_build-from-source.md` des Projekts.

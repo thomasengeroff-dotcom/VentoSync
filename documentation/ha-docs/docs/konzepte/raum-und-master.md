@@ -19,6 +19,10 @@ Für Home Assistant bedeutet das: **Viele Entitäten gelten für den ganzen Raum
 
 Ein Peer gilt nach 15 Minuten ohne Lebenszeichen als nicht mehr erreichbar. Ist kein Master erreichbar, regelt ein Gerät selbstständig weiter.
 
+Nach einem Neustart fragt jedes Gerät den Raum nach seinem Zustand und übernimmt Modus, Stufe und einen laufenden Durchlüften-Timer. Seit 1.1.7 gilt das auch für den Master; antwortet innerhalb von 15 Sekunden kein Gerät, macht er mit seinem eigenen Zustand weiter.
+
+Alle Geräte eines Raums brauchen denselben **Raumschlüssel**. Ab Werk gilt der Standardschlüssel der Firmware; einen eigenen setzt du seit 1.2.0 im Web-Dashboard jedes Geräts (*Gerätekonfiguration → Raumschlüssel*). In Home Assistant gibt es dafür keine Entität. Geräte mit verschiedenen Schlüsseln ignorieren einander.
+
 :::info Raum zur Laufzeit
 Die Raumzuordnung wird zur Laufzeit über die Entitäten `ID Stockwerk`, `ID Raum` und `ID Gerät` eingestellt und im Gerät gespeichert — nicht beim Kompilieren. Deshalb verwendet die Firmware keine raumbezogenen Entitäts-IDs aus Home Assistant; Raum-Informationen wie Fenster- oder Klimastatus schickt Home Assistant per [Action](../integration/actions.md) an ein beliebiges Gerät des Raums.
 :::
@@ -65,5 +69,5 @@ Alle Regelfunktionen laufen auf den Geräten selbst. Fällt Home Assistant aus,
 
 - regeln die Geräte mit den zuletzt eingestellten Werten weiter (alle Einstellungen sind im Gerät gespeichert),
 - werten die Geräte Klima- und Fenstersignale nicht mehr aus, sobald die Verbindung zu Home Assistant getrennt ist (das Fenster gilt dann als geschlossen, die Klimaanlage nach 120 s Nachlauf als aus),
-- behalten die Geräte die zuletzt empfangenen Werte von `Sommerbetrieb` und Außenfeuchte; nach einem Geräteneustart ohne Home Assistant gilt `Sommerbetrieb` als aus (kein Sommer-Bypass) und die Außenfeuchte als unbekannt (keine Feuchte-Regelung),
+- behalten die Geräte die zuletzt empfangenen Werte von `Sommerbetrieb` und Außenfeuchte; nach einem Geräteneustart ohne Home Assistant gilt `Sommerbetrieb` als aus (kein Sommer-Bypass, seit 1.1.10 zählt dafür der Wert beim Master) und die Außenfeuchte als unbekannt (keine Feuchte-Regelung),
 - bleibt ein laufender Urlaubsmodus aktiv, bis Home Assistant wieder ein echtes „aus“ meldet.
