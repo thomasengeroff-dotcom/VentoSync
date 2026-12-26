@@ -114,7 +114,7 @@ the type label and own measurements:
 | Connection | 4 single wires AWG 26, 310 ±10 mm, ends tinned 6 mm |
 | Wire colours | red = +12 V, blue = GND, white = tacho, violet = PWM |
 
-The wiring to the VentoSync board is in the [README](../../Readme.md#fan-connector-wiring-original-3-pin--4-pin).
+The wiring to the VentoSync board is described in [Installation & Setup](en_installation-and-setup.md#fan-connector-wiring-original-3-pin--4-pin).
 
 ---
 

@@ -5,6 +5,29 @@
 
 Dieser Vergleich basiert auf der Analyse der VentoMaxx Bedienungsanleitung (`MA-BA_Endmontage_V1_V3-WRG_DE_2502.pdf`) und dem aktuellen Funktionsumfang der VentoSync ESPHome-Firmware (Stand: Dezember 2026).
 
+## 👀 Auf einen Blick
+
+Diese Lösung ist ein **Drop-in Replacement** für die [VentoMaxx V-WRG / WRG PLUS](https://www.ventomaxx.de/dezentrale-lueftung-produktuebersicht/aktive-luefter-mit-waermerueckgewinnung/) Steuerung — mechanisch kompatibel, funktional massiv erweitert:
+
+| | VentoMaxx (Original) | ESPHome Smart WRG |
+| :--- | :---: | :---: |
+| Betriebsmodi | 3 | **5+** (inkl. Automatiken) |
+| Sensorik | 0-1 (opt. VOC) | **Modular pro Raum**: SCD43-Board (echtes CO2) **oder** SGP41 + SHT45-Board (VOC, NOx), dazu Temperatur/Feuchte, Luftdruck, NTC Zu-/Abluft, mmWave-Radar |
+| Luftqualitätsregelung | Feste Feuchte-Schwellen | ✅ CO2- + Feuchte-PID (Enthalpie-Schutz), **NOx-Stoßlüftung** für Gasherd / Kamin mit Außenluft-Prüfung |
+| Lüfterregelung | 5 feste Stufen | **10 Stufen (diskrete PID-Regelung)** |
+| Transparenz | ❌ | ✅ `Automatik-Status` in HA (was die Lüftung macht und warum) + HA-Ereignisse |
+| Smart Home | ❌ | ✅ Home Assistant (nativ) |
+| Web-Dashboard | ❌ | ✅ Eigenes Dashboard auf jedem Gerät (Browser, ohne App, Home Assistant oder Internet): Live-Werte, 24-h-Verlauf, Einstellungen, Geräte im Raum |
+| Einrichtung | DIP-Schalter auf der Platine (Gruppenzuordnung und Richtung) | ✅ **Einrichtungs-Assistent** im Web-Dashboard: Raum, Geräte-ID mit Prüfung auf Doppelvergabe, Phase mit Vorschlag anhand der Geräte im Raum, Grundeinstellungen – alles erklärt |
+| Wartungsalarm | Timer-LED | ✅ Prädiktiv + Push |
+| Synchronisation | Stromleitung | ✅ Kabellos (**ESP-NOW Protocol**) & Echtzeit-Sync |
+| Updates | nur per Servicetechniker (muss eingeschickt werden) | ✅ Over-the-Air (OTA) |
+| Versionierung | Manuell | ✅ Automatisches Release pro Änderung, OTA-Manifest pro Hardware-Variante |
+| Erweiterbarkeit | ❌ | ✅ System kann mit zusätzlichen Sensoren und Aktoren oder individuellen Funktionen erweitert werden |
+| Lizenz | Proprietär | ✅ Open Source (GPL v3) |
+
+---
+
 ## 🏆 Zusammenfassung
 
 Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** (Ausnahme: die automatische Frostschutz-Abschaltung ist [noch nicht umgesetzt](de_roadmap-and-future-enhancements.md)) und erweitert diese massiv um:

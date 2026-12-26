@@ -31,7 +31,7 @@ pip install esphome==2026.11.2
 cp secrets_example.yaml secrets.yaml
 ```
 
-Details: [Development Environment](Readme.md#-development-environment-linux-venv--esphome-cli) in the README.
+Details: [Building the Firmware & Development](documentation/en/en_build-from-source.md#-development-environment-linux-venv--esphome-cli).
 
 ## Before you open a pull request
 
