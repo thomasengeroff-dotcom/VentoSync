@@ -51,7 +51,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## ❄️ Frostschutz-Automatik
 
-> 💡 **Noch nicht umgesetzt** — die Firmware reagiert derzeit nicht auf Frost.
+> 💡 **Noch nicht umgesetzt** — die Firmware reagiert derzeit nicht auf Frost. In der Wärmerückgewinnung schützt wie beim Original der ständige Richtungswechsel; im Betrieb in einer Richtung (`Durchlüften`, `Stoßlüftung`) fehlt dieser Schutz.
 
 * **Regenerator-Schutz bei Minusgraden**: Bei extremen Außentemperaturen kann Feuchtigkeit im Keramikspeicher gefrieren. Durch kontinuierliche Überwachung des äußeren NTC-Temperatursensors passt VentoSync die Zykluszeiten künftig an oder deaktiviert kurzzeitig die Zuluft, um den Wärmetauscher aufzutauen.
 

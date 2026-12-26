@@ -5,9 +5,32 @@
 
 This comparison is based on the analysis of the VentoMaxx manual (`MA-BA_Endmontage_V1_V3-WRG_DE_2502.pdf`) and the current functionality of the ESPHome firmware (as of December 2026).
 
+## 👀 At a Glance
+
+This solution is a **drop-in replacement** for the [VentoMaxx V-WRG / WRG PLUS](https://www.ventomaxx.de/dezentrale-lueftung-produktuebersicht/aktive-luefter-mit-waermerueckgewinnung/) control — mechanically compatible, functionally massively expanded:
+
+| | VentoMaxx (Original) | ESPHome Smart WRG |
+| :--- | :---: | :---: |
+| Operating Modes | 3 | **5+** (incl. smart automation) |
+| Sensors | 0-1 (opt. VOC) | **Modular per room**: SCD43 board (real CO2) **or** SGP41 + SHT45 board (VOC, NOx), plus temperature/humidity, pressure, NTC supply/extract air, mmWave radar |
+| Air-Quality Control | Fixed humidity thresholds | ✅ CO2 + humidity PID (enthalpy guard), **NOx boost** for gas hobs / fireplaces with outdoor-air check |
+| Fan Control | 5 fixed levels | **10 levels (discrete PID)** |
+| Transparency | ❌ | ✅ `Automatik-Status` in HA (what the ventilation does and why) + HA events |
+| Smart Home | ❌ | ✅ Home Assistant (native) |
+| Web Dashboard | ❌ | ✅ Built-in dashboard on every unit (browser, no app, Home Assistant or internet needed): live values, 24 h history, settings, devices in the room |
+| Setup | DIP switches on the PCB (group assignment and direction) | ✅ **Setup wizard** in the web dashboard: room, device ID with duplicate check, phase suggested from the devices in the room, basic settings – all explained |
+| Maintenance Alarm | Timer-LED | ✅ Predictive + Push |
+| Synchronization | Power line | ✅ Wireless (**ESP-NOW Protocol**) & Real-time Sync |
+| Updates | Service technician (must be sent in) | ✅ Over-the-Air (OTA) |
+| Versioning | Manual | ✅ Automatic release per change, OTA manifest per hardware variant |
+| Extendability | ❌ | ✅ System can be extended with additional sensors and actuators or individual functions |
+| License | Proprietary | ✅ Open Source (GPL v3) |
+
+---
+
 ## 🏆 Summary
 
-The **VentoSync** offers **the original functionality** (exception: the automatic frost shutdown is [not implemented yet](en_roadmap-and-future-enhancements.md)) and massively extends it by:
+The **VentoSync** offers **the original functionality** and massively extends it by:
 
 - **Smart Home Integration** (WiFi, Home Assistant, OTA updates)
 - **Precision Sensors** (plug-in sensor boards: SCD43 CO2 **or** SGP41 + SHT45 VOC/NOx; BMP390 air pressure, HLK-LD2450 radar, NTC temperatures)
@@ -57,7 +80,7 @@ The **VentoSync** offers **the original functionality** (exception: the automati
 
 | Feature | VentoMaxx V-WRG (Original) | ESPHome Smart WRG (This Project) | ESPHome Advantage |
 | :--- | :--- | :--- | :--- |
-| **Frost Protection** | Shutdown if supply air < 5°C | 📋 Planned — **no automatic shutdown yet**; the NTC temperatures are available in HA | ⚠️ Original ahead (so far only **visualization** of temperatures) |
+| **Frost Protection** | By reversing the airflow, frost-proof down to −20 °C according to an [older V-WRG Plus manual](https://visionair.eu/wp-content/uploads/2024/08/visionair_ba_v-wrg-rondo_plus_1601_ver5_0_kurz-3122.pdf) (p. 11, German); the manuals describe no temperature-dependent shutdown | Same principle in heat recovery (not specifically tested in frost); NTC temperatures visible in HA, [extra protection planned](en_roadmap-and-future-enhancements.md) | ⚖️ Equivalent |
 | **Filter Replacement** | Timer-based (LED flashes) | ✅ **Predictive Alarm**: Operating hours (>365d) + calendar time (>3 years) + HA push notification + reset button | ✅ **More precise & proactive** |
 | **Error Detection** | LED flashes on tacho error | ✅ **Master LED Strobe**: WiFi outage, ESP-NOW timeout (3 min), heat warning; failed CO2 / VOC sensor as a problem in HA | ✅ **More comprehensive** |
 | **Thermal Guard** | ❌ No | ✅ **Hardware self-protection**: stop & deep sleep at > 60 °C board temperature | ✅ **Fire / hardware protection** |

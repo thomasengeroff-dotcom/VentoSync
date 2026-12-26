@@ -28,8 +28,8 @@ and replaces the proprietary VentoMaxx control unit entirely.
 
 1. **Unit tests pass** (exact CI command, see [Commands](#commands)).
 2. **YAML still validates** for the affected variants (`esphome config <variant>.yaml`) when YAML changed.
-3. **Behaviour / entity / configuration changed →** update `CHANGELOG.md`, both READMEs (`Readme.md`,
-   `Readme_de.md`) and the matching guides in `documentation/en/` **and** `documentation/de/`.
+3. **Behaviour / entity / configuration changed →** update `CHANGELOG.md`, the matching guides in
+   `documentation/en/` **and** `documentation/de/`, and both READMEs (`Readme.md`, `Readme_de.md`) if their overview is affected.
 4. **Every PR into `master` →** bump `version.json` once per PR to the version of the new top CHANGELOG
    entry, or label the PR `no-release` (docs / tooling only). Enforced by the *Version Guard* check
    (see [Versioning & Release](#versioning--release)).
@@ -198,7 +198,7 @@ python3 -m unittest discover tests/python
 Always validate before uploading. CI pins ESPHome to `2026.11.2` (needs Python 3.12–3.15) — use the same version
 locally; `upload_all.sh` aborts on a mismatch (override `ALLOW_ESPHOME_MISMATCH=1`).
 **ESPHome upgrade:** change `ESPHOME_VERSION` in `.github/workflows/build.yaml`, `.github/workflows/lint.yaml` and
-`upload_all.sh`, plus the version in this file and both READMEs; validate all variants (see `lint.yaml`).
+`upload_all.sh`, plus the version in this file and in `de_/en_build-from-source.md`; validate all variants (see `lint.yaml`).
 Pure logic belongs in `components/ventilation_logic/` (no ESPHome dependencies) so it can be unit-tested;
 `components/helpers/` is tested natively only through the device simulation in `tests/device_sim/`, whose `device.cpp`
 repeats the YAML wiring (entities, intervals, set_actions, codegen setters): change it together with `packages/`.
@@ -522,7 +522,7 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
 - **No API key in the firmware** (since 1.2.0): `api: encryption:` stays **without** `key:` — Home Assistant generates one per
   device on the first connection and the device stores it (NVS). Never add a key to the committed YAML: the unpublished key of
   0.10.31–1.1.10 locked everybody else out of the releases. Consequences: a bare `ota: encryption:` is a config error, so
-  LAN uploads are accepted without a key (documented in README "OTA Security"); `web_server: ota: false` keeps `/update`
+  LAN uploads are accepted without a key (documented in `en_installation-and-setup.md`, "OTA Security"); `web_server: ota: false` keeps `/update`
   closed. A device coming from ≤ 1.1.10 triggers one reauth confirmation in Home Assistant
   (`reauth_encryption_removed_confirm`); it must take that update over the update entity. `reset_api_key()`
   (`config_helpers.h`, dashboard button `api_key_reset`) is the way out when the Home Assistant with the key is gone.
@@ -650,8 +650,12 @@ The top `## [x.y.z] - YYYY-MM-DD` entry must match `version.json` (it becomes th
 - **English:** `documentation/en/*.md` (e.g., `documentation/en/en_home-assistant-entities.md`)
 - **German:** `documentation/de/*.md` (e.g., `documentation/de/de_home-assistant-entities.md`)
 - **Datasheets:** `documentation/datasheets/*.pdf`
-- **Main READMEs:** `Readme.md` (EN) and `Readme_de.md` (DE) in the repository root
+- **Main READMEs:** `Readme.md` (EN) and `Readme_de.md` (DE) in the repository root — a short landing page for visitors
+  (what it is, does it fit, getting started, FAQ, index of all guides). Keep them short and parallel: details, version notes
+  and entity lists go into the guides; a new guide gets a row under *All guides* / *Alle Anleitungen* in both.
+- **Guides split out of the READMEs:** `features-in-detail`, `control-and-settings`, `pcb-and-sensor-boards`,
+  `installation-and-setup` (incl. OTA / dashboard / ESP-NOW security), `build-from-source` (variants, project structure, releases)
 - **Component READMEs:** `components/*/Readme.md` — update when adding/removing files in a component
 
-When modifying features, behaviour, or configuration entities, always update both README files, the
-corresponding guides in `documentation/en/` and `documentation/de/`, and `CHANGELOG.md`.
+When modifying features, behaviour, or configuration entities, always update the corresponding guides in
+`documentation/en/` and `documentation/de/` and `CHANGELOG.md`, and both README files if their overview is affected.

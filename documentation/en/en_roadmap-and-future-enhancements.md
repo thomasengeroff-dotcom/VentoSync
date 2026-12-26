@@ -51,7 +51,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## ❄️ Frost Protection Automation
 
-> 💡 **Not implemented yet** — the firmware currently does not react to frost.
+> 💡 **Not implemented yet** — the firmware currently does not react to frost. In heat recovery the constant reversal protects the unit, as in the original; one-way operation (`Durchlüften`, `Stoßlüftung`) lacks this protection.
 
 * **Thermal Core Regeneration**: At sub-zero outdoor temperatures, moisture inside the ceramic regenerator can freeze. By monitoring the outdoor NTC sensor, VentoSync will automatically lengthen exhaust cycles or temporarily deactivate intake flow to thaw the heat exchanger safely.
 

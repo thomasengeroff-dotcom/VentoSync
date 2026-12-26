@@ -1,0 +1,141 @@
+# 🛠️ Installation & Einrichtung
+
+[![Language: EN](https://img.shields.io/badge/Language-EN-red.svg)](../en/en_installation-and-setup.md)
+
+Vom Einbau der Platine über die Firmware-Installation im Browser bis zu Home Assistant, Updates und Sicherheit. Wer die Firmware selbst kompilieren möchte, liest zusätzlich [Firmware selbst bauen & Entwicklung](de_build-from-source.md).
+
+## 📑 Inhalt
+
+- [🧰 PCB-Montage & Lüfter-Verdrahtung](#-pcb-montage--lüfter-verdrahtung)
+  - [Gehäuse-Einbau & Kabelführung](#gehäuse-einbau--kabelführung)
+  - [Lüfter-Kabelanschluss (Original 3-Pin / 4-Pin)](#lüfter-kabelanschluss-original-3-pin--4-pin)
+  - [Adapter für den AxiRev 126 (3D-Druck)](#adapter-für-den-axirev-126-3d-druck)
+- [⚡ Erstmaliges Flashen & Inbetriebnahme](#-erstmaliges-flashen--inbetriebnahme)
+- [🔄 OTA-Updates & Home Assistant Integration](#-ota-updates--home-assistant-integration)
+  - [🔐 OTA-Sicherheit & API-Schlüssel](#-ota-sicherheit--api-schlüssel)
+  - [🌐 Zugriff auf das Web-Dashboard (standardmäßig ohne Login)](#-zugriff-auf-das-web-dashboard-standardmäßig-ohne-login)
+  - [📡 ESP-NOW-Sicherheit (authentifiziert, nicht verschlüsselt)](#-esp-now-sicherheit-authentifiziert-nicht-verschlüsselt)
+- [🌡️ Kalibrierung der NTC-Sensoren](#️-kalibrierung-der-ntc-sensoren)
+
+---
+
+## 🧰 PCB-Montage & Lüfter-Verdrahtung
+
+Das maßgefertigte VentoSync-PCB wird als Drop-in-Replacement direkt in das Originalgehäuse der **VentoMaxx V-WRG** Serie eingesetzt und nutzt die vorhandenen Montagepunkte sowie die Originalblende.
+
+> [!CAUTION]
+> **NETZSPANNUNG (230V):** Arbeiten im Lüftungsgerät erfordern den Umgang mit gefährlicher 230V-Netzspannung. Schalte vor dem Öffnen des Gehäuses oder dem Berühren von Kabeln unbedingt den Leitungsschutzschalter am Sicherungskasten aus und prüfe die Spannungsfreiheit. Elektrische Arbeiten dürfen ausschließlich von einer qualifizierten Elektrofachkraft durchgeführt werden.
+
+### Gehäuse-Einbau & Kabelführung
+
+- **Passform**: Die Platine wird passgenau in die Führungsschienen des Originalgehäuses geschoben.
+- **Netzsicherung**: In den Halter FH1 gehört eine Feinsicherung 5×20 mm, **1,6 A träge** (250 V).
+- **Antennen-Ausrichtung**: Richte die externe Antenne (die Firmware nutzt keine Antenne auf der Platine) frei in den Raum aus, um maximale Reichweite für WLAN und ESP-NOW zu erzielen.
+- **Sensorkabel verlegen**: Das 14-polige FFC-Flachbandkabel zum Front-Bedienpanel führen und das optionale Sensorboard (SCD43 oder SGP41 + SHT45) an Header **H2** anbringen (optimal im Zuluftkanal positioniert). Bei PCB v2.0 werden seine Stifte direkt in die H2-Bohrungen gelötet — auf die Ausrichtung achten, siehe [Eigene Platine](de_pcb-and-sensor-boards.md#️-eigene-platine---pcb).
+
+![PCB und Lüfter im Gehäuse montiert](../../EasyEDA-Pro/PCB%20mounting/PCB-FAN-ANT-in-Gehäuse.jpg)
+*VentoSync PCB im VentoMaxx-Gehäuse montiert mit angeschlossenem Lüfter und verlegter Antenne.*
+
+### Lüfter-Kabelanschluss (Original 3-Pin / 4-Pin)
+
+Schließe das Lüfterkabel an die dedizierte **FAN**-Buchse auf dem PCB an. Das PCB unterstützt sowohl den originalen 3-Pin EBM-Papst Lüfter (4412 F/2 GLL VarioPro) als auch moderne 4-Pin PWM-Lüfter (z. B. AxiRev mit Tachosignal). Den eingebauten Lüfter stellst du unter **Lüftertyp** ein (HA *Konfiguration*, Web-Dashboard oder Einrichtungs-Assistent) — davon hängen PWM-Kennlinie und Luftmenge je Stufe ab ([Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp)). Der Lüfter läuft nur mit den 12 V des Traco-Netzteils, nicht wenn die Platine nur über USB versorgt wird.
+
+![Lüfter Anschluss](../../EasyEDA-Pro/PCB%20mounting/PCB-Anschluss-FAN2.jpg)
+*Lüfter-Anschlussbelegung mit Originalkabel.*
+
+| Pin / Ader | Original Kabelfarbe | Aderfarbe AxiRev 126 | Funktion | Beschreibung |
+| :--- | :--- | :--- | :--- | :--- |
+| **GND** | Grün | Blau | Masse (0V) | Lüfter-Masse (GND) |
+| **+12V** | Braun | Rot | 12V DC Versorgung | Konstante 12V-Versorgung vom Traco-Netzteil (geschaltet wird nur die PWM-Leitung) |
+| **PWM** | Weiß | Violett | PWM Steuersignal | Geschwindigkeits- & Richtungssignal vom ESP32-C6 (GPIO19) |
+| **TACH** | - | Weiß | Tacho-Impuls | *(Optional bei 4-Pin-Lüftern)* RPM-Drehzahlrückmeldung (GPIO20) |
+
+### Adapter für den AxiRev 126 (3D-Druck)
+
+Der runde **ebm-papst AxiRev 126** (Ø 126 mm) passt nicht auf die Schraublöcher des Original-Lüfters (119 mm). Ein
+3D-gedruckter Adapter hält ihn an den vier Original-Schraublöchern auf der Schale des Keramikkerns: Grundteil (125 × 125 mm)
+und Klemmring klemmen den Lüfter um 0,2 mm, Flachwände und zwei Nasen in seinen seitlichen Kerben verhindern, dass er sich
+beim Richtungswechsel verdreht, und zwei Kabelschlitze passen zu seinen Kabelaustritten. Der Adapter sitzt zur
+Schwingungsentkopplung auf Schaumgummi. Die Original-Lüfterschrauben sind zu kurz — vier **M4 × 75 mm Zylinderschrauben
+mit Innensechskant** verwenden. Noch offen: ein professionelles 4-adriges Kabel mit Steckverbinder zur **FAN**-Buchse (der
+Lüfter hat lose Einzellitzen), damit sich der Einschub mit dem Keramikkern zur Reinigung aus dem Wandgehäuse ziehen lässt.
+
+![AxiRev 126 im 3D-gedruckten Adapter](../../3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
+*AxiRev 126 im 3D-gedruckten Adapter auf dem Keramikkern (Prototyp-Druck).*
+
+OpenSCAD-Quelle und STLs: [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/) — Maße, Lüfterdaten, Einbaulage
+und Montage: [Adapter AxiRev 126](de_axirev126-adapter.md).
+
+---
+
+## ⚡ Erstmaliges Flashen & Inbetriebnahme
+
+**Der einfache Weg, im Browser und ohne Kompilieren:** Öffne den [VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/) in Chrome oder Edge am Computer, **schalte die Netzspannung ab**, verbinde die Platine per USB-C-Kabel, wähle Platine und Sensoren, *Verbinden und installieren*, und trage im selben Dialog dein WLAN ein. *Visit Device* öffnet das Web-Dashboard mit dem Einrichtungs-Assistenten. Bestehende Geräte brauchen diese Seite nicht (sie löscht deren Einstellungen).
+
+**Mit eigenem Build:**
+
+1. **Firmware vorbereiten**: Kompiliere die Firmware mit deinen eigenen WLAN-Zugangsdaten (via `secrets.yaml`, Vorlage `secrets_example.yaml`). Seit 0.10.43 braucht sie außerdem `espnow_key` — denselben Raum-Schlüssel auf allen Geräten eines Raums (siehe *ESP-NOW-Sicherheit* unten).
+2. **Initiales Flashen**: Flashe den ESP32-C6 initial per USB mit der VentoSync Firmware über das ESPHome Dashboard oder per ESPHome CLI-Befehl (Beispiel: Vollversion für PCB v1.0 — nimm die YAML-Datei, die zu deiner Platine und deinen Sensoren passt):
+
+   ```bash
+   esphome run ventosync.yaml --device /dev/ttyACM0
+   ```
+
+3. **Initiale Einrichtung (Captive Portal)**:
+   Die kompilierten Firmware-Binaries auf GitHub sind "secret-free" und enthalten keine fest einkompilierten WLAN-Zugangsdaten. Wenn du ein OTA-Update mit diesen offiziellen Release-Dateien durchführst oder dein Gerät die WLAN-Verbindung verliert, befolge diese Schritte, um die WLAN-Verbindung wiederherzustellen:
+   1. Suche mit deinem Smartphone oder PC nach dem WLAN **"ventosync Hotspot"**.
+   2. Verbinde dich mit dem Passwort `ventosync` (Release-Firmware; im eigenen Build gilt der Wert von `appw` aus der `secrets.yaml`).
+   3. Es sollte sich automatisch ein Fenster (Captive Portal) öffnen. (Falls nicht, rufe im Browser `192.168.4.1` auf).
+   4. Wähle dein Heim-WLAN aus der Liste aus und gib dein Passwort ein.
+   **Fertig!** ESPHome hat nun deine Zugangsdaten dauerhaft im NVS-Flash gesichert. **Alle zukünftigen OTA-Updates werden diese Zugangsdaten automatisch nutzen und sich sofort verbinden.**
+4. **Netzwerk-Konfiguration**: Hinterlege die IP-Adresse im Router als **feste IP (Static IP)**, um eine dauerhaft stabile Erreichbarkeit zu garantieren.
+
+---
+
+## 🔄 OTA-Updates & Home Assistant Integration
+
+1. **Home Assistant Integration**: Füge das Gerät in Home Assistant unter der ESPHome-Integration hinzu (es wird i. d. R. sofort automatisch erkannt).
+2. **Einstellungen anpassen**: Passe nach der Integration die folgenden Basis-Einstellungen in der Home Assistant UI oder dem lokalen Dashboard an:
+   - **Device ID** (Eindeutige Nummer des Geräts)
+   - **Room ID** (Geräte mit gleicher Room ID synchronisieren sich)
+   - **Floor ID** (für alle drei IDs 1 oder höher verwenden — mit einer 0 übernimmt das Gerät seine IDs nach einem Neustart nicht)
+   - **Gerätename** (optional, z. B. „VentoSync - DG Büro“ — die Web-Dashboards aller Geräte im Raum zeigen ihn; den Namen aus der Geräteverwaltung von HA kann das Gerät nicht lesen, daher hier eintragen)
+3. **Alternative - Web Dashboard**: Alternativ können (auch ohne Home Assistant) alle Settings außer der LED-Helligkeit — auch Stockwerk-, Raum- und Geräte-ID, die Phase und der Gerätename — über das lokale Web-Dashboard unter `http://<device-ip>/` konfiguriert werden. Seit 0.10.56 öffnet sich dort auf einem noch nicht eingerichteten Gerät ein **Einrichtungs-Assistent**: Stockwerk und Raum, Geräte-ID (geprüft gegen die im Raum schon vergebenen IDs) und Phase (mit Vorschlag), danach — gruppiert und erklärt — Betriebsmodus, Grundeinstellungen der Smart-Automatik, Klima-Koordination, NOx-Stoßlüftung (nur mit SGP41-Board), Urlaubsvorgabe und Kindersicherung (seit 0.10.58). **RAUMWEIT** kennzeichnet Werte, die vom Master des Raums kommen, ein oranges **PRÜFEN** die Werte nur dieses Geräts. Erneut aufrufbar unter *Gerätekonfiguration → Einrichtungs-Assistent*.
+4. **Spaß haben**: Genieße dein smartes, energieeffizientes Lüftungssystem!
+5. **OTA-Updates**:
+   Beispiel eines OTA Updates in Home Assistant:
+   ![OTA Update in Home Assistant](../screenshots/OTA-Update.png)
+
+### 🔐 OTA-Sicherheit & API-Schlüssel
+
+Seit 1.2.0 enthält die Firmware **keinen API-Schlüssel** mehr. Home Assistant erzeugt beim ersten Verbinden einen eigenen je Gerät, das Gerät speichert ihn; danach ist die Verbindung verschlüsselt und nur dieses Home Assistant kommt hinein. Nach einem Schlüssel wirst du nie gefragt.
+
+- **Umstieg von ≤ 1.1.x:** Installiere 1.2.0 über die **Update-Entität in Home Assistant** (die alte Firmware lehnt Uploads ohne ihren Schlüssel ab). Danach erscheint das Gerät unter *Einstellungen → Geräte & Dienste* mit der Bitte, **einmal zu bestätigen, dass die Verschlüsselung entfernt wurde**; den neuen Schlüssel legt Home Assistant dann selbst fest. Entitäten, Verlauf und Automationen bleiben unverändert. Bis zur Bestätigung ist das Gerät in Home Assistant *nicht verfügbar*, die Lüftung selbst läuft weiter.
+- **Ohne Home Assistant:** Das Web-Dashboard zeigt neue Versionen unter *Gerät & System* und installiert sie (*Update installieren*).
+- **Home Assistant verloren, kein Backup?** *Gerätekonfiguration → Home-Assistant-Schlüssel zurücksetzen* im Web-Dashboard löscht den gespeicherten Schlüssel; das nächste Home Assistant, das sich verbindet, legt einen neuen fest.
+- **⚠️ Das LAN ist die Vertrauensgrenze:** Bis Home Assistant sich das erste Mal verbindet, kann jedes Home Assistant im Netz das Gerät übernehmen. Direkte Uploads (`esphome run`, `upload_all.sh`) nimmt das Gerät ohne Schlüssel an, weil ESPHome die Verschlüsselung nicht mit einem Schlüssel erzwingen kann, den es beim Bauen nicht kennt. Der Endpunkt `http://<geräte-ip>/update` bleibt geschlossen (das Captive Portal behält seine Upload-Seite, solange der Fallback-Hotspot aktiv ist).
+- **Eigener Build mit festem Schlüssel:** `key: !secret api_encryption_key` unter `api: encryption:` in `packages/base/esp32c6_common.yaml` eintragen und `encryption:` unter `ota: - platform: esphome`; Uploads gehen dann nur noch mit diesem Schlüssel. Auf so einem Gerät keine GitHub-Releases installieren, sie entfernen den Schlüssel.
+- **Komprimierte Uploads** (seit 0.10.50, ESPHome 2026.10): Direkte Uploads werden automatisch komprimiert, wenn beide Seiten es unterstützen.
+
+### 🌐 Zugriff auf das Web-Dashboard (standardmäßig ohne Login)
+
+Das Web-Dashboard (`http://<geräte-ip>/`) hat **keinen Login**: Jeder im selben Netzwerk kann die Werte lesen und Modus, Lüfterstufe und raumweite Einstellungen ändern. Das LAN ist die Vertrauensgrenze, wie bei der API (siehe oben). Raumweite Werte von anderen Geräten werden nur innerhalb der HA-Slider-Bereiche übernommen (seit 1.1.6 für alle raumweiten Zahlen).
+
+- **Login aktivieren** im eigenen Build: den `auth:`-Block unter `web_server:` in `packages/base/esp32c6_common.yaml` einkommentieren und `webuser` / `webpw` in `secrets.yaml` eintragen. Er schützt das Dashboard und alle seine Endpunkte (`/`, `/ui`, `/state`, `/stream`, `/history`, `/meta`, `/set`). Die Release-Binaries lassen ihn aus, weil sie ohne Secrets gebaut werden.
+- **Schutz gegen Überflutung** (seit 0.10.42): Das Dashboard hält höchstens 16 offene Änderungen vor; weitere `/set`-Anfragen bekommen HTTP 503, bis die Warteschlange abgearbeitet ist (alle 100 ms), und Werte über 64 Byte werden abgelehnt.
+- **Keine Änderungen von fremden Seiten** (seit 0.10.48): `/set` nimmt nur `POST` mit dem Header `X-VentoSync` von der Seite des Geräts selbst an; Anfragen mit fremdem `Origin` bekommen HTTP 403. Eine andere Webseite im selben Netz kann die Lüftung also nicht mehr über einen versteckten Link oder ein Formular umschalten.
+
+### 📡 ESP-NOW-Sicherheit (authentifiziert, nicht verschlüsselt)
+
+Seit 0.10.43 (Protokoll v13) ist jeder ESP-NOW-Frame zwischen den Geräten eines Raums mit einem Raum-Schlüssel **authentifiziert** (HMAC-SHA256, Replay-Schutz): Geräte ohne Schlüssel können weder den Modus umschalten noch Stufen und Einstellungen ändern. Die Frames sind **nicht verschlüsselt** — jeder in Funkreichweite kann die Werte weiterhin lesen.
+
+- **Eigener Raumschlüssel** (seit 1.2.0): im Einrichtungs-Assistenten oder im Web-Dashboard unter *Gerätekonfiguration → Raumschlüssel* eintragen (12–32 Zeichen, *Erzeugen* schlägt einen vor). Er muss auf allen Geräten eines Raums gleich sein; Geräte mit anderem Schlüssel ignorieren sich gegenseitig. Er bleibt auf dem Gerät gespeichert, übersteht Updates und wird nicht wieder angezeigt, also notieren.
+- **Ohne eigenen Schlüssel** gilt der in die Firmware kompilierte Standard (`espnow_key` in der `secrets.yaml`, 16–128 Zeichen; Releases: Repository-Secret `ESPNOW_KEY`). In den öffentlichen Release-Binaries ist er für alle gleich und auslesbar, ein VentoSync des Nachbarn mit gleicher Stockwerk- und Raum-ID würde sich also deinem Raum anschließen. Bestehende Räume funktionieren ohne Änderung weiter.
+
+Details: [ESP-NOW-Kommunikation → Sicherheit](de_esp-now-communication.md).
+
+---
+
+## 🌡️ Kalibrierung der NTC-Sensoren
+
+Die Konfiguration ist optimiert für den NTC-Thermistor **[ENTC-EI-10K9777-02](https://www.reichelt.de/de/de/shop/produkt/thermistor_ntc_-40_bis_125_c-350474)** (10 kΩ, B25/85 = 3976 K). Falls du andere Sensoren verwendest, müssen die Werte für `b_constant` und `reference_resistance` im YAML-Code entsprechend angepasst werden.

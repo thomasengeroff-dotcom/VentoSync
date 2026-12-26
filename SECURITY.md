@@ -22,7 +22,7 @@ way to improve them:
 
 - **The local network is trusted.** Release firmware has no API key of its own: the first Home Assistant that connects
   sets one per device. Firmware uploads from the local network (`ota: platform: esphome`) are accepted without a key.
-  Your own build can use a fixed key instead ([README: OTA Security](Readme.md#-ota-security--api-key)).
+  Your own build can use a fixed key instead ([OTA Security](documentation/en/en_installation-and-setup.md#-ota-security--api-key)).
 - **The default ESP-NOW key is public.** It is compiled into the release firmware and can be extracted from it. Set
   your own room key on every device (setup wizard or web dashboard); it is sent to the device over plain HTTP.
 - **ESP-NOW frames are authenticated, not encrypted** (HMAC-SHA256 with replay protection since protocol v13).
@@ -30,7 +30,7 @@ way to improve them:
 - **The local web dashboard has no login by default.** It accepts changes only via same-origin `POST` requests with
   a custom header (CSRF protection), but anyone in your local network can use it. Keep the devices in a trusted
   network or VLAN, or enable the `auth:` block under `web_server:` in your own build
-  ([README: Web Dashboard Access](Readme.md#-web-dashboard-access-no-login-by-default)).
+  ([Web Dashboard Access](documentation/en/en_installation-and-setup.md#-web-dashboard-access-no-login-by-default)).
 
 ## Safety
 

@@ -115,7 +115,7 @@ Typenschild und eigenen Messungen:
 | Anschluss | 4 Einzellitzen AWG 26, 310 ±10 mm, Enden 6 mm verzinnt |
 | Litzenfarben | rot = +12 V, blau = GND, weiß = Tacho, violett = PWM |
 
-Die Verdrahtung zur VentoSync-Platine steht in der [README](../../Readme_de.md#lüfter-kabelanschluss-original-3-pin--4-pin).
+Die Verdrahtung zur VentoSync-Platine steht unter [Installation & Einrichtung](de_installation-and-setup.md#lüfter-kabelanschluss-original-3-pin--4-pin).
 
 ---
 
