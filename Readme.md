@@ -129,6 +129,15 @@ VentoSync also works without any sensors. For air-quality control, each room get
 4. **Set it up.** Open `http://<device-ip>/` in the browser. The setup wizard guides you through room, device ID, direction and automatic mode.
 5. **Optional: Home Assistant.** The unit is discovered automatically, there is no key to type in.
 
+<p align="center">
+  <img src="documentation/screenshots/web-installer-page-en.png" alt="Web installer: choosing board and sensors" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-4-wifi.png" alt="Installation dialog: choosing the Wi-Fi and entering the password" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-5-connected.png" alt="Installation dialog: the unit is connected to the Wi-Fi" width="32%" />
+</p>
+<p align="center">
+  <em>Installing the firmware in the browser: choose board and sensors, enter your Wi-Fi, open the dashboard with “Visit Device”. <a href="documentation/en/en_installation-and-setup.md#install-in-the-browser-recommended">All steps with pictures</a></em>
+</p>
+
 👉 Step by step, with wiring, updates and security: **[Installation & Setup](documentation/en/en_installation-and-setup.md)**
 
 ## Frequently asked questions
