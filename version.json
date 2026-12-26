@@ -1,5 +1,5 @@
 {
-    "project_version": "1.2.0",
+    "project_version": "1.2.1",
     "project_date": "2026-12-26",
-    "project_description": "Release firmware for everyone: no fixed API key, own ESP-NOW room key, updates from the web dashboard, browser installer."
+    "project_description": "ESPHome 2026.12.2 with ESP-IDF 6.1.1 (was 2026.11.2 / 5.5); no behaviour change."
 }
