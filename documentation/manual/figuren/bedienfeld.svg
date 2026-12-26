@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 215" width="118mm" height="39.6mm" font-family="Handbuch, sans-serif">
+<rect x="10" y="45" width="620" height="125" rx="12" fill="#f3f5f7" stroke="{{text-leise}}" stroke-width="1.6"/>
+<rect x="50" y="62" width="62" height="52" rx="10" fill="#ffffff" stroke="#1d2b4f" stroke-width="3"/>
+<rect x="180" y="62" width="62" height="52" rx="10" fill="#ffffff" stroke="#1d2b4f" stroke-width="3"/>
+<rect x="345" y="62" width="62" height="52" rx="10" fill="#1d2b4f"/>
+<text x="81" y="93" text-anchor="middle" font-size="15" fill="#1d2b4f">Progr.</text>
+<path d="M195 98h32V80z" fill="none" stroke="#1d2b4f" stroke-width="2"/>
+<text x="376" y="85" text-anchor="middle" font-size="14" fill="#ffffff">ON/</text>
+<text x="376" y="102" text-anchor="middle" font-size="14" fill="#ffffff">OFF</text>
+<text x="516" y="145" font-size="14" fill="#1d2b4f">Master</text>
+<circle cx="66" cy="140" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="97" cy="140" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="196" cy="140" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="227" cy="140" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="258" cy="140" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="262" cy="74" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="262" cy="104" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="376" cy="140" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<circle cx="500" cy="140" r="7" fill="#ffffff" stroke="{{text-leise}}" stroke-width="1.6"/>
+<path d="M81 18L81 60" stroke="{{akzent}}" stroke-width="2"/>
+<circle cx="81" cy="18" r="13" fill="{{akzent}}"/>
+<text x="81" y="23.4" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">A</text>
+<path d="M211 18L211 60" stroke="{{akzent}}" stroke-width="2"/>
+<circle cx="211" cy="18" r="13" fill="{{akzent}}"/>
+<text x="211" y="23.4" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">B</text>
+<path d="M376 18L376 60" stroke="{{akzent}}" stroke-width="2"/>
+<circle cx="376" cy="18" r="13" fill="{{akzent}}"/>
+<text x="376" y="23.4" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">C</text>
+<path d="M81 200L81 152" stroke="{{akzent}}" stroke-width="2"/>
+<circle cx="81" cy="200" r="13" fill="{{akzent}}"/>
+<text x="81" y="205.4" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">1</text>
+<path d="M296 200L268 146" stroke="{{akzent}}" stroke-width="2"/>
+<circle cx="296" cy="200" r="13" fill="{{akzent}}"/>
+<text x="296" y="205.4" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">2</text>
+<path d="M376 200L376 152" stroke="{{akzent}}" stroke-width="2"/>
+<circle cx="376" cy="200" r="13" fill="{{akzent}}"/>
+<text x="376" y="205.4" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">3</text>
+<path d="M500 200L500 152" stroke="{{akzent}}" stroke-width="2"/>
+<circle cx="500" cy="200" r="13" fill="{{akzent}}"/>
+<text x="500" y="205.4" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">4</text>
+</svg>

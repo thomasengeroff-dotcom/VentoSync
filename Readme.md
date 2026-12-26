@@ -181,6 +181,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
+| 📕 [Quick guide (PDF, German)](documentation/manual/VentoSync-Kurzanleitung.pdf) | Wiring, mounting and commissioning of PCB v2.0, illustrated, for printing (draft) |
 | [Installation & Setup](documentation/en/en_installation-and-setup.md) | Mounting, fan connection, web installer, Wi-Fi, updates, security |
 | [Dynamic Device Configuration](documentation/en/en_dynamic-configuration.md) | Floor, room, device ID and phase, with an example house |
 | [Circuit Board & Sensor Boards](documentation/en/en_pcb-and-sensor-boards.md) | PCB v2.0 / v1.0, connectors, sensor choice per room |
@@ -191,6 +192,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
+| 📕 [User manual (PDF, German)](documentation/manual/VentoSync-Benutzerhandbuch.pdf) | All functions in one document, for PCB v2.0 (draft) |
 | [User guide for residents](documentation/en/en_device-user-guide.md) | Buttons, LEDs and error codes without prior knowledge |
 | [Control Panel Operation](documentation/en/en_control-panel-operation.md) | LED logic and button functions in detail |
 | [Operation & Settings](documentation/en/en_control-and-settings.md) | Modes, controls in Home Assistant, fan levels with PWM and speed |

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 1640 620" width="170mm" height="64.3mm" font-family="Handbuch, sans-serif">
+<image href="platine-v2.png" x="0" y="95" width="1600" height="450"/>
+<path d="M235 32V115" stroke="#ffffff" stroke-width="7"/>
+<path d="M235 32V115" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="235" cy="115" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="235" cy="32" r="26" fill="{{akzent}}"/>
+<text x="235" y="42.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">1</text>
+<path d="M430 32V205" stroke="#ffffff" stroke-width="7"/>
+<path d="M430 32V205" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="430" cy="205" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="430" cy="32" r="26" fill="{{akzent}}"/>
+<text x="430" y="42.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">2</text>
+<path d="M808 32V153" stroke="#ffffff" stroke-width="7"/>
+<path d="M808 32V153" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="808" cy="153" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="808" cy="32" r="26" fill="{{akzent}}"/>
+<text x="808" y="42.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">3</text>
+<path d="M925 32V240" stroke="#ffffff" stroke-width="7"/>
+<path d="M925 32V240" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="925" cy="240" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="925" cy="32" r="26" fill="{{akzent}}"/>
+<text x="925" y="42.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">4</text>
+<path d="M1060 32V193" stroke="#ffffff" stroke-width="7"/>
+<path d="M1060 32V193" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="1060" cy="193" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1060" cy="32" r="26" fill="{{akzent}}"/>
+<text x="1060" y="42.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">5</text>
+<path d="M1290 32V190" stroke="#ffffff" stroke-width="7"/>
+<path d="M1290 32V190" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="1290" cy="190" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1290" cy="32" r="26" fill="{{akzent}}"/>
+<text x="1290" y="42.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">6</text>
+<path d="M1515 32V205" stroke="#ffffff" stroke-width="7"/>
+<path d="M1515 32V205" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="1515" cy="205" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1515" cy="32" r="26" fill="{{akzent}}"/>
+<text x="1515" y="42.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">7</text>
+<path d="M75 588V440" stroke="#ffffff" stroke-width="7"/>
+<path d="M75 588V440" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="75" cy="440" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="75" cy="588" r="26" fill="{{akzent}}"/>
+<text x="75" y="598.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">8</text>
+<path d="M195 588V515" stroke="#ffffff" stroke-width="7"/>
+<path d="M195 588V515" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="195" cy="515" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="195" cy="588" r="26" fill="{{akzent}}"/>
+<text x="195" y="598.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">9</text>
+<path d="M1017 588V485" stroke="#ffffff" stroke-width="7"/>
+<path d="M1017 588V485" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="1017" cy="485" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1017" cy="588" r="26" fill="{{akzent}}"/>
+<text x="1017" y="598.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">10</text>
+<path d="M1133 588V485" stroke="#ffffff" stroke-width="7"/>
+<path d="M1133 588V485" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="1133" cy="485" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1133" cy="588" r="26" fill="{{akzent}}"/>
+<text x="1133" y="598.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">11</text>
+<path d="M1445 588V450" stroke="#ffffff" stroke-width="7"/>
+<path d="M1445 588V450" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="1445" cy="450" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1445" cy="588" r="26" fill="{{akzent}}"/>
+<text x="1445" y="598.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">12</text>
+<path d="M1535 588V370" stroke="#ffffff" stroke-width="7"/>
+<path d="M1535 588V370" stroke="{{akzent}}" stroke-width="3"/>
+<circle cx="1535" cy="370" r="7" fill="{{akzent}}" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1535" cy="588" r="26" fill="{{akzent}}"/>
+<text x="1535" y="598.4" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">13</text>
+</svg>

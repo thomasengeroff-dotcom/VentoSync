@@ -1,0 +1,67 @@
+# Störungen beheben {: #stoerungen }
+
+Die Blinkzeichen der Master-LED erklärt der Abschnitt [Meldungen der Master-LED](#master-led). Hilft keine Maßnahme, das Gerät neu
+starten: Power-Taste länger als 10 Sekunden halten und loslassen.
+
+## Lüfter und Anzeige {: #st-luefter }
+
+| Problem | Mögliche Ursache | Abhilfe |
+|---|---|---|
+| Alle LEDs dunkel, Dashboard nicht erreichbar | kein Strom | Leitungsschutzschalter prüfen; Sicherung FH1 von einer Elektrofachkraft prüfen lassen |
+| Alle LEDs dunkel, auch Power, Dashboard erreichbar | Schutzabschaltung wegen Hitze | 60 Minuten warten, Ursache suchen, siehe [Schutz vor Überhitzung](#hitze) |
+| Lüfter steht, Anzeige normal | *Aus*, Pause der Stoßlüftung oder Fenstersperre | *Automatik-Status* im Dashboard lesen |
+| Lüfter steht, Platine nur über USB versorgt | Lüfter braucht Netzspannung | normal, kein Fehler |
+| Lüfter läuft zu schnell oder zu langsam | falscher Lüftertyp eingestellt | *Lüftertyp* unter *Gerätekonfiguration* prüfen |
+| Luft strömt anders als angezeigt | Lüfter verkehrt herum eingebaut | Lüfter umdrehen, nicht die Phase ändern |
+| Beide Geräte eines Paars blasen in dieselbe Richtung | gleiche Phase | ein Gerät auf A, eines auf B stellen |
+| Tasten reagieren nicht, LEDs blinken 3× | Kindersicherung | Modus-Taste 5 Sekunden halten |
+| Bedienfeld ganz ohne Funktion | Flachbandkabel nicht richtig in U8 | von einer Elektrofachkraft prüfen lassen |
+
+## WLAN und Dashboard {: #st-wlan }
+
+| Problem | Abhilfe |
+|---|---|
+| Hotspot erscheint nicht | Zwei Minuten warten. Das Gerät öffnet ihn nur, wenn es kein bekanntes WLAN findet. |
+| Hotspot verschwindet immer wieder | Ohne WLAN startet das Gerät etwa alle 5 Minuten neu. Danach erneut verbinden. |
+| WLAN wird nicht angenommen | Passwort, 2,4-GHz-Band und WPA2 prüfen. |
+| Router oder WLAN-Passwort geändert | Das Gerät öffnet wieder den Hotspot. Schritte unter [WLAN verbinden](#wlan) wiederholen. |
+| Schwaches Signal, Abbrüche | Antennenstecker und Lage der Antenne prüfen lassen; sie darf nicht auf Metall liegen. |
+| Dashboard nicht erreichbar | IP-Adresse im Router nachsehen. Smartphone und Gerät müssen im selben Netz sein, nicht im Gäste-WLAN. |
+| Diagramme fehlen | Der Browser braucht dafür Internetzugang. Alles andere funktioniert ohne. |
+| Home Assistant ohne Backup neu eingerichtet, Gerät lehnt ab | Im Web-Dashboard unter *Gerätekonfiguration* auf *Home-Assistant-Schlüssel zurücksetzen* klicken, dann neu einbinden. |
+
+## Mehrere Geräte {: #st-raum }
+
+| Problem | Abhilfe |
+|---|---|
+| Geräte finden sich nicht | Gleiche Stockwerk-ID und Raum-ID einstellen, beide mindestens 1. |
+| | Gleiche Firmware-Version und gleichen [Raumschlüssel](#raumschluessel) verwenden. |
+| | *ESP-NOW Discovery starten* unter *Gerätekonfiguration* drücken. |
+| | Alle Geräte müssen im selben WLAN sein, damit sie denselben Funkkanal nutzen. |
+| Geräte folgen einander nicht | Genau ein Gerät braucht die Geräte-ID 1, jede andere ID nur einmal vergeben. |
+| Einstellung springt nach einiger Zeit zurück | Der Master war aus, als sie geändert wurde. Seine Werte gelten für den Raum. Master einschalten und die Änderung wiederholen. |
+| Dashboard meldet ein Gerät mit anderem Raumschlüssel | Gehört es zum Raum, dort denselben [Raumschlüssel](#raumschluessel) eintragen. Sonst eine andere Raum-ID wählen. |
+| Master-LED blinkt nach Ausbau eines Geräts | Die anderen Geräte vergessen es normalerweise von selbst. Blinkt die LED weiter, *ESP-NOW Peerprüfung* ausschalten. |
+
+## Automatik und Messwerte {: #st-werte }
+
+| Problem | Abhilfe |
+|---|---|
+| Automatik bleibt auf der Mindeststufe | Luft ist gut, oder es gibt im Raum keinen Sensorwert. Kachel *Luftqualität* prüfen. |
+| Entfeuchtung startet nicht | `sensor.outdoor_humidity` fehlt in Home Assistant, oder die Außenluft ist feuchter. |
+| Sommerkühlung startet nicht | Bedingungen unter [Sommerkühlung](#sommerkuehlung) prüfen. Ist der Master mit Home Assistant verbunden? |
+| „CO2-Sensor ausgefallen“ oder „VOC-Sensor ausgefallen“ | Gerät neu starten. Bleibt die Meldung, die Sensorplatine von einer Elektrofachkraft prüfen lassen. Ohne Sensorplatine passt die Firmware-Variante nicht. |
+| CO₂-Wert zeigt `--` | Falsche Firmware-Variante, oder die Sensorplatine hat keinen Kontakt. |
+| Wirkungsgrad unplausibel | Fühler innen und außen vertauscht. Werte gibt es nur in Betrieb mit Wärmerückgewinnung. |
+| Platinentemperatur viel höher als im Raum | normal, der Sensor sitzt neben dem Netzteil |
+
+## Zurücksetzen {: #zuruecksetzen }
+
+*Auf Standardwerte zurücksetzen* in Home Assistant setzt Stockwerk-ID, Raum-ID, Geräte-ID und Phase zurück. Danach startet der
+Einrichtungs-Assistent wieder. WLAN-Daten, Lüftertyp und die übrigen Einstellungen bleiben erhalten.
+
+## Fehler melden {: #fehler-melden }
+
+Fehler lassen sich auf der Projektseite `github.com/thomasengeroff-dotcom/VentoSync` unter *Issues* melden. Hilfreich sind
+Firmware-Version und Variante, die Ursache des letzten Neustarts (beides unter *Gerät & System*) und eine kurze Beschreibung.
+Keine Passwörter oder Schlüssel mitschicken.

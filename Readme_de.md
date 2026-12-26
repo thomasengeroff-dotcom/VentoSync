@@ -181,6 +181,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
+| 📕 [Kurzanleitung (PDF)](documentation/manual/VentoSync-Kurzanleitung.pdf) | Anschluss, Montage und Inbetriebnahme der PCB v2.0, bebildert zum Ausdrucken (Entwurf) |
 | [Installation & Einrichtung](documentation/de/de_installation-and-setup.md) | Einbau, Lüfteranschluss, Web-Installer, WLAN, Updates, Sicherheit |
 | [Dynamische Geräte-Konfiguration](documentation/de/de_dynamic-configuration.md) | Stockwerk, Raum, Geräte-ID und Phase, mit Beispielhaus |
 | [Platine & Sensorboards](documentation/de/de_pcb-and-sensor-boards.md) | PCB v2.0 / v1.0, Anschlüsse, Sensorwahl je Raum |
@@ -191,6 +192,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
+| 📕 [Benutzerhandbuch (PDF)](documentation/manual/VentoSync-Benutzerhandbuch.pdf) | Alle Funktionen in einem Dokument, für die PCB v2.0 (Entwurf) |
 | [Bedienungsanleitung für Bewohner](documentation/de/de_device-user-guide.md) | Tasten, LEDs und Fehlercodes ohne Vorwissen |
 | [Bedienung am Lüftungsgerät](documentation/de/de_control-panel-operation.md) | LED-Logik und Tastenfunktionen im Detail |
 | [Bedienung & Einstellungen](documentation/de/de_control-and-settings.md) | Modi, Steuerungen in Home Assistant, Lüfterstufen mit PWM und Drehzahl |
