@@ -191,7 +191,7 @@ jobs:
   #   gas index library); the other variants share the same C++ code,
   #   their YAML is validated by lint.yaml on every PR.
   #   Not compiled on PRs (only after the merge): the size-critical
-  #   Bluetooth proxy image (~7 KB headroom) — a failure there blocks the
+  #   Bluetooth proxy image (~108 KB headroom) — a failure there blocks the
   #   release of the merge and needs a follow-up PR.
   # Push to master / workflow_dispatch: all variants — the release job
   #   needs all of them, so a variant that breaks after the merge blocks

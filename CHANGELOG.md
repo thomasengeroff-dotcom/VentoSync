@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unit-tested implementation in `espnow_auth.h`. Frames are unchanged.
 - **Web dashboard: Chart.js 4.6.4** (was 4.6.3), still pinned with a Subresource Integrity hash.
 
+- **Bluetooth proxy variant without ESP-IDF log messages.** With ESP-IDF 6 the image no longer fitted its partition. Leaving out
+  the log strings of ESP-IDF itself frees about 120 KB (image 1,921,248 / 2,031,616 B). ESPHome and VentoSync log as before.
+
 No ESP-NOW protocol change — devices can be updated individually.
 
 ## [1.2.0] - 2026-12-26

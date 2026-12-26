@@ -126,7 +126,8 @@ compilation in `globals.h`; substitutions control which entities are visible in 
 - **Bluetooth proxy** (`packages/integration/bluetooth_proxy.yaml`, only in `ventosync_nosensor_btproxy.yaml`): the BLE stack
   (~610 KB) does not fit ESPHome's default 4 MB layout, so the package sets `esp32: partitions:
   packages/board/partitions_4mb_btproxy.csv` (2 × 0x1F0000 app, 64 KB NVS), BLE 5.0 off, `assertion_level: SILENT`,
-  logger INFO. Image 2,024,048 / 2,031,616 B (**only ~7 KB headroom**, 1.2.0 / ESPHome 2026.11.2) — CI compiles it only after the merge (PRs build
+  logger INFO, ESP-IDF `log_level: NONE` (saves ~120 KB; without it the image does not fit since ESP-IDF 6). Image
+  1,921,248 / 2,031,616 B (~108 KB headroom, 1.2.1 / ESPHome 2026.12.2) — CI compiles it only after the merge (PRs build
   `ventosync-full` and `ventosync-v2-sgp41`), so check the size locally (`esphome compile ventosync_nosensor_btproxy.yaml`) when a change adds code. Switching a device to it
   needs a **USB flash** (partition table, NVS lost); back to a standard variant works over OTA. BLE is off after boot,
   switch `bt_proxy_switch` ("Bluetooth Proxy", per device, also in the web dashboard). Do not add it to other variants
