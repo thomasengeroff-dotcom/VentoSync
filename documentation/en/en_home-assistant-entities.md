@@ -67,7 +67,7 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
   * *Type:* Number (-5 … +5, `0` = off), config, room-wide
   * *Documentation:* Levels added to the base level in the **manual** modes while radar presence is detected anywhere in the room (any device's LD2450, shared via ESP-NOW). Not applied without presence and never in Smart-Automatik.
 
-**Inputs from Home Assistant** (must exist in HA; read by the firmware, not created by it): `sensor.outdoor_humidity` (outdoor relative humidity for the enthalpy guard) and `binary_sensor.sommerbetrieb` (summer mode switch for the summer bypass).
+**Inputs from Home Assistant** (must exist in HA; read by the firmware, not created by it): `sensor.outdoor_humidity` (outdoor relative humidity for the enthalpy guard) and `binary_sensor.sommerbetrieb` (summer mode switch for the summer bypass; since 1.1.10 it must reach the Master of the room).
 
 ### Smart Climate Control (HVAC Coordination)
 

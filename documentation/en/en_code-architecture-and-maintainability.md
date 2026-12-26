@@ -80,7 +80,7 @@ To ensure 24/7 reliability and premium performance on the ESP32-C6, the firmware
   - ✅ **Footprint Reduction**: Optimized RAM usage by removing outdated Web-UI cache concepts.
 
 - **🛡️ System Stability & Reliability**:
-  - ✅ **NaN-Safe PID Control**: Hardened demand calculation against invalid sensor data. The system holds the last valid state if sensors fail, preventing erratic fan toggling.
+  - ✅ **NaN-Safe PID Control**: Hardened demand calculation against invalid sensor data. Short sensor dropouts are bridged; if all readings of the room are missing permanently, the fan runs at the minimum level and the affected device reports the sensor failure (since 1.1.9).
   - ✅ **Unified Control Authority**: Centralized intensity calculation (`evaluate_auto_mode`) to eliminate race conditions between independent update intervals.
   - ✅ **Smart Group Sync**: Automatic propagation of modes and configurations across peer devices via ESP-NOW with built-in loop prevention.
   - ✅ **Config Safety**: Added validation for min/max fan levels (swap-guard) to prevent inverted scaling on UI misconfiguration.

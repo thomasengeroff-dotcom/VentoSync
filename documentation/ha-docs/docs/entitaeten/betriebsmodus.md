@@ -47,6 +47,8 @@ Wählt den Betriebsmodus des Raums.
 Die Optionen müssen in Automationen **exakt** so geschrieben werden — mit Bindestrich in `Smart-Automatik` und Umlauten in `Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`. Eine abweichende Schreibweise wird ignoriert.
 :::
 
+Kehrt ein Moduswechsel die Luftrichtung um, bremst der Lüfter seit 1.1.10 erst bis zum Stillstand ab und läuft dann in der neuen Richtung an (jeweils höchstens 5 s). `Aus` stoppt ihn sofort.
+
 ### Nutzung
 
 ```yaml

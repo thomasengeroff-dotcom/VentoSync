@@ -84,7 +84,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## 🔔 Advanced Alarm & Filter Notification System
 
-> 🔶 **Partly implemented:** the filter alarm (> 365 operating days or > 3 years, [push notification via HA](en_filter-change-alarm-ha-setup.md)), the over-temperature notification, and Master LED blink codes for peer loss, Wi-Fi loss, over-temperature and window lock. Humidity, frost and sensor failure alerts are still open.
+> 🔶 **Partly implemented:** the filter alarm (> 365 operating days or > 3 years, [push notification via HA](en_filter-change-alarm-ha-setup.md)), the over-temperature notification, and Master LED blink codes for peer loss, Wi-Fi loss, over-temperature and window lock. A sensor failure is shown since 1.1.9 in the Automatik-Status and by the problem sensors `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; a ready-made push notification or blink code for it is still missing. Humidity and frost alerts are still open.
 
 * **Multi-Channel Alerts**: Visual blink codes on the Master LED combined with Home Assistant push notifications for events such as critical indoor humidity (>75% rH), frost alerts, sensor failures, or filter cleaning maintenance cycles (based on fan runtime hours).
 

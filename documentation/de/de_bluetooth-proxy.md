@@ -172,7 +172,7 @@ Noch nicht umgesetzt – das ist eine Hardware-Entscheidung für eine künftige 
    esphome run ventosync_nosensor_btproxy.yaml --device /dev/ttyACM0
    ```
 
-   oder `ventosync-nosensor-btproxy.factory.bin` aus dem GitHub-Release mit einem Web-Flasher aufspielen
+   oder ohne Kompilieren mit dem [VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/) (seit 1.2.0: *PCB v1.0* → *keine Sensoren, mit Bluetooth-Proxy*); er spielt `ventosync-nosensor-btproxy.factory.bin` aus dem GitHub-Release auf
    (das Factory-Image enthält Bootloader, Partitionstabelle und Anwendung).
 3. **WLAN einrichten** (Improv Serial oder Fallback-Hotspot) und Etage / Raum / Geräte-ID neu setzen
    (siehe [Dynamische Konfiguration](de_dynamic-configuration.md)).

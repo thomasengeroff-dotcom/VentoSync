@@ -170,7 +170,7 @@ Not implemented yet — this is a hardware decision for a future PCB revision.
    esphome run ventosync_nosensor_btproxy.yaml --device /dev/ttyACM0
    ```
 
-   or flash `ventosync-nosensor-btproxy.factory.bin` from the GitHub release with a web flasher
+   or without compiling use the [VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/) (since 1.2.0: *PCB v1.0* → *no sensors, with Bluetooth proxy*); it flashes `ventosync-nosensor-btproxy.factory.bin` from the GitHub release
    (the factory image contains bootloader, partition table and application).
 3. **Provision Wi-Fi** (Improv serial or the fallback hotspot) and set floor / room / device ID again
    (see [Dynamic Configuration](en_dynamic-configuration.md)).

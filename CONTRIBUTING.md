@@ -45,6 +45,10 @@ Details: [Development Environment](Readme.md#-development-environment-linux-venv
        -Icomponents && ./simple_test && rm -f simple_test
    ```
 
+   Changes to `components/helpers/`, `components/ventilation_group/`, `components/wrg_dashboard/` or the YAML wiring also
+   need the device simulation (`./tests/device_sim/run.sh`), and changes to the dashboard page
+   `node --test tests/dashboard/page.test.mjs` afterwards. CI fails below 90 % coverage. Details: [tests/README.md](tests/README.md).
+
 2. **YAML validates** for the variants you touched, e.g. `esphome config ventosync.yaml`.
 3. **Consistency check passes**: `python3 .github/scripts/ci_config.py check`.
 4. **Dashboard classes changed** → run `components/wrg_dashboard/tailwind/build_css.sh` and commit `dashboard.css`.
@@ -75,7 +79,8 @@ tests, and note in the CHANGELOG that **all devices of a room must be flashed**.
 ## Coding guidelines (short version)
 
 - Pure, hardware-independent logic goes to `components/ventilation_logic/` and gets a unit test in
-  `tests/simple_test_runner.cpp`; `components/helpers/` is only compiled by ESPHome.
+  `tests/simple_test_runner.cpp`; `components/helpers/` is tested by the device simulation in
+  `tests/device_sim/`, whose `device.cpp` repeats the YAML wiring: change it together with `packages/`.
 - C++17, `static_cast<>` instead of C-style casts, `constexpr` for constants, `std::clamp` for bounds,
   wrap-safe `millis()` comparisons (`now - last < interval`).
 - Never add a real sensor package without the matching `mock_*.yaml` for the variants without that sensor.

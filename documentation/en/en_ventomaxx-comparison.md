@@ -59,7 +59,7 @@ The **VentoSync** offers **the original functionality** (exception: the automati
 | :--- | :--- | :--- | :--- |
 | **Frost Protection** | Shutdown if supply air < 5°C | 📋 Planned — **no automatic shutdown yet**; the NTC temperatures are available in HA | ⚠️ Original ahead (so far only **visualization** of temperatures) |
 | **Filter Replacement** | Timer-based (LED flashes) | ✅ **Predictive Alarm**: Operating hours (>365d) + calendar time (>3 years) + HA push notification + reset button | ✅ **More precise & proactive** |
-| **Error Detection** | LED flashes on tacho error | ✅ **Master LED Strobe**: WiFi outage, ESP-NOW timeout (3 min), heat warning | ✅ **More comprehensive** |
+| **Error Detection** | LED flashes on tacho error | ✅ **Master LED Strobe**: WiFi outage, ESP-NOW timeout (3 min), heat warning; failed CO2 / VOC sensor as a problem in HA | ✅ **More comprehensive** |
 | **Thermal Guard** | ❌ No | ✅ **Hardware self-protection**: stop & deep sleep at > 60 °C board temperature | ✅ **Fire / hardware protection** |
 | **Power Supply** | VentoMaxx power supply | ✅ **Traco Power**: EN 60335-1 certified (household), highly efficient standby | ✅ **Industrial quality** |
 | **Communication** | Wired (control line) | **ESP-NOW wireless** (fail-safe, no router required) | ✅ **No phase couplers needed** |
@@ -80,7 +80,7 @@ The **VentoSync** offers **the original functionality** (exception: the automati
 | **Group Control** | Master/Slave via cable | ✅ **ESP-NOW Group Controller**: All devices as one unit in HA dashboard | ✅ **Intuitive + wireless** |
 | **Data Transparency** | ❌ None (Black box) | ✅ **Full history** (Temp, CO2, Humidity, Pressure, RPM, Op-hours) + **`Automatik-Status`** (what the fan does and why) + HA events | ✅ **Data-driven optimization** |
 | **Config Sync** | ❌ No (each device individually) | ✅ **Automatic via ESP-NOW**: all room-wide settings synchronized across the room | ✅ **Set once, active everywhere** |
-| **Updates** | ❌ No (hardware swap needed) | ✅ **OTA Updates** (Over-the-Air) | ✅ **Future-proof** |
+| **Updates** | ❌ No (hardware swap needed) | ✅ **OTA Updates** (Over-the-Air), from Home Assistant or the device's web dashboard | ✅ **Future-proof** |
 | **Configuration** | DIP switches on PCB (group assignment and direction) | **Setup wizard in the web dashboard** (room, device ID with duplicate check, phase suggestion, basic settings with explanations), plus web interface / YAML / HA slider | ✅ **Convenient, no tools** |
 | **System & License** | Closed (proprietary) | ✅ **100% Open Source (GPL v3)** | ✅ **No vendor lock-in** |
 

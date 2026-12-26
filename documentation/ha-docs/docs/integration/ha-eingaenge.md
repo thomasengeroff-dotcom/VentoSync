@@ -57,6 +57,8 @@ Der Name „Outdoor Humidity“ ergibt die ID `sensor.outdoor_humidity`. Heißt 
 
 Gibt den Sommer-Bypass der Smart-Automatik frei. Wann „Sommer“ ist, entscheidet Home Assistant — z. B. nach Jahreszeit und Außentemperatur. Ist der Sensor `off` oder fehlt er, bleibt die Wärmerückgewinnung aktiv (sichere Seite). Wird er vorübergehend `unavailable`, gilt der zuletzt empfangene Wert weiter.
 
+Seit 1.1.10 entscheidet der **Master** (Gerät 1) über den Bypass des ganzen Raums. Der Wert muss also bei ihm ankommen: Der Master braucht eine Verbindung zu Home Assistant. Nur ein Gerät ohne erreichbaren Master entscheidet selbst.
+
 ```yaml
 # configuration.yaml — Sommer: April bis Oktober und außen wärmer als 18 °C
 template:
@@ -102,6 +104,7 @@ input_boolean:
 | --- | --- |
 | `on` | Urlaubsmodus beginnt (jeder Raum über seinen Master). |
 | `off` | Vorheriger Zustand wird wiederhergestellt. |
+| umgeschaltet, während ein Gerät aus war | Das Gerät holt die Änderung nach dem Start nach (seit 1.1.8). |
 | `unavailable` / `unknown` | keine Änderung — ein HA-Neustart beendet den Urlaub nicht. |
 
 Eine andere Entitäts-ID lässt sich beim Kompilieren mit der Substitution `vacation_sensor_id` setzen.

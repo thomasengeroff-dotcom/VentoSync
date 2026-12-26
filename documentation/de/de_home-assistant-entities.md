@@ -67,7 +67,7 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Typ:* Number (-5 … +5, `0` = aus), Konfiguration, raumweit
   * *Dokumentation:* Stufen, die in den **manuellen** Modi zur Grundstufe addiert werden, solange irgendwo im Raum Radar-Anwesenheit erkannt wird (LD2450 eines beliebigen Geräts, per ESP-NOW geteilt). Ohne Anwesenheit keine Anpassung, in der Smart-Automatik nie.
 
-**Eingänge aus Home Assistant** (müssen in HA existieren; die Firmware liest sie, legt sie aber nicht an): `sensor.outdoor_humidity` (relative Außenfeuchte für den Enthalpie-Schutz) und `binary_sensor.sommerbetrieb` (Sommerbetrieb-Schalter für den Sommer-Bypass).
+**Eingänge aus Home Assistant** (müssen in HA existieren; die Firmware liest sie, legt sie aber nicht an): `sensor.outdoor_humidity` (relative Außenfeuchte für den Enthalpie-Schutz) und `binary_sensor.sommerbetrieb` (Sommerbetrieb-Schalter für den Sommer-Bypass; muss seit 1.1.10 beim Master des Raums ankommen).
 
 ### Klima-Koordination (Smart Climate Control)
 
