@@ -1,5 +1,5 @@
 {
-    "project_version": "1.2.1",
+    "project_version": "1.2.2",
     "project_date": "2026-12-26",
-    "project_description": "ESPHome 2026.12.2 with ESP-IDF 6.1.1 (was 2026.11.2 / 5.5); no behaviour change."
+    "project_description": "Devices no longer restart every 5 minutes while the Wi-Fi is missing."
 }
