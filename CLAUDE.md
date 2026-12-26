@@ -506,7 +506,8 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   peer → held reading (`get_effective_temperatures()`); until 0.11.0 the BMP390 was used and kept the summer bypass on.
 - **No power-off / sleep state:** `system_on`, the Wi-Fi-off long press and `system_sleep` were removed in 0.10.26
   (rev. 1 PCB cannot wake from deep sleep). `api.reboot_timeout: 0s` keeps standalone devices (no HA client) from
-  rebooting every 15 min. The Power button toggles `Aus` ↔ `last_active_mode_index`.
+  rebooting every 15 min; `wifi.reboot_timeout` and `mqtt.reboot_timeout` are `0s` for the same reason (since ESPHome 2026.11 the
+  Wi-Fi timeout also fires with a fallback hotspot: 1.1.5–1.2.1 rebooted every 5 min without Wi-Fi). The Power button toggles `Aus` ↔ `last_active_mode_index`.
 - **Vacation mode is led by the Master:** only device ID 1 (or a device without a reachable Master) snapshots,
   applies and restores (`vacation_is_room_leader()`); `vacation_state` (NVS) makes repeated calls idempotent.
   `vacation_sync_with_ha()` compares it with the HA helper every second, after a boot once the room answered

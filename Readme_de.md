@@ -143,7 +143,7 @@ Nein. Über das Web-Dashboard funktionieren die CO2-/VOC-Automatik, alle manuell
 <details>
 <summary><strong>Was passiert, wenn WLAN oder Router ausfallen?</strong></summary>
 
-Die Lüftung läuft weiter. Die Geräte eines Raums sprechen direkt miteinander, und das Bedienpanel funktioniert unabhängig vom WLAN. Solange das WLAN fehlt, startet jedes Gerät allerdings etwa alle 5 Minuten kurz neu und übernimmt danach wieder den Zustand des Raums. [Mehr zu ESP-NOW](documentation/de/de_esp-now-communication.md)
+Die Lüftung läuft weiter. Die Geräte eines Raums sprechen direkt miteinander, und das Bedienpanel funktioniert unabhängig vom WLAN. Sobald das WLAN wieder da ist, verbindet sich jedes Gerät von selbst. Nur Home Assistant, Web-Dashboard und Updates sind in der Zwischenzeit nicht erreichbar. (Die Versionen 1.1.5 bis 1.2.1 starten bei einem Ausfall etwa alle 5 Minuten neu; behoben in 1.2.2.) [Mehr zu ESP-NOW](documentation/de/de_esp-now-communication.md)
 
 </details>
 

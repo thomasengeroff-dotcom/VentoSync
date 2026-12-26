@@ -74,7 +74,7 @@ esphome upload ventosync.yaml --device <IP>
 ```
 
 > [!NOTE]
-> Die fertige Release-Firmware `ventosync-nosensor-mqtt` ist mit einem Platzhalter-Broker (`127.0.0.1`) kompiliert, denn Broker-Adresse und Zugangsdaten werden beim Kompilieren festgelegt. Sie erreicht nie einen Broker und startet deshalb alle 15 Minuten neu (siehe [FAQ](#was-passiert-wenn-der-broker-nicht-erreichbar-ist)). Für MQTT ist ein eigener Build nötig.
+> Die fertige Release-Firmware `ventosync-nosensor-mqtt` ist mit einem Platzhalter-Broker (`127.0.0.1`) kompiliert, denn Broker-Adresse und Zugangsdaten werden beim Kompilieren festgelegt. Sie erreicht daher nie einen Broker. Für MQTT ist ein eigener Build nötig.
 
 ---
 
@@ -168,12 +168,7 @@ Ja. `reboot_timeout: 0s` ist im `api:`-Block bereits gesetzt (`packages/base/esp
 
 ### Was passiert, wenn der Broker nicht erreichbar ist?
 
-Die MQTT-Komponente von ESPHome hat ein eigenes `reboot_timeout` (Standard **15 min**): Ohne Broker-Verbindung startet das Gerät alle 15 Minuten neu. Damit die Lüftung bei einem Broker-Ausfall durchläuft, ergänze in deiner Hardware-YAML:
-
-```yaml
-mqtt:
-  reboot_timeout: 0s
-```
+Die Lüftung läuft weiter, und das Gerät verbindet sich von selbst wieder, sobald der Broker erreichbar ist. Seit *1.2.2* setzt `packages/integration/mqtt.yaml` dafür `reboot_timeout: 0s`; davor startete das Gerät ohne Broker-Verbindung alle 15 Minuten neu (ESPHome-Standard).
 
 ### Beeinflusst MQTT die Systemleistung?
 

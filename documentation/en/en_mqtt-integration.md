@@ -75,7 +75,7 @@ esphome upload ventosync.yaml --device <IP>
 ```
 
 > [!NOTE]
-> The pre-built release firmware `ventosync-nosensor-mqtt` is compiled with a placeholder broker (`127.0.0.1`), because broker address and credentials are compile-time values. It never reaches a broker and therefore restarts every 15 minutes (see the [FAQ](#what-happens-when-the-broker-is-unreachable)). MQTT needs your own build.
+> The pre-built release firmware `ventosync-nosensor-mqtt` is compiled with a placeholder broker (`127.0.0.1`), because broker address and credentials are compile-time values. It therefore never reaches a broker. MQTT needs your own build.
 
 ---
 
@@ -169,12 +169,7 @@ Yes. `reboot_timeout: 0s` is already set in the `api:` block (`packages/base/esp
 
 ### What happens when the broker is unreachable?
 
-ESPHome's MQTT component has its own `reboot_timeout` (default **15 min**): without a broker connection the device restarts every 15 minutes. To keep the ventilation running through a broker outage, add this to your variant YAML:
-
-```yaml
-mqtt:
-  reboot_timeout: 0s
-```
+The ventilation keeps running, and the device reconnects by itself as soon as the broker is reachable again. Since *1.2.2* `packages/integration/mqtt.yaml` sets `reboot_timeout: 0s` for this; before, the device restarted every 15 minutes without a broker connection (ESPHome default).
 
 ### Does enabling MQTT affect performance?
 
