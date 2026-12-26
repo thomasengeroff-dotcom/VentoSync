@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-26
+
+> **Before updating:** Home Assistant must be **2026.9.0 or newer**, otherwise it recreates the entities of the updated devices.
+> **Going back** to a release up to 1.2.0 resets small stored values (switches, numbers, selects, room and device IDs) to their
+> defaults. Update one device first.
+
+### Changed
+
+- **ESPHome 2026.12.2** (was 2026.11.2): CI, YAML lint, `upload_all.sh` and the guides. ESP32 builds now use ESP-IDF 6.1.1. It
+  includes the [security update](https://esphome.io/blog/2026/12/11/critical-security-update-in-esphome-2026-11-3/) of the ESPHome
+  tools (Python library `orjson`); according to ESPHome, device firmware was not affected.
+- **ESP-NOW frame authentication without mbedtls.** ESP-IDF 6 removed the HMAC functions used so far. The device now uses the
+  unit-tested implementation in `espnow_auth.h`. Frames are unchanged.
+- **Web dashboard: Chart.js 4.6.4** (was 4.6.3), still pinned with a Subresource Integrity hash.
+
+- **Bluetooth proxy variant without ESP-IDF log messages.** With ESP-IDF 6 the image no longer fitted its partition. Leaving out
+  the log strings of ESP-IDF itself frees about 120 KB (image 1,921,248 / 2,031,616 B). ESPHome and VentoSync log as before.
+
+No ESP-NOW protocol change — devices can be updated individually.
+
 ## [1.2.0] - 2026-12-26
 
 The ready-made firmware can now be used by everyone: installable from the browser, without a key nobody knows, and with updates

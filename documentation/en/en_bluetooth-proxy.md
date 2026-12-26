@@ -110,18 +110,20 @@ ESP-NOW, web dashboard). Leaving out sensors therefore does not solve the proble
 | `nvs` | 448 KB | **64 KB** |
 
 64 KB NVS (16 pages) is plenty for VentoSync's preferences (Wi-Fi, configuration, restored entities, filter
-hours). In addition the package applies three loss-free size optimisations:
+hours). In addition the package applies four size optimisations:
 
 - `CONFIG_BT_LE_50_FEATURE_SUPPORT: n` — ESPHome only uses the legacy (BLE 4.2) scan/connect API, the BLE 5.0
   extended advertising code is dead weight.
 - `assertion_level: SILENT` — assertions still abort, but without file/line strings.
 - `logger: level: INFO` — DEBUG log strings are not compiled in.
+- `log_level: NONE` (since 1.2.1) — log messages of ESP-IDF itself (drivers, Wi-Fi, Bluetooth stack) are left out, which saves
+  about 120 KB. ESPHome and VentoSync log as before.
 
-Result (complete variant incl. switch and dashboard toggle): **2,024,048 B of 2,031,616 B → ~7 KB headroom (99.6 %, 1.2.0 with ESPHome 2026.11.2; 0.10.56 with 2026.10.0: 1,988,608 B; 0.10.50: 1,989,418 B; 0.10.49 with 2026.9.1: 2,003,762 B).**
+Result (complete variant incl. switch and dashboard toggle): **1,921,248 B of 2,031,616 B → ~108 KB headroom (94.6 %, 1.2.1 with ESPHome 2026.12.2; 1.2.0 with 2026.11.2: 2,024,048 B; 0.10.56 with 2026.10.0: 1,988,608 B; 0.10.50: 1,989,418 B; 0.10.49 with 2026.9.1: 2,003,762 B).**
 
 ### Consequences
 
-- ⚠️ **Little headroom.** A new ESPHome release or an extra package can exceed the partition. CI compiles
+- ⚠️ **Limited headroom.** A new ESPHome release or an extra package can exceed the partition. CI compiles
   this variant only **after the merge** into `master`, not on pull requests — compile it locally when a change adds
   code. The build fails with `All app partitions are too small` as soon as it no longer fits.
 - ⚠️ **Only with the nosensor variant.** Sensor packages (SCD43, SGP41 + SHT45, radar) are not planned for this
@@ -222,7 +224,7 @@ a USB flash of all units. With an 8 MB module it would be possible — see the
 
 **Is there a variant for PCB v2.0 or with sensors?**
 Not yet. The package is board-independent (`bluetooth_proxy: !include
-packages/integration/bluetooth_proxy.yaml`), but every sensor package reduces the ~7 KB headroom. Test a build
+packages/integration/bluetooth_proxy.yaml`), but every sensor package reduces the ~108 KB headroom. Test a build
 before relying on it.
 
 **How much RAM does it use?**

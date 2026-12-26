@@ -9,7 +9,7 @@ VentoSync ist eine ESPHome-Firmware für dezentrale Lüftungsgeräte mit Wärmer
 Diese Dokumentation beschreibt alle Home-Assistant-Entitäten der Firmware, die API-Actions und Events sowie die Eingänge, die die Firmware aus Home Assistant liest — mit Beispielen für Automationen und Dashboards.
 
 :::info Firmware-Stand
-Beschrieben ist die Firmware-Version **1.2.0** (ESP-NOW-Protokoll v16, ESPHome 2026.11.2). Ältere Versionen haben einzelne Entitäten noch nicht (z. B. `Automatik-Status`, `Lüftung Ereignis`, `NOx-Stoßlüftung`, `Lüftertyp`, `Gerätename`, `CO2-Sensor Störung`). Änderungen je Version stehen im [CHANGELOG](https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/CHANGELOG.md).
+Beschrieben ist die Firmware-Version **1.2.1** (ESP-NOW-Protokoll v16, ESPHome 2026.12.2). Ältere Versionen haben einzelne Entitäten noch nicht (z. B. `Automatik-Status`, `Lüftung Ereignis`, `NOx-Stoßlüftung`, `Lüftertyp`, `Gerätename`, `CO2-Sensor Störung`). Änderungen je Version stehen im [CHANGELOG](https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/CHANGELOG.md).
 :::
 
 ## Aufbau dieser Dokumentation
