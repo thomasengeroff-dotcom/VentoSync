@@ -13,6 +13,9 @@
 | Max Lüfterstufe | 7 | 5 bis 10 | Raum |
 | Übersteuerung Dauer | 60 min | 30 bis 300 | Raum |
 | Sommerkühlung Schwelle | 22 °C | 18 bis 30 | Raum |
+| CO₂-Intensivlüftung: Startwert | 1200 ppm | 1000 bis 2000 | Raum |
+| CO₂-Intensivlüftung: Zielwert | 800 ppm | 600 bis 950 | Raum |
+| CO₂-Intensivlüftung: Höchstdauer | 60 min | 30 bis 120 | Raum |
 | Radar Lüfter-Anpassung | 0 | −5 bis +5, nur mit Radarsensor | Raum |
 | Klima-Koordination | aus | ein, aus | Raum |
 | Klima-Koordination: CO₂ Grenzwert | 1200 ppm | 800 bis 1500 | Raum |
@@ -34,7 +37,7 @@
 | Raumschlüssel | Standard der Firmware | 12 bis 32 Zeichen, im Raum überall gleich | Gerät |
 | Gerätename | leer | bis 31 Zeichen, Umlaute zählen doppelt | Gerät |
 
-## Einbauprotokoll {: #protokoll }
+## Einbauprotokoll {: #protokoll .neue-seite }
 
 Bitte ausfüllen und bei der Anlage aufbewahren.
 

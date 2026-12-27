@@ -12,6 +12,10 @@
 | Werkzeug | Schraubendreher, Spannungsprüfer, Abisolierzange, Lötkolben für die Sensorplatine |
 | USB-C-Datenkabel und Computer | zum ersten Aufspielen der Firmware |
 
+!!! hinweis "Woher kommt die Platine"
+    Die VentoSync-Platine ist ein privater Prototyp und wird derzeit **nicht verkauft**. Interesse lässt sich unverbindlich auf
+    der Projektseite `github.com/thomasengeroff-dotcom/VentoSync` unter *Issues* mitteilen. Die Einträge dort sind öffentlich.
+
 ## Firmware auswählen {: #firmware-variante }
 
 Die Firmware muss zur Platine und zur Sensorplatine passen. Für die PCB v2.0 gibt es drei Varianten:

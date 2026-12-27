@@ -14,6 +14,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Lüfter läuft zu schnell oder zu langsam | falscher Lüftertyp eingestellt | *Lüftertyp* unter *Gerätekonfiguration* prüfen |
 | Luft strömt anders als angezeigt | Lüfter verkehrt herum eingebaut | Lüfter umdrehen, nicht die Phase ändern |
 | Richtung wechselt beim Durchlüften, oder Stoßlüftung endet nach 5 Minuten | Frostschutz | normal bei Kälte, siehe [Frostschutz](#frostschutz) |
+| Luft strömt in der Smart-Automatik lange in eine Richtung | CO₂-Intensivlüftung oder Sommerkühlung | normal, den Grund zeigt der *Automatik-Status*; siehe [CO₂-Intensivlüftung](#co2-intensiv) |
 | Beide Geräte eines Paars blasen in dieselbe Richtung | gleiche Phase | ein Gerät auf A, eines auf B stellen |
 | Tasten reagieren nicht, LEDs blinken 3× | Kindersicherung | Modus-Taste 5 Sekunden halten |
 | Bedienfeld ganz ohne Funktion | Flachbandkabel nicht richtig in U8 | von einer Elektrofachkraft prüfen lassen |

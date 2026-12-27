@@ -71,7 +71,8 @@ deshalb bei Kälte von selbst ein. In der Wärmerückgewinnung ist das nicht nö
 | unter −10 °C | Geräte tauschen alle **8 Minuten** die Richtung | verkürzt auf **5 Minuten** |
 
 - Alle Geräte des Raums tauschen gleichzeitig. Ein Gerät ohne Partner wechselt allein zwischen Zuluft und Abluft.
-- Die Sommerkühlung der Smart-Automatik läuft unter 2 °C nicht.
+- Die Sommerkühlung der Smart-Automatik läuft unter 2 °C nicht. Bei der [CO₂-Intensivlüftung](#co2-intensiv) tauschen die Geräte
+  die Richtung wie beim Durchlüften.
 - Es zählt die niedrigste Außentemperatur, die ein Gerät des Raums misst.
 - *Automatik-Status* und Web-Dashboard zeigen den Eingriff an. In Home Assistant löst zusätzlich das Ereignis *Lüftung Ereignis*
   mit dem Typ `frostschutz` aus.

@@ -10,7 +10,8 @@
 
 ## Smart-Automatik {: #ba-automatik }
 
-VentoSync wählt die Stufe nach Luftqualität und Feuchte und lüftet mit Wärmerückgewinnung. Eine Mindeststufe läuft immer. Alle
+VentoSync wählt die Stufe nach Luftqualität und Feuchte und lüftet mit Wärmerückgewinnung. Eine Mindeststufe läuft immer. Bei
+anhaltend hohem CO₂-Wert lüftet sie zeitweise nur in eine Richtung, siehe [CO₂-Intensivlüftung](#co2-intensiv). Alle
 Einzelheiten stehen im Kapitel [Smart-Automatik](#smart-automatik).
 
 ## Wärmerückgewinnung {: #ba-wrg }
