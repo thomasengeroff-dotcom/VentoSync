@@ -166,7 +166,7 @@ Seit 1.2.0 enthält die Firmware **keinen API-Schlüssel** mehr. Home Assistant 
 
 Das Web-Dashboard (`http://<geräte-ip>/`) hat **keinen Login**: Jeder im selben Netzwerk kann die Werte lesen und Modus, Lüfterstufe und raumweite Einstellungen ändern. Das LAN ist die Vertrauensgrenze, wie bei der API (siehe oben). Raumweite Werte von anderen Geräten werden nur innerhalb der HA-Slider-Bereiche übernommen (seit 1.1.6 für alle raumweiten Zahlen).
 
-- **Login aktivieren** im eigenen Build: den `auth:`-Block unter `web_server:` in `packages/base/esp32c6_common.yaml` einkommentieren und `webuser` / `webpw` in `secrets.yaml` eintragen. Er schützt das Dashboard und alle seine Endpunkte (`/`, `/ui`, `/state`, `/stream`, `/history`, `/meta`, `/set`). Die Release-Binaries lassen ihn aus, weil sie ohne Secrets gebaut werden.
+- **Login aktivieren** im eigenen Build: den `auth:`-Block unter `web_server:` in `packages/base/esp32c6_common.yaml` einkommentieren und `webuser` / `webpw` in `secrets.yaml` eintragen. Er schützt das Dashboard und alle seine Endpunkte (`/`, `/ui`, `/state`, `/stream`, `/history`, `/log`, `/meta`, `/set`). Die Release-Binaries lassen ihn aus, weil sie ohne Secrets gebaut werden.
 - **Schutz gegen Überflutung** (seit 0.10.42): Das Dashboard hält höchstens 16 offene Änderungen vor; weitere `/set`-Anfragen bekommen HTTP 503, bis die Warteschlange abgearbeitet ist (alle 100 ms), und Werte über 64 Byte werden abgelehnt.
 - **Keine Änderungen von fremden Seiten** (seit 0.10.48): `/set` nimmt nur `POST` mit dem Header `X-VentoSync` von der Seite des Geräts selbst an; Anfragen mit fremdem `Origin` bekommen HTTP 403. Eine andere Webseite im selben Netz kann die Lüftung also nicht mehr über einen versteckten Link oder ein Formular umschalten.
 

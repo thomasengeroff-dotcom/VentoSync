@@ -21,7 +21,7 @@
 // Description: Web server component for the room ventilation dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 #include "wrg_dashboard.h"
@@ -141,19 +141,22 @@ bool WrgDashboard::canHandle(AsyncWebServerRequest *request) const {
     return true;  // any method: handle_set_() answers 405 for non-POST
   }
   return request->method() == HTTP_GET &&
-         (url == "/" || url == "/ui" || url == "/state" || url == "/meta" || url == "/history"
+         (url == "/" || url == "/ui" || url == "/state" || url == "/meta" || url == "/history" || url == "/log"
 #ifdef USE_ESP32
           || url == "/stream"
 #endif
          );
 }
 
-sensor::Sensor *WrgDashboard::find_sensor_(const char *key) const {
-  for (const auto &e : this->sensors_) {
+/// Entity registered under a JSON key, nullptr without one.
+template<typename T> static T *find_entity(const std::vector<KeyedEntity<T>> &entities, const char *key) {
+  for (const auto &e : entities) {
     if (std::strcmp(e.key, key) == 0) return e.entity;
   }
   return nullptr;
 }
+
+sensor::Sensor *WrgDashboard::find_sensor_(const char *key) const { return find_entity(this->sensors_, key); }
 
 void WrgDashboard::setup() {
 #ifdef USE_ESP32
@@ -163,6 +166,9 @@ void WrgDashboard::setup() {
   this->t_out_sensor_ = this->find_sensor_("temp_zuluft");
   this->t_in_sensor_ = this->find_sensor_("temp_abluft");
   this->t_supply_sensor_ = this->find_sensor_("temp_zuluft_wrg");
+  this->mode_select_ = find_entity(this->selects_, "luefter_modus");
+  this->reason_sensor_ = find_entity(this->text_sensors_, "auto_reason");
+  this->filter_alarm_ = find_entity(this->binary_sensors_, "filter_change_alarm");
 
   // mDNS names: with name_add_mac_suffix every device is "<name>-<MAC[3..5]>",
   // so a peer's host follows from the MAC of its ESP-NOW packets.
@@ -221,6 +227,10 @@ void WrgDashboard::loop() {
     this->last_sample_ms_ = now;
     this->sample_history_(now);
   }
+  if (now - this->last_event_check_ms_ >= EVENT_CHECK_MS) {
+    this->last_event_check_ms_ = now;
+    this->watch_events_(now);
+  }
 
   // Serialize /state only while a client polls or streams; a change from
   // /set is reflected at once (pushed, or re-read by the UI after 500 ms).
@@ -270,6 +280,41 @@ void WrgDashboard::sample_history_(uint32_t now) {
   v[h::T_SUPPLY] = sensor_value(this->t_supply_sensor_);
   std::lock_guard<std::mutex> lock(this->mutex_);
   this->history_.add(v, now);
+}
+
+/**
+ * @brief   Logs changes of the device and its room (runs in loop()).
+ */
+void WrgDashboard::watch_events_(uint32_t now) {
+  ventosync::events::Inputs in;
+  if (this->mode_select_ != nullptr) {
+    int index = 0;
+    for (const char *option : this->mode_select_->traits.get_options()) {
+      if (std::strcmp(this->mode_select_->current_option().c_str(), option) == 0) in.mode = index;
+      index++;
+    }
+  }
+  if (this->reason_sensor_ != nullptr && this->reason_sensor_->has_state()) {
+    in.reason = ventosync::events::reason_from_key(this->reason_sensor_->state);
+  }
+  if (this->filter_alarm_ != nullptr && this->filter_alarm_->has_state()) in.filter = this->filter_alarm_->state ? 1 : 0;
+  if (const auto *c = this->ventilation_ctrl_) {
+    in.window = c->is_window_guard_active() ? 1 : 0;
+    in.vacation = c->is_vacation_active() ? 1 : 0;
+    in.level = c->current_fan_intensity;
+    in.co2 = c->auto_room_co2;
+    in.humidity = c->auto_room_rh;
+    const uint32_t fusion_age = ventosync::room::fusion_max_age_ms(c->sync_interval_ms, PEER_TIMEOUT_MS);
+    for (const auto &peer : c->peers) {
+      const bool fresh = static_cast<int32_t>(now - peer.last_seen_ms) < static_cast<int32_t>(fusion_age);
+      if (fresh && peer.device_id > 0 && peer.device_id < 32) in.peers |= 1u << peer.device_id;
+    }
+  }
+#ifdef USE_WIFI
+  if (wifi::global_wifi_component != nullptr) in.wifi = wifi::global_wifi_component->is_connected() ? 1 : 0;
+#endif
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  this->watcher_.update(in, static_cast<uint32_t>(millis_64() / 1000ULL), this->log_);
 }
 
 #ifdef USE_ESP32
@@ -448,6 +493,8 @@ void WrgDashboard::handleRequest(AsyncWebServerRequest *request) {
     this->handle_cached_json_(request, true);
   } else if (url == "/history") {
     this->handle_history_(request);
+  } else if (url == "/log") {
+    this->handle_log_(request);
 #ifdef USE_ESP32
   } else if (url == "/stream") {
     this->handle_stream_(request);
@@ -467,6 +514,18 @@ void WrgDashboard::handle_history_(AsyncWebServerRequest *request) {
   {
     std::lock_guard<std::mutex> lock(this->mutex_);
     this->history_.append_json(body, millis());
+  }
+  request->send(200, "application/json", body.c_str());
+}
+
+/**
+ * @brief   Serves the event log (GET /log, see event_log.h).
+ */
+void WrgDashboard::handle_log_(AsyncWebServerRequest *request) {
+  std::string body;
+  {
+    std::lock_guard<std::mutex> lock(this->mutex_);
+    this->log_.append_json(body, static_cast<uint32_t>(millis_64() / 1000ULL));
   }
   request->send(200, "application/json", body.c_str());
 }
@@ -593,6 +652,17 @@ std::string WrgDashboard::build_state_json_() {
     doc["window_paused"] = v->is_window_guard_pausing();
     doc["vacation_active"] = v->is_vacation_active();
 
+    // Time until the room swaps its airflow (absent without a regular change)
+    const auto &sm = v->state_machine;
+    if (sm.current_mode == MODE_ECO_RECOVERY && sm.cycle_duration_ms > 0) {
+      doc["swap_s"] = sm.cycle_duration_ms / 1000u;
+      doc["swap_left_s"] = (sm.cycle_duration_ms - sm.get_cycle_pos(now) % sm.cycle_duration_ms) / 1000u;
+    } else if (sm.current_mode == MODE_VENTILATION && sm.vent_swap_interval_ms > 0) {
+      const uint32_t elapsed = sm.vent_direction_elapsed(now);
+      doc["swap_s"] = sm.vent_swap_interval_ms / 1000u;
+      doc["swap_left_s"] = elapsed < sm.vent_swap_interval_ms ? (sm.vent_swap_interval_ms - elapsed) / 1000u : 0u;
+    }
+
     JsonArray peers_array = doc["peers"].to<JsonArray>();
     for (const auto &peer : v->peers) {
       const uint32_t age = now - peer.last_seen_ms;
@@ -655,6 +725,11 @@ std::string WrgDashboard::build_state_json_() {
     up["error"] = this->firmware_update_status_->status_has_error();  // last check or installation failed
   }
 #endif
+
+  {
+    std::lock_guard<std::mutex> lock(this->mutex_);
+    doc["log_total"] = this->log_.total();  // the page re-reads /log when it changes
+  }
 
   JsonObject sys = doc["sys"].to<JsonObject>();
   sys["version"] = this->project_version_;

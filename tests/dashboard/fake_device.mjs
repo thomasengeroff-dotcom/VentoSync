@@ -5,7 +5,7 @@
 // File:        fake_device.mjs
 // Description: A device for the page tests: serves dashboard.html and answers like components/wrg_dashboard.
 // Created:     2026-12-26
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -25,6 +25,7 @@ export class FakeDevice {
   state = fixture('state');
   meta = fixture('meta');
   history = fixture('history');
+  log = fixture('log');
   streaming = true;     // false: /stream answers 503, the page has to poll
   online = true;        // false: connections are cut
   setStatus = 200;      // answer to /set
@@ -64,6 +65,7 @@ export class FakeDevice {
     if (req.url === '/state') return json(this.state);
     if (req.url === '/meta') return this.meta ? json(this.meta) : send(503, 'text/plain', 'Not ready');
     if (req.url === '/history') return json(this.history);
+    if (req.url === '/log') return json(this.log);
     if (req.url === '/stream') {
       if (!this.streaming) return send(503, 'text/plain', 'Too many streams');
       res.writeHead(200, {'Content-Type': 'text/event-stream'});

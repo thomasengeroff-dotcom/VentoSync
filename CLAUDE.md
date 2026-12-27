@@ -128,7 +128,7 @@ compilation in `globals.h`; substitutions control which entities are visible in 
   (~610 KB) does not fit ESPHome's default 4 MB layout, so the package sets `esp32: partitions:
   packages/board/partitions_4mb_btproxy.csv` (2 × 0x1F0000 app, 64 KB NVS), BLE 5.0 off, `assertion_level: SILENT`,
   logger INFO, ESP-IDF `log_level: NONE` (saves ~120 KB; without it the image does not fit since ESP-IDF 6). Image
-  1,921,248 / 2,031,616 B (~108 KB headroom, 1.2.1 / ESPHome 2026.12.2) — CI compiles it only after the merge (PRs build
+  1,938,354 / 2,031,616 B (~91 KB headroom, 1.5.0 / ESPHome 2026.12.2) — CI compiles it only after the merge (PRs build
   `ventosync-full` and `ventosync-v2-sgp41`), so check the size locally (`esphome compile ventosync_nosensor_btproxy.yaml`) when a change adds code. Switching a device to it
   needs a **USB flash** (partition table, NVS lost); back to a standard variant works over OTA. BLE is off after boot,
   switch `bt_proxy_switch` ("Bluetooth Proxy", per device, also in the web dashboard). Do not add it to other variants
@@ -370,7 +370,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
 `ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
-`ventosync::frost`, `ventosync::co2_boost`.
+`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -429,6 +429,9 @@ Complex YAML lambda logic is extracted into focused header files:
   - `frost_guard.h` (`ventosync::frost`): frost stages `Guard` (2 °C / −10 °C, hysteresis, 30 min hold) and
     `vent_swap_interval_ms()`, see *Frost protection* in the ESP-NOW section.
   - `history.h` (`ventosync::history`): dashboard 24 h history `Recorder` (5-min averages, RAM ring buffer, `GET /history`).
+  - `event_log.h` (`ventosync::events`): dashboard event log `Log` (100 entries, RAM only, never flash; `GET /log`) and `Watcher`
+    (debounced state → events, fed by `WrgDashboard::watch_events_()`). A new `auto_status::Reason` needs a German text in
+    `REASON_LABEL` (`dashboard.html`).
   - `defaults.h` (`ventosync::defaults`): factory defaults of the Smart-Automatik settings (see *Factory defaults*).
   - `fan_profile.h` (`ventosync::fan`): fan types — `FanType` (0 = VentoMaxx original, 1 = ebm-papst AxiRev 126 = option
     index of the per-device HA select `config_fan_type` "Lüftertyp", global `fan_type_val`, NVS, **not** room-wide), the AxiRev
@@ -445,7 +448,7 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`ventilation_group/ventilation_packet.h`** (pure, unit-tested): wire format (`VentilationPacket`, `MessageType`,
   `ROOM_FLAG_*`, `PROTOCOL_VERSION`), `PeerState`, `ventosync::packet::parse()` and `update_peer_state()`.
 - **`wrg_dashboard`** (`WrgDashboard`): async web server hosting the local SPA (`/`, alias `/ui`, `/state`, `/stream`,
-  `/history`, `/meta`, `POST /set`). Since 0.10.55 it answers `/` instead of the native ESPHome page: its setup priority
+  `/history`, `/log`, `/meta`, `POST /set`). Since 0.10.55 it answers `/` instead of the native ESPHome page: its setup priority
   (`WIFI - 0.5`) is above `web_server`'s (`WIFI - 1.0`), so its handler is registered first. Keep `web_server:`
   (`local: false`, `log: false`, `ota: false`) — without it the device reports no web port and Home Assistant drops the
   device page's "Visit" link (`configuration_url`). The page is `dashboard.html` — gzipped into flash by `__init__.py` at build time, edit it directly.
@@ -466,6 +469,8 @@ Complex YAML lambda logic is extracted into focused header files:
   so a new slave shows — and never overwrites — the room's values. Steps 3/4 are data-driven (`WIZ_GROUPS`: groups, rows
   with a room-wide flag → **RAUMWEIT** / orange **PRÜFEN** badge, optional `when`, e.g. NOx only with `nox_index`); the
   summary reuses the groups. RAUMWEIT / PRÜFEN come from `/meta` `room_wide` (`roomWide()`), never from a flag in the rows.
+  **Room view / Excel** (1.5.0): canvas scene drawn from `/state` only (`swap_s` / `swap_left_s` = countdown to the change of
+  direction); the `.xlsx` export is built in the page without a library.
   **Firmware update** (1.2.0): `/state` `update` (`firmware_update_id`), `/set` keys `firmware_check` / `firmware_install`
   (`FIRMWARE_INSTALL_KEY` → `UpdateEntity::perform()`). The main loop blocks while flashing, so `/state` stands still and the page
   tracks the installation itself (`FW_JOB`) and reloads when `sys.version` changes.

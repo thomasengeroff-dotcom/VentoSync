@@ -169,7 +169,7 @@ SIM_TEST(web_rejects_requests_of_other_sites) {
   Node &n = r.master();
   state(r, n);
   const std::string host = "ventosync-000001.local";
-  for (const char *path : {"/state", "/meta", "/history"}) {
+  for (const char *path : {"/state", "/meta", "/history", "/log"}) {
     CHECK_EQ(get(n, path, {{"Host", host}, {"Origin", "http://" + host}}).status, 200);
     CHECK_EQ(get(n, path, {{"Host", host}, {"Origin", ""}}).status, 200);
     for (const char *origin : {"http://evil.example", "http://ventosync-000001.local.evil.example", "null", "ventosync-000001.local"}) {
@@ -621,6 +621,74 @@ SIM_TEST(web_history_holds_24_hours_of_averages) {
   CHECK(h.at("series.level.287") == "0");
 }
 
+// === Event log =================================================================
+
+SIM_TEST(web_log_tells_what_happened) {
+  Room r(2);
+  Node &n = r.master();
+  auto log = [&] { return Json(get(n, "/log").body); };
+  auto last = [&] {
+    const Json l = log();
+    const std::string p = "events." + std::to_string(l.keys("events").size() - 1) + ".";
+    return l.at(p + "k") + " " + l.at(p + "v");
+  };
+  r.run(MINUTE);
+  CHECK(log().at("events.0.k") == "boot");
+  CHECK(last() == "peer 2");
+  n->select_mode(MODES[AUTO]);
+  n.sensors.co2 = 1500;
+  n->set_sensors(n.sensors);
+  r.run(30 * MINUTE);
+  Json l = log();
+  std::string co2;
+  for (const auto &i : l.keys("events")) if (l.at("events." + i + ".v") == "co2") co2 = "events." + i + ".";
+  CHECK(!co2.empty());
+  CHECK(std::abs(l.number(co2 + "m") - 1500) < 5);
+  CHECK(l.number(co2 + "l") >= 1);
+  n->push_window(true);
+  r.run(20 * SECOND);
+  CHECK_MSG(last() == "window 1", last());
+  n->push_window(false);
+  r.run(10 * SECOND);
+  CHECK_MSG(last() == "window 0", last());
+  r.run(MINUTE);
+  n->select_mode(MODES[AUS]);
+  r.run(MINUTE);
+  CHECK_MSG(last() == "mode 4", last());
+  r.slave().power_off();
+  r.run(7 * MINUTE);
+  CHECK_MSG(last() == "peer -2", last());
+  // The page re-reads the log when the number of events changes
+  CHECK(state(r, n).at("log_total") == log().at("total"));
+  CHECK(log().number("now_s") - state(r, n).number("sys.uptime_s") < 5);
+  n.power_off();
+  n.power_on(0, 4);
+  r.run(2 * SECOND);
+  CHECK_EQ(log().keys("events").size(), 1u);  // RAM only
+}
+
+SIM_TEST(web_state_counts_down_to_the_change_of_direction) {
+  Room r(1);
+  Node &n = r.master();
+  n->select_mode(MODES[WRG]);
+  r.run(20 * SECOND);
+  const Json before = state(r, n);
+  CHECK(shows(before.number("swap_s"), static_cast<int>(n.state().cycle_ms / 1000)));
+  const float left = before.number("swap_left_s");
+  CHECK(left >= 0 && left <= before.number("swap_s"));
+  const bool in = n.state().pwm > 0.5f;
+  r.run((static_cast<uint32_t>(left) + 8) * SECOND);
+  CHECK((n.state().pwm > 0.5f) != in);
+  n->select_mode(MODES[VENT]);
+  r.run(3 * SECOND);
+  CHECK(!state(r, n).has("swap_left_s"));  // one direction only
+  n.sensors.ntc_out = -5;  // frost protection swaps every 15 min
+  n->set_sensors(n.sensors);
+  r.run(3 * MINUTE);
+  CHECK(shows(state(r, n).number("swap_s"), 900));
+  CHECK(state(r, n).number("swap_left_s") < 900);
+}
+
 // === Live stream ===============================================================
 
 SIM_TEST(web_stream_pushes_the_state) {
@@ -740,4 +808,5 @@ SIM_TEST(web_fixtures_for_the_page) {
   save("state", get(n, "/state"));
   save("meta", get(n, "/meta"));
   save("history", get(n, "/history"));
+  save("log", get(n, "/log"));
 }

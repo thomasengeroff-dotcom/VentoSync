@@ -70,7 +70,7 @@ Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es 
 - 💧 **Holt keine Feuchte ins Haus:** Vor dem Entfeuchten wird geprüft, ob die Außenluft wirklich trockener ist (absolute Feuchte).
 - 🔥 **Gewinnt Wärme zurück:** Der Lüfter wechselt alle 50 bis 70 Sekunden die Richtung, bis zu 85 % Wärmerückgewinnung (Herstellerangabe). Der tatsächliche Wirkungsgrad wird laufend berechnet.
 - 📡 **Geräte finden sich selbst:** Alle Geräte eines Raums laufen per Funk (ESP-NOW) synchron, ohne Steuerleitung, Zentrale oder WLAN-Router dazwischen.
-- 📊 **Eigenes Web-Dashboard:** Live-Werte, 24-h-Verlauf, Einstellungen und Updates im Browser, ohne App und ohne Smart-Home-Server.
+- 📊 **Eigenes Web-Dashboard:** animierter Luftstrom mit Live-Werten, 24-h-Verlauf mit Excel-Download, Ereignisprotokoll, Einstellungen und Updates im Browser, ohne App und ohne Smart-Home-Server.
 - 🏠 **Home Assistant:** wird automatisch erkannt und zeigt an, was die Lüftung gerade macht und warum. Optional gibt es [MQTT](documentation/de/de_mqtt-integration.md) und experimentell einen [Bluetooth-Proxy](documentation/de/de_bluetooth-proxy.md).
 - 🪟 **Denkt mit:** [Fenstersperre](documentation/de/de_window-guard-ha-setup.md), [Abstimmung mit der Klimaanlage](documentation/de/de_smart-climate-control.md), Nachtkühlung im Sommer, [Urlaubsmodus](documentation/de/de_vacation-mode-ha-setup.md), [Filterwechsel-Alarm](documentation/de/de_filter-change-alarm-ha-setup.md) und Kindersicherung.
 - 🌙 **Leise und sparsam:** 10 fein abgestufte Lüfterstufen, sanfte Richtungswechsel, LEDs dimmen nachts von selbst. Gemessen ca. 2,7 bis 6 W je Gerät, im Automatik-Betrieb etwa 7 bis 8,50 € Strom im Jahr (0,30 €/kWh).
@@ -96,12 +96,15 @@ Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es 
 ### So sieht es aus
 
 <p align="center">
-  <img src="documentation/screenshots/wrg-dashboard1.png" alt="Web-Dashboard: Status, Sensoren und Einstellungen" width="32%" />
-  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web-Dashboard: Geräte im Raum, 24-h-Verlauf und Statistik" width="32%" />
+  <img src="documentation/screenshots/dashboard-room-view.png" alt="Web-Dashboard: Schnitt durch den Raum mit zwei Geräten, animiertem Luftstrom und Kennzahlen" width="97%" />
+</p>
+<p align="center">
+  <img src="documentation/screenshots/dashboard-phone.png" alt="Web-Dashboard auf dem Handy" width="22%" />
+  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web-Dashboard: Geräte im Raum, Ereignisprotokoll und 24-h-Verlauf mit Excel-Download" width="42%" />
   <img src="documentation/screenshots/setup-wizard-1-room.png" alt="Einrichtungs-Assistent: Raum zuordnen" width="32%" />
 </p>
 <p align="center">
-  <em>Das Web-Dashboard jedes Geräts mit Status und Einstellungen (links), Geräten im Raum und 24-h-Verlauf (Mitte) und dem Einrichtungs-Assistenten (rechts).</em>
+  <em>Das Web-Dashboard jedes Geräts zeigt animiert, wie die Luft gerade durch den Raum strömt (oben). Darunter: auf dem Handy (links), Geräte, Ereignisprotokoll und 24-h-Verlauf (Mitte) und der Einrichtungs-Assistent (rechts).</em>
 </p>
 
 Das originale Bedienpanel mit 3 Tasten und 9 LEDs funktioniert weiter:

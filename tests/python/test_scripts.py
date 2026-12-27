@@ -434,7 +434,8 @@ class DashboardBuild(unittest.TestCase):
         page = self.module.build_page().decode("utf-8")
         self.assertNotIn(self.module.CSS_LINK, page)
         self.assertIn("<style>", page)
-        self.assertLess(len(gzip.compress(page.encode(), 9)), 40_000)  # flash
+        # Flash budget, 40 KB until 1.4: the tightest image (Bluetooth proxy) has ~90 KB left with the page of 1.5.0
+        self.assertLess(len(gzip.compress(page.encode(), 9)), 50_000)
         external = set(re.findall(r'(?:src|href)="(https?://[^"$]+)"', page))
         self.assertTrue(all(url.startswith("https://cdn.jsdelivr.net/npm/chart.js@") for url in external), external)
 
