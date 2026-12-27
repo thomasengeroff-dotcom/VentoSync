@@ -14,7 +14,6 @@ body:
     attributes:
       label: Topic
       options:
-        - Getting a PCB
         - PCB assembly / BOM
         - Wiring / installation
         - Sensor boards (SCD43, SGP41 + SHT45, radar, NTC)
