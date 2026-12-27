@@ -96,12 +96,15 @@ Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es 
 ### So sieht es aus
 
 <p align="center">
-  <img src="documentation/screenshots/wrg-dashboard1.png" alt="Web-Dashboard: Raumansicht mit animiertem Luftstrom und Kennzahlen" width="32%" />
-  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web-Dashboard: Geräte im Raum, Ereignisprotokoll und 24-h-Verlauf" width="32%" />
+  <img src="documentation/screenshots/dashboard-room-view.png" alt="Web-Dashboard: Schnitt durch den Raum mit zwei Geräten, animiertem Luftstrom und Kennzahlen" width="97%" />
+</p>
+<p align="center">
+  <img src="documentation/screenshots/dashboard-phone.png" alt="Web-Dashboard auf dem Handy" width="22%" />
+  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web-Dashboard: Geräte im Raum, Ereignisprotokoll und 24-h-Verlauf mit Excel-Download" width="42%" />
   <img src="documentation/screenshots/setup-wizard-1-room.png" alt="Einrichtungs-Assistent: Raum zuordnen" width="32%" />
 </p>
 <p align="center">
-  <em>Das Web-Dashboard jedes Geräts mit dem Luftstrom im Raum (links), Geräten, Ereignisprotokoll und 24-h-Verlauf (Mitte) und dem Einrichtungs-Assistenten (rechts).</em>
+  <em>Das Web-Dashboard jedes Geräts zeigt animiert, wie die Luft gerade durch den Raum strömt (oben). Darunter: auf dem Handy (links), Geräte, Ereignisprotokoll und 24-h-Verlauf (Mitte) und der Einrichtungs-Assistent (rechts).</em>
 </p>
 
 Das originale Bedienpanel mit 3 Tasten und 9 LEDs funktioniert weiter:

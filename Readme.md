@@ -96,12 +96,15 @@ It is round and does not fit the existing screw holes, so there is a 3D-printed 
 ### What it looks like
 
 <p align="center">
-  <img src="documentation/screenshots/wrg-dashboard1.png" alt="Web dashboard: room view with animated air flow and key figures" width="32%" />
-  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web dashboard: devices in the room, event log and 24 h history" width="32%" />
+  <img src="documentation/screenshots/dashboard-room-view.png" alt="Web dashboard: section through the room with two units, animated air flow and key figures" width="97%" />
+</p>
+<p align="center">
+  <img src="documentation/screenshots/dashboard-phone.png" alt="Web dashboard on a phone" width="22%" />
+  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web dashboard: devices in the room, event log and 24 h history with Excel download" width="42%" />
   <img src="documentation/screenshots/setup-wizard-1-room.png" alt="Setup wizard: assigning the room" width="32%" />
 </p>
 <p align="center">
-  <em>The web dashboard of every unit with the air flow in the room (left), devices, event log and 24 h history (middle), and the setup wizard (right).</em>
+  <em>The web dashboard of every unit shows in an animation how the air currently flows through the room (top). Below: on a phone (left), devices, event log and 24 h history (middle), and the setup wizard (right).</em>
 </p>
 
 The original control panel with 3 buttons and 9 LEDs keeps working:
