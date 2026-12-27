@@ -8,7 +8,7 @@
 | Feinsicherung 5 × 20 mm, **1,6 A träge**, 250 V | für den Halter FH1 |
 | Externe WLAN-Antenne | mit Stecker MHF III / W.FL |
 | Sensorplatine | SCD43 oder SGP41 + SHT45, mindestens eine je Raum empfohlen |
-| 2 Temperaturfühler NTC 10 kΩ | Typ ENTC-EI-10K9777-02, für die Messung der Wärmerückgewinnung |
+| 2 Temperaturfühler NTC 10 kΩ | Typ ENTC-EI-10K9777-02, für Frostschutz und Messung der Wärmerückgewinnung |
 | Werkzeug | Schraubendreher, Spannungsprüfer, Abisolierzange, Lötkolben für die Sensorplatine |
 | USB-C-Datenkabel und Computer | zum ersten Aufspielen der Firmware |
 

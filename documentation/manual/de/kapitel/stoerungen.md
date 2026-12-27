@@ -13,6 +13,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Lüfter steht, Platine nur über USB versorgt | Lüfter braucht Netzspannung | normal, kein Fehler |
 | Lüfter läuft zu schnell oder zu langsam | falscher Lüftertyp eingestellt | *Lüftertyp* unter *Gerätekonfiguration* prüfen |
 | Luft strömt anders als angezeigt | Lüfter verkehrt herum eingebaut | Lüfter umdrehen, nicht die Phase ändern |
+| Richtung wechselt beim Durchlüften, oder Stoßlüftung endet nach 5 Minuten | Frostschutz | normal bei Kälte, siehe [Frostschutz](#frostschutz) |
 | Beide Geräte eines Paars blasen in dieselbe Richtung | gleiche Phase | ein Gerät auf A, eines auf B stellen |
 | Tasten reagieren nicht, LEDs blinken 3× | Kindersicherung | Modus-Taste 5 Sekunden halten |
 | Bedienfeld ganz ohne Funktion | Flachbandkabel nicht richtig in U8 | von einer Elektrofachkraft prüfen lassen |
