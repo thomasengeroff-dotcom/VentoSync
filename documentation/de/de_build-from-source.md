@@ -110,7 +110,7 @@ esphome upload ventosync_nosensor.yaml --device <IP-Adresse> --no-logs
 
 ```text
 VentoSync/
-├── 3D-Print/                  # 3D-Druckteile (Adapter für den AxiRev 126: OpenSCAD, STL, Ansichten)
+├── 3D-Print/                  # 3D-Druckteile (Adapter für den AxiRev 126: STL, STEP, Ansichten)
 ├── .github/                   # CI/CD-Workflows (Build, Lint, CodeQL, Secret-Scan, Version Guard) + scripts/
 ├── components/                # Eigene ESPHome C++ Komponenten & Hilfsbibliotheken
 │   ├── helpers/               # Modulare C++ Header (PID-Regelung, ESP-NOW Sync, NTC-Filter)

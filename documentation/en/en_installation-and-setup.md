@@ -53,17 +53,18 @@ Connect the fan cable to the dedicated **FAN** header on the PCB. The PCB suppor
 ### AxiRev 126 Fan Adapter (3D Print)
 
 The round **ebm-papst AxiRev 126** (Ø 126 mm) does not fit the screw holes of the original 119 mm fan. A 3D-printed adapter
-holds it on the shell of the ceramic core, using the four original screw holes: base (125 × 125 mm) and retainer clamp the fan
-by 0.2 mm, flat walls and two keys in its side notches keep it from turning when it reverses, and two cable slots match
-its wire exits. The adapter sits on foam rubber for vibration decoupling. The original fan screws are too short — use four
-**M4 × 75 mm hexagon socket head screws**. Still open: a professional 4-core cable with a plug-in connector to the
+holds it on the shell of the ceramic core, using the four original screw holes. It consists of a base (125 × 125 mm) and a
+retainer (126 × 126 mm) that holds the fan with eight flexing pressure points. Flat walls and two keys in the side notches
+keep the fan from turning when it reverses. The fan fits either way round, the cable slots are mirrored for that. The
+adapter sits on foam rubber for vibration decoupling. The original fan screws are too short — use four **M4 × 75 mm
+hexagon socket head screws** with washers. Still open: a professional 4-core cable with a plug-in connector to the
 **FAN** header (the fan has loose single wires), so the insert with the ceramic core can be pulled out of the wall
 housing for cleaning.
 
-![AxiRev 126 in the 3D-printed adapter](../../3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
-*AxiRev 126 in the 3D-printed adapter on the ceramic core (prototype print).*
+![AxiRev 126, retainer and base pulled apart](../../3D-Print/AxiRev126-Adapter/views/explosion.png)
+*Retainer, AxiRev 126 and base on the shell of the ceramic core (adapter version 6, CAD rendering).*
 
-OpenSCAD source and STLs: [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/) — dimensions, fan data,
+STLs and STEP file: [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/) — dimensions, fan data,
 orientation and assembly: [AxiRev 126 adapter](en_axirev126-adapter.md).
 
 ---

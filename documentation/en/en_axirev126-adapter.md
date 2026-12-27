@@ -10,8 +10,13 @@ four screw points of the old fan — with longer screws (**M4 × 75 mm, hexagon 
 Select the fan in the firmware with **Lüftertyp** = *ebm-papst AxiRev 126* — see
 [Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp) for the level profile and the PWM calibration.
 
-![AxiRev 126 in the 3D-printed adapter on the ceramic core](../../3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
-*AxiRev 126 in the adapter on the ceramic core (prototype print).*
+<p align="center">
+  <img src="../../3D-Print/AxiRev126-Adapter/views/montiert.png" width="38%" alt="CAD rendering: AxiRev 126 in the adapter on the shell of the ceramic core" />
+  <img src="../../3D-Print/AxiRev126-Adapter/views/explosion.png" width="60%" alt="CAD rendering: retainer with screws, AxiRev 126 and base pulled apart" />
+</p>
+<p align="center">
+  <em>Adapter version 6 (CAD rendering): assembled (left) and exploded (right).</em>
+</p>
 
 ---
 
@@ -21,14 +26,15 @@ All files are in [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapte
 
 | File | Content |
 | :--- | :--- |
-| `axirev126_adapter.scad` | Parametric OpenSCAD source (version 5.1) — all dimensions below are parameters |
-| `axirev126_base.stl` | Base part: floor plate, fan pocket, screw bosses, anti-rotation features |
-| `axirev126_retainer.stl` | Retainer (clamping plate) |
-| `axirev126_pad.stl` | Optional TPU decoupling plate under the base (not needed on a foam mount) |
-| `views/` | Rendered views (annotated top view, details, exploded view) |
+| `axirev126_base_v6.stl` | Base: floor plate, fan pocket, screw bosses, cable slots |
+| `axirev126_retainer_v6.stl` | Retainer with eight pressure points and two keys |
+| `axirev126_pad_v6.stl` | Optional TPU plate under the base (not needed on a foam mount) |
+| `axirev126_adapter_v6.step` | CAD model of the whole assembly for changes, with simplified fan, screws and shell |
+| `axirev126_adapter_v6_plans.pdf` | Overview with overall dimensions, shopping list and parts (German) |
+| `views/` | Pictures of this page |
 
-Render the STLs yourself: open the `.scad` in OpenSCAD, set `part` to `"base"`, `"retainer"` or `"pad"`, render (F6)
-and export as STL. `part = "assembly"` shows a preview of the whole stack with a fan dummy.
+The STLs are already in print orientation. To change the adapter, open the STEP file in a CAD program (e.g. FreeCAD or
+Fusion). The shell in it is only an approximation, its outer size and its opening are estimated.
 
 ---
 
@@ -36,62 +42,73 @@ and export as STL. `part = "assembly"` shows a preview of the whole stack with a
 
 Stack, seen from the shell of the ceramic core:
 
-1. **Foam rubber** (soft, insulating and sound-absorbing) — *or* the optional TPU plate `pad`
-2. **Base** — floor plate with the air opening, fan pocket, four screw bosses with ribs, anti-rotation walls and keys
+1. **Foam rubber** (soft, insulating and sound-absorbing) — *or* the optional TPU plate
+2. **Base** — floor plate with the air opening, fan pocket, four screw bosses with ribs, flat walls
 3. **AxiRev 126** — sits directly on the floor plate (no gaskets)
-4. **Retainer** — flat plate that presses the fan onto the floor plate
+4. **Retainer** — rests on the screw bosses and presses the fan onto the floor plate with eight pressure points
 
-All parts are held by the same four screws. The pocket is **0.2 mm lower than the fan** (26.2 mm vs. 26.4 mm), so the
-retainer always clamps the fan firmly. Vibration decoupling is done by the foam the adapter is mounted on, which is why the
-TPU gaskets of earlier versions were dropped.
+All parts are held by the same four screws.
 
-![Exploded view](../../3D-Print/AxiRev126-Adapter/views/12_explosion.png)
+![AxiRev 126 in the adapter, CAD view](../../3D-Print/AxiRev126-Adapter/views/zusammenbau.png)
+*Assembly in the shell of the ceramic core: retainer and base (blue), fan (black), TPU plate (orange).*
+
+### Clamping
+
+The pocket is **0.6 mm higher than the fan** (26.8 mm, fan measured at 26.2 mm). The screw force is therefore carried by
+the screw bosses and not by the fan housing. The retainer holds the fan with eight pressure points, 0.9 mm high, next to
+the screws: the plate flexes by **0.3 mm** and so takes up the height tolerance of the fan (data sheet: 26.4 ±0.3 mm).
+Vibration decoupling is done by the foam the adapter is mounted on.
 
 ### Anti-rotation
 
-The fan reverses its direction every 50–70 s in heat-recovery mode. So that the reaction torque cannot turn it in the
-pocket, the base copies the shape of its housing:
+The fan reverses its direction every 50–70 s in heat-recovery mode. Two features hold it against the reaction torque:
 
-- **Flats (top / bottom):** the AxiRev housing is flattened to 123 mm. The base has a straight wall at each flat
-  (0.2 mm clearance per side).
-- **Notches (left / right):** the housing has a 5 mm notch on each side (measured on the fan). A key on the floor plate
-  engages each notch.
+- **Flats (top / bottom):** the AxiRev housing is flattened to 123 mm. The base has a wall at each flat (0.25 mm
+  clearance per side) that follows its slight gable shape.
+- **Notches (left / right):** the housing has a 5 mm notch on each side (measured on the fan). A key on the **retainer**
+  engages each notch from above.
 
 This also fixes the position of the fan wires (see [Orientation & cable slots](#-orientation--cable-slots)).
 
-![Annotated top view of the base](../../3D-Print/AxiRev126-Adapter/views/01_draufsicht.png)
-*Top view of the base — light: floor plate, dark: section 5 mm above the floor.*
+![Annotated top view of base and retainer](../../3D-Print/AxiRev126-Adapter/views/draufsicht_en.png)
+*Base (dark: section 17 mm above the floor) and retainer seen from the fan side.*
 
 ---
 
-## 📐 Specification — Adapter (version 5.1)
+## 📐 Specification — Adapter (version 6)
 
-| Feature | Value | Parameter |
-| :--- | :--- | :--- |
-| Base, outside | **125 × 125 mm**, corner radius 1.5 mm | `recess_w`, `side_buffer`, `base_shrink` |
-| Base, height | **29.2 mm** (3.0 mm floor + 26.2 mm pocket) | `floor_t`, `fan_h`, `clamp` |
-| Fan pocket | Ø 127 mm (fan Ø 126 + 1 mm), height 26.2 mm | `fit_clear`, `clamp` |
-| Clamping | 0.2 mm (fan 26.4 mm, pocket 26.2 mm) | `clamp` |
-| Pocket wall | 2.4 mm, open at the notch sides (window ±15.9°) | `wall`, `min_wall` |
-| Flat walls (top / bottom) | at 123.4 mm, **0.8 mm** thick | `fan_flat`, `flat_clear` |
-| Keys (left / right) | 4.6 mm wide × 0.7 mm radial × 12 mm high | `notch_w`, `key_clear`, `notch_depth`, `key_gap`, `key_h` |
-| Cable slots | **−26° and −52°** (0° = 3 o'clock), 7 mm wide, full height, open at the top | `cable_angles`, `cable_w`, `fan_flipped` |
-| Slot −26° | open up to the window (no narrow ring stub) | `slot_merge` |
-| Air opening (floor plate) | Ø 116 mm — the fan's outer ring (inner Ø ≈ 118 mm) rests on the floor plate, which projects 1 mm further inwards | `bore_d` |
-| Screw holes | Ø 4.5 mm, pitch 104.8 mm (4400 series), bosses Ø 10 mm | `hole_d`, `hole_pitch`, `boss_d` |
-| Retainer | **128 × 128 × 3 mm**, opening Ø 118 mm | `retainer_t`, `airflow_d` |
-| TPU plate (optional) | 125 × 125 × 1.5 mm | `decouple_t` (0 = without) |
-| Base + retainer | 32.2 mm (+ foam or TPU plate) | — |
-| Screws | 4 × **M4 × 75 mm**, hexagon socket head (ISO 4762 / DIN 912) | — |
+| Feature | Value |
+| :--- | :--- |
+| Base, outside | **125 × 125 mm** inside the recess, up to **126 mm** above 12.5 mm height, corner radius 1.5 mm |
+| Base, height | **29.8 mm** (3.0 mm floor + 26.8 mm pocket) |
+| Fan pocket | Ø 127 mm (fan Ø 126 + 1 mm), lead-in chamfer at the top |
+| Clamping | 0.3 mm flex over eight pressure points (2.4 × 4 mm, 0.9 mm high) on the retainer |
+| Pocket wall | 2.4 mm, open at the notch sides |
+| Flat walls (top / bottom) | at 123.5 mm, **0.75 mm** thick, **1.25 mm** above 12.5 mm height |
+| Keys (left / right) | on the retainer, 4.6 mm wide × 0.9 mm radial × 5 mm long |
+| Cable slots | **±26°** (7 mm, open to the window) and **±51°** (9 mm), 0° = 3 o'clock, full height, open at the top |
+| Air opening | Ø 119 mm in base and retainer, chamfered towards the outside (Ø 122 / 121 mm) |
+| Screw holes | Ø 4.5 mm, pitch 104.8 mm (4400 series), bosses Ø 10 mm |
+| Retainer | **126 × 126 × 4 mm**, corner radius 3 mm (9 mm high with the keys) |
+| TPU plate (optional) | 125 × 125 × 1.5 mm, opening Ø 122 mm |
+| Base + retainer | 33.8 mm, with the TPU plate **35.3 mm** (+ foam) |
+| Screws | 4 × **M4 × 75 mm**, hexagon socket head (ISO 4762), with M4 washers (ISO 7089) |
 
 **Shell of the ceramic core:** square recess 130 × 130 mm, 12 mm deep.
 
 **Screws:** the stack is higher than the old fan (25 mm), so the original fan screws are too short. Use four
-**M4 × 75 mm screws with hexagon socket head** (cylinder head, e.g. ISO 4762 / DIN 912), galvanised or stainless steel.
+**M4 × 75 mm screws with hexagon socket head** (ISO 4762 / DIN 912) with washers, galvanised or stainless steel.
 
-**Material:** base and retainer in ASA or PETG (warm air, UV-stable enough), the optional plate in TPU 95A.
-**Print orientation:** all parts flat, the base with the floor plate down. The flat walls are 0.8 mm thick — print them
-with at least two perimeters (0.4 mm nozzle).
+### Print settings
+
+| Part | Material | Walls | Infill | Position on the print bed |
+| :--- | :--- | :--- | :--- | :--- |
+| Base | PETG or ASA | 3 | 30 % | floor plate down |
+| Retainer | PETG or ASA | 4 | 50 % | smooth outer side down, keys up |
+| TPU plate (optional) | TPU 95A | 3 | 20 % | flat |
+
+No supports are needed, the step to 126 mm in the base is a 45° slope. The lower part of the flat walls is only 0.75 mm
+thick, so the slicer has to fit two lines there (0.4 mm nozzle).
 
 ---
 
@@ -124,16 +141,18 @@ The AxiRev's four wires leave its housing in two channels on the **strut side** 
 about −26° and −52° when you look at the **rotor side** (magnet ring with the digits 1–22) — between 3 and 5 o'clock,
 with the flats at the top and bottom.
 
-The adapter is laid out for this orientation:
+The base has its cable slots mirrored above and below the centre. The fan therefore fits **either way round**, and a
+separate base for the turned fan is no longer needed:
 
-- **Rotor side up**, towards the retainer; the strut side with the label lies on the floor plate.
-- Flats at the top and bottom, notches left and right (on the keys).
-- The wires leave through the slots at −26° / −52°.
+- **Rotor side towards the retainer:** the wires leave through the slots at −26° / −51°.
+- **Strut side (type label) towards the retainer:** the wires leave through the slots at +26° / +51°.
 
-To mount the fan the other way round (label side towards the retainer), set `fan_flipped = true` — the cable slots are
-then mirrored to +26° / +52° — and render the base again.
+Either way, the flats belong at the top and bottom and the wires on the side with the four cable slots. So turn the fan
+over around its horizontal axis.
 
-![Cable slots with fan](../../3D-Print/AxiRev126-Adapter/views/06_detail_kabelschlitze.png)
+<img src="../../3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg" width="45%" alt="Photo: AxiRev 126 in the printed adapter, type label outside" />
+
+*Printed prototype of an earlier version, here with the type label towards the retainer.*
 
 ---
 
@@ -141,32 +160,28 @@ then mirrored to +26° / +52° — and render the base again.
 
 1. Glue or place the foam (or the TPU plate) on the shell of the ceramic core.
 2. Put the base on it, floor plate down.
-3. Insert the fan with the rotor side up: flats on the flat walls, notches on the keys, wires in the cable slots.
-4. Put the retainer on top and tighten the four M4 × 75 mm screws evenly until the retainer rests on the fan — do not overtighten,
-   the clamping is only 0.2 mm.
-5. Select **Lüftertyp** = *ebm-papst AxiRev 126*. If the device blows out during its supply phase, the fan has to be
-   turned over — do not swap the phase (see [Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)). With this
-   adapter that means a base rendered with `fan_flipped = true`, otherwise the wires no longer meet the cable slots.
+3. Insert the fan: flats on the flat walls, wires in the cable slots (see [Orientation](#-orientation--cable-slots)).
+4. Put the retainer on top with the keys down, so that they engage the two side notches of the fan.
+5. Tighten the four M4 × 75 mm screws with washers evenly and crosswise until the retainer rests on the screw bosses. Do
+   not tighten further, the clamping sets itself.
+6. Turn the impeller by hand: it has to run freely.
+7. Select **Lüftertyp** = *ebm-papst AxiRev 126*. If the device blows out during its supply phase, turn the fan over — do
+   not swap the phase (see [Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)). The base fits that way round too.
 
 ---
 
 ## ⚠️ Check before printing
 
-Values marked with `(!)` in the `.scad` are taken from the drawing or estimated — measure them:
+These values come from the drawing or from a single fan — measure them:
 
-| Parameter | Value | Why |
+| Dimension | Value in the model | Why |
 | :--- | :--- | :--- |
-| `notch_depth` | 1.4 mm | Depth of the side notches; the keys only engage 0.7 mm |
-| `fan_ring_id` | 118 mm | Inner edge of the fan's outer ring (only for the preview) |
-| `hole_pitch` | 104.8 mm | Screw pitch of the shell |
-| `recess_r` | 4 mm | Corner radius of the recess in the shell |
+| Height of the fan | 26.2 mm | Sets the height of the pressure points. With 26.1–26.7 mm the retainer flexes by 0.2–0.8 mm |
+| Depth of the side notches | 1.4 mm | The keys engage 0.9 mm |
+| Screw pitch of the shell | 104.8 mm | Has to match the screw holes of the shell |
+| Recess of the shell | 130 × 130 × 12 mm, corner radius 4 mm | The base only gets wider above 12.5 mm |
 
-**Limits of the 125 mm base:**
-
-- At the flats there is only 1 mm between the fan (61.5 mm from the centre) and the outer edge (62.5 mm) — the flat
-  walls cannot be thicker than 0.8 mm.
-- At the notch sides the fan (Ø 126) is 0.5 mm wider than the base; there is no pocket wall there, only the keys.
-- The retainer keeps its 128 mm: it sits above the recess of the shell.
+At the notch sides the fan (Ø 126 mm) is 0.5 mm wider than the lower part of the base, so there is no pocket wall there.
 
 ---
 
@@ -186,3 +201,6 @@ Values marked with `(!)` in the `.scad` are taken from the drawing or estimated 
 | 4 | Fan sits lowered in the recess; base 128 × 128 mm; TPU gaskets above and below the fan; one cable slot at −25° |
 | 5 | Base 125 × 125 mm; pocket 26.2 mm (clamps the fan by 0.2 mm); gaskets dropped; flat walls and keys against rotation; two cable slots at −26° / −52° |
 | 5.1 | Narrow ring stub between the window and the −26° cable slot removed |
+| 6 | Fan fits either way round (mirrored cable slots, ±26° / ±51°); retainer 126 × 126 × 4 mm with eight flexing pressure points; screw force on the bosses instead of the fan; keys on the retainer instead of the base; flat walls 1.25 mm at the top; air opening Ø 119 mm with chamfers; the source is a STEP file |
+
+The files of version 5.1 (OpenSCAD source, STLs, views) are in the [state before version 6](https://github.com/thomasengeroff-dotcom/VentoSync/tree/695929387f536b96d95fe79a571cf234a7307e8f/3D-Print/AxiRev126-Adapter).
