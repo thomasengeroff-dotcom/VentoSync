@@ -38,6 +38,7 @@
 #include "../components/ventilation_logic/summer_bypass.h"
 #include "../components/ventilation_logic/event_log.h"
 #include "../components/ventilation_logic/history.h"
+#include "../components/ventilation_logic/hrv_efficiency.h"
 #include "../components/ventilation_logic/fan_profile.h"
 #include "../components/ventilation_logic/room_settings.h"
 #include "../components/ventilation_group/ventilation_packet.h"
@@ -57,28 +58,134 @@
     return false;                                                              \
   }
 
+/// Runs heat recovery with 70 s per direction and a reading every 5 s.
+/// ntc(second of the 140 s cycle, supply phase first) = indoor NTC [°C].
+template<typename Ntc>
+int run_heat_recovery(ventosync::hrv::Calculator &calc, uint32_t &now, int cycles, Ntc ntc,
+                      float room = 21.75f, float outside = 10.0f, float flow = 17.0f) {
+  int results = 0;
+  for (int second = 0; second < cycles * 140; second += 5, now += 5000) {
+    ventosync::hrv::Sample s;
+    s.now_ms = now;
+    s.supply = second % 140 < 70;
+    s.heat_recovery = true;
+    s.phase_ms = 70000;
+    s.t_indoor_ntc = ntc(second % 140);
+    s.t_room = room;
+    s.t_outside = outside;
+    s.flow_m3h = flow;
+    results += calc.update(s);
+  }
+  return results;
+}
+
+// T-1: Heat recovery efficiency (hrv_efficiency.h)
 bool test_heat_recovery() {
-  // T_in=20, T_out=0, T_supply=16 -> Eff = (16-0)/(20-0) = 80%
-  float eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, 16.0f, 0.0f);
-  TEST_ASSERT(std::abs(eff - 80.0f) < 0.1f);
+  using namespace ventosync::hrv;
+  const auto near = [](float a, float b, float tol) { return std::abs(a - b) <= tol; };
 
-  // ΔT < 1 °C → 0 (Division-by-zero-Schutz)
-  eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, 16.0f, 20.0f);
-  TEST_ASSERT(eff == 0.0f);
+  // Area method: the window ends before the curve has settled.
+  for (const float tau : {5.0f, 12.5f, 25.0f}) {
+    const float rest = std::exp(-60.0f / tau);
+    const float area = tau * (1.0f - rest) - 60.0f * rest;
+    TEST_ASSERT(near(settling_time_constant(area, 1.0f - rest, 60.0f), tau, 0.2f));
+  }
 
-  // Ergebnis > 100 % (Sensor-Rauschen) → auf 100 % gekappt (Changelog:
-  // Clamping)
-  eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, 25.0f, 0.0f);
-  TEST_ASSERT(eff == 100.0f);
+  // Readings of a V-WRG at level 1 (2026-12-27, 10 °C outdoors, 21.75 °C room).
+  // Uncorrected they give 92.8 %, 1.5.0 showed 95 to 97 % and up to 100 % live.
+  static constexpr float MEASURED[] = {21.83f, 21.50f, 21.17f, 20.91f, 20.63f, 20.44f, 20.20f,
+                                       20.11f, 20.92f, 21.40f, 21.60f, 21.68f, 21.74f, 21.76f};
+  const auto measured = [](int second) {  // readings at 3, 13, ... 133 s
+    const float x = (static_cast<float>(second) + 137.0f) / 10.0f;
+    const int i = static_cast<int>(x);
+    const float f = x - static_cast<float>(i);
+    return MEASURED[i % 14] * (1.0f - f) + MEASURED[(i + 1) % 14] * f;
+  };
+  uint32_t now = UINT32_MAX - 200000u;  // millis() wraps during the run
+  {
+    Calculator calc;
+    TEST_ASSERT(std::isnan(calc.values().mean_pct));
+    TEST_ASSERT(run_heat_recovery(calc, now, 10, measured) == 10);
+    TEST_ASSERT(near(calc.values().phase_pct, 90.0f, 1.0f));
+    TEST_ASSERT(near(calc.values().mean_pct, 90.0f, 1.0f));
+    TEST_ASSERT(near(calc.values().supply_temp, 20.6f, 0.15f));
+    // 12.5 s; joining the few readings by straight lines makes it a bit longer.
+    TEST_ASSERT(near(calc.ntc_lag_s(), 12.5f, 3.0f));
 
-  // Negativer Wert → 0 % gekappt
-  eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, -5.0f, 0.0f);
-  TEST_ASSERT(eff == 0.0f);
+    // Leaving heat recovery clears the values once.
+    Sample off;
+    off.now_ms = now;
+    TEST_ASSERT(calc.update(off));
+    TEST_ASSERT(std::isnan(calc.values().mean_pct) && std::isnan(calc.values().supply_temp));
+    TEST_ASSERT(!calc.update(off));
+  }
 
+  // Known air temperature behind a lagging NTC: the supply air cools down from
+  // 95 % to 75 % within the phase (mean 85 %), also with heat outdoors.
+  for (const float outside : {0.0f, 35.0f}) {
+    for (const float lag : {5.0f, 12.5f, 20.0f}) {
+      Calculator calc;
+      const float room = 21.0f;
+      float ntc = room;
+      const auto lagging = [&](int second) {
+        const float reading = ntc;
+        for (int i = 0; i < 50; i++) {
+          const float t = static_cast<float>(second) + static_cast<float>(i) * 0.1f;
+          const float air = t < 70.0f ? outside + (0.95f - 0.20f * t / 70.0f) * (room - outside) : room;
+          ntc += (air - ntc) * 0.1f / lag;
+        }
+        return reading;
+      };
+      run_heat_recovery(calc, now, 30, lagging, room, outside);
+      TEST_ASSERT(near(calc.ntc_lag_s(), lag, 1.0f));
+      TEST_ASSERT(near(calc.values().mean_pct, 85.0f, 1.0f));
+      // Energy of the evaluated 65 s: rho * cp * V * dT * t
+      const float wh = 1.2f * 1005.0f * 17.0f / 3600.0f * 0.85f * (room - outside) * 65.0f / 3600.0f;
+      TEST_ASSERT(near(calc.values().energy_wh, wh, std::abs(wh) * 0.03f));
+    }
+  }
+
+  {  // The mean covers the last phases, the phase value only the last one.
+    Calculator calc;
+    const auto constant = [](float pct) { return [=](int) { return 20.0f * pct / 100.0f; }; };
+    run_heat_recovery(calc, now, 6, constant(60.0f), 20.0f, 0.0f);
+    run_heat_recovery(calc, now, 1, constant(80.0f), 20.0f, 0.0f);
+    TEST_ASSERT(near(calc.values().phase_pct, 80.0f, 0.1f));
+    TEST_ASSERT(near(calc.values().mean_pct, 64.0f, 0.1f));
+
+    // Implausible phase: supply temperature yes, efficiency no, the mean stays.
+    run_heat_recovery(calc, now, 1, constant(130.0f), 20.0f, 0.0f);
+    TEST_ASSERT(std::isnan(calc.values().phase_pct) && near(calc.values().mean_pct, 64.0f, 0.1f));
+    TEST_ASSERT(near(calc.values().supply_temp, 26.0f, 0.1f));
+
+    // Less than 2 K between indoors and outdoors: no efficiency, no old mean.
+    run_heat_recovery(calc, now, 1, constant(95.0f), 20.0f, 18.5f);
+    TEST_ASSERT(std::isnan(calc.values().phase_pct) && std::isnan(calc.values().mean_pct));
+    TEST_ASSERT(near(calc.values().supply_temp, 19.0f, 0.1f));
+
+    // A missing sensor clears the values.
+    run_heat_recovery(calc, now, 1, constant(80.0f), 20.0f, 0.0f);
+    TEST_ASSERT(near(calc.values().mean_pct, 80.0f, 0.1f));
+    TEST_ASSERT(run_heat_recovery(calc, now, 1, constant(80.0f), 20.0f, NAN) == 1);
+    TEST_ASSERT(std::isnan(calc.values().mean_pct) && std::isnan(calc.values().supply_temp));
+  }
+
+  {  // Phases with a gap or entered halfway are dropped.
+    Calculator calc;
+    int results = 0;
+    const auto phase = [&](int from, int to, int skip_from, int skip_to) {
+      for (int second = from; second <= to; second += 5, now += 5000) {
+        if (second >= skip_from && second < skip_to) continue;
+        results += calc.update({now, second < 70, true, 70000, 16.0f, 20.0f, 0.0f, 17.0f});
+      }
+    };
+    phase(40, 70, 0, 0);
+    TEST_ASSERT(results == 0);
+    phase(0, 70, 20, 45);
+    TEST_ASSERT(results == 0);
+    phase(0, 70, 0, 0);
+    TEST_ASSERT(results == 1 && near(calc.values().phase_pct, 80.0f, 0.1f));
+  }
   return true;
 }
 

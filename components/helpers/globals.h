@@ -75,6 +75,7 @@
 #include "esphome/components/ventilation_logic/auto_level.h"
 #include "esphome/components/ventilation_logic/summer_bypass.h"
 #include "esphome/components/ventilation_logic/frost_guard.h"
+#include "esphome/components/ventilation_logic/hrv_efficiency.h"
 
 // --- Constants ---------------------------------------------------------
 // Summer bypass thresholds: ventosync::summer (summer_bypass.h).
@@ -546,7 +547,7 @@ inline esphome::optional<float> filter_ntc_combined(int sensor_idx,
                                                      float ref_temp);
 
 /** @brief Calculates dynamic thermal wait time from cycle duration.
- *  Shared between filter_ntc_combined() and calculate_heat_recovery_efficiency(). */
+ *  Used by filter_ntc_combined(). */
 inline uint32_t calc_ntc_wait_ms(uint32_t cycle_ms);
 
 /** @brief Checks if a MAC matches this device. */

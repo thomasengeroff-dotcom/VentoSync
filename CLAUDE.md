@@ -386,7 +386,6 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`frost_helpers.h`** — Frost protection glue: room outdoor temperature, direction swap interval, short Stoßlüftung burst
 - **`ha_fan_helpers.h`** — HA Fan platform bridge, bidirectional state sync, and loopback suppression
 - **`health_helpers.h`** — System watchdog, loop freeze detection, boot diagnostics (reset reason, free heap)
-- **`hrv_efficiency.h`** — Real-time heat recovery calculation per cycle, sensible heat only (DIN EN 13141-8)
 - **`led_feedback.h`** — Original VentoMaxx panel LED control (PCA9685), dimming, diagnostic blinks
 - **`network_sync.h`** — ESP-NOW v18 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
 - **`system_boot_helpers.h`** — Low-level GPIO configuration, RF-switch antenna path activation, boot discovery
@@ -428,6 +427,9 @@ Complex YAML lambda logic is extracted into focused header files:
     `RemeasureGuard`; owns the `SUMMER_*` constants.
   - `frost_guard.h` (`ventosync::frost`): frost stages `Guard` (2 °C / −10 °C, hysteresis, 30 min hold) and
     `vent_swap_interval_ms()`, see *Frost protection* in the ESP-NOW section.
+  - `hrv_efficiency.h` (`ventosync::hrv`): heat recovery efficiency `Calculator` (per supply phase + mean of 5, sensible heat only). Fed
+    every 5 s with the **unfiltered** `ntc_innen_live` — never `temp_abluft_raw`, its `heartbeat: 30s` delays it by up to 30 s (read too
+    high until 1.5.0). The lag of the NTC is learned in the exhaust phase and removed instead of waiting.
   - `history.h` (`ventosync::history`): dashboard 24 h history `Recorder` (5-min averages, RAM ring buffer, `GET /history`).
   - `event_log.h` (`ventosync::events`): dashboard event log `Log` (100 entries, RAM only, never flash; `GET /log`) and `Watcher`
     (debounced state → events, fed by `WrgDashboard::watch_events_()`). A new `auto_status::Reason` needs a German text in

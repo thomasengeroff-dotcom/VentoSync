@@ -21,49 +21,13 @@
 // Description: Core ventilation math and logic implementation.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #include "ventilation_logic.h"
 
 #ifdef ESPHOME
 #include "esphome/core/log.h"
 #endif
-
-/**
- * @brief   Calculates Wärmerückgewinnung (heat recovery) efficiency.
- * @details η = (T_supply − T_outside) / (T_indoor − T_outside) × 100.
- * @return  Efficiency in [0, 100] %, or 0 if inputs are invalid.
- */
-float VentilationLogic::calculate_heat_recovery_efficiency(float t_raum, float t_zuluft, float t_aussen) {
-  // Guard against NaN from sensor read failures
-  if (std::isnan(t_raum) || std::isnan(t_zuluft) || std::isnan(t_aussen)) {
-#ifdef ESPHOME
-    ESP_LOGD("ventilation_logic", "WRG Math: NaN in (Room:%.1f, Zuluft:%.1f, Out:%.1f)", t_raum, t_zuluft, t_aussen);
-#endif
-    return 0.0f;
-  }
-
-  // Below this ΔT, sensor noise dominates → result is meaningless
-  static constexpr float kMinDeltaT = 2.0f;
-
-  const float delta_t = t_raum - t_aussen;
-  if (std::abs(delta_t) < kMinDeltaT) {
-#ifdef ESPHOME
-    ESP_LOGD("ventilation_logic", "WRG Math: DeltaT too small: %.2f (min: %.1f)", delta_t, kMinDeltaT);
-#endif
-    return 0.0f;
-  }
-
-  // η = (T_supply - T_outside) / (T_indoor - T_outside) × 100
-  const float efficiency = (t_zuluft - t_aussen) / delta_t * 100.0f;
-  const float result = std::clamp(efficiency, 0.0f, 100.0f);
-
-#ifdef ESPHOME
-  ESP_LOGD("ventilation_logic", "WRG Math: Calculated %.1f%% (raw: %.1f%%)", result, efficiency);
-#endif
-
-  return result;
-}
 
 /**
  * @brief   Determines if the manual speed slider is below the "off" threshold.

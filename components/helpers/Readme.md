@@ -15,7 +15,6 @@ This folder contains the modular C++ helper headers for the VentoSync firmware. 
 | **`frost_helpers.h`** | **Frost Protection Glue (1.3.0)**: Collects the lowest outdoor temperature of the room every 10 s, sets the direction swap interval in `Durchlüften` (device with the lowest ID) and shortens the `Stoßlüftung` burst. Decision logic: `frost_guard.h`. |
 | **`ha_fan_helpers.h`** | **Home Assistant Fan Bridge**: Bidirectional state translation and loopback-suppression between ESPHome and the HA Fan entity. |
 | **`health_helpers.h`** | **System Watchdog & Health**: Controller loop liveness monitoring, freeze detection, and boot diagnostics (reset reason, free heap). |
-| **`hrv_efficiency.h`** | **HRV Efficiency Engine**: Real-time heat recovery efficiency calculation (sensible heat only) per DIN EN 13141-8. |
 | **`led_feedback.h`** | **LED & Panel UI**: Controls the original VentoMaxx panel LEDs (PCA9685) with 10-level bar visualization, dimming, and Master LED diagnostic codes. |
 | **`network_sync.h`** | **Wireless Mesh (ESP-NOW v18, HMAC-authenticated)**: Low-latency peer discovery, peer cache (max. 10), room-level push-pull synchronization, and packet validation. |
 | **`system_boot_helpers.h`** | **Hardware Boot Sequence**: Low-level GPIO configuration, RF-switch antenna path activation, and early peripheral setup. |
