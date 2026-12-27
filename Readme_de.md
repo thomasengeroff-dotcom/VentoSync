@@ -145,7 +145,7 @@ VentoSync läuft auch ganz ohne Sensoren. Für die Regelung nach Luftqualität b
 > [!CAUTION]
 > **LEBENSGEFAHR (230 V Netzspannung):** Einbau und elektrischer Anschluss dürfen **ausnahmslos nur von einer qualifizierten Elektrofachkraft** durchgeführt werden. Vor dem Öffnen des Gehäuses den Leitungsschutzschalter ausschalten und die Spannungsfreiheit prüfen.
 
-1. **Platine besorgen.** Bei Interesse schreib mir an **<thomas@engeroff.net>**. Ob die Produktionsdaten der Platine offengelegt werden, ist noch nicht entschieden; Layout-PDF und Stückliste der PCB v1.0 liegen in [`EasyEDA-Pro/`](EasyEDA-Pro/).
+1. **Platine besorgen.** Bei Interesse stell mir auf GitHub eine **[Platinen-Anfrage](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_request.yml)** (kostenloses Konto nötig; Anfragen sind öffentlich, also bitte keine privaten Daten eintragen). Ob die Produktionsdaten der Platine offengelegt werden, ist noch nicht entschieden; Layout-PDF und Stückliste der PCB v1.0 liegen in [`EasyEDA-Pro/`](EasyEDA-Pro/).
 2. **Firmware installieren.** Bei abgeschalteter Netzspannung die Platine per USB-C an den Computer anschließen, den **[VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** in Chrome oder Edge öffnen, Platine und Sensoren auswählen und das WLAN eintragen. Kompilieren ist nicht nötig.
 3. **Einbauen lassen.** Die Elektrofachkraft setzt die Platine in das Originalgehäuse und schließt Lüfter, Bedienpanel und Netz an.
 4. **Einrichten.** Im Browser `http://<geräte-ip>/` öffnen. Der Einrichtungs-Assistent führt durch Raum, Geräte-ID, Richtung und Automatik.

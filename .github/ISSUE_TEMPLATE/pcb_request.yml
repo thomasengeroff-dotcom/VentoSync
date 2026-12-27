@@ -1,0 +1,53 @@
+name: PCB request / Platinen-Anfrage
+description: You would like to get a VentoSync PCB for your own units. / Du möchtest eine VentoSync-Platine für deine Geräte.
+title: "[PCB] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your interest! Deutsch oder Englisch, beides ist willkommen. I reply here in the issue.
+        Danke für dein Interesse! Ich antworte direkt hier im Issue.
+
+        > 🔓 **This request is public.** Please do not post private data (postal address, e-mail, phone number, payment details).
+        > **Diese Anfrage ist öffentlich.** Bitte keine privaten Daten eintragen (Anschrift, E-Mail, Telefonnummer, Zahlungsdaten).
+
+        > ⚠️ The PCB is connected to **230 V mains**. Installation must only be done by a qualified electrician.
+        > Die Platine hängt am **230-V-Netz**. Einbau nur durch eine Elektrofachkraft.
+  - type: input
+    id: unit
+    attributes:
+      label: Ventilation unit / Lüftungsgerät
+      placeholder: "VentoMaxx V-WRG …"
+    validations:
+      required: true
+  - type: input
+    id: quantity
+    attributes:
+      label: Number of PCBs / Anzahl Platinen
+      placeholder: "2"
+    validations:
+      required: true
+  - type: dropdown
+    id: sensors
+    attributes:
+      label: Sensors / Sensoren
+      description: "Which sensor for which room / Welcher Sensor für welchen Raum: [English](https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/en/en_pcb-and-sensor-boards.md) · [Deutsch](https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_pcb-and-sensor-boards.md)"
+      multiple: true
+      options:
+        - SCD43 (CO2)
+        - SGP41 + SHT45 (VOC / NOx)
+        - Radar (LD2450)
+        - No sensor board / Kein Sensorboard
+        - Not sure yet / Noch unklar
+  - type: input
+    id: country
+    attributes:
+      label: Country / Land
+      description: Country only, no address. / Nur das Land, keine Anschrift.
+      placeholder: "Deutschland"
+  - type: textarea
+    id: message
+    attributes:
+      label: Message / Nachricht
+      description: Questions, or anything else worth knowing. / Fragen oder was sonst wichtig ist.

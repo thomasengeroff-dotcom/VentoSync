@@ -20,7 +20,7 @@ Das Herzstück des Projekts ist eine eigens entwickelte Platine, die exakt in da
 ![VentoSync Platine v2.0 – 3D-Ansicht](../../EasyEDA-Pro/PCB%20Prototype%20Images/3D_PCB_VentoSync-v2_2026-10-10.webp)
 
 > [!TIP]
-> Wenn du Interesse an einer Platine für deine eigenen Geräte hast, kannst du mich gerne unter **<thomas@engeroff.net>** kontaktieren.
+> Wenn du Interesse an einer Platine für deine eigenen Geräte hast, stell mir gerne auf GitHub eine **[Platinen-Anfrage](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_request.yml)**. Du brauchst dafür ein kostenloses GitHub-Konto; Anfragen sind öffentlich, also bitte keine privaten Daten eintragen.
 > Bitte beachte, dass ich noch nicht entschieden habe, ob ich die PCB-Produktionsdaten als Open Source zur Verfügung stellen werde.
 
 ![PCB in Gehäuse mit Antenne](../../EasyEDA-Pro/PCB%20mounting/PCB-FAN-ANT-in-Gehäuse.jpg)
