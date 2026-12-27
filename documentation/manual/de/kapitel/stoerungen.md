@@ -29,6 +29,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Schwaches Signal, Abbrüche | Antennenstecker und Lage der Antenne prüfen lassen; sie darf nicht auf Metall liegen. |
 | Dashboard nicht erreichbar | IP-Adresse im Router nachsehen. Smartphone und Gerät müssen im selben Netz sein, nicht im Gäste-WLAN. |
 | Diagramme fehlen | Der Browser braucht dafür Internetzugang. Alles andere funktioniert ohne. |
+| Raumansicht bewegt sich nicht | Steht der Lüfter, steht auch die Luft im Bild. Sonst im Betriebssystem „Bewegung reduzieren“ ausschalten. |
 | Home Assistant ohne Backup neu eingerichtet, Gerät lehnt ab | Im Web-Dashboard unter *Gerätekonfiguration* auf *Home-Assistant-Schlüssel zurücksetzen* klicken, dann neu einbinden. |
 
 ## Mehrere Geräte {: #st-raum }

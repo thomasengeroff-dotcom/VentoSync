@@ -100,8 +100,8 @@ figcaption { font-size: 8pt; color: var(--text-leise); margin-top: 1.5mm; text-a
 .inhalt h1 { bookmark-level: none }
 .inhalt a { display: block; color: var(--text) }
 .inhalt a::after { content: leader(". ") target-counter(attr(href), page) }
-.inhalt .e1 { font-weight: 600; margin-top: 1.4mm }
-.inhalt .e2 { padding-left: 7mm; font-size: 8.9pt }
+.inhalt .e1 { font-weight: 600; margin-top: 1.1mm }
+.inhalt .e2 { padding-left: 7mm; font-size: 8.5pt }
 
 /* Heading that starts a new page: "## Titel {: #anker .neue-seite }" */
 .neue-seite { break-before: page; }

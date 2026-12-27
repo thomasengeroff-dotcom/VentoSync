@@ -8,34 +8,57 @@ Jedes Gerät hat eine eigene Bedienseite. Sie braucht nur einen Browser im selbe
 - `http://ventosync-xxxxxx.local/`, wobei `xxxxxx` die letzten sechs Stellen der MAC-Adresse sind
 - in Home Assistant auf der Geräteseite über den Link *Besuchen*
 
-<div class="zwei" markdown="1">
-<div markdown="1">
+![Startansicht auf dem Computer, mit Beispielwerten.](documentation/screenshots/wrg-dashboard1.png){: style="width:135mm" }
 
-![Raumansicht mit Luftstrom und Kennzahlen.](documentation/screenshots/wrg-dashboard1.png)
+## Raumansicht {: #raumansicht }
 
-</div>
-<div markdown="1">
+Oben steht im Klartext, was die Lüftung gerade tut und warum. Das Bild darunter zeigt den Raum im Schnitt: links draußen, in der
+Mitte die Wand mit bis zu sechs Geräten, rechts das Zimmer.
 
-![Verbundene Geräte, Ereignisprotokoll und Verlauf.](documentation/screenshots/wrg-dashboard2.png)
+- Der Luftstrom folgt den echten Werten jedes Geräts: Richtung, Temperatur (blau kalt, orange warm) und Lüfterstufe.
+- *Wechsel in* zählt die Sekunden bis zum nächsten Richtungswechsel.
+- Darunter stehen CO₂ im Raum, Wärmerückgewinnung, Temperatur der ankommenden Zuluft und Lüfterstufe. Kennzahlen ohne passenden
+  Sensor entfallen.
 
-</div>
-</div>
-
-## Aufbau {: #dashboard-aufbau }
+## Aufbau {: #dashboard-aufbau .neue-seite }
 
 | Bereich | Inhalt |
 |---|---|
 | Automatik-Status | was die Lüftung gerade tut und warum; darunter Hinweise wie Fenster offen, Urlaub, Restzeit |
-| Raumansicht | animierter Luftstrom aller Geräte des Raums, Zeit bis zum Richtungswechsel, die wichtigsten Kennzahlen |
+| [Raumansicht](#raumansicht) | animierter Luftstrom der Geräte im Raum und die wichtigsten Kennzahlen |
 | Gerät & System | Name, Raum, Phase, Firmware und Updates, WLAN-Signal, letzter Neustart, Filter |
 | Aktuelle Sensordaten | Temperaturen, Drehzahl, Luftrichtung, Wirkungsgrad |
 | Luftqualität | *Dieses Gerät*: eigene Messung. *Raum*: Werte, mit denen die Automatik rechnet |
 | Verbundene Geräte | alle anderen Geräte des Raums, mit Link auf deren Dashboard |
-| Ereignisprotokoll | die letzten 100 Ereignisse mit Uhrzeit, zum Beispiel Moduswechsel, Fenster offen, WLAN-Ausfall |
-| Verlauf | Diagramme live, über 6 oder 24 Stunden; *Excel herunterladen* speichert die Messwerte als Datei |
+| [Ereignisprotokoll](#ereignisprotokoll) | was zuletzt passiert ist, mit Uhrzeit |
+| Verlauf | Diagramme live, über 6 oder 24 Stunden; [Download für Excel](#excel) |
 | Einstellungen | zugeklappt; ein Klick auf die Überschrift öffnet sie |
 
-Verlauf und Ereignisprotokoll beginnen nach jedem Neustart neu. Nur für die Diagramme braucht der Browser Internetzugang.
+Nur für die Diagramme braucht der Browser Internetzugang.
+
+<div class="zwei" markdown="1">
+<div markdown="1">
+
+![Verbundene Geräte, Ereignisprotokoll und Verlauf.](documentation/screenshots/wrg-dashboard2.png){: style="width:84mm" }
+
+</div>
+<div markdown="1">
+
+![Ansicht auf dem Smartphone.](documentation/screenshots/dashboard-phone.png){: style="width:41mm" }
+
+</div>
+</div>
+
+## Ereignisprotokoll {: #ereignisprotokoll }
+
+Das Protokoll zeigt die letzten **100 Ereignisse**: Gerätestart, Wechsel der Betriebsart, Grund der Automatik, Fenster, Urlaubsmodus,
+Filterwechsel, WLAN-Ausfall und Geräte des Raums, die ausfallen oder zurückkommen. Nach einem Neustart beginnt es neu.
+
+## Messwerte für Excel herunterladen {: #excel }
+
+*Excel herunterladen* bei *Graphen & Verlauf* speichert die Messwerte der letzten **24 Stunden** als `.xlsx`-Datei, mit einem Wert je
+5 Minuten. Sie enthält auch Statistik, Ereignisse und Gerätedaten. Der Verlauf beginnt nach einem Neustart neu. Für längere Zeiträume
+eignet sich Home Assistant.
 
 ## Einstellungen ändern {: #dashboard-einstellungen }
 
