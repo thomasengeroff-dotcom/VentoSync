@@ -20,7 +20,7 @@ The heart of the project is a custom developed circuit board that fits perfectly
 ![VentoSync PCB v2.0 – 3D render](../../EasyEDA-Pro/PCB%20Prototype%20Images/3D_PCB_VentoSync-v2_2026-10-10.webp)
 
 > [!TIP]
-> If you are interested in obtaining a PCB for your own devices, please send me a **[PCB request](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_request.yml)** on GitHub. You need a free GitHub account; requests are public, so please leave out private data.
+> The PCB is a private prototype and is currently **not for sale**. You can tell me about your **[interest in the PCB](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml)** on GitHub. This is not an order; you need a free GitHub account, and the issue is public, so please leave out private data.
 > Please note that I have not yet decided whether the PCB production files will be made open source.
 
 ![PCB in Housing with Antenna](../../EasyEDA-Pro/PCB%20mounting/PCB-FAN-ANT-in-Gehäuse.jpg)
