@@ -22,7 +22,7 @@
 //              replay guard). No ESPHome dependencies — unit-tested natively.
 // Author:      Thomas Engeroff
 // Created:     2026-10-18
-// Modified:    2026-10-18
+// Modified:    2026-12-26
 // ==========================================================================
 #pragma once
 
@@ -32,10 +32,6 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-#if defined(ESP_PLATFORM)
-#include "mbedtls/md.h"
-#endif
 
 /// @file espnow_auth.h
 /// @brief Authenticated ESP-NOW frames (protocol v13).
@@ -61,10 +57,10 @@
 /// frame supersedes it. The expiry lets a device whose NVS was erased (USB
 /// flash, epoch restarts at 1) rejoin its room without rebooting the others.
 ///
-/// Implementation: on the device HmacSha256 uses mbedtls (hardware SHA on the
-/// ESP32-C6, already linked by ESP-IDF); the portable Sha256 below is the
-/// native unit-test implementation. self_test() checks either against
-/// RFC 4231 and is run before the first frame (fail closed).
+/// Implementation: the dependency-free Sha256 / HmacSha256 below, on the device
+/// and in the native unit tests (a frame needs about eight SHA-256 blocks).
+/// self_test() checks it against RFC 4231 and is run before the first frame
+/// (fail closed).
 namespace ventosync {
 namespace espnow_auth {
 
@@ -181,35 +177,7 @@ class Sha256 {
 // ---------------------------------------------------------------------------
 // HMAC-SHA256 (RFC 2104)
 // ---------------------------------------------------------------------------
-#if defined(ESP_PLATFORM)
-/// Device implementation: mbedtls (hardware-accelerated SHA-256). A setup
-/// error yields an all-zero digest, so tags never verify (fail closed).
-class HmacSha256 {
- public:
-  HmacSha256(const uint8_t *key, size_t key_len) {
-    mbedtls_md_init(&ctx_);
-    ok_ = mbedtls_md_setup(&ctx_, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 1) == 0 &&
-          mbedtls_md_hmac_starts(&ctx_, key, key_len) == 0;
-  }
-  ~HmacSha256() { mbedtls_md_free(&ctx_); }
-  HmacSha256(const HmacSha256 &) = delete;
-  HmacSha256 &operator=(const HmacSha256 &) = delete;
-
-  void update(const uint8_t *data, size_t len) {
-    if (ok_) ok_ = mbedtls_md_hmac_update(&ctx_, data, len) == 0;
-  }
-
-  void finish(Digest &out) {
-    out.fill(0);
-    if (!ok_ || mbedtls_md_hmac_finish(&ctx_, out.data()) != 0) out.fill(0);
-  }
-
- private:
-  mbedtls_md_context_t ctx_;
-  bool ok_ = false;
-};
-#else
-/// Portable implementation (native unit tests), keys of any length.
+/// Keys of any length.
 class HmacSha256 {
  public:
   HmacSha256(const uint8_t *key, size_t key_len) {
@@ -246,11 +214,10 @@ class HmacSha256 {
   uint8_t ipad_[64];
   uint8_t opad_[64];
 };
-#endif
 
 /**
  * @brief   Known-answer test of HmacSha256 (RFC 4231 test case 2).
- * @return  true if the active implementation (mbedtls or portable) is correct.
+ * @return  true if the implementation is correct on this target.
  */
 inline bool self_test() {
   static constexpr uint8_t EXPECTED[DIGEST_SIZE] = {

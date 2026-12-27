@@ -110,18 +110,20 @@ TLS, ESP-NOW, Web-Dashboard). Sensoren wegzulassen löst das Problem daher nicht
 | `nvs` | 448 KB | **64 KB** |
 
 64 KB NVS (16 Seiten) reichen für die VentoSync-Einstellungen (WLAN, Konfiguration, wiederhergestellte Entitäten,
-Filterstunden) problemlos. Zusätzlich setzt das Paket drei verlustfreie Größenoptimierungen:
+Filterstunden) problemlos. Zusätzlich setzt das Paket vier Größenoptimierungen:
 
 - `CONFIG_BT_LE_50_FEATURE_SUPPORT: n` – ESPHome nutzt nur die Legacy-API (BLE 4.2) für Scan und Verbindungen,
   der Code für BLE-5.0-Extended-Advertising ist Ballast.
 - `assertion_level: SILENT` – Assertions brechen weiterhin ab, aber ohne Datei-/Zeilen-Strings.
 - `logger: level: INFO` – DEBUG-Logstrings werden nicht einkompiliert.
+- `log_level: NONE` (seit 1.2.1) – die Logmeldungen von ESP-IDF selbst (Treiber, WLAN, Bluetooth-Stack) entfallen, das spart
+  ca. 120 KB. ESPHome und VentoSync loggen weiter wie gewohnt.
 
-Ergebnis (komplette Variante inkl. Schalter und Dashboard-Toggle): **2.024.048 B von 2.031.616 B → ca. 7 KB Reserve (99,6 %, 1.2.0 mit ESPHome 2026.11.2; 0.10.56 mit 2026.10.0: 1.988.608 B; 0.10.50: 1.989.418 B; 0.10.49 mit 2026.9.1: 2.003.762 B).**
+Ergebnis (komplette Variante inkl. Schalter und Dashboard-Toggle): **1.921.248 B von 2.031.616 B → ca. 108 KB Reserve (94,6 %, 1.2.1 mit ESPHome 2026.12.2; 1.2.0 mit 2026.11.2: 2.024.048 B; 0.10.56 mit 2026.10.0: 1.988.608 B; 0.10.50: 1.989.418 B; 0.10.49 mit 2026.9.1: 2.003.762 B).**
 
 ### Konsequenzen
 
-- ⚠️ **Wenig Reserve.** Ein neues ESPHome-Release oder ein zusätzliches Paket kann die Partition sprengen. Die CI
+- ⚠️ **Begrenzte Reserve.** Ein neues ESPHome-Release oder ein zusätzliches Paket kann die Partition sprengen. Die CI
   baut diese Variante erst **nach dem Merge** in `master`, nicht bei Pull Requests – bei Änderungen, die Code
   hinzufügen, also lokal kompilieren. Der Build schlägt mit `All app partitions are too small` fehl, sobald sie
   nicht mehr passt.
@@ -224,7 +226,7 @@ per USB neu zu flashen. Mit einem 8-MB-Modul wäre es möglich – siehe
 
 **Gibt es eine Variante für PCB v2.0 oder mit Sensoren?**
 Noch nicht. Das Paket ist platinenunabhängig (`bluetooth_proxy: !include
-packages/integration/bluetooth_proxy.yaml`), aber jedes Sensorpaket verkleinert die ~7 KB Reserve. Vor dem Einsatz
+packages/integration/bluetooth_proxy.yaml`), aber jedes Sensorpaket verkleinert die ~108 KB Reserve. Vor dem Einsatz
 einen Build testen.
 
 **Wie viel RAM braucht er?**

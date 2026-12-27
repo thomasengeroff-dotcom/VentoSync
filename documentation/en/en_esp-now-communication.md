@@ -99,7 +99,7 @@ Since 0.10.43 (protocol v13) every ESP-NOW frame is **authenticated** with a roo
 * **Entering the room key**: the web dashboard uses plain HTTP, so someone who already records the traffic of your network can read the key at that moment.
 * **Replay window after silence or reboot**: the replay memory lives in RAM. After a device reboots — or after a sender was silent for longer than the replay expiry (15 minutes; the ESP-NOW sync interval is limited to 5 min since *1.0.0*, so two heartbeats always fit in) — the first frame of each sender is accepted even if it is an old recording; the sender's next genuine frame (next heartbeat) supersedes it. The expiry lets a device whose flash was erased (USB flash, counter restarts) rejoin its room without rebooting the others; until then its frames are dropped.
 * **All devices of a room need the same key** — devices with another key ignore each other (log: *bad tag*). Neighbouring VentoSync installations with their own key are therefore separated by more than just the Floor/Room ID.
-* **Why not ESP-NOW's built-in encryption?** ESPHome (checked up to 2026.11.2) always adds peers unencrypted, the built-in encryption only covers unicast (discovery and, without known peers, status requests are broadcasts) and is limited to a few encrypted peers.
+* **Why not ESP-NOW's built-in encryption?** ESPHome (checked up to 2026.12.2) always adds peers unencrypted, the built-in encryption only covers unicast (discovery and, without known peers, status requests are broadcasts) and is limited to a few encrypted peers.
 
 ---
 

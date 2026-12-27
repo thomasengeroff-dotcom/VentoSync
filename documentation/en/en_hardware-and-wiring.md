@@ -84,6 +84,7 @@ the original fan, levels 7–10 up to 4200 rpm — today's level 10 was level 8 
 - **12 V supply:** the fan runs only on the 12 V from the Traco power supply. With the board powered over USB alone the
   firmware runs, but the fan stands still.
 - **Direction:** if the device blows out during its supply phase, turn the fan over in the housing — do not swap the phase.
+  The 3D-printed adapter (version 6 and later) fits either way round.
 - **Mounting:** the AxiRev (Ø 126 mm) needs an adapter in the VentoMaxx housing — a 3D-printable one is in
   [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/), see [AxiRev 126 adapter](en_axirev126-adapter.md).
 

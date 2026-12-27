@@ -12,6 +12,13 @@
 [Does it fit?](#does-it-fit-my-ventilation) · [Features](#what-can-ventosync-do) · [Sensors](#which-sensor-for-which-room) · [Get started](#getting-started) · [FAQ](#frequently-asked-questions) · [All guides](#all-guides)
 
 <p align="center">
+  <a href="documentation/video/VentoSync-Erklaervideo.mp4"><img src="documentation/video/VentoSync-Erklaervideo.jpg" width="80%" alt="Play the explainer video: VentoSync in just over two minutes" /></a>
+</p>
+<p align="center">
+  <em>▶️ <a href="documentation/video/VentoSync-Erklaervideo.mp4">Watch the explainer video</a>: VentoSync in just over two minutes (spoken in German).</em>
+</p>
+
+<p align="center">
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB.jpg" width="48%" alt="VentoSync PCB in VentoMaxx V-WRG housing" />
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB_Radarsensor.jpg" width="48%" alt="VentoSync PCB with mmWave radar sensor in VentoMaxx V-WRG housing" />
 </p>
@@ -34,6 +41,21 @@ VentoSync replaces the control unit of VentoMaxx V-WRG heat recovery ventilation
 | **Other decentralized units** with a reversible 12 V fan (3-pin or 4-pin PWM) | ⚠️ In principle yes, but board dimensions and control panel need to be adapted. |
 
 **You need:** one VentoSync board per ventilation unit, Wi-Fi for the setup, the dashboard and Home Assistant, and a **qualified electrician** for the installation (230 V). A sensor board, a radar sensor and Home Assistant are optional. The user interface (dashboard, Home Assistant entities) is in German for now.
+
+### Alternative fan: ebm-papst AxiRev 126
+
+The original fan can stay. If you want to replace it, you can install the **ebm-papst AxiRev 126**, which reports its speed through a tacho signal. It is round and does not fit the existing screw holes, so there is a 3D-printed adapter for it.
+
+<p align="center">
+  <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 in the 3D-printed adapter on the shell of the ceramic core" />
+  <img src="3D-Print/AxiRev126-Adapter/views/explosion.png" width="40%" alt="Retainer with four screws, AxiRev 126 and base pulled apart" />
+  <img src="3D-Print/AxiRev126-Adapter/views/zusammenbau.png" width="34%" alt="CAD view of the assembled adapter" />
+</p>
+<p align="center">
+  <em>Version 6 of the adapter as a CAD rendering: assembled (left), exploded (middle) and as a CAD view (right).</em>
+</p>
+
+👉 Print files, dimensions and assembly: **[AxiRev 126 adapter](documentation/en/en_axirev126-adapter.md)**
 
 ## What can VentoSync do?
 
@@ -122,6 +144,15 @@ VentoSync also works without any sensors. For air-quality control, each room get
 4. **Set it up.** Open `http://<device-ip>/` in the browser. The setup wizard guides you through room, device ID, direction and automatic mode.
 5. **Optional: Home Assistant.** The unit is discovered automatically, there is no key to type in.
 
+<p align="center">
+  <img src="documentation/screenshots/web-installer-page-en.png" alt="Web installer: choosing board and sensors" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-4-wifi.png" alt="Installation dialog: choosing the Wi-Fi and entering the password" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-5-connected.png" alt="Installation dialog: the unit is connected to the Wi-Fi" width="32%" />
+</p>
+<p align="center">
+  <em>Installing the firmware in the browser: choose board and sensors, enter your Wi-Fi, open the dashboard with “Visit Device”. <a href="documentation/en/en_installation-and-setup.md#install-in-the-browser-recommended">All steps with pictures</a></em>
+</p>
+
 👉 Step by step, with wiring, updates and security: **[Installation & Setup](documentation/en/en_installation-and-setup.md)**
 
 ## Frequently asked questions
@@ -136,7 +167,7 @@ No. The web dashboard covers the CO2/VOC automatic, all manual modes, updates an
 <details>
 <summary><strong>What happens if the Wi-Fi or router fails?</strong></summary>
 
-The ventilation keeps running. The units of a room talk directly to each other, and the control panel works independently of the Wi-Fi. While the Wi-Fi is missing, however, each unit briefly restarts about every 5 minutes and then takes over the state of the room again. [More about ESP-NOW](documentation/en/en_esp-now-communication.md)
+The ventilation keeps running. The units of a room talk directly to each other, and the control panel works independently of the Wi-Fi. Each unit reconnects by itself as soon as the Wi-Fi is back. Only Home Assistant, the web dashboard and updates are unavailable in the meantime. (Versions 1.1.5 to 1.2.1 restart about every 5 minutes during an outage; fixed in 1.2.2.) [More about ESP-NOW](documentation/en/en_esp-now-communication.md)
 
 </details>
 

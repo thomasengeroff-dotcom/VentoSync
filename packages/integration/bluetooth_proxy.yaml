@@ -31,10 +31,11 @@
 #                - switches to partitions_4mb_btproxy.csv (2 × 1.94 MB app,
 #                  64 KB NVS) → first flash over USB, NVS is lost,
 #                - disables the unused BLE 5.0 host code, silences
-#                  assertions and lowers the log level to INFO.
+#                  assertions and ESP-IDF log messages and lowers the log level
+#                  to INFO.
 #              Measured with ventosync_nosensor_btproxy.yaml (ESPHome
-#              2026.11.2, 1.2.0): 2,024,048 B of the 2,031,616 B app
-#              partition — only ~7 KB headroom.
+#              2026.12.2, 1.2.1): 1,921,248 B of the 2,031,616 B app
+#              partition — ~108 KB headroom.
 #              Only use it with the nosensor variant; sensor packages or a
 #              newer ESPHome release can exceed the partition.
 #
@@ -53,6 +54,10 @@ esp32:
   # Path is relative to the variant YAML (repository root).
   partitions: packages/board/partitions_4mb_btproxy.csv
   framework:
+    # No ESP-IDF log strings: ESP-IDF 6 made the image larger than the partition,
+    # this frees ~120 KB. Lost are only messages of ESP-IDF itself (drivers,
+    # Wi-Fi, Bluedroid); ESPHome and VentoSync still log as set below.
+    log_level: NONE
     advanced:
       # Keep assertion checks, drop their file/line strings (flash).
       assertion_level: SILENT

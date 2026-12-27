@@ -25,7 +25,7 @@ contributions are all welcome. This guide explains how to get a change merged qu
 # Python 3.12–3.15, ESPHome pinned to the CI version (ESPHOME_VERSION in .github/workflows/build.yaml)
 python3 -m venv venv
 source venv/bin/activate
-pip install esphome==2026.11.2
+pip install esphome==2026.12.2
 
 # Secrets: copy the template and fill in your own values (secrets.yaml is gitignored)
 cp secrets_example.yaml secrets.yaml

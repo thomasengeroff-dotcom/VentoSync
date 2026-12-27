@@ -8,7 +8,7 @@ and replaces the proprietary VentoMaxx control unit entirely.
 
 **Key facts:**
 
-- Platform: ESP32-C6 (RISC-V), ESPHome `2026.11.2`
+- Platform: ESP32-C6 (RISC-V), ESPHome `2026.12.2`
 - Hardware: Custom PCB with Traco power supply, MCP23017 GPIO expander, PCA9685 LED driver
 - Sensors: Sensirion **SCD43** (CO2 / temperature / humidity) or **SGP41 + SHT45** board (VOC / NOx / temperature / humidity), BMP390 (pressure, board temperature),
   2× NTC thermistors, HLK-LD2450 (mmWave radar).
@@ -44,7 +44,7 @@ and replaces the proprietary VentoMaxx control unit entirely.
 
 ```text
 VentoSync/
-├── 3D-Print/                  # 3D-printable parts (AxiRev 126 fan adapter: OpenSCAD source, STLs, rendered views)
+├── 3D-Print/                  # 3D-printable parts (AxiRev 126 fan adapter: STLs, STEP model, plans PDF, pictures)
 ├── .github/                   # CI/CD workflows (build, lint, codeql, security, version-guard), scripts/, variants.json
 ├── components/                # Custom ESPHome C++ external components & helper libraries
 │   ├── helpers/               # Modular C++ headers included by the YAML lambdas (see list below)
@@ -57,7 +57,8 @@ VentoSync/
 │   ├── checks/                # Dated hardware reviews (BOM, schematic)
 │   ├── ha-docs/               # Docusaurus documentation site
 │   ├── datasheets/            # Component PDF datasheets
-│   └── screenshots/           # UI & dashboard screenshots
+│   ├── screenshots/           # UI & dashboard screenshots
+│   └── video/                 # Explainer video (German) and its preview image, linked at the top of both READMEs
 ├── EasyEDA-Pro/               # PCB documentation (layout PDF, BOM, datasheets, photos; no Gerber files)
 ├── ESPHome-VentoMaxx-Analyser/# Hardware analysis & PWM oscilloscope verification tools
 ├── ha_integration_example/    # Home Assistant dashboard templates & master-node configs
@@ -126,7 +127,8 @@ compilation in `globals.h`; substitutions control which entities are visible in 
 - **Bluetooth proxy** (`packages/integration/bluetooth_proxy.yaml`, only in `ventosync_nosensor_btproxy.yaml`): the BLE stack
   (~610 KB) does not fit ESPHome's default 4 MB layout, so the package sets `esp32: partitions:
   packages/board/partitions_4mb_btproxy.csv` (2 × 0x1F0000 app, 64 KB NVS), BLE 5.0 off, `assertion_level: SILENT`,
-  logger INFO. Image 2,024,048 / 2,031,616 B (**only ~7 KB headroom**, 1.2.0 / ESPHome 2026.11.2) — CI compiles it only after the merge (PRs build
+  logger INFO, ESP-IDF `log_level: NONE` (saves ~120 KB; without it the image does not fit since ESP-IDF 6). Image
+  1,921,248 / 2,031,616 B (~108 KB headroom, 1.2.1 / ESPHome 2026.12.2) — CI compiles it only after the merge (PRs build
   `ventosync-full` and `ventosync-v2-sgp41`), so check the size locally (`esphome compile ventosync_nosensor_btproxy.yaml`) when a change adds code. Switching a device to it
   needs a **USB flash** (partition table, NVS lost); back to a standard variant works over OTA. BLE is off after boot,
   switch `bt_proxy_switch` ("Bluetooth Proxy", per device, also in the web dashboard). Do not add it to other variants
@@ -195,7 +197,7 @@ node --test tests/dashboard/page.test.mjs
 python3 -m unittest discover tests/python
 ```
 
-Always validate before uploading. CI pins ESPHome to `2026.11.2` (needs Python 3.12–3.15) — use the same version
+Always validate before uploading. CI pins ESPHome to `2026.12.2` (needs Python 3.12–3.15) — use the same version
 locally; `upload_all.sh` aborts on a mismatch (override `ALLOW_ESPHOME_MISMATCH=1`).
 **ESPHome upgrade:** change `ESPHOME_VERSION` in `.github/workflows/build.yaml`, `.github/workflows/lint.yaml` and
 `upload_all.sh`, plus the version in this file and in `de_/en_build-from-source.md`; validate all variants (see `lint.yaml`).
@@ -251,8 +253,8 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   (CI: repository secret `ESPNOW_KEY`, required for release builds). `epoch` is persisted once per boot (ESPHome
   preference `ventosync_espnow_tx_epoch`); the `ReplayGuard` (RAM, 16 senders) forgets a sender after
   `replay_expiry_ms()` = max(15 min, 2 × sync interval) without an accepted frame — never a fixed value below two
-  heartbeats, or replays pass in every silent gap. HMAC on the device = mbedtls (`#if ESP_PLATFORM`), the portable
-  SHA-256 is the native test implementation; `self_test()` (RFC 4231) gates ESP-NOW at runtime. The pre-queue
+  heartbeats, or replays pass in every silent gap. HMAC / SHA-256 are the dependency-free implementation of the
+  header on the device and in the tests (ESP-IDF 6 removed the mbedtls HMAC API); `self_test()` (RFC 4231) gates ESP-NOW at runtime. The pre-queue
   duplicate guard in `handle_espnow_receive()` hashes the whole frame (counter makes genuine frames unique).
   Not encrypted — payloads stay readable; the default key in the releases is extractable.
 - **Own room key** (1.2.0, `room_key.h`, `ventosync::room_key`): `room_key_text` (dashboard / wizard, internal, write-only: never
@@ -504,7 +506,8 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   peer → held reading (`get_effective_temperatures()`); until 0.11.0 the BMP390 was used and kept the summer bypass on.
 - **No power-off / sleep state:** `system_on`, the Wi-Fi-off long press and `system_sleep` were removed in 0.10.26
   (rev. 1 PCB cannot wake from deep sleep). `api.reboot_timeout: 0s` keeps standalone devices (no HA client) from
-  rebooting every 15 min. The Power button toggles `Aus` ↔ `last_active_mode_index`.
+  rebooting every 15 min; `wifi.reboot_timeout` and `mqtt.reboot_timeout` are `0s` for the same reason (since ESPHome 2026.11 the
+  Wi-Fi timeout also fires with a fallback hotspot: 1.1.5–1.2.1 rebooted every 5 min without Wi-Fi). The Power button toggles `Aus` ↔ `last_active_mode_index`.
 - **Vacation mode is led by the Master:** only device ID 1 (or a device without a reachable Master) snapshots,
   applies and restores (`vacation_is_room_leader()`); `vacation_state` (NVS) makes repeated calls idempotent.
   `vacation_sync_with_ha()` compares it with the HA helper every second, after a boot once the room answered
@@ -575,7 +578,7 @@ Triggered on push and pull request to `master`:
     `ventosync-v2-sgp41`** (PCB v2.0 board package + the only variant with the SGP41/SHT45 drivers); the size-critical
     Bluetooth proxy image is compiled only after the merge — compile it locally when a change adds code. Push to
     `master` / `workflow_dispatch` build all
-    variants (incl. the generated `nosensor-mqtt`), ESPHome pinned to `2026.11.2`, secret-free OTA configs. The release
+    variants (incl. the generated `nosensor-mqtt`), ESPHome pinned to `2026.12.2`, secret-free OTA configs. The release
     job needs all builds. Check names stay `Build <name>` — renaming a variant changes a required check.
   - *Create Release* (push to `master`, or `workflow_dispatch` with `force_release: true`): tag
     `v<version.json>`, `.ota.bin`, `.factory.bin`, `manifest-<variant>.json`; release notes = first section

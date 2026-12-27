@@ -53,26 +53,71 @@ Connect the fan cable to the dedicated **FAN** header on the PCB. The PCB suppor
 ### AxiRev 126 Fan Adapter (3D Print)
 
 The round **ebm-papst AxiRev 126** (Ø 126 mm) does not fit the screw holes of the original 119 mm fan. A 3D-printed adapter
-holds it on the shell of the ceramic core, using the four original screw holes: base (125 × 125 mm) and retainer clamp the fan
-by 0.2 mm, flat walls and two keys in its side notches keep it from turning when it reverses, and two cable slots match
-its wire exits. The adapter sits on foam rubber for vibration decoupling. The original fan screws are too short — use four
-**M4 × 75 mm hexagon socket head screws**. Still open: a professional 4-core cable with a plug-in connector to the
+holds it on the shell of the ceramic core, using the four original screw holes. It consists of a base (125 × 125 mm) and a
+retainer (126 × 126 mm) that holds the fan with eight flexing pressure points. Flat walls and two keys in the side notches
+keep the fan from turning when it reverses. The fan fits either way round, the cable slots are mirrored for that. The
+adapter sits on foam rubber for vibration decoupling. The original fan screws are too short — use four **M4 × 75 mm
+hexagon socket head screws** with washers. Still open: a professional 4-core cable with a plug-in connector to the
 **FAN** header (the fan has loose single wires), so the insert with the ceramic core can be pulled out of the wall
 housing for cleaning.
 
-![AxiRev 126 in the 3D-printed adapter](../../3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
-*AxiRev 126 in the 3D-printed adapter on the ceramic core (prototype print).*
+![AxiRev 126, retainer and base pulled apart](../../3D-Print/AxiRev126-Adapter/views/explosion.png)
+*Retainer, AxiRev 126 and base on the shell of the ceramic core (adapter version 6, CAD rendering).*
 
-OpenSCAD source and STLs: [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/) — dimensions, fan data,
+STLs and STEP file: [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/) — dimensions, fan data,
 orientation and assembly: [AxiRev 126 adapter](en_axirev126-adapter.md).
 
 ---
 
 ## ⚡ Initial Flashing & Provisioning
 
-**The easy way — in the browser, nothing to compile:** open the [VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/) in Chrome or Edge on a computer, **switch off the mains**, connect the board with a USB-C cable, choose board and sensors, *Connect and install*, then enter your Wi-Fi in the same dialog. *Visit Device* opens the web dashboard with the setup wizard. Existing devices do not need this page (it deletes their settings).
+### Install in the browser (recommended)
 
-**With your own build:**
+The **[VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** writes the ready-made firmware over USB. Nothing to compile, no extra program.
+
+> [!CAUTION]
+> **Switch off the mains.** The board must not be connected to 230 V while it is plugged into the computer. USB power is enough for the installation.
+
+**You need:** a computer with Chrome or Edge, a USB-C cable that also carries data, and your Wi-Fi password.
+
+**Is VentoSync already running on the unit?** Then use the [update](#-ota-updates--home-assistant-integration) in Home Assistant or the web dashboard. The web installer is meant for the first installation, which deletes all settings of the unit.
+
+1. Connect the board to the computer by USB-C and open the [web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/).
+2. Choose your board and the connected sensors and click *Connect and install*.
+
+<p align="center">
+  <img src="../screenshots/web-installer-page-en.png" alt="Web installer: choose board and sensors, then install" width="55%" />
+</p>
+
+3. Select the port *USB JTAG/serial debug unit* in the browser window and confirm.
+4. Click *Install VentoSync*, tick *Erase device* for a first installation, then *Next* and *Install*. Writing takes about two minutes. Keep the page visible and the cable plugged in.
+
+<p align="center">
+  <img src="../screenshots/web-installer-dialog-1-install.png" alt="Installation dialog: Install VentoSync" width="32%" />
+  <img src="../screenshots/web-installer-dialog-2-erase.png" alt="Installation dialog: Erase device ticked" width="32%" />
+  <img src="../screenshots/web-installer-dialog-3-progress.png" alt="Installation dialog: progress" width="32%" />
+</p>
+
+5. After *Installation complete!* click *Next*, choose your Wi-Fi, enter the password and click *Connect*. If the menu appears instead, choose *Connect to Wi-Fi* there.
+6. *Visit Device* opens the web dashboard. Its [setup wizard](en_local-web-dashboard.md) (German) guides you through room, device ID, direction and automatic mode. *Add to Home Assistant* is optional, Home Assistant also discovers the unit by itself.
+
+<p align="center">
+  <img src="../screenshots/web-installer-dialog-4-wifi.png" alt="Installation dialog: choosing the Wi-Fi and entering the password" width="40%" />
+  <img src="../screenshots/web-installer-dialog-5-connected.png" alt="Installation dialog: unit connected, Visit Device opens the dashboard" width="40%" />
+</p>
+
+*The pictures show the user interface with example data.*
+
+**If something does not work:**
+
+| Problem | Solution |
+| :--- | :--- |
+| No port is shown | Try another USB-C cable, many only charge. On PCB v1.0 you can also hold the **BOOT** button of the XIAO module, plug in the cable and release it. |
+| “This browser cannot access USB devices” | Open the page in Chrome or Edge on a computer. |
+| Error message that the port is not ready | Close other programs that use the port (e.g. ESPHome logs or a serial terminal) and connect again. |
+| The Wi-Fi could not be entered in the dialog | The unit opens its own hotspot “ventosync Hotspot” (password `ventosync`), see *Initial Provisioning (Captive Portal)* below. |
+
+### With your own build
 
 1. **Prepare Firmware**: Compile the firmware with your own Wi-Fi settings (using `secrets.yaml`, template `secrets_example.yaml`). Since 0.10.43 it also needs `espnow_key` — the same room key on every device of a room (see *ESP-NOW Security* below).
 2. **Initial Flash**: Flash the ESP32-C6 initially via USB with the VentoSync firmware using the ESPHome dashboard or ESPHome CLI command (example: full variant for PCB v1.0 — use the YAML file that matches your board and sensors):

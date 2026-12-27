@@ -21,7 +21,7 @@ wifi:
   id: wifi_component
   fast_connect: true
   output_power: 20.0dB
-  reboot_timeout: 5min
+  reboot_timeout: 0s # see esp32c6_common.yaml
   min_auth_mode: WPA2
   power_save_mode: NONE
   ap:

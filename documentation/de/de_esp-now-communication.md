@@ -99,7 +99,7 @@ Seit 0.10.43 (Protokoll v13) ist jeder ESP-NOW-Frame mit einem Raum-Schlüssel *
 * **Eintragen des Raumschlüssels**: Das Web-Dashboard nutzt unverschlüsseltes HTTP. Wer den Verkehr deines Netzes bereits mitschneidet, kann den Schlüssel in diesem Moment lesen.
 * **Replay-Fenster nach Funkstille oder Neustart**: Das Replay-Gedächtnis liegt im RAM. Nach einem Neustart eines Geräts — oder wenn ein Absender länger als die Replay-Ablaufzeit still war (15 Minuten; das ESP-NOW-Sync-Intervall ist seit *1.0.0* auf 5 min begrenzt, zwei Heartbeats passen also immer hinein) — wird der erste Frame jedes Absenders angenommen, auch wenn er ein alter Mitschnitt ist; der nächste echte Frame des Absenders (nächster Heartbeat) löst ihn ab. Die Ablaufzeit lässt ein Gerät, dessen Flash gelöscht wurde (USB-Flash, Zähler beginnt neu), wieder in seinen Raum, ohne die anderen neu zu starten; bis dahin werden seine Frames verworfen.
 * **Alle Geräte eines Raums brauchen denselben Schlüssel** — Geräte mit anderem Schlüssel ignorieren sich gegenseitig (Log: *bad tag*). Benachbarte VentoSync-Installationen mit eigenem Schlüssel sind damit nicht nur über Etagen-/Raum-ID getrennt.
-* **Warum nicht die eingebaute ESP-NOW-Verschlüsselung?** ESPHome (geprüft bis 2026.11.2) legt Peers immer unverschlüsselt an, die eingebaute Verschlüsselung deckt nur Unicast ab (Discovery und, ohne bekannte Peers, Statusabfragen sind Broadcasts) und ist auf wenige verschlüsselte Peers begrenzt.
+* **Warum nicht die eingebaute ESP-NOW-Verschlüsselung?** ESPHome (geprüft bis 2026.12.2) legt Peers immer unverschlüsselt an, die eingebaute Verschlüsselung deckt nur Unicast ab (Discovery und, ohne bekannte Peers, Statusabfragen sind Broadcasts) und ist auf wenige verschlüsselte Peers begrenzt.
 
 ---
 

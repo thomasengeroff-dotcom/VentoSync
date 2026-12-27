@@ -12,6 +12,13 @@
 [Passt das zu mir?](#passt-das-zu-meiner-lüftung) · [Funktionen](#was-kann-ventosync) · [Sensoren](#welcher-sensor-für-welchen-raum) · [Loslegen](#so-gehts-los) · [Häufige Fragen](#häufige-fragen) · [Alle Anleitungen](#alle-anleitungen)
 
 <p align="center">
+  <a href="documentation/video/VentoSync-Erklaervideo.mp4"><img src="documentation/video/VentoSync-Erklaervideo.jpg" width="80%" alt="Erklärvideo abspielen: VentoSync in gut zwei Minuten" /></a>
+</p>
+<p align="center">
+  <em>▶️ <a href="documentation/video/VentoSync-Erklaervideo.mp4">Erklärvideo ansehen</a>: VentoSync in gut zwei Minuten (Sprache: Deutsch).</em>
+</p>
+
+<p align="center">
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB.jpg" width="48%" alt="VentoSync Platine im VentoMaxx V-WRG Gehäuse" />
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB_Radarsensor.jpg" width="48%" alt="VentoSync Platine mit Radar-Sensor im VentoMaxx V-WRG Gehäuse" />
 </p>
@@ -34,6 +41,21 @@ VentoSync ersetzt die Steuerung der VentoMaxx V-WRG Lüftungsgeräte durch eine 
 | **Andere dezentrale Geräte** mit reversierbarem 12-V-Lüfter (3-Pin oder 4-Pin PWM) | ⚠️ Prinzipiell ja, aber Platinenmaße und Bedienpanel müssen angepasst werden. |
 
 **Du brauchst:** eine VentoSync-Platine je Lüftungsgerät, WLAN für die Einrichtung sowie für Dashboard und Home Assistant, und eine **Elektrofachkraft** für den Einbau (230 V). Optional sind ein Sensorboard, ein Radar-Sensor und Home Assistant.
+
+### Alternativer Lüfter: ebm-papst AxiRev 126
+
+Der Original-Lüfter kann bleiben. Wer ihn ersetzen möchte, kann den **ebm-papst AxiRev 126** einbauen, der seine Drehzahl per Tacho zurückmeldet. Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es dafür einen Adapter aus dem 3D-Drucker.
+
+<p align="center">
+  <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 im 3D-gedruckten Adapter auf der Schale des Keramikkerns" />
+  <img src="3D-Print/AxiRev126-Adapter/views/explosion.png" width="40%" alt="Klemmring mit vier Schrauben, AxiRev 126 und Grundteil auseinandergezogen" />
+  <img src="3D-Print/AxiRev126-Adapter/views/zusammenbau.png" width="34%" alt="CAD-Ansicht des zusammengebauten Adapters" />
+</p>
+<p align="center">
+  <em>Der Adapter in Version 6 als CAD-Darstellung: montiert (links), auseinandergezogen (Mitte) und als CAD-Ansicht (rechts).</em>
+</p>
+
+👉 Druckdateien, Maße und Montage: **[Adapter AxiRev 126](documentation/de/de_axirev126-adapter.md)**
 
 ## Was kann VentoSync?
 
@@ -122,6 +144,15 @@ VentoSync läuft auch ganz ohne Sensoren. Für die Regelung nach Luftqualität b
 4. **Einrichten.** Im Browser `http://<geräte-ip>/` öffnen. Der Einrichtungs-Assistent führt durch Raum, Geräte-ID, Richtung und Automatik.
 5. **Optional: Home Assistant.** Das Gerät wird automatisch erkannt, einen Schlüssel musst du nicht eintippen.
 
+<p align="center">
+  <img src="documentation/screenshots/web-installer-page-de.png" alt="Web-Installer: Platine und Sensoren auswählen" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-4-wifi.png" alt="Installationsdialog: WLAN auswählen und Passwort eingeben" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-5-connected.png" alt="Installationsdialog: Gerät ist mit dem WLAN verbunden" width="32%" />
+</p>
+<p align="center">
+  <em>Firmware im Browser installieren: Platine und Sensoren wählen, WLAN eintragen, mit „Visit Device“ das Dashboard öffnen. <a href="documentation/de/de_installation-and-setup.md#im-browser-installieren-empfohlen">Alle Schritte mit Bildern</a></em>
+</p>
+
 👉 Schritt für Schritt, mit Verdrahtung, Updates und Sicherheit: **[Installation & Einrichtung](documentation/de/de_installation-and-setup.md)**
 
 ## Häufige Fragen
@@ -136,7 +167,7 @@ Nein. Über das Web-Dashboard funktionieren die CO2-/VOC-Automatik, alle manuell
 <details>
 <summary><strong>Was passiert, wenn WLAN oder Router ausfallen?</strong></summary>
 
-Die Lüftung läuft weiter. Die Geräte eines Raums sprechen direkt miteinander, und das Bedienpanel funktioniert unabhängig vom WLAN. Solange das WLAN fehlt, startet jedes Gerät allerdings etwa alle 5 Minuten kurz neu und übernimmt danach wieder den Zustand des Raums. [Mehr zu ESP-NOW](documentation/de/de_esp-now-communication.md)
+Die Lüftung läuft weiter. Die Geräte eines Raums sprechen direkt miteinander, und das Bedienpanel funktioniert unabhängig vom WLAN. Sobald das WLAN wieder da ist, verbindet sich jedes Gerät von selbst. Nur Home Assistant, Web-Dashboard und Updates sind in der Zwischenzeit nicht erreichbar. (Die Versionen 1.1.5 bis 1.2.1 starten bei einem Ausfall etwa alle 5 Minuten neu; behoben in 1.2.2.) [Mehr zu ESP-NOW](documentation/de/de_esp-now-communication.md)
 
 </details>
 
