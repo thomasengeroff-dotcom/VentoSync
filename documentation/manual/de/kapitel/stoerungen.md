@@ -22,7 +22,6 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Problem | Abhilfe |
 |---|---|
 | Hotspot erscheint nicht | Zwei Minuten warten. Das Gerät öffnet ihn nur, wenn es kein bekanntes WLAN findet. |
-| Hotspot verschwindet immer wieder | Ohne WLAN startet das Gerät etwa alle 5 Minuten neu. Danach erneut verbinden. |
 | WLAN wird nicht angenommen | Passwort, 2,4-GHz-Band und WPA2 prüfen. |
 | Router oder WLAN-Passwort geändert | Das Gerät öffnet wieder den Hotspot. Schritte unter [WLAN verbinden](#wlan) wiederholen. |
 | Schwaches Signal, Abbrüche | Antennenstecker und Lage der Antenne prüfen lassen; sie darf nicht auf Metall liegen. |

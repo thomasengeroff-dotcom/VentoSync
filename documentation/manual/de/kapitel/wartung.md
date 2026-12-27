@@ -30,6 +30,10 @@ am Bedienfeld.
 
 ## Firmware aktualisieren {: #update .neue-seite }
 
+!!! vorsicht "VORSICHT: Zuerst Home Assistant aktualisieren"
+    Home Assistant muss mindestens Version **2026.9.0** haben. Sonst legt es die Entitäten der aktualisierten Geräte neu an. Wer
+    zu Firmware 1.2.0 oder älter zurückkehrt, muss Raum, Geräte-ID und Einstellungen neu eintragen.
+
 Alle Geräte eines Raums **direkt nacheinander** aktualisieren. Mit unterschiedlichen Versionen verstehen sich die Geräte unter
 Umständen nicht.
 

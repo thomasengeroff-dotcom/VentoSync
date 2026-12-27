@@ -5,6 +5,8 @@ brauchen.
 
 ## Gerät einbinden {: #ha-einbinden }
 
+Home Assistant muss mindestens Version **2026.9.0** haben.
+
 1. In Home Assistant *Einstellungen → Geräte & Dienste* öffnen. Neue Geräte erscheinen dort meist von selbst.
 2. Andernfalls *Integration hinzufügen → ESPHome* wählen und die IP-Adresse eintragen.
 3. Das Gerät hinzufügen und einem Bereich zuordnen. Ein Schlüssel wird nicht abgefragt.

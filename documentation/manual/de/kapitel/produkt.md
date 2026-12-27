@@ -24,8 +24,8 @@ durch den warmen Speicher in den Raum. Zwei Geräte arbeiten im Gegentakt, damit
 | NOx-Stoßlüftung | Sensorplatine SGP41 + SHT45 |
 | Fenstersperre, Klima-Koordination, Urlaubsmodus | Home Assistant |
 
-Ohne WLAN funktionieren Bedienfeld, Betriebsarten und die Abstimmung der Geräte weiter. Das Gerät startet ohne WLAN allerdings
-etwa alle 5 Minuten neu, um die Verbindung wiederherzustellen. Es sollte daher dauerhaft im WLAN angemeldet sein.
+Ohne WLAN funktionieren Bedienfeld, Betriebsarten und die Abstimmung der Geräte weiter. Fällt das WLAN aus,
+verbindet sich das Gerät von selbst wieder, sobald es zurück ist.
 
 ## Sensorplatinen im Vergleich {: #sensorplatinen }
 

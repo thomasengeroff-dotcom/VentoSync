@@ -1,6 +1,6 @@
 {
-  "stand": "2026-12-26",
-  "firmware": "1.2.0",
+  "stand": "2026-12-27",
+  "firmware": "1.2.2",
   "dokumente": [
     {
       "datei": "VentoSync-Kurzanleitung.pdf",
@@ -14,7 +14,7 @@
       "titel": "Benutzerhandbuch",
       "untertitel": "Lüftungssteuerung zum Nachrüsten<br>für Geräte der Baureihe VentoMaxx V-WRG",
       "fuss": "Entwurf, elektrotechnisch noch nicht geprüft",
-      "kapitel": ["anleitung", "sicherheit", "produkt", "vorbereitung", "anschluss", "montage", "inbetriebnahme",
+      "kapitel": ["anleitung", "sicherheit", "produkt", "vorbereitung", "anschluss", "montage", "axirev", "inbetriebnahme",
                   "bedienung", "betriebsarten", "smart-automatik", "zusatzfunktionen", "dashboard", "home-assistant",
                   "wartung", "stoerungen", "ausbau", "technische-daten", "anhang"]
     }

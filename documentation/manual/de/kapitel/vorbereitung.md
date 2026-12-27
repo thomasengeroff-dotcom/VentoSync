@@ -33,7 +33,8 @@ Alle Geräte eines Raums brauchen **dieselbe Firmware-Version**, die Varianten d
 1. Am Computer in **Chrome oder Edge** die Installationsseite öffnen:
    `thomasengeroff-dotcom.github.io/VentoSync/install/`
 2. Platine **PCB v2.0** und die vorhandene Sensorplatine auswählen.
-3. Die Platine per USB-C verbinden und *Verbinden und installieren* wählen.
+3. Die Platine per USB-C verbinden, *Verbinden und installieren* wählen und den Anschluss *USB JTAG/serial debug unit* bestätigen.
+   Danach *Install VentoSync* wählen, den Haken bei *Erase device* setzen und mit *Next* und *Install* starten.
 4. Findet der Computer die Platine nicht: Taste **BOOT** halten, kurz **RESET** drücken, dann BOOT loslassen.
 5. Nach der Installation im selben Dialog das eigene WLAN eintragen. Wer das überspringt, richtet es später ein,
    siehe [WLAN verbinden](#wlan).

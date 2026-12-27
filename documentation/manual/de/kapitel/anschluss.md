@@ -66,6 +66,7 @@ Maßgeblich ist der Aufdruck auf der Platine. Beim Original-Lüfter bleibt der A
 Der Lüfter läuft nur mit Netzanschluss. Über USB arbeitet die Elektronik, der Lüfter steht.
 
 Den eingebauten Lüfter später als **Lüftertyp** einstellen, siehe [Einrichtungs-Assistent](#assistent).
+Einbau des AxiRev 126: [Lüfter AxiRev 126 mit Adapter](#axirev).
 
 </div>
 </div>
