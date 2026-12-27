@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-27
+
+### Added
+
+- **Animated air flow on the device page.** The top card of the web dashboard now shows the room in section: outdoors, the wall with
+  up to six units of the room, and the room itself. The air streams follow the real direction, temperature and fan level of each
+  unit, the fans turn, and a countdown shows when the direction changes. Four key figures follow below: CO2, heat recovery,
+  temperature of the arriving supply air and fan level. The animation runs in the browser and puts no load on the device.
+- **Event log.** The new card *Ereignisprotokoll* shows with the time what happened last: mode changes, reasons of the automatic,
+  window, vacation, filter change, Wi-Fi outages and devices of the room that dropped out or came back. The device keeps the last
+  100 events in RAM only (~1.2 KB, nothing is written to flash); the log starts over after a restart.
+- **Excel download of the readings.** *Excel herunterladen* in *Graphen & Verlauf* saves the history of the device (up to 24 hours,
+  one value per 5 minutes) with statistics, events and device data as an `.xlsx` file, created in the browser without internet.
+- New endpoint `GET /log`; `/state` has the new keys `log_total`, `swap_s` and `swap_left_s`.
+
+### Changed
+
+- **New look of the device page:** calmer dark palette, larger figures, switches instead of check boxes, wider layout on a PC and a
+  layout for phones. All functions and settings are still there. The page takes ~46 KB in flash (was ~31 KB).
+
+The ESP-NOW protocol is unchanged by this release. Tested with unit tests, simulated devices and a browser, not yet on a real device;
+the Excel file was checked with LibreOffice, not with Microsoft Excel.
+
 ## [1.3.0] - 2026-12-27
 
 > **Update all devices of a room.** The ESP-NOW protocol changes to v17: devices with 1.3.0 and older devices ignore each other

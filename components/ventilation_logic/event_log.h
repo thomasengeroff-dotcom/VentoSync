@@ -17,7 +17,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 //
-// File:        history.h
 // File:        event_log.h
 // Description: Dashboard event log: the last changes of mode, reason, window,
 //              vacation, filter alarm, Wi-Fi and the other devices of the

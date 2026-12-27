@@ -70,7 +70,7 @@ It is round and does not fit the existing screw holes, so there is a 3D-printed 
 - 💧 **Keeps moisture out:** before dehumidifying it checks whether the outdoor air really is drier (absolute humidity).
 - 🔥 **Recovers heat:** the fan reverses every 50 to 70 seconds, with up to 85 % heat recovery (manufacturer figure). The actual efficiency is calculated continuously.
 - 📡 **Units find each other:** all units of a room run in sync by radio (ESP-NOW), without a control cable, central unit or Wi-Fi router in between.
-- 📊 **Built-in web dashboard:** live values, 24 h history, settings and updates in the browser, no app and no smart home server required.
+- 📊 **Built-in web dashboard:** live animated air flow, 24 h history with Excel download, event log, settings and updates in the browser, no app and no smart home server required.
 - 🏠 **Home Assistant:** discovered automatically, and shows what the ventilation is doing and why. [MQTT](documentation/en/en_mqtt-integration.md) is optional, a [Bluetooth proxy](documentation/en/en_bluetooth-proxy.md) is experimental.
 - 🪟 **Thinks ahead:** [window guard](documentation/en/en_window-guard-ha-setup.md), [coordination with the air conditioner](documentation/en/en_smart-climate-control.md), summer night cooling, [vacation mode](documentation/en/en_vacation-mode-ha-setup.md), [filter change alarm](documentation/en/en_filter-change-alarm-ha-setup.md) and child lock.
 - 🌙 **Quiet and economical:** 10 finely graded fan levels, gentle direction changes, LEDs that dim by themselves at night. Measured at about 2.7 to 6 W per unit, roughly €7 to €8.50 of electricity per year in automatic mode (€0.30/kWh).
@@ -96,12 +96,12 @@ It is round and does not fit the existing screw holes, so there is a 3D-printed 
 ### What it looks like
 
 <p align="center">
-  <img src="documentation/screenshots/wrg-dashboard1.png" alt="Web dashboard: status, sensors and settings" width="32%" />
-  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web dashboard: devices in the room, 24 h history and statistics" width="32%" />
+  <img src="documentation/screenshots/wrg-dashboard1.png" alt="Web dashboard: room view with animated air flow and key figures" width="32%" />
+  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web dashboard: devices in the room, event log and 24 h history" width="32%" />
   <img src="documentation/screenshots/setup-wizard-1-room.png" alt="Setup wizard: assigning the room" width="32%" />
 </p>
 <p align="center">
-  <em>The web dashboard of every unit with status and settings (left), devices in the room and 24 h history (middle), and the setup wizard (right).</em>
+  <em>The web dashboard of every unit with the air flow in the room (left), devices, event log and 24 h history (middle), and the setup wizard (right).</em>
 </p>
 
 The original control panel with 3 buttons and 9 LEDs keeps working:

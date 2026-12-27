@@ -361,7 +361,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
 `ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
-`ventosync::frost`.
+`ventosync::frost`, `ventosync::events`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -418,6 +418,9 @@ Complex YAML lambda logic is extracted into focused header files:
   - `frost_guard.h` (`ventosync::frost`): frost stages `Guard` (2 °C / −10 °C, hysteresis, 30 min hold) and
     `vent_swap_interval_ms()`, see *Frost protection* in the ESP-NOW section.
   - `history.h` (`ventosync::history`): dashboard 24 h history `Recorder` (5-min averages, RAM ring buffer, `GET /history`).
+  - `event_log.h` (`ventosync::events`): dashboard event log `Log` (100 entries, RAM only, never flash; `GET /log`) and `Watcher`
+    (debounced state → events, fed by `WrgDashboard::watch_events_()`). A new `auto_status::Reason` needs a German text in
+    `REASON_LABEL` (`dashboard.html`).
   - `defaults.h` (`ventosync::defaults`): factory defaults of the Smart-Automatik settings (see *Factory defaults*).
   - `fan_profile.h` (`ventosync::fan`): fan types — `FanType` (0 = VentoMaxx original, 1 = ebm-papst AxiRev 126 = option
     index of the per-device HA select `config_fan_type` "Lüftertyp", global `fan_type_val`, NVS, **not** room-wide), the AxiRev
@@ -434,7 +437,7 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`ventilation_group/ventilation_packet.h`** (pure, unit-tested): wire format (`VentilationPacket`, `MessageType`,
   `ROOM_FLAG_*`, `PROTOCOL_VERSION`), `PeerState`, `ventosync::packet::parse()` and `update_peer_state()`.
 - **`wrg_dashboard`** (`WrgDashboard`): async web server hosting the local SPA (`/`, alias `/ui`, `/state`, `/stream`,
-  `/history`, `/meta`, `POST /set`). Since 0.10.55 it answers `/` instead of the native ESPHome page: its setup priority
+  `/history`, `/log`, `/meta`, `POST /set`). Since 0.10.55 it answers `/` instead of the native ESPHome page: its setup priority
   (`WIFI - 0.5`) is above `web_server`'s (`WIFI - 1.0`), so its handler is registered first. Keep `web_server:`
   (`local: false`, `log: false`, `ota: false`) — without it the device reports no web port and Home Assistant drops the
   device page's "Visit" link (`configuration_url`). The page is `dashboard.html` — gzipped into flash by `__init__.py` at build time, edit it directly.
@@ -455,6 +458,8 @@ Complex YAML lambda logic is extracted into focused header files:
   so a new slave shows — and never overwrites — the room's values. Steps 3/4 are data-driven (`WIZ_GROUPS`: groups, rows
   with a room-wide flag → **RAUMWEIT** / orange **PRÜFEN** badge, optional `when`, e.g. NOx only with `nox_index`); the
   summary reuses the groups. RAUMWEIT / PRÜFEN come from `/meta` `room_wide` (`roomWide()`), never from a flag in the rows.
+  **Room view / Excel** (1.5.0): canvas scene drawn from `/state` only (`swap_s` / `swap_left_s` = countdown to the change of
+  direction); the `.xlsx` export is built in the page without a library.
   **Firmware update** (1.2.0): `/state` `update` (`firmware_update_id`), `/set` keys `firmware_check` / `firmware_install`
   (`FIRMWARE_INSTALL_KEY` → `UpdateEntity::perform()`). The main loop blocks while flashing, so `/state` stands still and the page
   tracks the installation itself (`FW_JOB`) and reloads when `sys.version` changes.

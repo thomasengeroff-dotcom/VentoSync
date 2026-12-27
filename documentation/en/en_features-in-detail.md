@@ -139,12 +139,12 @@ The original 9-LED / 3-button control panel of the VentoMaxx V-WRG-1 is fully pr
 
 ## 📊 VentoSync Dashboard - Local Web Dashboard
 
-You do not need a smart home server to use VentoSync: Each ventilation unit hosts its own built-in web page that you can open directly in any web browser on your smartphone, tablet, or PC — allowing you to monitor air quality live, change ventilation modes, and adjust settings without installing any apps or extra software. Since 0.10.49 the device keeps a **24 h history** (5-minute averages of CO2, climate, fan level, demand and heat recovery, with min / mean / max), pushes live values via Server-Sent Events, shows when the connection is lost, confirms every change and links to the dashboards of the other devices in the room. The *Einstellungen* card is collapsed by default (since 1.0.0), so the status is what you see first. Since 1.0.3 air quality has two tiles: what this device measures and the room values the Smart-Automatik works with.
+You do not need a smart home server to use VentoSync: Each ventilation unit hosts its own built-in web page that you can open directly in any web browser on your smartphone, tablet, or PC — allowing you to monitor air quality live, change ventilation modes, and adjust settings without installing any apps or extra software. Since 0.10.49 the device keeps a **24 h history** (5-minute averages of CO2, climate, fan level, demand and heat recovery, with min / mean / max), pushes live values via Server-Sent Events, shows when the connection is lost, confirms every change and links to the dashboards of the other devices in the room. The *Einstellungen* card is collapsed by default (since 1.0.0), so the status is what you see first. Since 1.0.3 air quality has two tiles: what this device measures and the room values the Smart-Automatik works with. Since 1.5.0 the page shows the room with an **animated air flow**, keeps an **event log** and downloads the readings of the last 24 hours as an **Excel file**.
 
 <p align="center">
-  <img src="../screenshots/wrg-dashboard1.png" alt="WRG Dashboard: status, sensors and settings" width="48%" />
+  <img src="../screenshots/wrg-dashboard1.png" alt="WRG Dashboard: room view with air flow and key figures" width="48%" />
   &nbsp;
-  <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: devices in the room, 24 h history and statistics" width="48%" />
+  <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: devices in the room, event log and 24 h history" width="48%" />
 </p>
 
 > 👉 *The dashboard is the device's web page at `http://<device-ip>/` (since 0.10.55 it replaces the native ESPHome page; the "Visit" link in Home Assistant opens it). The page is fully styled without internet access, e.g. in the fallback hotspot (since 0.10.57); only the charts need internet (Chart.js, a fixed version checked by its integrity hash since 1.1.6). For all dashboard features and the ESP-NOW live visualization, see [📄 Local Web Dashboard Guide](en_local-web-dashboard.md).*

@@ -11,12 +11,12 @@ Jedes Gerät hat eine eigene Bedienseite. Sie braucht nur einen Browser im selbe
 <div class="zwei" markdown="1">
 <div markdown="1">
 
-![Übersicht und Einstellungen.](documentation/screenshots/wrg-dashboard1.png)
+![Raumansicht mit Luftstrom und Kennzahlen.](documentation/screenshots/wrg-dashboard1.png)
 
 </div>
 <div markdown="1">
 
-![Verbundene Geräte, Verlauf und Statistik.](documentation/screenshots/wrg-dashboard2.png)
+![Verbundene Geräte, Ereignisprotokoll und Verlauf.](documentation/screenshots/wrg-dashboard2.png)
 
 </div>
 </div>
@@ -26,14 +26,16 @@ Jedes Gerät hat eine eigene Bedienseite. Sie braucht nur einen Browser im selbe
 | Bereich | Inhalt |
 |---|---|
 | Automatik-Status | was die Lüftung gerade tut und warum; darunter Hinweise wie Fenster offen, Urlaub, Restzeit |
+| Raumansicht | animierter Luftstrom aller Geräte des Raums, Zeit bis zum Richtungswechsel, die wichtigsten Kennzahlen |
 | Gerät & System | Name, Raum, Phase, Firmware und Updates, WLAN-Signal, letzter Neustart, Filter |
 | Aktuelle Sensordaten | Temperaturen, Drehzahl, Luftrichtung, Wirkungsgrad |
 | Luftqualität | *Dieses Gerät*: eigene Messung. *Raum*: Werte, mit denen die Automatik rechnet |
 | Verbundene Geräte | alle anderen Geräte des Raums, mit Link auf deren Dashboard |
-| Verlauf | Diagramme live, über 6 oder 24 Stunden |
+| Ereignisprotokoll | die letzten 100 Ereignisse mit Uhrzeit, zum Beispiel Moduswechsel, Fenster offen, WLAN-Ausfall |
+| Verlauf | Diagramme live, über 6 oder 24 Stunden; *Excel herunterladen* speichert die Messwerte als Datei |
 | Einstellungen | zugeklappt; ein Klick auf die Überschrift öffnet sie |
 
-Der Verlauf beginnt nach jedem Neustart neu. Nur für die Diagramme braucht der Browser Internetzugang.
+Verlauf und Ereignisprotokoll beginnen nach jedem Neustart neu. Nur für die Diagramme braucht der Browser Internetzugang.
 
 ## Einstellungen ändern {: #dashboard-einstellungen }
 
