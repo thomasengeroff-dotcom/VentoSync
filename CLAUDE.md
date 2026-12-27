@@ -44,7 +44,7 @@ and replaces the proprietary VentoMaxx control unit entirely.
 
 ```text
 VentoSync/
-├── 3D-Print/                  # 3D-printable parts (AxiRev 126 fan adapter: OpenSCAD source, STLs, rendered views)
+├── 3D-Print/                  # 3D-printable parts (AxiRev 126 fan adapter: STLs, STEP model, plans PDF, pictures)
 ├── .github/                   # CI/CD workflows (build, lint, codeql, security, version-guard), scripts/, variants.json
 ├── components/                # Custom ESPHome C++ external components & helper libraries
 │   ├── helpers/               # Modular C++ headers included by the YAML lambdas (see list below)

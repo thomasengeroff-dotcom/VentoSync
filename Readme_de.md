@@ -42,6 +42,21 @@ VentoSync ersetzt die Steuerung der VentoMaxx V-WRG Lüftungsgeräte durch eine 
 
 **Du brauchst:** eine VentoSync-Platine je Lüftungsgerät, WLAN für die Einrichtung sowie für Dashboard und Home Assistant, und eine **Elektrofachkraft** für den Einbau (230 V). Optional sind ein Sensorboard, ein Radar-Sensor und Home Assistant.
 
+### Alternativer Lüfter: ebm-papst AxiRev 126
+
+Der Original-Lüfter kann bleiben. Wer ihn ersetzen möchte, kann den **ebm-papst AxiRev 126** einbauen, der seine Drehzahl per Tacho zurückmeldet. Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es dafür einen Adapter aus dem 3D-Drucker.
+
+<p align="center">
+  <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 im 3D-gedruckten Adapter auf der Schale des Keramikkerns" />
+  <img src="3D-Print/AxiRev126-Adapter/views/explosion.png" width="40%" alt="Klemmring mit vier Schrauben, AxiRev 126 und Grundteil auseinandergezogen" />
+  <img src="3D-Print/AxiRev126-Adapter/views/zusammenbau.png" width="34%" alt="CAD-Ansicht des zusammengebauten Adapters" />
+</p>
+<p align="center">
+  <em>Der Adapter in Version 6 als CAD-Darstellung: montiert (links), auseinandergezogen (Mitte) und als CAD-Ansicht (rechts).</em>
+</p>
+
+👉 Druckdateien, Maße und Montage: **[Adapter AxiRev 126](documentation/de/de_axirev126-adapter.md)**
+
 ## Was kann VentoSync?
 
 - 🤖 **Lüftet nach Bedarf:** Die Smart-Automatik regelt nach CO2 oder VOC und nach Feuchte. Der ganze Raum folgt dem höchsten Bedarf, auch Geräte ohne eigenen Sensor.
