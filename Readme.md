@@ -44,7 +44,14 @@ VentoSync replaces the control unit of VentoMaxx V-WRG heat recovery ventilation
 
 ### Alternative fan: ebm-papst AxiRev 126
 
-The original fan can stay. If you want to replace it, you can install the **ebm-papst AxiRev 126**, which reports its speed through a tacho signal. It is round and does not fit the existing screw holes, so there is a 3D-printed adapter for it.
+The original fan can stay. But the **ebm-papst AxiRev 126** is the clearly better and more modern fan:
+
+- **Almost the same in both directions:** thanks to its nearly symmetrical blades, the fan curves for supply and exhaust air are almost identical (130 and 135 m³/h in free air).
+- **More pleasant in the room:** the change of direction is less noticeable. According to the [manufacturer](https://mag.ebmpapst.com/en/industries/refrigeration-ventilation/reversible-axial-fan-axirev-brings-new-wind-for-decentralized-residential-ventilation_16243/) it is up to 5 dB(A) quieter than its predecessor.
+- **More air performance:** it has more reserve than its predecessor. VentoSync limits it to about the airflow of the original to keep it quiet.
+- **Measured speed** through a tacho signal.
+
+It is round and does not fit the existing screw holes, so there is a 3D-printed adapter for it.
 
 <p align="center">
   <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 in the 3D-printed adapter on the shell of the ceramic core" />

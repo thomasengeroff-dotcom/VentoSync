@@ -44,7 +44,14 @@ VentoSync ersetzt die Steuerung der VentoMaxx V-WRG Lüftungsgeräte durch eine 
 
 ### Alternativer Lüfter: ebm-papst AxiRev 126
 
-Der Original-Lüfter kann bleiben. Wer ihn ersetzen möchte, kann den **ebm-papst AxiRev 126** einbauen, der seine Drehzahl per Tacho zurückmeldet. Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es dafür einen Adapter aus dem 3D-Drucker.
+Der Original-Lüfter kann bleiben. Der **ebm-papst AxiRev 126** ist aber der deutlich bessere und modernere Lüfter:
+
+- **In beiden Richtungen fast gleich:** Durch die nahezu symmetrischen Flügel sind die Kennlinien für Zuluft und Abluft fast identisch (frei blasend 130 und 135 m³/h).
+- **Angenehmer im Raum:** Der Richtungswechsel fällt akustisch weniger auf. Laut [Hersteller](https://www.ebmpapst.com/content/dam/ebm-papst/news/2022/axirev-126/2022_06_Pressemitteilung_AxiRev126_ebm-papst_DE.pdf) ist er bis zu 5 dB(A) leiser als sein Vorgänger.
+- **Mehr Luftleistung:** Er hat mehr Reserven als der Vorgänger. VentoSync begrenzt ihn zugunsten der Lautstärke auf etwa die Luftmenge des Originals.
+- **Gemessene Drehzahl** per Tachosignal.
+
+Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es dafür einen Adapter aus dem 3D-Drucker.
 
 <p align="center">
   <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 im 3D-gedruckten Adapter auf der Schale des Keramikkerns" />

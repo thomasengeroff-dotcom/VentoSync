@@ -1,7 +1,7 @@
 # Lüfter AxiRev 126 mit Adapter {: #axirev }
 
-VentoSync läuft mit dem Original-Lüfter. Als Alternative, etwa als Ersatz für einen defekten Lüfter, eignet sich der
-**ebm-papst AxiRev 126**. Er ist rund und passt nicht auf die Schraublöcher des Original-Lüfters. Ein Adapter aus dem
+VentoSync läuft mit dem Original-Lüfter. Der **ebm-papst AxiRev 126** ist aber der deutlich bessere und modernere Lüfter.
+Er wurde für dezentrale Lüftungsgeräte mit wechselnder Luftrichtung entwickelt. Er ist rund und passt nicht auf die Schraublöcher des Original-Lüfters. Ein Adapter aus dem
 3D-Drucker hält ihn an denselben vier Schraubpunkten.
 
 <div class="zwei" markdown="1">
@@ -17,19 +17,29 @@ VentoSync läuft mit dem Original-Lüfter. Als Alternative, etwa als Ersatz für
 </div>
 </div>
 
-## Original-Lüfter und AxiRev 126 {: #axirev-vergleich }
+## Vorteile des AxiRev 126 {: #axirev-vorteile }
+
+- **In beiden Richtungen fast gleich:** Die Flügel sind nahezu symmetrisch. Bei voller Drehzahl fördert er frei blasend 130 m³/h in die
+  eine und 135 m³/h in die andere Richtung.
+- **Angenehmer im Raum:** Zuluft und Abluft sind gleichmäßiger, der Richtungswechsel fällt weniger auf. Laut Hersteller ist er bis zu
+  5 dB(A) leiser als das Vorgängermodell der Baureihe 4412 F.
+- **Mehr Luftleistung:** Er hat mehr Reserven als der Vorgänger. Wind auf der Fassade bremst ihn weniger.
+- **Gemessene Drehzahl:** Er meldet seine Drehzahl zurück, das Dashboard zeigt sie an.
+
+VentoSync nutzt die Reserve bewusst nicht aus und begrenzt ihn auf etwa 2300 von 4200 Umdrehungen pro Minute. Die Luftmenge in
+Stufe 10 entspricht damit etwa der des Original-Lüfters. Schneller wäre er deutlich lauter.
+
+## Original-Lüfter und AxiRev 126 {: #axirev-vergleich .neue-seite }
 
 | Merkmal | Original-Lüfter | AxiRev 126 |
 |---|---|---|
 | Typ | ebm-papst 4412 F/2 GLL | ebm-papst AR126-00253, Nr. 8315100253 |
 | Bauform | quadratisch, 119 × 119 × 25 mm | rund, Ø 126 mm, 26,4 mm tief |
-| Versorgung | 12 V DC | 12 V DC, höchstens 2,5 W |
+| Versorgung | 12 V DC | 12 V DC, 2,5 W bei voller Drehzahl (frei blasend) |
 | Anschluss | 3 Adern | 4 einzelne Adern, 310 mm lang |
 | Drehzahlanzeige | nicht möglich | gemessen, im Dashboard sichtbar |
 | Luftmenge Stufe 1 bis 10 | 17 bis 43 m³/h | 17 bis 44 m³/h (geschätzt) |
 | Einbau | ohne Adapter | mit Adapter und längeren Schrauben |
-
-VentoSync begrenzt den AxiRev 126 auf etwa 2300 Umdrehungen pro Minute. Er könnte schneller laufen, wäre dann aber deutlich lauter.
 
 !!! hinweis "HINWEIS: Gleicher Lüfter im ganzen Raum"
     In den mittleren Stufen fördert der AxiRev 126 bis zu 5 m³/h mehr als der Original-Lüfter. Am besten bekommen alle Geräte
@@ -48,7 +58,7 @@ VentoSync begrenzt den AxiRev 126 auf etwa 2300 Umdrehungen pro Minute. Er könn
 Die Schrauben des Original-Lüfters sind zu kurz. Für einen späteren Rückbau zusammen mit dem Lüfter aufbewahren. Die Druckdateien
 liegen im Projekt im Ordner `3D-Print/AxiRev126-Adapter`.
 
-## Adapter drucken {: #axirev-druck }
+## Adapter drucken {: #axirev-druck .neue-seite }
 
 | Teil | Material | Wandlinien | Füllung | Lage auf dem Druckbett |
 |---|---|---|---|---|
