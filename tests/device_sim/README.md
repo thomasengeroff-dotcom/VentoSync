@@ -13,7 +13,7 @@ ESP-NOW radio. Everything in `components/` is the real firmware code; only ESPHo
 | File | Content |
 |---|---|
 | `espnow_tests.cpp` | Several devices: pairing, mode switching, direction, timers, level, settings, loss, outages, window, vacation, forged frames |
-| `auto_tests.cpp` | Smart-Automatik: CO2 / humidity control, limits, room fusion, summer cooling, air conditioning, NOx, level override, windows, status text |
+| `auto_tests.cpp` | Smart-Automatik: CO2 / humidity control, limits, room fusion, summer cooling, air conditioning, NOx, CO2 intensive ventilation, level override, windows, status text |
 | `unit_tests.cpp` | One device: fan PWM, NTC filter, heat recovery, LEDs, buttons, setup, storage, health |
 | `dashboard_tests.cpp` | Web dashboard server: pages, access rules, settings, `/state`, `/history`, `/log`, `/stream`; writes the JSON answers the page tests use |
 | `room.h` | `Room`: master and slaves, booted and paired |

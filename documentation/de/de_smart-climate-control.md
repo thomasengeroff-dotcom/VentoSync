@@ -76,6 +76,7 @@ Die standardmäßige Dual-PID-Regelung (CO2 + Feuchte) wird durch eine **reine C
 | **Min. Lüfterstufe** | `automatik_min_fan_level` (Standard 2) | **1** (fest) | Grundlüftung (Feuchteschutz nach DIN 1946-6). Bewusst unterhalb des normalen Nutzer-Minimums: Im Kühl-/Entfeuchtungsbetrieb entfeuchtet die Klimaanlage wesentlich effektiver als die Lüftung. |
 | **Feuchte-PID** | Aktiv (Entfeuchtung) | **Ignoriert** | Lüftungsbasierte Entfeuchtung würde feuchte Außenluft importieren. Der Schimmelschutz (unten) bleibt als Sicherheitsnetz. |
 | **Sommerkühlung (Bypass)** | Aktiv (Querlüftung) | **Unterdrückt** | Querlüftung importiert Luft, die die Klimaanlage anschließend erneut konditionieren muss. |
+| **[CO2-Intensivlüftung](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140)** *(1.4.0)* | Aktiv | **Gesperrt**, eine laufende endet | Sie lüftet ohne Wärmerückgewinnung. Gegen hohes CO2 hilft hier der CO2-Notfall (unten). |
 | **Betriebsmodus innerhalb der Smart-Automatik** | Dynamisch (WRG / Durchlüften) | **Erzwungen: Wärmerückgewinnung** | Minimiert den thermischen Austausch mit der Außenluft, solange der Raum klimatisiert wird. |
 
 Alles andere bleibt unverändert: Der CO2-PID (`kp = 0.001`, `ki = 0.0000005`), die diskrete Stufenzuordnung mit ihrem ±25-%-Hystereseband und die sanfte Rampe von **±1 Stufe pro 10-Sekunden-Zyklus** sind dieselben Codepfade wie im normalen Automatikbetrieb — nur Sollwert und Stufenfenster werden ausgetauscht.

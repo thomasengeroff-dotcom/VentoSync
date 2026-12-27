@@ -15,7 +15,7 @@ and replaces the proprietary VentoMaxx control unit entirely.
   **Naming:** the SCD43 is driven by the ESPHome `scd4x` platform; all IDs, files and globals are
   historically named `scd41_*` (`sensor_SCD41.yaml`, `mock_scd41.yaml`, `VENTOSYNC_NO_SCD41`). Keep that
   naming — do not rename to `scd43_*`.
-- Communication: ESP-NOW (protocol v17, HMAC-authenticated) for multi-device sync (no Wi-Fi router required between units),
+- Communication: ESP-NOW (protocol v18, HMAC-authenticated) for multi-device sync (no Wi-Fi router required between units),
   ESPHome Native API to Home Assistant (optional MQTT variant)
 - Language policy: **Code comments and all internal developer documentation in English.** HA entity names,
   UI labels, and user-facing strings remain in **German**.
@@ -225,7 +225,7 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 
 ## ESP-NOW Protocol & Cluster Synchronization
 
-- **Protocol version:** `v17` (`PACKET_MAGIC = 0x42`, `PROTOCOL_VERSION = 17` in `ventilation_packet.h`;
+- **Protocol version:** `v18` (`PACKET_MAGIC = 0x42`, `PROTOCOL_VERSION = 18` in `ventilation_packet.h`;
   v8 added `room_co2` and the room-wide Smart Climate Control thresholds, v9 added `room_humidity`,
   v10 added `room_flags`: bit 0 room-wide HVAC switch, bit 1 the sender's own HA AC state, bit 2 its own HA
   window state, bit 3 its own radar presence — bit 3 added in 0.10.23 without a bump, layout unchanged;
@@ -240,7 +240,9 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   v15 added `summer_cooling_threshold`, the room-wide summer cooling threshold;
   v16 added `device_name`, the sender's own `Gerätename` (32 bytes, display only — `parse()` terminates it,
   `copy_device_name()` cuts on a UTF-8 boundary; YAML `max_length: 31` = `DEVICE_NAME_SIZE - 1`);
-  v17 added `vent_swapped` / `vent_direction_elapsed_s` / `vent_swap_interval_min`, the direction swap of the frost protection).
+  v17 added `vent_swapped` / `vent_direction_elapsed_s` / `vent_swap_interval_min`, the direction swap of the frost protection;
+  v18 added `co2_boost_start` / `co2_boost_target` / `co2_boost_duration_min`, the room-wide settings of the CO2 intensive
+  ventilation, and `room_flags2`: bit 0 the sender's own CO2 intensive ventilation, bits 1–7 free).
 - **Changing `VentilationPacket`** (`components/ventilation_group/ventilation_packet.h`, with `PeerState`, the room
   flags and `update_peer_state()`): bump `PROTOCOL_VERSION`, keep the `static_assert(sizeof + trailer ≤ 250)`,
   extend the range checks in `ventosync::packet::parse()` and the unit tests T-8a/T-8b,
@@ -337,6 +339,13 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   fan). The schedule is `vent_swapped` / `vent_direction_start` / `vent_swap_interval_ms` in `VentilationStateMachine`: only the
   device with the lowest ID (`is_vent_swap_leader()`) sets the interval, the others mirror it (`sync_vent_swap()`) and swap on
   their own clock. Every direction rule must go through `direction_in_for()`. The summer bypass ends below 2 °C.
+- **CO2 intensive ventilation** (1.4.0, `co2_boost.h`, `co2_boost_state` in `globals.h`, `update_co2_boost_detector()` in `auto_mode.h`):
+  Smart-Automatik only. Each device with a CO2 value runs the `Detector` on its **own** `effective_co2` and broadcasts only its own
+  result (`ROOM_FLAG2_CO2_BOOST`); the room runs `MODE_VENTILATION` at the automatic's maximum level while any fresh device reports it
+  (`co2_boost_state::room_active`). The mode index stays Smart-Automatik, so `MODE_VENTILATION` + `auto_mode_active` means summer
+  bypass **or** CO2 intensive ventilation: the bypass keeps its own state (`auto_mode_state::summer_bypass`). Start needs a level in the upper half
+  of the window for 15 min; reaching the target resets the CO2 PID integral. A running AC blocks it, a user mode change or level
+  override ends it (`co2_boost_abort()`), and the frost protection swaps the direction during it.
 - **Automatik-Status** (`auto_status.h`, `update_auto_status()` in `auto_mode.h`): text sensor `automatik_status`
   (reason + level, every 10 s), `automatik_grund` (stable key) and event entity `lueftung_ereignis` (reason key after
   30 s debounce, NOx aborts). `evaluate_auto_mode()` stores a snapshot in `auto_status_state::last`; keep the
@@ -344,7 +353,7 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 - **Sensor failure** (1.1.9): only the sensor board packages (`sensor_SCD41.yaml`, `sensor_SGP41_SHT45.yaml`) call
   `update_air_sensor_fault()` (`climate.h`) and define the binary sensor `air_sensor_fault`; variants without a board never report
   a failure ("Grundlüftung" is correct there). Without a CO2 value in the room the reason is `keine_daten`. Display only — the
-  level stays the minimum level. Peers see only NaN, not the failure (no room flag bit left).
+  level stays the minimum level. Peers see only NaN, not the failure (`room_flags2` has free bits).
 - **HA-pushed room inputs** (API actions in `packages/integration/homeassistant.yaml`): `set_ac_active`,
   `set_window_open`. Stored as `ventosync::room::HaPushedFlag` (expires after 15 min, false while the API is
   down), shared room-wide via `room_flags`; a local change triggers an immediate `MSG_SYNC`
@@ -361,7 +370,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
 `ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
-`ventosync::frost`, `ventosync::events`.
+`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -379,7 +388,7 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`health_helpers.h`** — System watchdog, loop freeze detection, boot diagnostics (reset reason, free heap)
 - **`hrv_efficiency.h`** — Real-time heat recovery calculation per cycle, sensible heat only (DIN EN 13141-8)
 - **`led_feedback.h`** — Original VentoMaxx panel LED control (PCA9685), dimming, diagnostic blinks
-- **`network_sync.h`** — ESP-NOW v17 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
+- **`network_sync.h`** — ESP-NOW v18 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
 - **`system_boot_helpers.h`** — Low-level GPIO configuration, RF-switch antenna path activation, boot discovery
 - **`system_lifecycle.h`** — Multi-stage boot orchestration, filter operating hours tracking, reboot hooks
 - **`user_input.h`** — Button debouncing, click/long-press handlers, timed boost countdowns, Child Lock
@@ -401,6 +410,8 @@ Complex YAML lambda logic is extracted into focused header files:
   - `level_override.h` (`ventosync::auto_override`): Smart-Automatik level override (30–300 min) (`LevelOverride`
     countdown + packet adoption, `Co2Guard`, `resolve_level()`).
   - `nox_boost.h` (`ventosync::nox`): NOx boost `Detector` (trigger, hold, cap, outdoor-air test, lockout).
+  - `co2_boost.h` (`ventosync::co2_boost`): CO2 intensive ventilation `Detector` (start delay, target, maximum duration, pause),
+    slider ranges and defaults of its settings.
   - `auto_status.h` (`ventosync::auto_status`): Automatik-Status reason/text (`describe()`), keys, `ReasonTracker`,
     `SensorFault` (5 min without a value).
   - `room_key.h` (`ventosync::room_key`): derivation, length limits and NVS record of the user's ESP-NOW room key.

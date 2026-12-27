@@ -170,8 +170,8 @@ In Räumen mit Gasherd, Kamin oder anderen Verbrennungsgeräten erhöht der NOx-
 - **Anzeige**: `Automatik-Status` „NOx-Stoßlüftung: Index 85 → Stufe 7“; Abbrüche lösen das HA-Ereignis `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer` aus.
 
 ### 9. Automatik-Status, Automatik-Grund & HA-Ereignis (seit 0.10.38)
-- **`sensor.automatik_status`** („Automatik-Status“, alle Varianten, alle 10 s): was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `Feuchte erhöht: 68 % (Soll 60 %) → Stufe 4`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Übersteuerung: noch 35 min → Stufe 4`, `Grundlüftung: kein Bedarf → Stufe 2`, `CO2-Notfall: 1600 ppm → Stufe 7`, `Schimmelschutz: 78 % → Stufe 6`, `Pausiert: Fenster offen` (nur solange die Fenstersperre den Lüfter wirklich stoppt — mit `Fenstersperre ignorieren` erscheint der reguläre Grund), `Manuell: Wärmerückgewinnung → Stufe 5`, seit 1.3.0 im manuellen Durchlüften / in der Stoßlüftung auch `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` ([Frostschutz](de_comfort-and-safety-features.md#️-frostschutz)). Zusätze: `(Klimaanlage: max. Stufe 3)` während der Klima-Obergrenze, `· Sommer-Kühlung` im Sommer-Bypass. Priorität: Aus → Urlaub → Fenster → Frostschutz → Manuell → NOx → CO2-Notfall → Schimmelschutz → Übersteuerung → keine Daten → CO2 → Feuchte → Grundlüftung (`components/ventilation_logic/auto_status.h`); läuft im Urlaub ein vom Frostschutz veränderter Modus, steht `frostschutz` statt `urlaub`. CO2- und Feuchtewerte sind die raumweiten Maxima (inkl. Peers); der CO2-Wert kann ein VOC-Äquivalent sein (SGP41-Varianten).
-- **`sensor.automatik_grund`** („Automatik-Grund“): derselbe Grund als stabiler Schlüssel für Automationen — `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
+- **`sensor.automatik_status`** („Automatik-Status“, alle Varianten, alle 10 s): was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `Feuchte erhöht: 68 % (Soll 60 %) → Stufe 4`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Übersteuerung: noch 35 min → Stufe 4`, `Grundlüftung: kein Bedarf → Stufe 2`, `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7` (1.4.0), `CO2-Notfall: 1600 ppm → Stufe 7`, `Schimmelschutz: 78 % → Stufe 6`, `Pausiert: Fenster offen` (nur solange die Fenstersperre den Lüfter wirklich stoppt — mit `Fenstersperre ignorieren` erscheint der reguläre Grund), `Manuell: Wärmerückgewinnung → Stufe 5`, seit 1.3.0 im manuellen Durchlüften / in der Stoßlüftung auch `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` ([Frostschutz](de_comfort-and-safety-features.md#️-frostschutz)). Zusätze: `(Klimaanlage: max. Stufe 3)` während der Klima-Obergrenze, `· Sommer-Kühlung` im Sommer-Bypass. Priorität: Aus → Urlaub → Fenster → Frostschutz → Manuell → NOx → CO2-Intensivlüftung → CO2-Notfall → Schimmelschutz → Übersteuerung → keine Daten → CO2 → Feuchte → Grundlüftung (`components/ventilation_logic/auto_status.h`); läuft im Urlaub ein vom Frostschutz veränderter Modus, steht `frostschutz` statt `urlaub`. CO2- und Feuchtewerte sind die raumweiten Maxima (inkl. Peers); der CO2-Wert kann ein VOC-Äquivalent sein (SGP41-Varianten).
+- **`sensor.automatik_grund`** („Automatik-Grund“): derselbe Grund als stabiler Schlüssel für Automationen — `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_intensivlueftung` (1.4.0), `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
 - **`event.luftung_ereignis`** („Lüftung Ereignis“, HA-Ereignis-Entität): wird mit dem neuen Grund-Schlüssel ausgelöst, sobald dieser **30 s** besteht (kurzes Hin und Her wird gefiltert), und sofort mit `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer`. Beispiel-Automation:
 
 ```yaml
@@ -191,6 +191,27 @@ automation:
           message: "NOx-Stoßlüftung abgebrochen: NOx kommt von draußen – Fenster geschlossen halten."
 ```
 
+### 10. CO2-Intensivlüftung (seit 1.4.0)
+Bleibt der CO2-Wert hoch, obwohl die Automatik schon kräftig lüftet, setzt der Raum die Wärmerückgewinnung für begrenzte Zeit aus und lüftet durchgehend in eine Richtung, wie beim `Durchlüften`: ein Gerät bläst hinein, sein Partner hinaus (`ventosync::co2_boost`, `components/ventilation_logic/co2_boost.h`). Der CO2-Wert hat dann Vorrang vor der Wärme.
+
+- **Nur in der Smart-Automatik** und nur in Räumen mit einem CO2-Wert (SCD43, bei den `sgp41`-Varianten das CO2-Äquivalent). Der Lüftermodus bleibt dabei `Smart-Automatik`.
+- **Start**: CO2 ≥ **`CO2-Intensivlüftung: Startwert`** (Standard 1200 ppm) für **15 min**, während die Lüfterstufe in der **oberen Hälfte** des Automatik-Fensters liegt (bei Min 2 / Max 7 ab Stufe 5). Schwankungen bis 50 ppm unter den Startwert setzen die Wartezeit nicht zurück. Knapp über dem Startwert regelt die Automatik nur langsam hoch, deshalb kann der Start dann eine Stunde und länger dauern.
+- **Währenddessen**: Der Bedarf wird auf 100 % gesetzt → die Automatik fährt (±1 Stufe pro Zyklus) auf `Smart-Automatik Max Lüfterstufe` und hält sie.
+- **Ende**: CO2 ≤ **`CO2-Intensivlüftung: Zielwert`** (Standard 800 ppm), spätestens nach der **`CO2-Intensivlüftung: Höchstdauer`** (Standard 60 min). Danach läuft wieder die Wärmerückgewinnung. Beim Erreichen des Zielwerts wird das Integral des CO2-PID gelöscht, sonst bliebe die Stufe noch lange hoch.
+- **Pause**: Nach der Höchstdauer und nach einem Abbruch von Hand folgen mindestens **30 min** ohne Intensivlüftung.
+- **Raumweit**: Das Gerät mit dem CO2-Sensor entscheidet nach seinem **eigenen** Messwert und sendet nur seine eigene Entscheidung (`room_flags2` Bit 0 `ROOM_FLAG2_CO2_BOOST`, Protokoll v18). Alle Geräte des Raums lüften mit, solange mindestens ein Gerät sie meldet.
+- **Bedienung von Hand** beendet sie: ein Moduswechsel (auch erneutes Wählen der Smart-Automatik) oder eine Stufen-Übersteuerung. Während einer Übersteuerung startet sie nicht.
+- **Ausfall**: Liefert der CO2-Sensor keinen Wert mehr oder meldet sich sein Gerät nicht mehr, kehrt der Raum nach etwa 5 bis 8 min zur Wärmerückgewinnung zurück.
+- **Klima-Koordination**: Bei laufender Klimaanlage gibt es keine Intensivlüftung, eine laufende endet (die Wärmerückgewinnung ist dann erzwungen). Der CO2-Notfall der Klima-Koordination bleibt davon unberührt.
+- **Sommerkühlung**: Sie lüftet ohnehin in eine Richtung. Lief sie vorher, läuft sie nach der Intensivlüftung weiter.
+- **Fenstersperre**: Ein offenes Fenster stoppt die Lüfter wie immer. Die Wartezeit beginnt danach neu, bei einer laufenden Intensivlüftung läuft die Höchstdauer weiter.
+- **Frostschutz**: Unter 2 °C außen tauschen die Geräte auch hier alle 15 min die Richtung, unter −10 °C alle 8 min ([Frostschutz](de_comfort-and-safety-features.md#️-frostschutz)).
+- **Anzeige**: `Automatik-Status` „CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7“, bei Kälte mit dem Zusatz „· Frostschutz: Richtungswechsel alle 15 min“; Schlüssel `co2_intensivlueftung` in `Automatik-Grund` und `Lüftung Ereignis`; Hinweis im Web-Dashboard.
+- **Abschalten**: Einen Schalter gibt es nicht. Mit Startwert 2000 ppm greift sie praktisch nie.
+
+> [!NOTE]
+> Geprüft mit Unit-Tests und simulierten Geräten, noch nicht an echten Geräten. Ob der Luftstrom in eine Richtung das CO2 schneller senkt als die Wärmerückgewinnung auf derselben Stufe, ist noch nicht gemessen. Sicher ist nur, dass die Automatik bis zum Zielwert auf der höchsten Stufe bleibt. Im Winter geht dabei Wärme verloren. In Schlafzimmern, in denen die höchste Stufe nachts stört, den Startwert höher einstellen.
+
 ---
 
 ## ⚙️ Konfigurations-Entitäten
@@ -203,6 +224,9 @@ automation:
 | `Smart-Automatik: Feuchte Grenzwert` | `auto_humidity_threshold` | `auto_humidity_threshold_val` | 60 % | Sollwert für den Feuchte-PID. |
 | `Smart-Automatik: Sommerkühlung Schwelle` | `auto_summer_cooling_threshold` | `summer_cooling_threshold` | 22 °C | Raumtemperatur, ab der der Sommer-Bypass greifen darf (Abschnitt 4), raumweit (Protokoll v15). |
 | `Smart-Automatik: Übersteuerung Dauer` | `auto_override_duration` | `auto_override_duration_val` | 60 min | Dauer einer Stufen-Übersteuerung (30–300 min, Abschnitt 7). |
+| `CO2-Intensivlüftung: Startwert` | `co2_boost_start` | `co2_boost_start_val` | 1200 ppm | CO2-Wert, ab dem die Intensivlüftung startet (1000–2000 ppm, Abschnitt 10). |
+| `CO2-Intensivlüftung: Zielwert` | `co2_boost_target` | `co2_boost_target_val` | 800 ppm | CO2-Wert, bei dem sie endet (600–950 ppm). |
+| `CO2-Intensivlüftung: Höchstdauer` | `co2_boost_duration` | `co2_boost_duration_val` | 60 min | Längste Dauer am Stück (30–120 min), danach 30 min Pause. |
 | `Sommerbetrieb` | `sommerbetrieb` | — | (binär) | Jahreszeit-Freigabe aus HA; behält bei HA-Ausfall den letzten Wert; nach einem Neustart ohne HA gilt `false` (Wärmerückgewinnung bleibt aktiv). |
 | `Klima-Koordination` | `smart_climate_control` | `hvac_enabled_val` | Aus | Aktiviert den HVAC-Koordinations-Modifikator, raumweit (Abschnitt 6). |
 | `Klima-Koordination: CO2 Grenzwert` | `hvac_co2_threshold` | `hvac_co2_threshold_val` | 1200 ppm | Gelockerter CO2-Sollwert bei aktiver Klimaanlage. |

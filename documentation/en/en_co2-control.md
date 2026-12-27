@@ -55,6 +55,12 @@ Interaction with the humidity control, room-wide demand and the Master's level: 
 
 ---
 
+## CO2 Intensive Ventilation *(since 1.4.0)*
+
+If the control is not enough and the CO2 stays above **`CO2-Intensivlüftung: Startwert`** (default 1200 ppm) for 15 minutes despite a high level, the room ventilates in one direction without heat recovery, at the automatic's maximum level. At **`CO2-Intensivlüftung: Zielwert`** (800 ppm), after **`CO2-Intensivlüftung: Höchstdauer`** (60 min) at the latest, heat recovery resumes. Sequence and interplay with air conditioning, frost protection and window guard: [Smart Automatic Logic §10](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140).
+
+---
+
 ## Noise Control (Max-Level Limiter)
 
 The **`Smart-Automatik Max Lüfterstufe`** slider (5–10) caps the maximum speed the automatic is permitted to request.

@@ -117,9 +117,15 @@ Raumweiter Lüftungsstopp, solange ein Fenster offen ist. Einrichtung: [📄 Fen
 * **`sensor.wrg_referenz_messpunkt`** („WRG Referenz-Messpunkt“, YAML-ID `wrg_reference_sensor`) — Referenz der Wirkungsgrad-Messung; meldet immer `NTC Sensoren` (Diagnose, eine andere Quelle wird nicht verwendet).
 
 ### Automatik-Status & Ereignis (seit 0.10.38)
-* **`sensor.automatik_status`** („Automatik-Status“, YAML-ID `automatik_status`) — was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). Siehe [Smart-Automatik Logik §9](de_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-ereignis-seit-01038).
-* **`sensor.automatik_grund`** („Automatik-Grund“, YAML-ID `automatik_grund`) — Grund als stabiler Schlüssel: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
+* **`sensor.automatik_status`** („Automatik-Status“, YAML-ID `automatik_status`) — was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7` (1.4.0), `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). Siehe [Smart-Automatik Logik §9](de_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-ereignis-seit-01038).
+* **`sensor.automatik_grund`** („Automatik-Grund“, YAML-ID `automatik_grund`) — Grund als stabiler Schlüssel: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_intensivlueftung` (1.4.0), `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
 * **`event.luftung_ereignis`** („Lüftung Ereignis“, YAML-ID `lueftung_ereignis`) — HA-Ereignis-Entität: löst mit dem neuen Grund-Schlüssel aus, sobald er 30 s besteht, und sofort mit `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer`, wenn eine NOx-Stoßlüftung abgebrochen wird.
+
+### CO2-Intensivlüftung (seit 1.4.0)
+Drei **raumweite** Einstellungen (Konfiguration, gespeichert) der Smart-Automatik: Bleibt der CO2-Wert trotz hoher Lüfterstufe zu hoch, lüftet der Raum ohne Wärmerückgewinnung in eine Richtung. Ablauf und Zusammenspiel: [Smart-Automatik Logik §10](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140).
+* **`number.co2_intensivluftung_startwert`** („CO2-Intensivlüftung: Startwert“, YAML-ID `co2_boost_start`) — CO2-Wert, ab dem sie startet, wenn er 15 min lang trotz hoher Stufe überschritten bleibt, 1000–2000 ppm, Schritt 50, Standard 1200.
+* **`number.co2_intensivluftung_zielwert`** („CO2-Intensivlüftung: Zielwert“, YAML-ID `co2_boost_target`) — CO2-Wert, bei dem sie endet, 600–950 ppm, Schritt 50, Standard 800.
+* **`number.co2_intensivluftung_hochstdauer`** („CO2-Intensivlüftung: Höchstdauer“, YAML-ID `co2_boost_duration`) — spätestes Ende, 30–120 min, Schritt 5, Standard 60; danach mindestens 30 min Wärmerückgewinnung.
 
 ### NOx-Stoßlüftung (seit 0.10.38)
 * **`switch.nox_stossluftung`** („NOx-Stoßlüftung“, YAML-ID `nox_boost_switch`) — aktiviert die NOx-Stoßlüftung in der Smart-Automatik, **raumweit** (Konfiguration, gespeichert, Standard aus). Alle Varianten haben ihn, damit der Master des Raums mitlüftet.

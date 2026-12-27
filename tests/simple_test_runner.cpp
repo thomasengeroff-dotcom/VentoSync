@@ -29,6 +29,7 @@
 #include "../components/ventilation_logic/room_fusion.h"
 #include "../components/ventilation_logic/level_override.h"
 #include "../components/ventilation_logic/nox_boost.h"
+#include "../components/ventilation_logic/co2_boost.h"
 #include "../components/ventilation_logic/auto_status.h"
 #include "../components/ventilation_logic/frost_guard.h"
 #include "../components/ventilation_logic/espnow_auth.h"
@@ -2119,6 +2120,9 @@ static esphome::VentilationPacket valid_packet() {
   pkt.vacation_preset_mode_index = 3; // Stoßlüftung
   pkt.vacation_preset_level = 1;
   pkt.summer_cooling_threshold = 22;
+  pkt.co2_boost_start = 1200;
+  pkt.co2_boost_target = 800;
+  pkt.co2_boost_duration_min = 60;
   return pkt;
 }
 
@@ -2172,6 +2176,12 @@ bool test_packet_parse() {
       {"vacation_preset_level", [](esphome::VentilationPacket &p) { p.vacation_preset_level = 11; }},
       {"summer_cooling_threshold", [](esphome::VentilationPacket &p) { p.summer_cooling_threshold = 17; }},
       {"summer_cooling_threshold", [](esphome::VentilationPacket &p) { p.summer_cooling_threshold = 31; }},
+      {"co2_boost_start", [](esphome::VentilationPacket &p) { p.co2_boost_start = 999; }},
+      {"co2_boost_start", [](esphome::VentilationPacket &p) { p.co2_boost_start = 2001; }},
+      {"co2_boost_target", [](esphome::VentilationPacket &p) { p.co2_boost_target = 599; }},
+      {"co2_boost_target", [](esphome::VentilationPacket &p) { p.co2_boost_target = 951; }},
+      {"co2_boost_duration_min", [](esphome::VentilationPacket &p) { p.co2_boost_duration_min = 29; }},
+      {"co2_boost_duration_min", [](esphome::VentilationPacket &p) { p.co2_boost_duration_min = 121; }},
       {"vent_swapped", [](esphome::VentilationPacket &p) { p.vent_swapped = 2; }},
       {"vent_direction_elapsed_s", [](esphome::VentilationPacket &p) { p.vent_direction_elapsed_s = 3601; }},
       {"vent_swap_interval_min", [](esphome::VentilationPacket &p) { p.vent_swap_interval_min = 61; }},
@@ -2229,7 +2239,10 @@ bool test_peer_state_from_packet() {
   TEST_ASSERT(peer.last_seen_ms == 12345u && peer.device_id == 3 && peer.fan_intensity == 6);
   TEST_ASSERT(peer.current_mode_index == 0);
   TEST_ASSERT(peer.room_co2 == 850.0f);
-  TEST_ASSERT(peer.window_open && peer.nox_active);
+  TEST_ASSERT(peer.window_open && peer.nox_active && !peer.co2_boost);
+  pkt.room_flags2 = esphome::ROOM_FLAG2_CO2_BOOST;
+  ventosync::packet::update_peer_state(peer, pkt, mac, 12345u);
+  TEST_ASSERT(peer.co2_boost && peer.nox_active);
   TEST_ASSERT(!peer.hvac_ac_active && !peer.presence && !peer.nox_strong && !peer.phase_b);
   TEST_ASSERT(peer.vacation_pre_mode_index == 0xFF);
 
@@ -2804,6 +2817,7 @@ bool test_room_settings() {
 
   // Room-wide keys (dashboard RAUMWEIT badge via /meta)
   TEST_ASSERT(rs::is_room_wide("auto_co2_threshold"));
+  TEST_ASSERT(rs::is_room_wide("co2_boost_start") && rs::is_room_wide("co2_boost_target"));
   TEST_ASSERT(rs::is_room_wide("hvac_enabled"));
   TEST_ASSERT(rs::is_room_wide("luefter_modus"));
   TEST_ASSERT(!rs::is_room_wide("peer_check"));  // per device (badge was wrong up to 1.1.5)
@@ -2976,6 +2990,143 @@ bool test_frost_protection() {
 }
 
 // ============================================================
+// T-8o: CO2 intensive ventilation (co2_boost.h) and its status text
+// ============================================================
+bool test_co2_boost() {
+  namespace cb = ventosync::co2_boost;
+  constexpr uint32_t MIN = 60000u;
+
+  TEST_ASSERT(cb::is_high_level(5, 2, 7) && !cb::is_high_level(4, 2, 7));
+  TEST_ASSERT(cb::is_high_level(6, 1, 10) && !cb::is_high_level(5, 1, 10));
+
+  const uint32_t t0 = UINT32_MAX - 20 * MIN;  // millis() wraps during the test
+  const auto base = [&](float co2 = 1300.0f) {
+    cb::Inputs in;
+    in.now_ms = t0;
+    in.automatic = in.high_level = true;
+    in.co2_ppm = co2;
+    return in;
+  };
+  const auto started = [&](cb::Detector &d) {
+    cb::Inputs in = base();
+    d.update(in);
+    in.now_ms = t0 + cb::START_DELAY_MS;
+    return d.update(in) == cb::Event::STARTED && d.active();
+  };
+
+  // 1. Starts after 15 min, not earlier; noise around the start value does not reset the delay
+  {
+    cb::Detector d;
+    cb::Inputs in = base();
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.now_ms = t0 + 5 * MIN;
+    in.co2_ppm = 1155.0f;
+    d.update(in);
+    in.now_ms = t0 + cb::START_DELAY_MS;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);  // delay over, but below the start value
+    in.co2_ppm = 1200.0f;
+    TEST_ASSERT(d.update(in) == cb::Event::STARTED);
+  }
+  // 2. Everything that prevents a start also restarts the delay
+  void (*const blockers[])(cb::Inputs &) = {
+      [](cb::Inputs &i) { i.co2_ppm = 1140.0f; },
+      [](cb::Inputs &i) { i.co2_ppm = NAN; },
+      [](cb::Inputs &i) { i.high_level = false; },
+      [](cb::Inputs &i) { i.automatic = false; },
+      [](cb::Inputs &i) { i.level_override = true; },
+      [](cb::Inputs &i) { i.heat_recovery_locked = true; },
+      [](cb::Inputs &i) { i.window_paused = true; },
+  };
+  for (const auto block : blockers) {
+    cb::Detector d;
+    d.update(base());
+    cb::Inputs in = base();
+    in.now_ms = t0 + 10 * MIN;
+    block(in);
+    d.update(in);
+    in = base();
+    in.now_ms = t0 + 16 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.now_ms = t0 + 31 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::STARTED);
+  }
+  // 3. Ends: reason, and whether the 30 min pause follows
+  struct End { cb::Event event; bool pause; void (*change)(cb::Inputs &); };
+  const End ends[] = {
+      {cb::Event::TARGET_REACHED, false, [](cb::Inputs &i) { i.co2_ppm = 800.0f; }},
+      {cb::Event::AC, false, [](cb::Inputs &i) { i.heat_recovery_locked = true; }},
+      {cb::Event::SENSOR_LOST, false, [](cb::Inputs &i) { i.co2_ppm = NAN; }},
+      {cb::Event::USER, true, [](cb::Inputs &i) { i.level_override = true; }},
+      {cb::Event::USER, true, [](cb::Inputs &i) { i.automatic = false; }},
+      {cb::Event::MAX_DURATION, true, [](cb::Inputs &i) { i.now_ms += 60 * MIN; }},
+  };
+  for (const End &e : ends) {
+    cb::Detector d;
+    TEST_ASSERT(started(d));
+    cb::Inputs in = base(801.0f);
+    in.now_ms = t0 + 16 * MIN;
+    in.high_level = false;     // neither the level nor the window end it
+    in.window_paused = true;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE && d.active());
+    e.change(in);
+    TEST_ASSERT(d.update(in) == e.event && !d.active());
+    TEST_ASSERT(std::string(cb::event_label(e.event)).rfind("beendet", 0) == 0);
+    const uint32_t end = in.now_ms;
+    in = base();
+    in.now_ms = end;
+    d.update(in);
+    in.now_ms = end + 16 * MIN;
+    TEST_ASSERT((d.update(in) == cb::Event::STARTED) != e.pause);
+    in.now_ms = end + cb::PAUSE_MS;
+    d.update(in);
+    TEST_ASSERT(d.active());
+  }
+  // 4. Mode change
+  {
+    cb::Detector d;
+    TEST_ASSERT(!d.abort(t0));
+    TEST_ASSERT(started(d));
+    TEST_ASSERT(d.abort(t0 + 16 * MIN) && !d.active());
+  }
+  // 5. A second sensor waits for the pause after the boost of a peer
+  {
+    cb::Detector d;
+    cb::Inputs in = base();
+    d.update(in);
+    in.peer_active = true;
+    in.now_ms = t0 + 20 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.peer_active = false;
+    in.now_ms = t0 + 30 * MIN;
+    d.update(in);
+    in.now_ms = t0 + 59 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.now_ms = t0 + 60 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::STARTED);
+  }
+  TEST_ASSERT(std::string(cb::event_label(cb::Event::STARTED)) == "gestartet");
+  TEST_ASSERT(std::string(cb::event_label(cb::Event::NONE)) == "keine Änderung");
+
+  // 6. Automatik-Status
+  using namespace ventosync::auto_status;
+  Inputs i;
+  i.auto_mode = i.co2_boost = true;
+  i.co2_boost_target = 800;
+  i.level = 7;
+  TEST_ASSERT(describe(i).text == "CO2-Intensivlüftung (Ziel 800) → Stufe 7");
+  i.room_co2 = 1250;
+  i.demand = 0.3f;
+  TEST_ASSERT(describe(i).text == "CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7");
+  TEST_ASSERT(std::string(reason_key(describe(i).reason)) == "co2_intensivlueftung");
+  i.frost_vent_swap_min = 15;
+  TEST_ASSERT(describe(i).text ==
+              "CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7 · Frostschutz: Richtungswechsel alle 15 min");
+  i.nox_active = true;
+  TEST_ASSERT(describe(i).reason == Reason::NOX);
+  return true;
+}
+
+// ============================================================
 bool test_auto_level_decide() {
   namespace al = ventosync::auto_level;
   const uint8_t ECO = esphome::MODE_ECO_RECOVERY;
@@ -3007,6 +3158,16 @@ bool test_auto_level_decide() {
     in.nox_active = true;
     const al::Decision d = al::decide(in, ramp);
     TEST_ASSERT(!d.hold && d.demand == 1.0f && d.target_level == 5);  // ramp ±1
+  }
+  // CO2 intensive ventilation: maximum level, also without demand data
+  for (const float demand : {NAN, 0.0f}) {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = demand;
+    in.co2_boost = true;
+    in.current_level = 7;
+    const al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(!d.hold && d.target_level == 7);
   }
   // Demand mapping inside the user's window, ramped
   {
@@ -3292,6 +3453,7 @@ int main() {
     {"T-8l: Smart-Automatik level decision chain", test_auto_level_decide},
     {"T-8m: ESP-NOW room key (derivation, length, NVS record)", test_room_key},
     {"T-8n: Frost protection (stages, direction swap, short burst)", test_frost_protection},
+    {"T-8o: CO2 intensive ventilation (start, ends, pause, status)", test_co2_boost},
     {"T-8q: Dashboard event log (debounce, values, ring buffer)", test_event_log},
   };
   for (const auto &tc : hvac_cases) {

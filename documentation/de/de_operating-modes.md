@@ -45,6 +45,7 @@ Beim allerersten Einschalten ist **Modus 1 (Smart-Automatik)** aktiv (Werkseinst
 | ✅ **CO2-Regelung (PID)** | SCD43 (`sensor.scd41_co2`) oder SGP41 (CO2-Äquivalent aus dem VOC-Index) | `number.smart_automatik_co2_grenzwert` (Sollwert, Standard 1000 ppm) |
 | ✅ **Feuchtemanagement (PID)** | SCD43 (`sensor.scd41_luftfeuchtigkeit`) oder SHT45 + HA `sensor.outdoor_humidity` | Entfeuchtung via Enthalpie-Check (absolute Feuchte) |
 | ✅ **Sommerkühlung** | SCD43 / SHT45 (innen), NTC-Sensoren, ESP-NOW Gruppentemperatur + HA `binary_sensor.sommerbetrieb` | Raumtemperatur-Schwelle per Slider (Standard 22°C), außen ≥ 1,5°C kühler |
+| ✅ **CO2-Intensivlüftung** *(1.4.0)* | wie CO2-Regelung | CO2 trotz hoher Stufe 15 min ≥ Startwert (Standard 1200 ppm) → raumweit eine Richtung bis zum Zielwert (800 ppm), höchstens 60 min. [Details](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140) |
 | ✅ **Gruppen-Unicast-Sync** | ESP-NOW | Synchronisiert Lüfterstufen und Bedarfsanforderungen aller Geräte im Raum |
 
 #### Logik im Detail

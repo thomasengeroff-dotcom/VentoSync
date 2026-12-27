@@ -365,7 +365,10 @@
                  ['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%'],
                  ['n', 'auto_presence_slider', 'Anwesenheit-Anpassung (manuelle Modi)', 'Stufen'],
                  ['n', 'auto_override_duration', 'Übersteuerung Dauer', 'min'],
-                 ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung Schwelle', '°C']],
+                 ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung Schwelle', '°C'],
+                 ['n', 'co2_boost_start', 'CO2-Intensivlüftung Startwert', 'ppm'],
+                 ['n', 'co2_boost_target', 'CO2-Intensivlüftung Zielwert', 'ppm'],
+                 ['n', 'co2_boost_duration', 'CO2-Intensivlüftung Höchstdauer', 'min']],
       grp_hvac: [['t', 'hvac_enabled', 'Klima-Koordination aktiv', ''],
                  ['n', 'hvac_co2_threshold', 'CO2-Grenzwert (Klima an)', 'ppm'],
                  ['n', 'hvac_max_fan_level', 'Max. Stufe (Klima an)', ''],
@@ -657,6 +660,7 @@
 
     // Colour of the status card and the event log per automatik_grund key (auto_status.h)
     const REASON_TONE = {co2_notfall: 'danger', schimmelschutz: 'danger', nox: 'danger',
+                         co2_intensivlueftung: 'warn',
                          fenster: 'warn', frostschutz: 'warn', urlaub: 'warn', uebersteuerung: 'warn', keine_daten: 'warn',
                          co2: 'accent', feuchte: 'accent'};
     const TONE_BORDER = {danger: '#cf6679', warn: '#f2b84b', accent: '#03dac6'};
@@ -670,6 +674,7 @@
       if (data.vacation_active) chips.push(chip('Urlaubsmodus', 'warn'));
       if (data.window_guard) chips.push(chip(data.window_paused ? 'Fenster offen – pausiert' : 'Fenster offen (Sperre ignoriert)', 'warn'));
       if (data.auto_reason === 'frostschutz') chips.push(chip('Frostschutz aktiv', 'warn'));
+      if (data.auto_reason === 'co2_intensivlueftung') chips.push(chip('CO2-Intensivlüftung', 'warn'));
       if (data.auto_reason === 'nox') chips.push(chip('NOx-Stoßlüftung', 'danger'));
       if (data.luefter_modus === 'Smart-Automatik' && Number(data.auto_override_min) > 0)
         chips.push(chip(`Übersteuert – noch ${data.auto_override_min} min`, 'warn'));
@@ -1665,6 +1670,13 @@
          'Sollwert der Feuchte-Regelung (relative Luftfeuchte): darüber lüftet die Automatik stärker. 60 % beugt Schimmel vor. Ist die Außenluft feuchter als die Raumluft (Außenfeuchte aus Home Assistant), wird dafür nicht gelüftet.'],
         ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung ab', '°C',
          'Ist es innen wärmer als dieser Wert und draußen kühler, lüftet die Automatik ohne Wärmerückgewinnung (Durchlüften) und kühlt mit Außenluft.']]},
+      {step: 3, title: 'CO2-Intensivlüftung', rows: [
+        ['n', 'co2_boost_start', 'Startwert', 'ppm',
+         'Bleibt der CO2-Wert trotz hoher Lüfterstufe 15 min über diesem Wert, lüftet die Smart-Automatik ohne Wärmerückgewinnung in einer Richtung durch. Das senkt den CO2-Wert schneller, kostet aber Wärme.'],
+        ['n', 'co2_boost_target', 'Zielwert', 'ppm',
+         'Bei diesem CO2-Wert endet die Intensivlüftung und die Wärmerückgewinnung läuft weiter.'],
+        ['n', 'co2_boost_duration', 'Höchstdauer', 'min',
+         'Spätestens nach dieser Zeit endet sie, auch wenn der Zielwert nicht erreicht ist. Danach folgen mindestens 30 min Wärmerückgewinnung.']]},
       {step: 4, title: 'Klima-Koordination', rows: [
         ['t', 'hvac_enabled', 'Klima-Koordination aktiv', '',
          'Für Räume mit Klimaanlage: Meldet Home Assistant, dass sie läuft (Aktion <i>set_ac_active</i>, z. B. per Automation), begrenzt die Smart-Automatik die Stufe und toleriert mehr CO2, damit die gekühlte Luft nicht hinausgelüftet wird. Bei CO2-Notfall oder Schimmelgefahr lüftet sie trotzdem. Grenzwerte unter <i>Einstellungen → Klima-Koordination</i>; ohne Klimaanlage aus lassen.']]},

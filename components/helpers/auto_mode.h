@@ -86,6 +86,9 @@ namespace auto_mode_state {
   inline ventosync::room::HeldReading held_in, held_out;
   /// Summer bypass re-measure block (summer_bypass.h).
   inline ventosync::summer::RemeasureGuard summer_guard;
+  /// Summer bypass as decided last; the current mode does not show it while
+  /// the CO2 intensive ventilation runs one-way as well.
+  inline bool summer_bypass = false;
   /// millis() of the last evaluation (2 s rate limit).
   inline uint32_t last_eval_ms = 0;
   /// Hold-off after switching into Smart-Automatik (stale PID outputs).
@@ -589,6 +592,55 @@ inline void update_nox_detector(uint32_t now) {
   }
 }
 
+/// @brief Value of a CO2 intensive ventilation setting (its default before the global is bound).
+inline int co2_boost_setting(esphome::globals::RestoringGlobalsComponent<int> *g, int fallback) {
+  return g != nullptr ? g->value() : fallback;
+}
+
+/// @brief True if another device of the room reports its own CO2 intensive ventilation.
+inline bool peer_co2_boost(uint32_t now) {
+  auto *v = ventilation_ctrl;
+  return v != nullptr && ventosync::room::any_fresh_peer(
+      v->peers, now, [](const auto &p) { return p.co2_boost; }, fusion_max_age_ms());
+}
+
+/**
+ * @brief   Runs this device's own CO2 intensive ventilation detector (co2_boost.h).
+ *
+ * @details Fed with this device's OWN CO2 reading, so a device without a
+ *          sensor never starts it. The result is broadcast at once on a
+ *          change; evaluate_auto_mode() applies the room-wide OR.
+ */
+inline void update_co2_boost_detector(uint32_t now) {
+  auto *v = ventilation_ctrl;
+  if (v == nullptr) return;
+  namespace cb = ventosync::co2_boost;
+  cb::Inputs in;
+  in.now_ms = now;
+  in.automatic = is_system_ready();
+  in.level_override = v->level_override.active(now);
+  in.heat_recovery_locked = hvac_state::last_decision.lock_eco_mode;
+  in.window_paused = v->is_window_guard_pausing();
+  if (in.automatic) {
+    in.high_level = cb::is_high_level(fan_intensity_level->value(), automatik_min_fan_level->value(),
+                                      automatik_max_fan_level->value());
+  }
+  in.peer_active = peer_co2_boost(now);
+  const float co2 = (effective_co2 != nullptr) ? effective_co2->state : NAN;
+  in.co2_ppm = co2 > 0.0f ? co2 : NAN;
+  in.start_ppm = co2_boost_setting(co2_boost_start_val, cb::DEFAULT_START_PPM);
+  in.target_ppm = co2_boost_setting(co2_boost_target_val, cb::DEFAULT_TARGET_PPM);
+  in.max_duration_min = co2_boost_setting(co2_boost_duration_val, cb::DEFAULT_MAX_DURATION_MIN);
+
+  const cb::Event ev = co2_boost_state::detector.update(in);
+  if (ev == cb::Event::NONE) return;
+  ESP_LOGI("co2_boost", "CO2-Intensivlüftung %s (CO2 %.0f ppm)", cb::event_label(ev), co2);
+  v->co2_boost_local = co2_boost_state::detector.active();
+  // The integral of the bad air before would keep a high level for hours.
+  if (ev == cb::Event::TARGET_REACHED && pid_co2 != nullptr) pid_co2->reset_integral_term();
+  v->pending_broadcast = true;  // MSG_SYNC: peers only refresh their PeerState
+}
+
 /**
  * @brief   Refreshes the room flags this device broadcasts to its peers.
  *
@@ -619,6 +671,7 @@ inline void refresh_local_room_flags(uint32_t now) {
     v->pending_broadcast = true; // MSG_SYNC: peers only refresh their PeerState
   }
   update_nox_detector(now);
+  update_co2_boost_detector(now);
 }
 
 /**
@@ -849,6 +902,18 @@ inline void auto_override_clear(const char *reason) {
 }
 
 /**
+ * @brief   Ends this device's own CO2 intensive ventilation (mode change by the user).
+ *
+ * @details Called at the change itself: the detector runs every 10 s and would
+ *          miss a mode that was left and selected again in between.
+ */
+inline void co2_boost_abort() {
+  if (!co2_boost_state::detector.abort(millis())) return;
+  ESP_LOGI("co2_boost", "CO2-Intensivlüftung beendet: Moduswechsel");
+  if (ventilation_ctrl != nullptr) ventilation_ctrl->co2_boost_local = false;
+}
+
+/**
  * @brief   Main entry point for the Smart-Automatik logic.
  *
  * @details Periodically evaluates climate state, syncs with peers, and updates 
@@ -871,6 +936,7 @@ inline void evaluate_auto_mode(bool force) {
       ventilation_ctrl->auto_room_co2 = NAN;
       ventilation_ctrl->auto_room_rh = NAN;
     }
+    co2_boost_state::room_active = false;
     return;
   }
 
@@ -913,20 +979,38 @@ inline void evaluate_auto_mode(bool force) {
   // 3. Mode Management (Summer Cooling) — heat recovery enforced while AC active
   //    The Master decides for the room; a slave takes its mode over (auto_level.h
   //    master_mode()) and only decides itself without a reachable Master.
+  //    CO2 intensive ventilation: one-way like the bypass, with priority over
+  //    heat recovery. A level override or a running AC ends it on every device
+  //    at once, before the sensor device has reported the end.
+  const bool was_boosting = co2_boost_state::room_active;
+  const bool co2_boost = !v->level_override.active(now) && !hvac.lock_eco_mode &&
+                         (v->co2_boost_local || auto_mode::peer_co2_boost(now));
+  co2_boost_state::room_active = co2_boost;
+  if (co2_boost != was_boosting) {
+    ESP_LOGI("auto_mode", "CO2-Intensivlüftung %s", co2_boost ? "aktiv -> Durchlüften" : "beendet");
+  }
   esphome::VentilationMode target_mode;
   const std::optional<uint8_t> master_mode = is_master() ? std::nullopt : ventosync::auto_level::master_mode(
       v->peers, now, PEER_TIMEOUT_MS, MASTER_DEVICE_ID, MODE_INDEX_AUTO);
   if (master_mode.has_value()) {
     target_mode = (*master_mode == esphome::MODE_VENTILATION) ? esphome::MODE_VENTILATION : esphome::MODE_ECO_RECOVERY;
   } else {
-    target_mode = auto_mode::determine_auto_operating_mode(eff_in, eff_out, current_mode, hvac.lock_eco_mode);
-    target_mode = auto_mode::guard_summer_bypass(current_mode, target_mode, eff_in, eff_out, now);
+    // The bypass keeps its own state (hysteresis) while the CO2 boost runs.
+    const bool bypass = was_boosting ? auto_mode_state::summer_bypass : current_mode == esphome::MODE_VENTILATION;
+    const esphome::VentilationMode bypass_mode = bypass ? esphome::MODE_VENTILATION : esphome::MODE_ECO_RECOVERY;
+    target_mode = auto_mode::determine_auto_operating_mode(eff_in, eff_out, bypass_mode, hvac.lock_eco_mode);
+    target_mode = auto_mode::guard_summer_bypass(bypass_mode, target_mode, eff_in, eff_out, now);
   }
 
   // Frost protection: never cool with frosty outdoor air (one-way operation).
   if (target_mode == esphome::MODE_VENTILATION && !master_mode.has_value() && frost_state::guard.cold()) {
     if (current_mode == target_mode) ESP_LOGI("auto_mode", "Sommer-Kühlung beendet: Frostschutz");
     target_mode = esphome::MODE_ECO_RECOVERY;
+  }
+  if (!master_mode.has_value()) {
+    auto_mode_state::summer_bypass = target_mode == esphome::MODE_VENTILATION;
+    // In the cold the frost protection swaps the directions (frost_helpers.h).
+    if (co2_boost) target_mode = esphome::MODE_VENTILATION;
   }
 
   if (current_mode != target_mode) {
@@ -991,6 +1075,8 @@ inline void evaluate_auto_mode(bool force) {
     st.nox_active = nox_active;
     st.nox_strong = nox_strong;
     st.nox_from_peer = nox_from_peer;
+    st.co2_boost = co2_boost;
+    st.co2_boost_target = auto_mode::co2_boost_setting(co2_boost_target_val, ventosync::co2_boost::DEFAULT_TARGET_PPM);
     st.emergency_humidity = hvac.state == ventosync::hvac::State::EMERGENCY_HUMIDITY;
     st.emergency_co2 = hvac.state == ventosync::hvac::State::EMERGENCY_CO2 ||
                        (v->level_override.active(now) && override_state::co2_guard.latched);
@@ -1006,10 +1092,10 @@ inline void evaluate_auto_mode(bool force) {
     auto_mode_state::last_nox_active = nox_active;
   }
 
-  // No demand data (all sensors offline / unstable, no NOx boost): hold the
+  // No demand data (all sensors offline / unstable, no NOx or CO2 boost): hold the
   // last level. Checked before override_emergency(), which updates the
   // override's CO2 guard only in a regulating evaluation.
-  if (!nox_active && std::isnan(demand)) {
+  if (!nox_active && !co2_boost && std::isnan(demand)) {
     ESP_LOGV("auto_mode", "Demand is NAN, skipping update to hold last state.");
     return;
   }
@@ -1023,6 +1109,7 @@ inline void evaluate_auto_mode(bool force) {
   in.demand = demand;
   in.nox_active = nox_active;
   in.nox_strong = nox_strong;
+  in.co2_boost = co2_boost;
   in.hvac_restrict = hvac.restrict_levels;
   in.hvac_min = hvac.min_level;
   in.hvac_max = hvac.max_level;
@@ -1095,8 +1182,9 @@ inline std::string update_auto_status() {
   in.window_paused = (v != nullptr && v->is_window_guard_pausing());
   in.mode_label = (luefter_modus != nullptr) ? luefter_modus->current_option().c_str() : "";
   in.level = (fan_intensity_level != nullptr) ? static_cast<int>(fan_intensity_level->value()) : 0;
-  in.summer_cooling = in.auto_mode && v != nullptr && v->state_machine.current_mode == esphome::MODE_VENTILATION;
-  if (!in.auto_mode && v != nullptr && v->state_machine.current_mode == esphome::MODE_VENTILATION)
+  in.summer_cooling = in.auto_mode && !in.co2_boost && v != nullptr &&
+                      v->state_machine.current_mode == esphome::MODE_VENTILATION;
+  if ((!in.auto_mode || in.co2_boost) && v != nullptr && v->state_machine.current_mode == esphome::MODE_VENTILATION)
     in.frost_vent_swap_min = static_cast<int>(v->state_machine.vent_swap_interval_ms / 60000u);
   in.frost_stoss_shortened = frost_state::stoss_notice;
   in.frost_t_out = frost_state::guard.t_out();
@@ -1107,6 +1195,7 @@ inline std::string update_auto_status() {
       ? static_cast<int>((v->level_override.remaining_ms(now) + 59999u) / 60000u) : 0;
   if (!in.auto_mode) {
     in.nox_active = false;
+    in.co2_boost = false;
     in.emergency_co2 = false;
     in.emergency_humidity = false;
   }
