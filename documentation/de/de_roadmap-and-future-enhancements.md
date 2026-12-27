@@ -3,7 +3,7 @@
 [![Language: EN](https://img.shields.io/badge/Language-EN-red.svg)](../en/en_roadmap-and-future-enhancements.md)
 
 
-Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünftige Hardware- und Software-Erweiterungen für **VentoSync**.
+Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünftige Hardware- und Software-Erweiterungen für **VentoSync**. Hier steht nur, was noch offen ist; fertige Funktionen beschreibt [Funktionen im Detail](de_features-in-detail.md).
 
 ---
 
@@ -11,15 +11,14 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 - [🎛️ Intuitive Gruppensteuerung & Single-Tile UI](#️-intuitive-gruppensteuerung--single-tile-ui)
 - [🌙 Intelligenter Nacht- & Flüster-Schlafmodus](#-intelligenter-nacht---flüster-schlafmodus)
-- [🏠 Abwesenheits- & Außer-Haus-Logik](#-abwesenheits---außer-haus-logik)
+- [🏠 Absenkung bei leerem Raum](#-absenkung-bei-leerem-raum)
 - [❄️ Frostschutz-Automatik](#️-frostschutz-automatik)
 - [📅 Autarker Wochenzeitplan](#-autarker-wochenzeitplan)
-- [🔔 Erweiterte Alarm- & Filterüberwachung](#-erweiterte-alarm---filterüberwachung)
+- [🔔 Erinnerung an die Filterreinigung](#-erinnerung-an-die-filterreinigung)
 - [🔄 Konstanter Volumenstrom](#-konstanter-volumenstrom)
 - [🌬️ Aerodynamische Rückwärts-Kompensation](#️-aerodynamische-rückwärts-kompensation)
 - [🧠 KI-gestützte vorausschauende Lüftungssteuerung](#-ki-gestützte-vorausschauende-lüftungssteuerung)
 - [🔌 Erweiterungen & Gebäudeautomations-Gateways](#-erweiterungen--gebäudeautomations-gateways)
-- [❄️🔥 Intelligente Klimaanlagen-Koordination (Smart Climate Control)](#️-intelligente-klimaanlagen-koordination-smart-climate-control)
 
 ---
 
@@ -39,21 +38,18 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ---
 
-## 🏠 Abwesenheits- & Außer-Haus-Logik
+## 🏠 Absenkung bei leerem Raum
 
-> 🔶 **Teilweise umgesetzt:** Der raumweite [Urlaubsmodus](de_vacation-mode-ha-setup.md) schaltet alle Geräte über einen Home-Assistant-Helfer auf einen voreingestellten Modus und eine voreingestellte Stufe; eine Geofencing- oder Alarmanlagen-Automatisierung kann ihn setzen. Die radarbasierte Absenkung ist noch offen.
-
-* **HA-Geofencing & Alarmanlagen-Kopplung**: Erkennt Home Assistant die Abwesenheit aller Bewohner (GPS-Geofencing oder Scharfschaltung der Alarmanlage), wechseln alle Geräte auf eine hygienische Grundlüftungsstufe für maximale Energieersparnis.
-* **Kurzzeit-Abwesenheitsreduzierung**: Automatische Absenkung auf ein hygienisches Minimum bei leerem Raum (erkannt über den On-Board-Radarsensor).
+* **Kurzzeit-Abwesenheitsreduzierung**: Automatische Absenkung auf ein hygienisches Minimum bei leerem Raum (erkannt über den On-Board-Radarsensor). Für längere Abwesenheit gibt es den [Urlaubsmodus](de_vacation-mode-ha-setup.md).
 
 ---
 
 ## ❄️ Frostschutz-Automatik
 
-> 🔶 **Teilweise umgesetzt (1.3.0):** Der [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz) schützt den Betrieb in einer Richtung: Beim `Durchlüften` tauschen die Geräte unter 2 °C paarweise die Richtung, die `Stoßlüftung` wird unter −10 °C verkürzt. Home Assistant und das Web-Dashboard zeigen eine Meldung.
+Offene Ergänzungen zum vorhandenen [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz):
 
-* **Noch offen – Wärmerückgewinnung bei strengem Frost**: Dort schützt wie beim Original der ständige Richtungswechsel. Ob bei sehr niedrigen Temperaturen längere Abluftphasen nötig sind, muss eine Messung bei echtem Frost zeigen.
-* **Noch offen – Geräte ohne NTC** (Varianten `nosensor`): Sie kennen die Außentemperatur nur, wenn Home Assistant sie liefert.
+* **Wärmerückgewinnung bei strengem Frost**: Dort schützt wie beim Original der ständige Richtungswechsel. Ob bei sehr niedrigen Temperaturen längere Abluftphasen nötig sind, muss eine Messung bei echtem Frost zeigen.
+* **Geräte ohne NTC** (Varianten `nosensor`): Sie kennen die Außentemperatur nur, wenn Home Assistant sie liefert.
 
 ---
 
@@ -64,19 +60,15 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ---
 
-## 🔔 Erweiterte Alarm- & Filterüberwachung
+## 🔔 Erinnerung an die Filterreinigung
 
-> 🔶 **Größtenteils umgesetzt:** Filter, Übertemperatur, [Lüfter, Sensorausfall und hohe Luftfeuchtigkeit](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung) melden sich per Push-Nachricht, Störungen am Gerät zusätzlich per [Blinkcode](de_control-panel-operation.md#-diagnose-blinkcodes-master-led).
-
-* **Erinnerung an die Filterreinigung**: Zwischenerinnerung nach Betriebsstunden, zusätzlich zum Filterwechsel-Alarm.
+* **Zwischenerinnerung**: Meldung nach Betriebsstunden, dass der Filter gereinigt werden sollte, zusätzlich zum vorhandenen [Filterwechsel-Alarm](de_filter-change-alarm-ha-setup.md).
 
 ---
 
 ## 🔄 Konstanter Volumenstrom
 
-> 🔶 **Teilweise umgesetzt:** Die Drehzahl des AxiRev 126 wird gemessen und seit 1.6.0 [überwacht](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126). Offen ist der Ausgleich von Gegendruck. Die Drehzahl allein reicht dafür nicht, weil der Lüfter sie auch bei Gegendruck selbst hält.
-
-* **Konstanter Volumenstrom**: Automatischer Ausgleich von Gegendruck bei starkem Wind oder zunehmender Filterverschmutzung.
+* **Ausgleich von Gegendruck**: Automatische Anpassung bei starkem Wind oder zunehmender Filterverschmutzung. Die gemessene Drehzahl des AxiRev 126 reicht dafür allein nicht, weil der Lüfter sie auch bei Gegendruck selbst hält.
 
 ---
 
@@ -97,20 +89,5 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🔌 Erweiterungen & Gebäudeautomations-Gateways
 
-> 🔶 **Teilweise umgesetzt:** Das SGP41 + SHT45-Board wird seit 0.10.36 als Alternative zum SCD43-Board unterstützt (VOC als CO2-Äquivalent, NOx-Stoßlüftung seit 0.10.38). Die Kombination beider Boards in einem Gerät ist noch offen.
-
-* **Mixed-Air VOC+CO2-Regelung**: Kombination von Sensirion SGP41 VOC/NOx-Messwerten mit SCD4x CO2-Daten für eine ganzheitliche Luftqualitätsregelung.
+* **Mixed-Air VOC+CO2-Regelung**: Kombination von Sensirion SGP41 VOC/NOx-Messwerten mit SCD4x CO2-Daten in einem Gerät für eine ganzheitliche Luftqualitätsregelung. Bisher wird je Gerät eines der beiden [Sensorboards](de_pcb-and-sensor-boards.md) unterstützt.
 * **Gebäudeleittechnik-Brücke (Modbus / KNX)**: Schnittstellen zur Einbindung von VentoSync in professionelle Gebäudeautomationssysteme zur gewerkeübergreifenden Abstimmung mit Heizung und Klimatechnik.
-
----
-
-## ❄️🔥 Intelligente Klimaanlagen-Koordination (Smart Climate Control)
-
-> ✅ **Implementiert in Version 0.10.13.** Zur Referenz hier belassen; das Konzept wurde bei der Umsetzung geprüft und verfeinert.
-
-* **Intelligente Klima-Koordination**: Wenn eine Raumklimaanlage aktiv ist, drosselt VentoSync die Lüftung automatisch auf das Minimum, das für gesunde Raumluft (CO2-basiert) erforderlich ist — und verhindert so Energieverschwendung durch den Import heißer Außenluft. Wirkt ausschließlich als Modifikator der `Smart-Automatik`; manuelle Modi bleiben unberührt.
-* **Dedizierter Aktivierungsschalter**: Der Schalter `smart_climate_control` („Klima-Koordination") aktiviert das HVAC-Koordinations-Feature für den ganzen Raum (seit 0.10.22 per ESP-NOW synchronisiert).
-* **Reiner CO2-Luftqualitäts-Schutz**: Wechselt von Dual-PID (CO2 + Feuchte) auf eine gelockerte CO2-only-Regelschleife (Zielwert: 1200 ppm / DIN EN 13779 IDA 3) mit harter Lüfterstufen-Obergrenze (Standard: Stufe 3) und erzwungener Wärmerückgewinnung (kein Sommer-Bypass).
-* **Gesundheitsschutz**: Ein CO2-Notfall-Override (Standard 1500 ppm, Hysterese zurück auf 1200 ppm) und ein Schimmelschutz (≥ 70 % rH, solange die Außenluft trockener ist) heben die Einschränkungen automatisch auf. Ohne CO2-Messwert wird nie gedrosselt.
-* **Robuste Klima-Erkennung**: 120 s Freigabeverzögerung und Fail-Safe „Klima inaktiv" bei getrenntem Home Assistant; das HA-Mapping nutzt den gewählten `hvac_mode`, nicht die taktende Kompressor-`hvac_action`.
-* *Die vollständige technische Spezifikation, den Zustandsautomaten und die Konfigurations-Entitäten findest du in [📄 Intelligente Klimaanlagen-Koordination](de_smart-climate-control.md).*
