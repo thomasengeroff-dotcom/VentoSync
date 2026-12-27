@@ -1,5 +1,5 @@
 {
-    "project_version": "1.5.1",
+    "project_version": "1.6.0",
     "project_date": "2026-12-27",
-    "project_description": "Corrected heat recovery efficiency: fresh readings, sensor lag removed, mean of the last phases."
+    "project_description": "Fan monitoring for the AxiRev 126: reports a blocked, broken or too slow fan."
 }
