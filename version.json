@@ -1,5 +1,5 @@
 {
-    "project_version": "1.4.0",
+    "project_version": "1.5.0",
     "project_date": "2026-12-27",
-    "project_description": "CO2 intensive ventilation: one-way ventilation without heat recovery while the CO2 stays too high in Smart-Automatik."
+    "project_description": "Device page: animated air flow in the room, event log and Excel download of the readings."
 }

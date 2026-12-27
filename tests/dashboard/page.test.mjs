@@ -9,6 +9,8 @@
 
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
 import {after, afterEach, before, beforeEach, test} from 'node:test';
 
 import {FakeDevice, fixture, PAGE} from './fake_device.mjs';
@@ -449,6 +451,160 @@ test('works without internet (no chart library)', async () => {
   assert.match(await text('hist_note'), /Diagramme nicht verfügbar/);
   assert.equal(await text('val_room_co2'), '1200');
   await page.locator('[data-range="24"]').click();
+});
+
+// --- Room view, event log, Excel export --------------------------------------------
+
+const lanes = () => page.evaluate(() => FLOW.lanes.map(l => ({id: l.id, v: l.v, target: l.target, angle: l.angle})));
+
+test('room view: air flows as the units report', async () => {
+  const [peer] = fixture('state').peers;
+  await open({device_name: 'Süd', direction_display: 'Zuluft (Rein)', fan_intensity_display: 10, swap_s: 60, swap_left_s: 42,
+              peers: [{...peer, name: '<b>Nord</b>', dir: 'out', speed: 4, fresh: true}, {...peer, device_id: 9, fresh: false}]});
+  assert.equal(await text('flow_out'), '3.0 °C');
+  assert.equal(await text('flow_in'), '21.5 °C');
+  assert.match(await text('flow_lanes'), /Süd\s+Zuluft, Stufe 10 →\s+<b>Nord<\/b>\s+← Abluft, Stufe 4$/);
+  assert.match(await page.locator('#flow').getAttribute('aria-label'), /Süd: Zuluft, Stufe 10. <b>Nord<\/b>: Abluft/);
+  assert.match(await text('flow_swap_s'), /^(4[0-2]|3\d) s$/);
+  await page.waitForFunction(() => FLOW.lanes[0].v > 0.6 && FLOW.lanes[1].v < -0.3);
+  const drawn = await page.evaluate(() => {
+    const c = document.getElementById('flow_canvas');
+    return new Set(c.getContext('2d').getImageData(0, 0, c.width, c.height).data).size;
+  });
+  assert.ok(drawn > 50, 'nothing drawn');
+  // The room turns: the units ramp through standstill
+  device.update({direction_display: 'Abluft (Raus)', peers: [{...peer, dir: 'in', speed: 4}], swap_s: 900, swap_left_s: 840});
+  await page.waitForFunction(() => FLOW.lanes[0].v < -0.6 && FLOW.lanes[1].v > 0.3);
+  assert.equal(await text('flow_swap_s'), '14 min');
+  // Off, alone, no sensors
+  delete device.state.swap_s;
+  device.update({luefter_modus: 'Aus', direction_display: 'Stillstand', peers: [], temp_zuluft: null, room_temperature: null, temp_abluft: null,
+                 outdoor_humidity: null, room_humidity: null, auto_room_rh: null, room_co2: null, auto_room_co2: null,
+                 heat_recovery_efficiency: null, temp_zuluft_wrg: null});
+  await eventually(async () => /Süd\s+Stillstand$/.test(await text('flow_lanes')), true);
+  assert.equal((await lanes())[0].target, 0);
+  assert.equal(await text('flow_out') + await text('flow_in'), '');
+  for (const id of ['flow_swap', 'm_co2', 'm_eff', 'm_sup']) assert.ok(!await visible(id), id);
+  assert.equal(await text('m_fan_val'), 'Aus');
+});
+
+test('room view: phone, many units, reduced motion', async () => {
+  const [peer] = fixture('state').peers;
+  await page.setViewportSize({width: 360, height: 800});
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await open({peers: [2, 3, 4, 5, 6, 7, 8].map(id => ({...peer, device_id: id, name: ''}))});
+  assert.equal((await lanes()).length, 6);
+  assert.match(await text('flow_lanes'), /Gerät 6/);
+  await page.locator('details').evaluateAll(all => all.forEach(d => { d.open = true; }));
+  for (const spacing of ['normal', '0.8px']) {  // system fonts differ in width
+    await page.evaluate(v => { document.body.style.letterSpacing = v; }, spacing);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, spacing);
+  }
+  const [before] = await lanes();
+  await page.waitForTimeout(300);
+  assert.equal((await lanes())[0].angle, before.angle);  // a still picture between two states
+});
+
+test('key figures', async () => {
+  await open();
+  assert.equal(await text('m_co2_val'), '1200');
+  assert.equal(await text('m_eff_val'), '80');
+  assert.equal(await text('m_sup_val'), '17.4');
+  assert.match(await text('m_sup_note'), /draußen 3.0/);
+  assert.match(await text('m_fan_rpm'), /von 10, 1472 U\/min/);
+  device.update({voc_index: 120});
+  await eventually(() => text('m_co2_label'), 'CO2-Äquivalent (VOC)');
+  device.update({room_co2: null, auto_room_co2: 900});  // value of another unit
+  await eventually(() => text('m_co2_val'), '900');
+});
+
+const EVENTS = [{t: 0, k: 'boot', v: 0}, {t: 5, k: 'peer', v: 2}, {t: 100, k: 'peer', v: -3}, {t: 200, k: 'reason', v: 'feuchte', l: 4, m: 64},
+                {t: 300, k: 'reason', v: 'neu<b>', l: 3}, {t: 86500, k: 'window', v: 1}, {t: 86600, k: 'window', v: 0}, {t: 86700, k: 'vacation', v: 1},
+                {t: 86800, k: 'vacation', v: 0}, {t: 86900, k: 'filter', v: 1}, {t: 87000, k: 'filter', v: 0}, {t: 87100, k: 'wifi', v: 0},
+                {t: 87200, k: 'wifi', v: 1}, {t: 87300, k: 'mode', v: 1}, {t: 260000, k: 'reason', v: 'co2', l: 5, m: 1150}];
+
+test('event log: newest first, grouped by day, refreshed on new events', async () => {
+  device.log = {now_s: 260060, total: 15, events: EVENTS};
+  await open({log_total: 15});
+  await eventually(async () => /CO2 erhöht/.test(await text('log_list')), true);
+  let rows = await page.locator('#log_list li:has(time)').allInnerTexts();
+  assert.equal(rows.length, 8);
+  assert.match(rows[0], /CO2 erhöht 1150 ppm, Stufe 5/);
+  assert.match(rows[1], /Modus Wärmerückgewinnung/);
+  assert.equal(await text('log_more'), 'Alle 15 anzeigen');
+  await page.locator('#log_more').click();
+  rows = await page.locator('#log_list li:has(time)').allInnerTexts();
+  assert.equal(rows.length, 15);
+  const all = rows.join('|');
+  for (const part of ['Gerät gestartet Einschalten', '<b>Bad</b> & "Süd" verbunden', 'Gerät 3 nicht mehr erreichbar', 'Feuchte erhöht 64 %, Stufe 4', 'neu<b> Stufe 3',
+                      'Fenster geöffnet', 'Fenster geschlossen', 'Urlaubsmodus gestartet', 'Urlaubsmodus beendet', 'Filterwechsel fällig',
+                      'Filterwechsel bestätigt', 'WLAN getrennt', 'WLAN wieder verbunden']) assert.ok(all.includes(part), part);
+  assert.ok(await page.locator('#log_list li:not(:has(time))').count() >= 3);  // day headings
+  await page.locator('#log_more').click();
+  assert.equal(await page.locator('#log_list li:has(time)').count(), 8);
+  const asked = () => device.requests.filter(r => r === '/log').length;
+  const before = asked();
+  device.update({room_co2: 1});
+  await eventually(() => text('val_room_co2'), '1');
+  assert.equal(asked(), before);  // only when something happened
+  device.log = {now_s: 260100, total: 16, events: [...EVENTS, {t: 260100 - 86400, k: 'mode', v: 9}]};
+  device.update({log_total: 16});
+  await eventually(async () => /Modus 9/.test(await text('log_list')), true);
+  assert.match(await text('log_list'), /Gestern/);
+});
+
+test('event log: a failed request is repeated', async () => {
+  let failed = 0;
+  await page.route('**/log', route => failed++ < 1 ? route.fulfill({status: 500, body: ''}) : route.continue());
+  await open();
+  await page.waitForTimeout(5200);
+  device.update({});
+  await eventually(async () => /Gerät gestartet/.test(await text('log_list')), true);
+});
+
+/// Files of an uncompressed ZIP; checks the checksums.
+function unzip(buffer) {
+  const files = {};
+  for (let at = 0; buffer.readUInt32LE(at) === 0x04034b50;) {
+    const size = buffer.readUInt32LE(at + 18), name = at + 30, data = name + buffer.readUInt16LE(at + 26);
+    const content = buffer.subarray(data, data + size);
+    assert.equal(zlib.crc32(content), buffer.readUInt32LE(at + 14));
+    files[buffer.toString('utf8', name, data)] = content.toString('utf8');
+    at = data + size;
+  }
+  return files;
+}
+
+test('Excel export', async () => {
+  device.history = {interval_s: 300, age_s: 60, scale: device.history.scale,
+    series: {co2: [800, null, 1000], t: [200, 200, 215], rh: [500, 500, 500], level: [20, 30, 40], demand: [0, null, 500],
+             eff: [null, null, null], t_out: [-50, 0, 50], t_in: [210, 210, 210], t_sup: [null, null, 170]}};
+  await open({device_name: 'Büro <1> & Süd'});
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btn_export').click()]);
+  assert.match(download.suggestedFilename(), /^VentoSync Buero 1  Sued \d{4}-\d\d-\d\d\.xlsx$/);
+  const files = unzip(fs.readFileSync(await download.path()));
+  assert.match(files['xl/workbook.xml'], /name="Messwerte".*name="Statistik".*name="Ereignisse".*name="Gerät"/);
+  const rows = files['xl/worksheets/sheet1.xml'].match(/<row.*?<\/row>/g);
+  assert.equal(rows.length, 4);
+  assert.match(rows[0], /Zeit.*CO2 \(ppm\).*Raumtemperatur \(°C\).*Außenluft/);
+  const cells = rows[3].match(/<v>[^<]*<\/v>|<c\/>/g).map(c => c === '<c/>' ? null : Number(c.slice(3, -4)));
+  assert.deepEqual(cells.slice(1), [1000, 21.5, 50, 9.4, 4, 50, null, 5, 17, 21]);
+  // Excel counts days since 1899-12-30, local time
+  const shown = new Date((cells[0] - 25569) * 86400000), now = new Date(Date.now() - 60000 - new Date().getTimezoneOffset() * 60000);
+  assert.ok(Math.abs(shown - now) < 10000);
+  assert.match(rows[2], /<c\/>/);  // no value, not 0
+  assert.match(files['xl/worksheets/sheet3.xml'], /Gerät gestartet/);
+  assert.match(files['xl/worksheets/sheet4.xml'], /Büro &lt;1&gt; &amp; Süd/);
+  // Well-formed for a strict parser
+  const broken = await page.evaluate(f => Object.keys(f).filter(k => new DOMParser().parseFromString(f[k], 'text/xml').querySelector('parsererror')), files);
+  assert.deepEqual(broken, []);
+});
+
+test('Excel export without values says why', async () => {
+  device.history.series = Object.fromEntries(Object.keys(device.history.series).map(k => [k, []]));
+  await open();
+  await page.locator('#btn_export').click();
+  await toast(/Noch keine Messwerte/);
 });
 
 // --- Setup wizard ---------------------------------------------------------------

@@ -36,6 +36,7 @@
 #include "../components/ventilation_logic/room_key.h"
 #include "../components/ventilation_logic/auto_level.h"
 #include "../components/ventilation_logic/summer_bypass.h"
+#include "../components/ventilation_logic/event_log.h"
 #include "../components/ventilation_logic/history.h"
 #include "../components/ventilation_logic/fan_profile.h"
 #include "../components/ventilation_logic/room_settings.h"
@@ -2490,6 +2491,114 @@ bool test_dashboard_history() {
 }
 
 // ============================================================
+// T-8q: Dashboard event log (event_log.h)
+// ============================================================
+bool test_event_log() {
+  namespace e = ventosync::events;
+  using ventosync::auto_status::Reason;
+  auto reason = [](Reason r) { return static_cast<int>(r); };
+
+  // Keys: every reason can be found again, unknown ones are ignored
+  for (int r = 0; r <= reason(Reason::BASE); r++) {
+    TEST_ASSERT(e::reason_from_key(ventosync::auto_status::reason_key(static_cast<Reason>(r))) == r);
+  }
+  TEST_ASSERT(e::reason_from_key("") == -1);
+  TEST_ASSERT(e::reason_from_key("irgendwas") == -1);
+
+  e::Log log;
+  e::Watcher w;
+  e::Inputs in;
+  std::string json;
+  log.append_json(json, 3);
+  TEST_ASSERT(json == "{\"now_s\":3,\"total\":0,\"events\":[]}");
+
+  // The state after the boot is taken over silently
+  w.update(in, 1, log);  // nothing known yet
+  in.mode = 0;
+  in.reason = reason(Reason::BASE);
+  in.window = in.vacation = in.filter = 0;
+  in.wifi = 1;
+  w.update(in, 2, log);
+  TEST_ASSERT(log.size() == 1);
+  TEST_ASSERT(log.at(0).kind == e::Kind::BOOT && log.at(0).t_s == 0);
+
+  // CO2 demand: logged after 30 s with level and room value; a short flip is not
+  in.reason = reason(Reason::HUMIDITY);
+  w.update(in, 10, log);
+  in.reason = reason(Reason::CO2);
+  in.level = 5;
+  in.co2 = 1149.6f;
+  w.update(in, 20, log);
+  w.update(in, 49, log);
+  TEST_ASSERT(log.size() == 1);
+  w.update(in, 50, log);
+  w.update(in, 51, log);
+  TEST_ASSERT(log.size() == 2);
+  TEST_ASSERT(log.at(1).kind == e::Kind::REASON && log.at(1).value == reason(Reason::CO2));
+  TEST_ASSERT(log.at(1).measured == 1150 && log.at(1).level == 5);
+
+  // Mode button clicked through: only the mode it stays in
+  in.mode = 1;
+  w.update(in, 60, log);
+  in.mode = 2;
+  w.update(in, 63, log);
+  in.reason = reason(Reason::MANUAL);  // told by the mode already
+  w.update(in, 68, log);
+  w.update(in, 120, log);
+  TEST_ASSERT(log.size() == 3);
+  TEST_ASSERT(log.at(2).kind == e::Kind::MODE && log.at(2).value == 2);
+
+  // Humidity value; without a value none is reported
+  in.reason = reason(Reason::EMERGENCY_HUMIDITY);
+  in.humidity = NAN;
+  w.update(in, 130, log);
+  w.update(in, 160, log);
+  TEST_ASSERT(log.at(3).measured == e::NO_VALUE);
+  in.reason = reason(Reason::HUMIDITY);
+  in.humidity = 64.4f;
+  w.update(in, 170, log);
+  w.update(in, 200, log);
+  TEST_ASSERT(log.at(4).measured == 64);
+  in.reason = reason(Reason::BASE);  // the CO2 value would explain nothing
+  w.update(in, 210, log);
+  w.update(in, 240, log);
+  TEST_ASSERT(log.at(5).measured == e::NO_VALUE);
+
+  // Unknown values change nothing; Wi-Fi waits 30 s
+  in.window = 1;
+  in.mode = -1;
+  in.wifi = 0;
+  w.update(in, 300, log);
+  w.update(in, 305, log);
+  TEST_ASSERT(log.size() == 7 && log.at(6).kind == e::Kind::WINDOW && log.at(6).value == 1);
+  in.wifi = 1;
+  w.update(in, 320, log);
+  w.update(in, 400, log);
+  TEST_ASSERT(log.size() == 7);
+
+  // Devices of the room
+  in.peers = (1u << 2) | (1u << 25);
+  w.update(in, 401, log);
+  in.peers = 1u << 25;
+  w.update(in, 402, log);
+  TEST_ASSERT(log.size() == 10);
+  TEST_ASSERT(log.at(7).value == 2 && log.at(8).value == 25 && log.at(9).value == -2);
+
+  json.clear();
+  log.append_json(json, 500);
+  TEST_ASSERT(json.rfind("{\"now_s\":500,\"total\":10,\"events\":[{\"t\":0,\"k\":\"boot\",\"v\":0},", 0) == 0);
+  TEST_ASSERT(json.find("{\"t\":50,\"k\":\"reason\",\"v\":\"co2\",\"l\":5,\"m\":1150},") != std::string::npos);
+  TEST_ASSERT(json.find("{\"t\":240,\"k\":\"reason\",\"v\":\"grundlueftung\",\"l\":5},") != std::string::npos);
+  TEST_ASSERT(json.find("{\"t\":402,\"k\":\"peer\",\"v\":-2}]}") != std::string::npos);
+
+  // Ring: the oldest entries are dropped, the total keeps counting
+  for (uint32_t i = 0; i < e::CAPACITY; i++) log.add({1000 + i, e::Kind::MODE, 0, 1, e::NO_VALUE});
+  TEST_ASSERT(log.size() == e::CAPACITY && log.total() == e::CAPACITY + 10);
+  TEST_ASSERT(log.at(0).t_s == 1000 && log.at(e::CAPACITY - 1).t_s == 1000 + e::CAPACITY - 1);
+  return true;
+}
+
+// ============================================================
 // T-8g: Level taken over from a peer's state packet (vacation mode)
 // ============================================================
 bool test_level_to_adopt() {
@@ -3345,6 +3454,7 @@ int main() {
     {"T-8m: ESP-NOW room key (derivation, length, NVS record)", test_room_key},
     {"T-8n: Frost protection (stages, direction swap, short burst)", test_frost_protection},
     {"T-8o: CO2 intensive ventilation (start, ends, pause, status)", test_co2_boost},
+    {"T-8q: Dashboard event log (debounce, values, ring buffer)", test_event_log},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {
