@@ -256,7 +256,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
-| [Smart-Automatik (Auto-Logik)](documentation/de/de_smart-automatic-logic.md) | Regelung, NOx-Stoßlüftung, Automatik-Status |
+| [Smart-Automatik (Auto-Logik)](documentation/de/de_smart-automatic-logic.md) | Regelung, CO2-Intensivlüftung, NOx-Stoßlüftung, Automatik-Status |
 | [CO2-Regelung](documentation/de/de_co2-control.md) · [Feuchtemanagement](documentation/de/de_humidity-management.md) | PID-Regler, absolute Feuchte, Außenluftsensor |
 | [Wärmerückgewinnung & Effizienz](documentation/de/de_heat-recovery-and-efficiency.md) | Physik, Formeln, NTC-Filter |
 | [ESP-NOW Kommunikation](documentation/de/de_esp-now-communication.md) | Funkprotokoll, Raum-Erkennung, Sicherheit |

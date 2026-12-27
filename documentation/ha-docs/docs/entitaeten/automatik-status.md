@@ -33,6 +33,7 @@ Text aus Grund und angewendeter Lüfterstufe, zum Beispiel:
 | `Schimmelschutz: 78 % → Stufe 6` | Feuchte-Notfall trotz Klimaanlage |
 | `NOx-Stoßlüftung: Index 85 → Stufe 7` | NOx-Ereignis an diesem Gerät |
 | `NOx-Stoßlüftung (anderes Gerät im Raum) → Stufe 7` | NOx-Ereignis an einem anderen Gerät |
+| `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7` | seit 1.4.0: CO2 trotz hoher Stufe zu hoch, der Raum lüftet ohne Wärmerückgewinnung in eine Richtung |
 | `CO2-Sensor ausgefallen → Stufe 2` | seit 1.1.9: Der Sensor dieses Geräts liefert keinen Wert mehr und kein anderes Gerät im Raum misst CO2; der Lüfter läuft auf der Mindeststufe (`sgp41`-Varianten: `VOC-Sensor ausgefallen`). Geräte ohne Sensorplatine zeigen `Grundlüftung` |
 | `Keine Sensordaten: Stufe 3 gehalten` | Sicherheitsnetz, falls kein Bedarf berechenbar ist; im Normalbetrieb nicht zu erwarten |
 | `Pausiert: Fenster offen` | Fenstersperre stoppt den Lüfter |
@@ -46,6 +47,7 @@ Zusätze am Ende des Texts:
 
 - ` (Klimaanlage: max. Stufe 3)` — die Klima-Koordination begrenzt die Stufe,
 - ` · Sommer-Kühlung` — der Sommer-Bypass ist aktiv,
+- ` · Frostschutz: Richtungswechsel alle 15 min` — Frostschutz während der CO2-Intensivlüftung (seit 1.4.0; unter −10 °C alle 8 min),
 - `, stark` (bei NOx) — starkes NOx-Ereignis (Index ≥ 150), hebt die Klima-Obergrenze auf.
 
 CO2- und Feuchtewerte im Text sind die **raumweiten Höchstwerte**, nach denen tatsächlich geregelt wird — sie können vom eigenen Sensor des Geräts abweichen.
@@ -74,13 +76,14 @@ Der Grund als stabiler Schlüssel. Bei mehreren gleichzeitigen Gründen gewinnt 
 | 4 | `frostschutz` | Frostschutz ändert `Durchlüften` oder `Stoßlüftung` (seit 1.3.0, braucht die NTC-Fühler) |
 | 5 | `manuell` | manueller Modus (`Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`) |
 | 6 | `nox` | NOx-Stoßlüftung im Raum |
-| 7 | `co2_notfall` | CO2-Notfall der Klima-Koordination oder CO2 über der `CO2 Notfallgrenze` während einer Übersteuerung (auch ohne Klima-Koordination) |
-| 8 | `schimmelschutz` | Feuchte-Notfall der Klima-Koordination |
-| 9 | `uebersteuerung` | Übersteuerung läuft |
-| 10 | `keine_daten` | CO2- oder VOC-Sensor dieses Geräts ausgefallen und kein CO2-Wert im Raum (seit 1.1.9); in Räumen ohne Sensorplatine gilt `grundlueftung` |
-| 11 | `co2` | CO2 über Sollwert |
-| 12 | `feuchte` | Luftfeuchte über Sollwert |
-| 13 | `grundlueftung` | kein Bedarf, Mindeststufe |
+| 7 | `co2_intensivlueftung` | CO2-Intensivlüftung im Raum (seit 1.4.0) |
+| 8 | `co2_notfall` | CO2-Notfall der Klima-Koordination oder CO2 über der `CO2 Notfallgrenze` während einer Übersteuerung (auch ohne Klima-Koordination) |
+| 9 | `schimmelschutz` | Feuchte-Notfall der Klima-Koordination |
+| 10 | `uebersteuerung` | Übersteuerung läuft |
+| 11 | `keine_daten` | CO2- oder VOC-Sensor dieses Geräts ausgefallen und kein CO2-Wert im Raum (seit 1.1.9); in Räumen ohne Sensorplatine gilt `grundlueftung` |
+| 12 | `co2` | CO2 über Sollwert |
+| 13 | `feuchte` | Luftfeuchte über Sollwert |
+| 14 | `grundlueftung` | kein Bedarf, Mindeststufe |
 
 ```yaml
 # Bedingung: Die Automatik regelt gerade wegen CO2 oder Feuchte
@@ -99,7 +102,7 @@ state:
 | --- | --- |
 | **Entitäts-ID** | `event.…_luftung_ereignis` |
 | **Firmware-ID** | `lueftung_ereignis` |
-| **Event-Typen** | die 13 Schlüssel von `Automatik-Grund` sowie `nox_abbruch_aussenluft`, `nox_abbruch_max_dauer` |
+| **Event-Typen** | die 14 Schlüssel von `Automatik-Grund` sowie `nox_abbruch_aussenluft`, `nox_abbruch_max_dauer` |
 
 Eine [Event-Entität](https://www.home-assistant.io/integrations/event/): Ihr Zustand ist der Zeitstempel des letzten Ereignisses, das Attribut `event_type` dessen Typ.
 

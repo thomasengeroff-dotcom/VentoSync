@@ -9,7 +9,7 @@
 // Description: Tests of the web dashboard server (components/wrg_dashboard) over its HTTP interface.
 // Author:      Thomas Engeroff
 // Created:     2026-12-26
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 #include <sys/socket.h>
@@ -734,6 +734,7 @@ SIM_TEST(web_fixtures_for_the_page) {
   peer->set_sensors(peer.sensors);
   peer->set_name("<b>Bad</b> & \"Süd\"");
   set(n, "setup_done", "1");
+  n->set_number("co2_boost_start", 2000);  // normal heat recovery, not the CO2 intensive ventilation
   r.run(2 * HOUR);
   state(r, n);
   save("state", get(n, "/state"));

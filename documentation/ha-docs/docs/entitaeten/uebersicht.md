@@ -31,6 +31,9 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | Smart-Automatik: Übersteuerung Dauer | `number.…_smart_automatik_ubersteuerung_dauer` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#übersteuerung-dauer) |
 | Automatik-Übersteuerung Restzeit | `sensor.…_automatik_ubersteuerung_restzeit` | sensor | – | Raum | alle | [Smart-Automatik](smart-automatik.md#automatik-übersteuerung-restzeit) |
 | Smart-Automatik: Sommerkühlung Schwelle | `number.…_smart_automatik_sommerkuhlung_schwelle` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#sommerkühlung-schwelle) |
+| CO2-Intensivlüftung: Startwert | `number.…_co2_intensivluftung_startwert` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
+| CO2-Intensivlüftung: Zielwert | `number.…_co2_intensivluftung_zielwert` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
+| CO2-Intensivlüftung: Höchstdauer | `number.…_co2_intensivluftung_hochstdauer` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
 | Radar Lüfter-Anpassung | `number.…_radar_lufter_anpassung` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#radar-lüfter-anpassung) |
 | Automatik-Status | `sensor.…_automatik_status` | sensor (Text) | – | Gerät | alle | [Automatik-Status](automatik-status.md#automatik-status) |
 | Automatik-Grund | `sensor.…_automatik_grund` | sensor (Text) | – | Gerät | alle | [Automatik-Status](automatik-status.md#automatik-grund) |

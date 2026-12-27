@@ -1,5 +1,5 @@
 {
-    "project_version": "1.3.0",
+    "project_version": "1.4.0",
     "project_date": "2026-12-27",
-    "project_description": "Frost protection: direction swap in cross-ventilation below 2 °C, shorter boost ventilation below -10 °C."
+    "project_description": "CO2 intensive ventilation: one-way ventilation without heat recovery while the CO2 stays too high in Smart-Automatik."
 }

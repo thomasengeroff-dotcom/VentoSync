@@ -64,6 +64,10 @@ All functions are fully integrated into Home Assistant. Changes on the panel are
 - **LED Brightness**: `number.maximale_led_helligkeit` ("Maximale LED Helligkeit", 5–100 %, default: 80 %) to limit the maximum panel brightness.
 - **CO2 Limit**: `number.smart_automatik_co2_grenzwert` (400–2000 ppm, default: 1000; always active in Smart-Automatik mode)
 - **Summer Cooling Threshold**: `number.smart_automatik_sommerkuhlung_schwelle` (18–30 °C, default: 22) — indoor temperature above which Smart-Automatik may switch to the summer bypass; **room-wide** (ESP-NOW protocol v15)
+- **CO2 Intensive Ventilation** *(Configuration, 1.4.0)*, all three **room-wide**:
+  - `number.co2_intensivluftung_startwert` — CO2 value that starts one-way ventilation without heat recovery, 1000–2000 ppm (default: `1200`)
+  - `number.co2_intensivluftung_zielwert` — CO2 value that ends it, 600–950 ppm (default: `800`)
+  - `number.co2_intensivluftung_hochstdauer` — longest duration, 30–120 min (default: `60`)
 - **Smart Climate Control** *(Configuration)*:
   - `switch.klima_koordination` — Enable HVAC coordination, **room-wide** (default: off)
   - `number.klima_koordination_co2_grenzwert` — Relaxed CO2 target while the AC is active, 800–1500 ppm (default: `1200`)

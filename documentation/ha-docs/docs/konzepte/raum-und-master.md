@@ -39,7 +39,7 @@ Jede Einstellung in der [Entitäten-Referenz](../entitaeten/uebersicht.md) ist m
 
 ### Raumweite Einstellungen
 
-`Lüftermodus`, `Lüfter Intensität` (und die Fan-Entität), `Durchlüften Dauer (min)`, alle `Smart-Automatik`-Grenzwerte und -Stufen, `Smart-Automatik: Sommerkühlung Schwelle`, `Smart-Automatik: Übersteuerung Dauer`, `Radar Lüfter-Anpassung`, `Klima-Koordination` mit ihren drei Reglern, `NOx-Stoßlüftung`, `Urlaubsmodus Betriebsmodus` / `Urlaubsmodus Intensität`, `Maximale LED Helligkeit` und `Sync Intervall`.
+`Lüftermodus`, `Lüfter Intensität` (und die Fan-Entität), `Durchlüften Dauer (min)`, alle `Smart-Automatik`-Grenzwerte und -Stufen, `Smart-Automatik: Sommerkühlung Schwelle`, `Smart-Automatik: Übersteuerung Dauer`, die drei Regler der `CO2-Intensivlüftung`, `Radar Lüfter-Anpassung`, `Klima-Koordination` mit ihren drei Reglern, `NOx-Stoßlüftung`, `Urlaubsmodus Betriebsmodus` / `Urlaubsmodus Intensität`, `Maximale LED Helligkeit` und `Sync Intervall`.
 
 ### Einstellungen pro Gerät
 

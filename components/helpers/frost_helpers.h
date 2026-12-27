@@ -91,13 +91,14 @@ inline void frost_protection_tick() {
     v->pending_broadcast = true;  // MSG_SYNC: peers only refresh their PeerState
   }
 
-  // The summer bypass of Smart-Automatik is ended instead (auto_mode.h).
+  // In Smart-Automatik only the CO2 intensive ventilation runs one-way in the
+  // cold; the summer bypass is ended instead (auto_mode.h).
   if (sm.current_mode == esphome::MODE_VENTILATION && v->is_vent_swap_leader(now)) {
     const bool has_intake = sm.direction_in_for(sm.is_phase_a) ||
         ventosync::room::any_fresh_peer(
             v->peers, now, [&sm](const auto &p) { return sm.direction_in_for(!p.phase_b); }, max_age);
     const uint32_t interval =
-        automatic ? 0 : ventosync::frost::vent_swap_interval_ms(guard.cold(), guard.severe(), has_intake, sm.vent_swapped);
+        automatic && !co2_boost_state::room_active ? 0 : ventosync::frost::vent_swap_interval_ms(guard.cold(), guard.severe(), has_intake, sm.vent_swapped);
     if (sm.set_vent_swap_interval(interval)) {
       ESP_LOGI("frost", "Durchlüften: direction swap every %u min", static_cast<unsigned>(interval / 60000u));
       v->pending_broadcast = true;

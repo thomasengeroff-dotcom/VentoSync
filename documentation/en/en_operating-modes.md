@@ -46,6 +46,7 @@ On the very first power-on **Mode 1 (Smart Automatic)** is active (factory defau
 | ✅ **CO2 Control (PID)** | SCD43 (`sensor.scd41_co2`) or SGP41 (CO2 equivalent from the VOC index) | `number.smart_automatik_co2_grenzwert` (Target, default 1000 ppm) |
 | ✅ **Humidity Management (PID)** | SCD43 (`sensor.scd41_luftfeuchtigkeit`) or SHT45 + HA `sensor.outdoor_humidity` | Dehumidification via absolute humidity check |
 | ✅ **Summer Cooling Function** | SCD43 / SHT45 (indoor), NTC sensors, ESP-NOW group temperature + HA `binary_sensor.sommerbetrieb` | Indoor threshold slider (default 22°C), outdoor ≥ 1.5°C cooler |
+| ✅ **CO2 Intensive Ventilation** *(1.4.0)* | as CO2 control | CO2 ≥ start value (default 1200 ppm) for 15 min despite a high level → one direction room-wide until the target (800 ppm), at most 60 min. [Details](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140) |
 | ✅ **Group Unicast Sync** | ESP-NOW | Synchronizes fan levels and sensor demand across all units in the room |
 
 #### Logic in Detail

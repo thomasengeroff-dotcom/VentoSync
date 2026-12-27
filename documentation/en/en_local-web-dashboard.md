@@ -10,7 +10,7 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
 ## ✨ Core Features
 
 * **Modern Responsive Interface**: High-end dark mode design built with **Tailwind CSS**, optimized for smartphones, tablets, and desktop computers.
-* **Automatik-Status banner** *(0.10.48)*: the top card shows what the ventilation does and why — the same text as the HA sensor `Automatik-Status` (e.g. "CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5"), with a coloured edge per reason (`automatik_grund`: red = CO2 emergency / mold guard / NOx, amber = window / frost protection / vacation / override / no data, teal = CO2 / humidity demand). Below it, chips list the active room inputs: vacation mode, window open (paused or guard ignored), frost protection active (*1.3.0*), NOx boost, level override with remaining time, presence anywhere in the room, Smart Climate Control state (only while the switch is on), child lock, filter change due.
+* **Automatik-Status banner** *(0.10.48)*: the top card shows what the ventilation does and why — the same text as the HA sensor `Automatik-Status` (e.g. "CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5"), with a coloured edge per reason (`automatik_grund`: red = CO2 emergency / mold guard / NOx, amber = CO2 intensive ventilation (*1.4.0*) / window / frost protection / vacation / override / no data, teal = CO2 / humidity demand). Below it, chips list the active room inputs: vacation mode, window open (paused or guard ignored), frost protection active (*1.3.0*), CO2 intensive ventilation (*1.4.0*), NOx boost, level override with remaining time, presence anywhere in the room, Smart Climate Control state (only while the switch is on), child lock, filter change due.
 * **Charts & history** *(0.10.49)*: three **Chart.js** charts, switchable between **Live** (last 10 minutes, every 2 s, kept in the browser), **6 h** and **24 h**:
   * *Luftqualität & Regelung*: CO2, fan level (0 = Aus) and PID demand (local sensor demand, Smart-Automatik only) — shows how the control works (hysteresis, level steps).
   * *Raumklima*: room temperature, relative and **absolute humidity** (g/m³, Magnus formula as in the enthalpy guard).
@@ -25,7 +25,7 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
 * **Device & system info**: device name, Device ID (with a **MASTER** badge on device 1), floor / room, phase, firmware version and variant, mDNS host name (*0.10.49*), uptime, cause of the last restart (power-on, software restart, crash, watchdog, brown-out …), Wi-Fi signal, free RAM (and the minimum since boot). Name, IDs and phase are set in the settings group *Gerätekonfiguration* (*0.10.55*, name *0.10.60*).
 * **Settings** — the settings of the device, grouped like in HA (only `Maximale LED Helligkeit` is available in HA alone); a **RAUMWEIT** tag marks room-wide settings (shared over ESP-NOW; the device lists them in `/meta` `room_wide`, since *1.1.6*). Since *1.0.0* the card is **collapsed by default** — click the heading *Einstellungen* or the round arrow button on the right (larger since *1.0.1*) to open it; the browser remembers the state per device (local storage):
   * *Steuerung*: mode, fan level, Durchlüften duration (0 = continuous), child lock, Bluetooth proxy (only `ventosync_nosensor_btproxy`).
-  * *Smart-Automatik*: min / max level, CO2 and humidity thresholds, presence offset, override duration, summer cooling threshold.
+  * *Smart-Automatik*: min / max level, CO2 and humidity thresholds, presence offset, override duration, summer cooling threshold, start value, target and maximum duration of the CO2 intensive ventilation (*1.4.0*).
   * *Klima-Koordination*: switch, CO2 threshold, max level, CO2 emergency limit.
   * *NOx-Stoßlüftung*: room-wide switch; the threshold only on the SGP41 variants.
   * *Urlaubsmodus*: operating mode and level, both room-wide (*0.10.52*).
@@ -75,7 +75,7 @@ On a device that was never set up, the dashboard opens a **setup wizard** by its
      *ebm-papst AxiRev 126*; selects the PWM characteristic and the airflow per level
      ([Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)).
    * **Gerätename** *(0.10.60)*: optional readable name (see *Device name* above).
-3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration) and *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold).
+3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration), *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold) and *CO2-Intensivlüftung* (start value, target, maximum duration; *1.4.0*).
 4. **Weitere Funktionen** *(0.10.58)* — *Klima-Koordination* (switch), *NOx-Stoßlüftung* (switch, only when an SGP41 + SHT45 board is fitted, i.e. `/state` has `nox_index`), *Urlaubsmodus* (operating mode and level of the vacation preset) and *Bedienung am Gerät* (child lock).
 5. **Done** — summary in the same groups (plus *Raum & Gerät*: floor / room, ID, Master, phase, fan type, device name, devices in the room); the flag is set.
 

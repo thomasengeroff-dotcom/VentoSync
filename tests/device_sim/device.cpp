@@ -44,6 +44,9 @@ RESTORING(int, auto_humidity_threshold_val, df::AUTO_HUMIDITY_THRESHOLD_PCT);
 RESTORING(int, auto_presence_val, 0);
 RESTORING(int, summer_cooling_threshold, 22);
 RESTORING(int, auto_override_duration_val, 60);
+RESTORING(int, co2_boost_start_val, ventosync::co2_boost::DEFAULT_START_PPM);
+RESTORING(int, co2_boost_target_val, ventosync::co2_boost::DEFAULT_TARGET_PPM);
+RESTORING(int, co2_boost_duration_val, ventosync::co2_boost::DEFAULT_MAX_DURATION_MIN);
 RESTORING(int, hvac_co2_threshold_val, static_cast<int>(hv::DEFAULT_CO2_THRESHOLD_PPM));
 RESTORING(int, hvac_emergency_co2_val, static_cast<int>(hv::DEFAULT_EMERGENCY_CO2_PPM));
 RESTORING(int, hvac_max_fan_level_val, hv::DEFAULT_MAX_FAN_LEVEL);
@@ -79,6 +82,9 @@ ENTITY(tpl::TemplateNumber, auto_co2_threshold);
 ENTITY(tpl::TemplateNumber, auto_humidity_threshold);
 ENTITY(tpl::TemplateNumber, auto_summer_cooling_threshold);
 ENTITY(tpl::TemplateNumber, auto_override_duration);
+ENTITY(tpl::TemplateNumber, co2_boost_start);
+ENTITY(tpl::TemplateNumber, co2_boost_target);
+ENTITY(tpl::TemplateNumber, co2_boost_duration);
 ENTITY(tpl::TemplateNumber, sync_interval_config);
 ENTITY(tpl::TemplateNumber, config_floor_id);
 ENTITY(tpl::TemplateNumber, config_room_id);
@@ -221,6 +227,9 @@ class SimDevice final : public sim::Device {
     room("auto_summer_cooling_threshold", auto_summer_cooling_threshold, summer_cooling_threshold,
          st::SUMMER_COOLING_THRESHOLD);
     room("auto_override_duration", auto_override_duration, auto_override_duration_val, st::AUTO_OVERRIDE_DURATION);
+    room("co2_boost_start", co2_boost_start, co2_boost_start_val, st::CO2_BOOST_START);
+    room("co2_boost_target", co2_boost_target, co2_boost_target_val, st::CO2_BOOST_TARGET);
+    room("co2_boost_duration", co2_boost_duration, co2_boost_duration_val, st::CO2_BOOST_DURATION);
     room("hvac_co2_threshold", hvac_co2_threshold, hvac_co2_threshold_val, st::HVAC_CO2_THRESHOLD);
     room("hvac_max_fan_level", hvac_max_fan_level, hvac_max_fan_level_val, st::HVAC_MAX_FAN_LEVEL);
     room("hvac_emergency_co2", hvac_emergency_co2, hvac_emergency_co2_val, st::HVAC_EMERGENCY_CO2);
@@ -316,6 +325,9 @@ class SimDevice final : public sim::Device {
     v->set_hvac_enabled_global(hvac_enabled_val);
     v->set_nox_boost_enabled_global(nox_boost_enabled_val);
     v->set_auto_override_duration_global(auto_override_duration_val);
+    v->set_co2_boost_start_global(co2_boost_start_val);
+    v->set_co2_boost_target_global(co2_boost_target_val);
+    v->set_co2_boost_duration_global(co2_boost_duration_val);
     v->set_device_name_text(device_name);
     setup_dashboard();
   }
@@ -499,6 +511,7 @@ class SimDevice final : public sim::Device {
     s.supply_temp = supply_temp_;
     s.rpm = fan_rpm->state;
     s.nox_active = v->nox_local_active;
+    s.co2_boost = v->co2_boost_local;
     const std::pair<const char *, esphome::light::LightState *> leds[] = {
         {"power", status_led_power}, {"master", status_led_master}, {"wrg", status_led_mode_wrg},
         {"vent", status_led_mode_vent}, {"l1", status_led_l1}, {"l2", status_led_l2}, {"l3", status_led_l3},
@@ -731,6 +744,7 @@ class SimDevice final : public sim::Device {
              {"automatik_min_luefterstufe", df::AUTO_MIN_FAN_LEVEL}, {"automatik_max_luefterstufe", df::AUTO_MAX_FAN_LEVEL},
              {"auto_co2_threshold", df::AUTO_CO2_THRESHOLD_PPM}, {"auto_humidity_threshold", df::AUTO_HUMIDITY_THRESHOLD_PCT},
              {"auto_summer_cooling_threshold", 22}, {"auto_override_duration", 60},
+             {"co2_boost_start", 1200}, {"co2_boost_target", 800}, {"co2_boost_duration", 60},
              {"vacation_intensity", df::VACATION_LEVEL}, {"vacation_mode", df::VACATION_MODE_INDEX}}) {
       d.add_default(key, static_cast<float>(value));
     }
