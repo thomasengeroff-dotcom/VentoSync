@@ -12,6 +12,7 @@ This document describes the advanced control, comfort, and protection features o
 - [📈 Phase Position Continuity & Dynamic Cycle Adaptation](#-phase-position-continuity--dynamic-cycle-adaptation)
 - [🌊 Soft Start (Slew-Rate Limiter)](#-soft-start-slew-rate-limiter)
 - [⚙️ Virtual RPM Calculation & Tachometer](#️-virtual-rpm-calculation--tachometer)
+- [🚨 Fan Monitoring (AxiRev 126)](#-fan-monitoring-axirev-126)
 - [🔄 Plain Text Direction Display](#-plain-text-direction-display)
 - [❄️ Frost Protection](#️-frost-protection)
 - [🌴 Vacation Mode](#-vacation-mode)
@@ -49,6 +50,29 @@ Not all installed fans include a physical tachometer output (e.g., the 3-PIN ebm
 * **Virtual Calculation**: For fans without tachometer output (*Lüftertyp* `VentoMaxx Original`), VentoSync estimates the RPM as *speed fraction × 4200 RPM* (the speed fraction follows the non-linear level curve: level 1 = 10 %, level 6 = 50 %, level 10 = 100 %), including the 5 s ramps.
 * **Physical Tachometer**: When a 4-PIN fan with tacho output is installed, its pulses on GPIO20 (hardware pulse counter) are used instead. Readings above 6000 RPM — noise on an open tacho input, e.g. without a fan or with a 3-pin fan — are discarded. With *Lüftertyp* `VentoMaxx Original` the virtual calculation then applies; with `ebm-papst AxiRev 126` **only the tacho** counts: 0 while the rotor stands still, *unknown* on noise, never the virtual value. The value is for display and diagnostics only — the fan speed is not closed-loop controlled.
 * **Entity**: `sensor.lufter_drehzahl` ("Lüfter Drehzahl"), negative while extracting.
+
+---
+
+## 🚨 Fan Monitoring (AxiRev 126)
+
+*Since 1.6.0, always active as soon as the fan type `ebm-papst AxiRev 126` is selected.* Every second the device compares the measured speed with the commanded one and reports a fan that is blocked, broken or far too slow.
+
+| Finding | Condition | Reported after |
+| :--- | :--- | :--- |
+| **Stands still or no speed signal** | below 150 rpm although the fan should run | 60 s of judged running time, in heat recovery about 2 to 3 minutes |
+| **Too slow** | below 60 % of the commanded speed | 3 min of judged running time |
+| **Working again** | at least 60 % of the commanded speed | 2 min without a bad reading |
+
+* **Judged running time**: ramps, the first 8 s after every change and times with a standing fan (`Aus`, pauses of `Stoßlüftung`, window guard) do not count. A fan that fails in only one direction is detected as well.
+* **Home Assistant**: `binary_sensor.lufter_storung` ("Lüfter Störung", *problem*) and `sensor.lufter_status` ("Lüfter Status") with the finding in plain text, e.g. `Zu langsam: 420 statt 893 U/min`.
+* **Push message**: the device itself reports fault and all-clear through `notify.notify`, with its *Gerätename* in the text. Home Assistant must allow it to perform actions: *Settings → Devices & services → ESPHome → device → Configure → "Allow the device to perform Home Assistant actions"*. To reach one particular phone, use [your own automation](../ha-docs/docs/beispiele/automationen.md#lüfterstörung-melden) (German).
+* **Web dashboard**: red tag *Lüfter-Störung* at the very top, the finding in the *Wartung* card and an entry in the event log. This also works without Home Assistant.
+* **What the device does**: it keeps driving the fan. The AxiRev protects itself when its rotor is blocked and keeps trying to start again. Once the obstacle is gone, the message disappears by itself.
+* **What to do?** Switch the device off, remove the inner cover and look for an object in the impeller. If the fan turns although it is reported as standing still, the speed signal is missing: check the white wire at **TACH**.
+* **Original fan**: it has no speed signal and cannot be monitored. `Lüfter Störung` stays *unknown*, `Lüfter Status` shows `Nicht überwacht (Lüfter ohne Drehzahlsignal)`.
+* **Wind**: the AxiRev controls its speed itself. Wind can therefore reduce the air flow considerably without lowering the speed, and the monitoring does not notice that. It reports wind only if the wind really slows the fan down.
+
+> The thresholds are derived from the data sheet and the simulation and have not been checked with a blocked fan yet. They are in `components/ventilation_logic/fan_monitor.h`.
 
 ---
 

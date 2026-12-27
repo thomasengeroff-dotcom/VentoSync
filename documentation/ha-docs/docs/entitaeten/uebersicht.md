@@ -98,6 +98,8 @@ Alle Sensoren gelten pro Gerät.
 | Filterwechsel Alarm | `binary_sensor.…_filterwechsel_alarm` | binary_sensor | – | Gerät | alle | [Wartung](wartung.md#filterwechsel-alarm) |
 | Filter Betriebstage | `sensor.…_filter_betriebstage` | sensor | diagnostic | Gerät | alle | [Wartung](wartung.md#filter-betriebstage) |
 | Filterwechsel (Reset) | `button.…_filterwechsel_reset` | button | config | Gerät | alle | [Wartung](wartung.md#filterwechsel-reset) |
+| Lüfter Störung | `binary_sensor.…_lufter_storung` | binary_sensor | – | Gerät | alle (nur AxiRev 126) | [Wartung](wartung.md#lüfter-störung) |
+| Lüfter Status | `sensor.…_lufter_status` | sensor | diagnostic | Gerät | alle | [Wartung](wartung.md#lüfter-status) |
 | Maximale LED Helligkeit | `number.…_maximale_led_helligkeit` | number | – | Raum | alle | [Wartung](wartung.md#maximale-led-helligkeit) |
 | Kindersicherung | `switch.…_kindersicherung` | switch | config | Gerät | alle | [Wartung](wartung.md#kindersicherung) |
 | ESP Neustart erzwingen | `button.…_esp_neustart_erzwingen` | button | config | Gerät | alle | [Wartung](wartung.md#esp-neustart-erzwingen) |

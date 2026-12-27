@@ -667,6 +667,59 @@ SIM_TEST(web_log_tells_what_happened) {
   CHECK_EQ(log().keys("events").size(), 1u);  // RAM only
 }
 
+SIM_TEST(web_fan_fault_with_a_tacho) {
+  // AxiRev 126: a blocked fan is reported on the page and in the event log; the original fan is not monitored.
+  Room r(1);
+  Node &n = r.master();
+  auto tacho = [&](float rpm) {
+    n.sensors.tacho_rpm = rpm;  // -1 = turns as commanded
+    n->set_sensors(n.sensors);
+  };
+  auto last_event = [&] {
+    const Json l(get(n, "/log").body);
+    const std::string p = "events." + std::to_string(l.keys("events").size() - 1) + ".";
+    return l.at(p + "k") + " " + l.at(p + "v");
+  };
+  n->select_mode(MODES[WRG]);
+  tacho(0);
+  r.run(10 * MINUTE);
+  CHECK(state(r, n).at("fan_fault") == "false");
+  CHECK(state(r, n).at("fan_status") == "Nicht überwacht (Lüfter ohne Drehzahlsignal)");
+  n->select_fan_type("ebm-papst AxiRev 126");
+  tacho(-1);
+  for (const int level : {1, 10, 4}) {
+    n->set_number("fan_intensity_display", static_cast<float>(level));
+    r.run(10 * MINUTE);
+    CHECK(state(r, n).at("fan_fault") == "false");
+    CHECK(state(r, n).at("fan_status") == "In Ordnung");
+  }
+  tacho(0);
+  r.run(4 * MINUTE);
+  CHECK(state(r, n).at("fan_fault") == "true");
+  CHECK(state(r, n).at("fan_status") == "Steht still oder kein Drehzahlsignal");
+  CHECK_MSG(last_event() == "fan 1", last_event());
+  tacho(-1);
+  r.run(5 * MINUTE);
+  CHECK(state(r, n).at("fan_fault") == "false");
+  CHECK_MSG(last_event() == "fan 0", last_event());
+  // Half the speed only
+  tacho(-0.5f);
+  r.run(10 * MINUTE);
+  CHECK(state(r, n).at("fan_status").rfind("Zu langsam: ", 0) == 0);
+  // The wrong fan type was set: the message disappears
+  n->select_fan_type("VentoMaxx Original (ebm-papst 4412)");
+  r.run(20 * SECOND);
+  CHECK(state(r, n).at("fan_fault") == "false");
+  // Modes with a standing fan and one direction
+  n->select_fan_type("ebm-papst AxiRev 126");
+  tacho(-1);
+  for (const int mode : {STOSS, VENT, AUS, AUTO}) {
+    n->select_mode(MODES[mode]);
+    r.run(30 * MINUTE);
+    CHECK_MSG(state(r, n).at("fan_fault") == "false", MODES[mode]);
+  }
+}
+
 SIM_TEST(web_state_counts_down_to_the_change_of_direction) {
   Room r(1);
   Node &n = r.master();

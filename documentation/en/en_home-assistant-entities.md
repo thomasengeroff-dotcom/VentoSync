@@ -29,6 +29,12 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
   * *Documentation:* With *Lüftertyp* AxiRev always the measured tacho speed (0 while the rotor stands still, unknown for
     readings above 6000 RPM). With the original fan: a plausible tacho reading,
     otherwise estimated as speed fraction × 4200 RPM (also for readings above 6000 RPM, noise on an open tacho input).
+* **`binary_sensor.lufter_storung`** ("Lüfter Störung", YAML ID `fan_fault`, since 1.6.0)
+  * *Type:* Binary sensor (problem)
+  * *Documentation:* On while the AxiRev 126 stands still or runs far too slowly although it is commanded to run; the device also sends a push message. *Unknown* with the original fan. Details: [fan monitoring](en_comfort-and-safety-features.md#-fan-monitoring-axirev-126).
+* **`sensor.lufter_status`** ("Lüfter Status", YAML ID `fan_status`, since 1.6.0)
+  * *Type:* Text sensor (diagnostic)
+  * *Documentation:* Finding of the fan monitoring in plain text (German), e.g. `In Ordnung` (OK) or `Steht still oder kein Drehzahlsignal` (stands still or no speed signal).
 * **`sensor.lufter_pwm`** ("Lüfter PWM", YAML ID `fan_pwm_percent`)
   * *Type:* Sensor (%)
   * *Documentation:* Current PWM duty cycle (50 % = standstill, < 50 % extract, > 50 % supply). The values per level depend

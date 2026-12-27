@@ -21,7 +21,7 @@
 // Description: Hardware fan speed and direction management.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -257,6 +257,39 @@ inline float calculate_virtual_fan_rpm(float raw_rpm) {
   const float speed = get_current_target_speed();
   return VentilationLogic::calculate_virtual_fan_rpm(speed, direction_in,
                                                      ramp_factor);
+}
+
+/**
+ * @brief   Speed monitoring of a fan with tacho ("Lüfter Störung"), once per second.
+ * @details Compares the tacho with the speed at the motor output. A fan without a
+ *          tacho (VentoMaxx original) is never judged; changing the fan type starts over.
+ * @param[in] raw_rpm  RPM reading of the pulse counter.
+ * @return  true while the fan stands still or runs far too slowly.
+ */
+inline bool update_fan_monitor(float raw_rpm) {
+  using namespace ventosync::fan_monitor;
+  if (!ventosync::fan::has_tacho(current_fan_type())) {
+    fan_monitor_detector = {};
+    return false;
+  }
+  const float target = std::copysign(ventosync::fan::axirev_target_rpm(std::abs(fan_output_speed)), fan_output_speed);
+  const bool usable = raw_rpm >= 0.0f && raw_rpm <= VentilationLogic::TACHO_MAX_RPM;
+  const Fault before = fan_monitor_detector.fault();
+  const Fault fault = fan_monitor_detector.update(target, usable ? raw_rpm : NAN, millis());
+  if (fault != before) {
+    if (fault == Fault::NONE) {
+      ESP_LOGI("fan", "Fan runs at the commanded speed again");
+    } else {
+      ESP_LOGW("fan", "Fan fault: %.0f rpm instead of %.0f rpm", fan_monitor_detector.fault_rpm(),
+               fan_monitor_detector.fault_target_rpm());
+    }
+  }
+  return fault != Fault::NONE;
+}
+
+/// Text of the HA sensor "Lüfter Status" and of the push message.
+inline std::string fan_status_text() {
+  return ventosync::fan_monitor::status_text(fan_monitor_detector, ventosync::fan::has_tacho(current_fan_type()));
 }
 
 /**

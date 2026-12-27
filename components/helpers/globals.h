@@ -72,6 +72,7 @@
 #include "esphome/components/ventilation_logic/co2_boost.h"
 #include "esphome/components/ventilation_logic/nox_boost.h"
 #include "esphome/components/ventilation_logic/auto_status.h"
+#include "esphome/components/ventilation_logic/fan_monitor.h"
 #include "esphome/components/ventilation_logic/auto_level.h"
 #include "esphome/components/ventilation_logic/summer_bypass.h"
 #include "esphome/components/ventilation_logic/frost_guard.h"
@@ -520,6 +521,7 @@ inline float current_smoothed_speed = 0.0f; // Track active slew-rate mapped spe
 inline uint32_t last_slew_update_ms = 0;    // Timestamp of last slew step
 inline float fan_output_speed = 0.0f;       // Signed speed at the motor (+ supply, - extract air)
 inline bool fan_output_ramping = false;     // Motor output still on its way to the wanted speed / direction
+inline ventosync::fan_monitor::Detector fan_monitor_detector;  // Speed monitoring (AxiRev), see update_fan_monitor()
 /// @}
 
 /// @name NTC Stabilization State

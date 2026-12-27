@@ -148,6 +148,8 @@ ENTITY(tpl::TemplateSensor, heat_recovery_efficiency);
 ENTITY(tpl::TemplateSensor, temp_zuluft_wrg);
 ENTITY(tpl::TemplateSensor, filter_operating_days_sensor);
 ENTITY(tpl::TemplateBinarySensor, filter_change_alarm);
+ENTITY(tpl::TemplateBinarySensor, fan_fault);
+ENTITY(tpl::TemplateTextSensor, fan_status);
 ENTITY(esphome::button::Button, filter_reset_btn);
 ENTITY(esphome::button::Button, force_restart_button);
 ENTITY(esphome::button::Button, force_discovery_button);
@@ -402,6 +404,12 @@ class SimDevice final : public sim::Device {
     every(1000, [] { fan_speed_update->execute(); });
     every(3000, [] { ha_fan_sync_state(); });
     every(1000, [this] { update_display_entities(); });
+    every(1000, [this] {  // hardware_fan.yaml
+      const float rpm = sensors_.tacho_rpm < 0.0f ? -sensors_.tacho_rpm * std::abs(fan_output_speed) * 4200.0f : sensors_.tacho_rpm;
+      const bool fault = update_fan_monitor(rpm);
+      if (fan_fault->has_state() || ventosync::fan::has_tacho(current_fan_type())) fan_fault->publish_state(fault);
+    });
+    every(5000, [] { fan_status->publish_state(fan_status_text()); });
     every(5000, [this] {
       sample_ntcs();
       sample_efficiency();
@@ -666,6 +674,7 @@ class SimDevice final : public sim::Device {
     d.add_sensor("auto_override_min", auto_override_remaining);
     d.add_sensor("nox_index", sgp41_nox_index);
     d.add_binary_sensor("filter_change_alarm", filter_change_alarm);
+    d.add_binary_sensor("fan_fault", fan_fault);
     d.add_binary_sensor("radar_presence", radar_presence);
     d.add_binary_sensor("room_key_custom", room_key_custom);
     d.add_binary_sensor("room_key_mismatch", room_key_mismatch);
@@ -676,6 +685,7 @@ class SimDevice final : public sim::Device {
     d.add_text_sensor("room_id", dashboard_room_id);
     d.add_text_sensor("phase", dashboard_phase);
     d.add_text_sensor("direction_display", direction_display);
+    d.add_text_sensor("fan_status", fan_status);
     d.add_text_sensor("auto_status", automatik_status);
     d.add_text_sensor("auto_reason", automatik_grund);
     d.add_text_sensor("hvac_status", hvac_status);

@@ -370,7 +370,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
 `ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
-`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`.
+`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`, `ventosync::fan_monitor`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -434,6 +434,9 @@ Complex YAML lambda logic is extracted into focused header files:
   - `event_log.h` (`ventosync::events`): dashboard event log `Log` (100 entries, RAM only, never flash; `GET /log`) and `Watcher`
     (debounced state → events, fed by `WrgDashboard::watch_events_()`). A new `auto_status::Reason` needs a German text in
     `REASON_LABEL` (`dashboard.html`).
+  - `fan_monitor.h` (`ventosync::fan_monitor`, 1.6.0): `Detector` for a blocked / broken / too slow fan, only for `has_tacho()` types. Fed every
+    second by `update_fan_monitor()` (`automation_helpers.h`) with `fan_output_speed` and the raw pulse counter; entities `fan_fault` /
+    `fan_status` and the push message (`notify.notify`) in `hardware_fan.yaml`. Report only: it never stops or drives the fan, and it is not sent to peers.
   - `defaults.h` (`ventosync::defaults`): factory defaults of the Smart-Automatik settings (see *Factory defaults*).
   - `fan_profile.h` (`ventosync::fan`): fan types — `FanType` (0 = VentoMaxx original, 1 = ebm-papst AxiRev 126 = option
     index of the per-device HA select `config_fan_type` "Lüftertyp", global `fan_type_val`, NVS, **not** room-wide), the AxiRev

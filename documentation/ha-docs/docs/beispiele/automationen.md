@@ -266,6 +266,23 @@ ventosync_alle_an:
 
 ## Benachrichtigungen
 
+### Lüfterstörung melden
+
+Das Gerät meldet eine Störung des AxiRev 126 schon selbst über `notify.notify`. Diese Automation schickt sie stattdessen an ein bestimmtes Telefon.
+
+```yaml
+- alias: "VentoSync: Lüfterstörung"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.ventosync_wohnzimmer_lufter_storung
+      to: "on"
+  actions:
+    - action: notify.mobile_app_mein_telefon
+      data:
+        title: "Lüfter-Störung"
+        message: "Wohnzimmer: {{ states('sensor.ventosync_wohnzimmer_lufter_status') }}"
+```
+
 ### Filterwechsel melden
 
 ```yaml

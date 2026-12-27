@@ -29,6 +29,12 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Dokumentation:* Mit *Lüftertyp* AxiRev immer die gemessene Tacho-Drehzahl (0 im Stillstand, unbekannt bei Werten über
     6000 RPM). Mit dem Original-Lüfter: ein plausibler Tacho-Wert, sonst
     geschätzt als Geschwindigkeitsanteil × 4200 RPM (auch bei Werten über 6000 RPM, Störimpulse an einem offenen Tacho-Eingang).
+* **`binary_sensor.lufter_storung`** („Lüfter Störung“, YAML-ID `fan_fault`, seit 1.6.0)
+  * *Typ:* Binary Sensor (Problem)
+  * *Dokumentation:* Aktiv, wenn der AxiRev 126 trotz Vorgabe steht oder viel zu langsam dreht; das Gerät sendet dazu eine Push-Nachricht. Mit dem Original-Lüfter *unbekannt*. Details: [Lüfterüberwachung](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126).
+* **`sensor.lufter_status`** („Lüfter Status“, YAML-ID `fan_status`, seit 1.6.0)
+  * *Typ:* Textsensor (Diagnose)
+  * *Dokumentation:* Befund der Lüfterüberwachung im Klartext, z. B. `In Ordnung` oder `Steht still oder kein Drehzahlsignal`.
 * **`sensor.lufter_pwm`** („Lüfter PWM“, YAML-ID `fan_pwm_percent`)
   * *Typ:* Sensor (%)
   * *Dokumentation:* Aktuelles PWM-Tastverhältnis (50 % = Stillstand, < 50 % Abluft, > 50 % Zuluft). Die Werte je Stufe

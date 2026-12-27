@@ -15,7 +15,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 - [❄️ Frost Protection Automation](#️-frost-protection-automation)
 - [📅 Self-Sufficient On-Device Weekly Schedules](#-self-sufficient-on-device-weekly-schedules)
 - [🔔 Advanced Alarm & Filter Notification System](#-advanced-alarm--filter-notification-system)
-- [🔄 Closed-Loop Speed & RPM Monitoring](#-closed-loop-speed--rpm-monitoring)
+- [🔄 Constant Volume Flow](#-constant-volume-flow)
 - [🌬️ Aerodynamic Reverse Compensation](#️-aerodynamic-reverse-compensation)
 - [🧠 AI-Powered Predictive Ventilation Control](#-ai-powered-predictive-ventilation-control)
 - [🔌 Hardware Expansion & Industrial Smart Home Gateways](#-hardware-expansion--industrial-smart-home-gateways)
@@ -72,11 +72,10 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ---
 
-## 🔄 Closed-Loop Speed & RPM Monitoring
+## 🔄 Constant Volume Flow
 
-> 🔶 **Partly implemented:** the tacho measurement works since 1.1.1 with the fan type AxiRev 126 (`Lüfter Drehzahl`). There is currently no closed loop: the tacho correction of 1.1.1 / 1.1.2 was replaced by a fixed board calibration in 1.1.3.
+> 🔶 **Partly implemented:** the speed of the AxiRev 126 is measured and, since 1.6.0, [monitored](en_comfort-and-safety-features.md#-fan-monitoring-axirev-126). Compensating back pressure is still open. The speed alone is not enough for that, because the fan holds it by itself even against back pressure.
 
-* **Tachometer Pulse Feedback**: Continuous real-time measurement of actual motor RPM via GPIO20 pulse counter on 4-PIN PWM fans (e.g. AxiRev).
 * **Constant Volume Flow**: Automatic PWM trim compensation when filters become dirty or backpressure increases due to strong outdoor wind gusts.
 
 ---

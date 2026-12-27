@@ -100,7 +100,8 @@ sie bereits); der Stopp bleibt bei genau 50 %. Die Konstanten heißen `AXIREV_CA
 
 `Lüfter Drehzahl` zeigt die **gemessene** Tacho-Drehzahl — nie eine Schätzung, 0 im Stillstand. Die Firmware regelt danach
 nicht nach: Die Drehzahlregelung aus *1.1.1* / *1.1.2* wurde in *1.1.3* durch diese feste Kalibrierung ersetzt. Gegendruck
-durch Wind oder Kamineffekt senkt deshalb Drehzahl und Volumenstrom entlang der Lüfterkennlinie.
+durch Wind oder Kamineffekt senkt deshalb den Volumenstrom entlang der Lüfterkennlinie. Einen blockierten, defekten oder viel zu
+langsamen Lüfter meldet das Gerät seit *1.6.0*: [Lüfterüberwachung](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126).
 
 ### 🌿 SGP41 + SHT45 Sensorboard: VOC & NOx
 

@@ -112,7 +112,7 @@ struct Sensors {
   bool presence = false;
   bool summer = false;                               ///< From Home Assistant (Sommerbetrieb)
   bool board_error = false;                          ///< I2C read errors of the board at H2
-  float tacho_rpm = 0.0f;
+  float tacho_rpm = 0.0f;                            ///< Fixed reading; negative = this multiple of the commanded speed
   float board_temp = 35.0f;                          ///< BMP390 next to the power supply
   int unix_time = 0;                                 ///< SNTP, 0 = no internet
   std::string latest_firmware;                       ///< Version in the release manifest, "" = GitHub not reachable

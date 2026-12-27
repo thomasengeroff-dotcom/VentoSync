@@ -22,7 +22,7 @@
 #              and the fan control component.
 # Author:      Thomas Engeroff
 # Created:     2026-01-28
-# Modified:    2026-12-04
+# Modified:    2026-12-27
 # ==========================================================================
 
 output:
@@ -92,3 +92,56 @@ fan:
     id: lueftung_fan
     internal: true
     speed_count: 100 # 1-100% Granularity
+
+# ---------------------------------------------------------
+# Speed monitoring (fan_monitor.h) — only for a Lüftertyp with a tacho (AxiRev).
+# With the original fan "Lüfter Störung" stays unknown: its speed is not measured.
+# ---------------------------------------------------------
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          const bool fault = update_fan_monitor(id(fan_rpm_pulse).state);
+          if (id(fan_fault).has_state() || ventosync::fan::has_tacho(current_fan_type())) {
+            id(fan_fault).publish_state(fault);
+          }
+
+binary_sensor:
+  - platform: template
+    name: "Lüfter Störung"
+    id: fan_fault
+    icon: "mdi:fan-alert"
+    device_class: problem
+    # Push message like the overheating warning (logic_safety.yaml). The first
+    # state after a boot is always "off", so on_press fires for every fault.
+    on_press:
+      then:
+        - homeassistant.service:
+            service: notify.notify
+            data:
+              title: "Lüfter-Störung"
+              message: !lambda |-
+                return id(device_name).state + ": " + fan_status_text() + ". Bitte prüfen, ob der Lüfter blockiert oder defekt ist.";
+    on_release:
+      then:
+        - homeassistant.service:
+            service: notify.notify
+            data:
+              title: "Lüfter läuft wieder"
+              message: !lambda |-
+                return id(device_name).state + ": Der Lüfter ist wieder in Ordnung.";
+
+text_sensor:
+  - platform: template
+    name: "Lüfter Status"
+    id: fan_status
+    icon: "mdi:fan"
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: |-
+      return fan_status_text();
+    filters:
+      - lambda: |-
+          // Only changes: the text is the same most of the time.
+          if (id(fan_status).has_state() && id(fan_status).state == x) return {};
+          return x;

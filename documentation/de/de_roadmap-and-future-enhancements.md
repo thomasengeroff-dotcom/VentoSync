@@ -15,7 +15,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 - [❄️ Frostschutz-Automatik](#️-frostschutz-automatik)
 - [📅 Autarker Wochenzeitplan](#-autarker-wochenzeitplan)
 - [🔔 Erweiterte Alarm- & Filterüberwachung](#-erweiterte-alarm---filterüberwachung)
-- [🔄 Closed-Loop Drehzahlüberwachung](#-closed-loop-drehzahlüberwachung)
+- [🔄 Konstanter Volumenstrom](#-konstanter-volumenstrom)
 - [🌬️ Aerodynamische Rückwärts-Kompensation](#️-aerodynamische-rückwärts-kompensation)
 - [🧠 KI-gestützte vorausschauende Lüftungssteuerung](#-ki-gestützte-vorausschauende-lüftungssteuerung)
 - [🔌 Erweiterungen & Gebäudeautomations-Gateways](#-erweiterungen--gebäudeautomations-gateways)
@@ -72,11 +72,10 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ---
 
-## 🔄 Closed-Loop Drehzahlüberwachung
+## 🔄 Konstanter Volumenstrom
 
-> 🔶 **Teilweise umgesetzt:** Die Tachomessung funktioniert seit 1.1.1 mit dem Lüftertyp AxiRev 126 (`Lüfter Drehzahl`). Eine Regelung darauf gibt es derzeit nicht: Die Tacho-Korrektur aus 1.1.1 / 1.1.2 wurde in 1.1.3 durch eine feste Board-Kalibrierung ersetzt.
+> 🔶 **Teilweise umgesetzt:** Die Drehzahl des AxiRev 126 wird gemessen und seit 1.6.0 [überwacht](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126). Offen ist der Ausgleich von Gegendruck. Die Drehzahl allein reicht dafür nicht, weil der Lüfter sie auch bei Gegendruck selbst hält.
 
-* **Echtzeit-Tachomessung**: Kontinuierliches Monitoring der tatsächlichen Drehzahl über den GPIO20 Pulse-Counter bei 4-PIN PWM-Lüftern (z. B. AxiRev).
 * **Konstanter Volumenstrom**: Automatischer Ausgleich von Gegendruck bei starkem Wind oder zunehmender Filterverschmutzung.
 
 ---

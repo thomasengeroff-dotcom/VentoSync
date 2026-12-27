@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-27
+
+### Added
+
+- **Fan monitoring for the ebm-papst AxiRev 126.** The device compares the measured with the commanded speed and reports a fan that
+  stands still (blocked, broken or no speed signal) after about 2 to 3 minutes in heat recovery, and one that runs below 60 % of its
+  speed after 3 minutes of judged running time. The message disappears by itself once the fan runs properly for 2 minutes.
+  - Home Assistant: new entities `Lüfter Störung` (problem) and `Lüfter Status` (finding in plain text).
+  - Push message on a fault and on the all-clear via `notify.notify`. The device must be allowed to perform Home Assistant actions
+    (ESPHome integration → device → Configure).
+  - Web dashboard: tag *Lüfter-Störung*, the finding in the *Wartung* card and an entry in the event log. `/state` has the new keys
+    `fan_fault` and `fan_status`.
+- The original VentoMaxx fan has no speed signal and cannot be monitored; `Lüfter Störung` stays *unknown* there.
+
+If the AxiRev is selected but its white tacho wire is not connected, the device now reports a fault. The ESP-NOW protocol is unchanged
+by this release. Checked with unit tests, simulated devices and a browser, not yet on a real device with a blocked fan.
+
 ## [1.5.1] - 2026-12-27
 
 ### Fixed

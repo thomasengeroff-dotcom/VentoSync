@@ -92,7 +92,7 @@ Alle anderen Steuerungen laufen über die normalen Home-Assistant-Actions der je
 
 ## Vom Gerät ausgelöste Benachrichtigungen
 
-In einer Richtung ruft die Firmware selbst eine Home-Assistant-Action auf: Die **Übertemperatur-Überwachung** des Netzteils (gemessen mit `BMP390 Temperatur` auf der Platine) sendet Meldungen über `notify.notify`.
+In zwei Fällen ruft die Firmware selbst eine Home-Assistant-Action auf. Die **Übertemperatur-Überwachung** des Netzteils (gemessen mit `BMP390 Temperatur` auf der Platine) sendet Meldungen über `notify.notify`.
 
 | Temperatur | Meldung | Reaktion des Geräts |
 | --- | --- | --- |
@@ -101,6 +101,13 @@ In einer Richtung ruft die Firmware selbst eine Home-Assistant-Action auf: Die *
 | < 48 °C | `<Gerätename>: Entwarnung: Temperatur wieder im sicheren Bereich (47.5°C)` | Warnung aufgehoben |
 
 `<Gerätename>` ist hier die Substitution `friendly_name` der Firmware (Standard `VentoSync - Smart HRV`), nicht der Name aus Home Assistant — ohne eigene Anpassung lautet er bei allen Geräten gleich.
+
+Die **Lüfterüberwachung** (seit 1.6.0, nur mit dem Lüfter AxiRev 126, siehe [Lüfter Störung](../entitaeten/wartung.md#lüfter-störung)) meldet ebenfalls über `notify.notify`. Hier steht der in den Einstellungen vergebene *Gerätename* im Text:
+
+| Auslöser | Titel | Meldung |
+| --- | --- | --- |
+| Lüfter steht oder ist viel zu langsam | `Lüfter-Störung` | `Schlafzimmer: Steht still oder kein Drehzahlsignal. Bitte prüfen, ob der Lüfter blockiert oder defekt ist.` |
+| Lüfter läuft wieder | `Lüfter läuft wieder` | `Schlafzimmer: Der Lüfter ist wieder in Ordnung.` |
 
 :::caution Freigabe in der ESPHome-Integration
 Damit diese Meldungen ankommen, muss das Gerät Home-Assistant-Aktionen ausführen dürfen: *Einstellungen → Geräte & Dienste → ESPHome → Gerät → Konfigurieren →* „Erlaube dem Gerät, Home Assistant-Aktionen auszuführen“. Ohne Freigabe schützt sich das Gerät trotzdem, nur die Benachrichtigung fehlt. `notify.notify` muss in Home Assistant auf einen Benachrichtigungsdienst zeigen (z. B. die Companion-App).

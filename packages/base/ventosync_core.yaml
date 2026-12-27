@@ -256,6 +256,8 @@ wrg_dashboard:
   filter_operating_days_id: filter_operating_days_sensor
   auto_override_remaining_id: auto_override_remaining
   filter_change_alarm_id: filter_change_alarm
+  fan_fault_id: fan_fault
+  fan_status_id: fan_status
   radar_presence_id: radar_presence
   room_key_custom_id: room_key_custom
   room_key_mismatch_id: room_key_mismatch
