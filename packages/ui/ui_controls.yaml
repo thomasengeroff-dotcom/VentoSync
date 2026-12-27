@@ -233,6 +233,51 @@ number:
                                               ventosync::settings::AUTO_OVERRIDE_DURATION);
           ESP_LOGI("auto_mode", "Übersteuerung Dauer auf %d min gesetzt", minutes);
 
+  # Auto Mode: CO2 intensive ventilation (one-way instead of heat recovery while
+  # the CO2 stays high). ROOM-WIDE (ESP-NOW v18). Ranges must match
+  # room_settings.h and components/ventilation_logic/co2_boost.h.
+  - platform: template
+    name: "CO2-Intensivlüftung: Startwert"
+    id: co2_boost_start
+    icon: "mdi:molecule-co2"
+    unit_of_measurement: "ppm"
+    min_value: 1000
+    max_value: 2000
+    step: 50
+    entity_category: config
+    lambda: "return id(co2_boost_start_val);"
+    set_action:
+      - lambda: |-
+          set_room_number(id(co2_boost_start_val), id(co2_boost_start), x, ventosync::settings::CO2_BOOST_START);
+
+  - platform: template
+    name: "CO2-Intensivlüftung: Zielwert"
+    id: co2_boost_target
+    icon: "mdi:molecule-co2"
+    unit_of_measurement: "ppm"
+    min_value: 600
+    max_value: 950
+    step: 50
+    entity_category: config
+    lambda: "return id(co2_boost_target_val);"
+    set_action:
+      - lambda: |-
+          set_room_number(id(co2_boost_target_val), id(co2_boost_target), x, ventosync::settings::CO2_BOOST_TARGET);
+
+  - platform: template
+    name: "CO2-Intensivlüftung: Höchstdauer"
+    id: co2_boost_duration
+    icon: "mdi:timer-cog-outline"
+    unit_of_measurement: "min"
+    min_value: 30
+    max_value: 120
+    step: 5
+    entity_category: config
+    lambda: "return id(co2_boost_duration_val);"
+    set_action:
+      - lambda: |-
+          set_room_number(id(co2_boost_duration_val), id(co2_boost_duration), x, ventosync::settings::CO2_BOOST_DURATION);
+
 
   # ---------------------------------------------------------
   # SMART CLIMATE CONTROL (HVAC COORDINATION) - Room-wide thresholds
@@ -607,6 +652,7 @@ event:
       - "frostschutz"
       - "manuell"
       - "nox"
+      - "co2_intensivlueftung"
       - "co2_notfall"
       - "schimmelschutz"
       - "uebersteuerung"

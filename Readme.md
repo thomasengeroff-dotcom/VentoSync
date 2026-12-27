@@ -256,7 +256,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
-| [Smart automatic logic](documentation/en/en_smart-automatic-logic.md) | Regulation, NOx boost, Automatik-Status |
+| [Smart automatic logic](documentation/en/en_smart-automatic-logic.md) | Regulation, CO2 intensive ventilation, NOx boost, Automatik-Status |
 | [CO2 control](documentation/en/en_co2-control.md) · [Humidity management](documentation/en/en_humidity-management.md) | PID controllers, absolute humidity, outdoor sensor |
 | [Heat Recovery & Efficiency](documentation/en/en_heat-recovery-and-efficiency.md) | Physics, formulas, NTC filters |
 | [ESP-NOW Communication](documentation/en/en_esp-now-communication.md) | Radio protocol, room discovery, security |

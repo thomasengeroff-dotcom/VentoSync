@@ -122,6 +122,31 @@ globals:
     restore_value: true
 
   # ---------------------------------------------------------
+  # SMART-AUTOMATIK – CO2 INTENSIVE VENTILATION
+  # ---------------------------------------------------------
+  # One-way ventilation instead of heat recovery while the CO2 stays high.
+  # ROOM-WIDE (ESP-NOW v18): synced like the Smart-Automatik sliders. Ranges:
+  # ventosync::co2_boost in components/ventilation_logic/co2_boost.h.
+
+  # Start value (ppm, 1000-2000).
+  - id: co2_boost_start_val
+    type: int
+    initial_value: "${default_co2_boost_start}"
+    restore_value: true
+
+  # Target value that ends it (ppm, 600-950).
+  - id: co2_boost_target_val
+    type: int
+    initial_value: "${default_co2_boost_target}"
+    restore_value: true
+
+  # Maximum duration (min, 30-120).
+  - id: co2_boost_duration_val
+    type: int
+    initial_value: "${default_co2_boost_duration}"
+    restore_value: true
+
+  # ---------------------------------------------------------
   # SMART CLIMATE CONTROL (HVAC COORDINATION) – ROOM-WIDE THRESHOLDS
   # ---------------------------------------------------------
   # Mirrors of the "Klima-Koordination" sliders. Carried in the ESP-NOW

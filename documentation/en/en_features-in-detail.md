@@ -81,6 +81,7 @@ All devices in a room find each other automatically upon startup or room change 
 - ❄️🔥 **Smart Climate Control (HVAC Coordination)**: While the room air conditioner is active, `Smart-Automatik` throttles to a CO2-only loop (relaxed 1200 ppm target, fan cap Level 3, enforced heat recovery) so the ventilation stops importing hot outdoor air. CO2 emergency (1500 ppm) and mold guard (70 % rH) restore full regulation automatically; AC release is debounced (120 s).
   > 👉 *Concept, state machine & HA template sensor: [📄 Smart Climate Control](en_smart-climate-control.md).*
 - 🔥 **NOx Boost (SGP41 + SHT45 board)**: in Smart-Automatik a NOx event (gas hob, fireplace) raises the room's fan to the automatic maximum for a limited time (threshold 20–100 adjustable in HA, 10 min hold, max. 60 min). If the NOx does not fall while outdoor air is blown in, it comes from outside and the boost is aborted immediately. Room-wide switch `NOx-Stoßlüftung`, off by default.
+- 💨 **CO2 Intensive Ventilation** *(1.4.0)*: if the CO2 stays above the start value (default 1200 ppm) for 15 minutes in Smart-Automatik despite a high fan level, the whole room ventilates in one direction without heat recovery until the target (800 ppm) or the maximum duration (60 min) is reached. All three values can be set in Home Assistant and on the web dashboard. *→ [Details](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140)*
 - 💬 **Automatik-Status & HA event**: `sensor.automatik_status` explains what the fan does and why (e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`); `sensor.automatik_grund` gives the reason as a key and the event entity `Lüftung Ereignis` fires on every (stable) reason change and on NOx aborts — ready for HA automations.
   > 👉 *Details: [📄 Smart automatic Mode – sections 8 and 9](en_smart-automatic-logic.md#8-nox-boost-sgp41--sht45-board-since-01038).*
 
@@ -161,7 +162,7 @@ I deliberately chose **not** to use powerline communication (PLC / data transmis
   <img src="../../EasyEDA-Pro/PCB%20mounting/PCB-ANT-in-Gehäuse.jpg" alt="External Antenna in Housing" width="500" />
 </p>
 
-> 👉 *For complete protocol details (v17, authenticated frames), dynamic room discovery, unicast architecture, and antenna optimization, see [📄 ESP-NOW Communication Guide](en_esp-now-communication.md).*
+> 👉 *For complete protocol details (v18, authenticated frames), dynamic room discovery, unicast architecture, and antenna optimization, see [📄 ESP-NOW Communication Guide](en_esp-now-communication.md).*
 
 ---
 

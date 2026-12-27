@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-27
+
+> **Update all devices of a room.** The ESP-NOW protocol changes to v18: devices with 1.4.0 and older devices ignore each other
+> until all of them are updated.
+
+### Added
+
+- **CO2 intensive ventilation (`CO2-Intensivlüftung`) in `Smart-Automatik`.** If the CO2 stays too high although the automatic
+  already ventilates strongly, the room suspends heat recovery for a limited time and ventilates in one direction at the
+  automatic's maximum level: one unit blows in, its partner out.
+  - Starts after **15 minutes** at or above the start value while the fan level is in the upper half of the automatic's range
+    (from level 5 by default).
+  - Ends at the target value, at the latest after the maximum duration. After the maximum duration or a manual abort, at least
+    **30 minutes** of heat recovery follow.
+  - The device with the CO2 sensor decides, all devices of the room follow. If the sensor or its device fails, the room returns to
+    heat recovery.
+  - A mode change or a level override ends it. It does not run while the air conditioner is on (`Klima-Koordination`). Below 2 °C
+    outdoors the units swap their direction as in `Durchlüften` (frost protection).
+- **Three room-wide settings** in Home Assistant, the web dashboard and the setup wizard: `CO2-Intensivlüftung: Startwert`
+  (1000–2000 ppm, default 1200), `CO2-Intensivlüftung: Zielwert` (600–950 ppm, default 800) and `CO2-Intensivlüftung: Höchstdauer`
+  (30–120 min, default 60). There is no switch; a start value of 2000 ppm practically turns it off.
+- **Status.** `Automatik-Status` shows for example `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7`. `Automatik-Grund` and
+  `Lüftung Ereignis` have the new key `co2_intensivlueftung`, and the web dashboard shows a tag.
+
+### Changed
+
+- **ESP-NOW protocol v18** (was v17): the packets carry the three settings and whether the sender's own CO2 sensor requests the
+  intensive ventilation.
+- The roadmap item "CO2 rescue" is implemented and removed from the roadmap.
+
+Tested with unit tests and simulated devices, not yet on real units. Whether the one-way airflow lowers the CO2 faster than heat
+recovery at the same level has not been measured yet.
+
 ## [1.3.0] - 2026-12-27
 
 > **Update all devices of a room.** The ESP-NOW protocol changes to v17: devices with 1.3.0 and older devices ignore each other

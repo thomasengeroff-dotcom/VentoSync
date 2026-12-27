@@ -1097,7 +1097,13 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
     dirty = true;
   }
 
-  // 6. System timers. Older firmware sends sync intervals up to 360 min:
+  // 6. CO2 intensive ventilation (protocol v18)
+  dirty |= adopt_room_number(co2_boost_start_val, co2_boost_start, pkt->co2_boost_start, rs::CO2_BOOST_START);
+  dirty |= adopt_room_number(co2_boost_target_val, co2_boost_target, pkt->co2_boost_target, rs::CO2_BOOST_TARGET);
+  dirty |= adopt_room_number(co2_boost_duration_val, co2_boost_duration, pkt->co2_boost_duration_min,
+                             rs::CO2_BOOST_DURATION);
+
+  // 7. System timers. Older firmware sends sync intervals up to 360 min:
   //    clamped into the slider range instead of being dropped.
   const int sync_min = ventosync::room::clamp_sync_interval_min(static_cast<float>(pkt->sync_interval_min));
   if (sync_interval_config != nullptr &&
@@ -1123,7 +1129,7 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
     vent_timer->publish_state(pkt->vent_timer_min);
   }
 
-  // 7. LED brightness (fraction on the wire, percent on the slider)
+  // 8. LED brightness (fraction on the wire, percent on the slider)
   const long led_pct = std::isfinite(pkt->max_led_brightness) ? std::lround(pkt->max_led_brightness * 100.0f) : -1;
   if (max_led_brightness != nullptr && led_max_brightness_config != nullptr && update_leds != nullptr &&
       rs::LED_MAX_BRIGHTNESS.contains(led_pct) &&
@@ -1182,6 +1188,7 @@ inline void handle_state_sync(const esphome::VentilationPacket *pkt, bool force 
   //    in this single location (consolidated from a previous double-write).
   const std::string mode_str = MODE_NAMES[new_mode_idx];
   if (auto_mode_active) auto_mode_active->value() = (new_mode_idx == MODE_INDEX_AUTO);
+  if (new_mode_idx != MODE_INDEX_AUTO) co2_boost_abort();
 
   if (current_mode_index != nullptr && (new_mode_idx != current_mode_index->value() || force)) {
     current_mode_index->value() = new_mode_idx;

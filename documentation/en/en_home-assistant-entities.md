@@ -117,9 +117,15 @@ Room-wide ventilation pause while a window is open. Setup: [📄 Window Guard Se
 * **`sensor.wrg_referenz_messpunkt`** ("WRG Referenz-Messpunkt", YAML ID `wrg_reference_sensor`) — reference of the efficiency measurement; always reports `NTC Sensoren` (diagnostic, no other source is used).
 
 ### Automatik-Status & Event (since 0.10.38)
-* **`sensor.automatik_status`** ("Automatik-Status", YAML ID `automatik_status`) — what the fan is doing and why, e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). See [Smart Automatic Logic §9](en_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-event-since-01038).
-* **`sensor.automatik_grund`** ("Automatik-Grund", YAML ID `automatik_grund`) — reason as a stable key: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
+* **`sensor.automatik_status`** ("Automatik-Status", YAML ID `automatik_status`) — what the fan is doing and why, e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7` (1.4.0), `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). See [Smart Automatic Logic §9](en_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-event-since-01038).
+* **`sensor.automatik_grund`** ("Automatik-Grund", YAML ID `automatik_grund`) — reason as a stable key: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_intensivlueftung` (1.4.0), `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
 * **`event.luftung_ereignis`** ("Lüftung Ereignis", YAML ID `lueftung_ereignis`) — HA event entity: fires the new reason key once it has persisted 30 s, and `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer` immediately when a NOx boost is aborted.
+
+### CO2 Intensive Ventilation (since 1.4.0)
+Three **room-wide** settings (config, persisted) of Smart-Automatik: if the CO2 stays too high despite a high fan level, the room ventilates in one direction without heat recovery. Sequence and interplay: [Smart Automatic Logic §10](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140).
+* **`number.co2_intensivluftung_startwert`** ("CO2-Intensivlüftung: Startwert", YAML ID `co2_boost_start`) — CO2 value that starts it once it has been exceeded for 15 min despite a high level, 1000–2000 ppm, step 50, default 1200.
+* **`number.co2_intensivluftung_zielwert`** ("CO2-Intensivlüftung: Zielwert", YAML ID `co2_boost_target`) — CO2 value that ends it, 600–950 ppm, step 50, default 800.
+* **`number.co2_intensivluftung_hochstdauer`** ("CO2-Intensivlüftung: Höchstdauer", YAML ID `co2_boost_duration`) — latest end, 30–120 min, step 5, default 60; followed by at least 30 min of heat recovery.
 
 ### NOx Boost (since 0.10.38)
 * **`switch.nox_stossluftung`** ("NOx-Stoßlüftung", YAML ID `nox_boost_switch`) — enables the NOx boost in Smart-Automatik, **room-wide** (config, persisted, default off). All variants carry it so the room's Master follows the boost.

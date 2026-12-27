@@ -18,6 +18,9 @@ Hintergründe zur Regelung: [Smart-Automatik-Logik](https://github.com/thomaseng
 | Smart-Automatik: Übersteuerung Dauer | `number.…_smart_automatik_ubersteuerung_dauer` | 30 – 300 min, Schritt 5 | 60 | Raum | config |
 | Automatik-Übersteuerung Restzeit | `sensor.…_automatik_ubersteuerung_restzeit` | min | – | Raum (Zustand) | – |
 | Smart-Automatik: Sommerkühlung Schwelle | `number.…_smart_automatik_sommerkuhlung_schwelle` | 18 – 30 °C | 22 | Raum | config |
+| CO2-Intensivlüftung: Startwert | `number.…_co2_intensivluftung_startwert` | 1000 – 2000 ppm, Schritt 50 | 1200 | Raum | config |
+| CO2-Intensivlüftung: Zielwert | `number.…_co2_intensivluftung_zielwert` | 600 – 950 ppm, Schritt 50 | 800 | Raum | config |
+| CO2-Intensivlüftung: Höchstdauer | `number.…_co2_intensivluftung_hochstdauer` | 30 – 120 min, Schritt 5 | 60 | Raum | config |
 | Radar Lüfter-Anpassung | `number.…_radar_lufter_anpassung` | −5 … +5 | 0 | Raum | config |
 
 Alle Einstellungen werden im Gerät gespeichert. Raumweite Einstellungen nur an einem Gerät (am besten dem Master) ändern — siehe [Raum & Master](../konzepte/raum-und-master.md#raumweit-oder-pro-gerät).
@@ -129,6 +132,25 @@ Er endet, wenn `Sommerbetrieb` ausgeht, außen nicht mehr mindestens 0,5 °C kü
 Seit 1.1.10 entscheidet der Master für den ganzen Raum, die anderen Geräte übernehmen seinen Modus. `Sommerbetrieb` muss deshalb beim Master ankommen. Nur ein Gerät ohne erreichbaren Master entscheidet selbst.
 
 Während des Bypasses hängt `Automatik-Status` den Zusatz `· Sommer-Kühlung` an.
+
+---
+
+## CO2-Intensivlüftung
+
+Seit 1.4.0. Bleibt der CO2-Wert hoch, obwohl die Automatik schon kräftig lüftet, setzt der Raum die Wärmerückgewinnung für begrenzte Zeit aus und lüftet in eine Richtung (wie `Durchlüften`) auf der `Max Lüfterstufe`.
+
+| Entität | Bedeutung |
+| --- | --- |
+| `number.…_co2_intensivluftung_startwert` | Start, wenn der CO2-Wert 15 min lang trotz hoher Lüfterstufe (obere Hälfte zwischen Min und Max) mindestens so hoch ist |
+| `number.…_co2_intensivluftung_zielwert` | Ende, sobald der CO2-Wert so weit gesunken ist |
+| `number.…_co2_intensivluftung_hochstdauer` | spätestes Ende; danach mindestens 30 min Wärmerückgewinnung |
+
+- Das Gerät mit dem CO2-Sensor entscheidet, alle Geräte des Raums lüften mit.
+- Ein Moduswechsel oder eine Übersteuerung beendet sie sofort. Bei laufender Klimaanlage startet sie nicht.
+- `Automatik-Status` zeigt `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7`, `Automatik-Grund` den Schlüssel `co2_intensivlueftung`.
+- Einen Schalter gibt es nicht. Mit Startwert 2000 ppm greift sie praktisch nie.
+
+Im Winter kostet sie Wärme. In Schlafzimmern, in denen die höchste Stufe nachts stört, den Startwert höher einstellen.
 
 ---
 

@@ -156,6 +156,9 @@ test('state chips and warnings', async () => {
   device.update({auto_reason: 'frostschutz', auto_status: 'Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4'});
   await eventually(async () => (await text('status_chips')).includes('Frostschutz aktiv'), true);
   assert.ok((await page.locator('body').innerText()).includes('wechselt alle 15 min die Richtung'));
+  device.update({luefter_modus: 'Smart-Automatik', auto_reason: 'co2_intensivlueftung', auto_status: 'CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7'});
+  await eventually(async () => (await text('status_chips')).includes('CO2-Intensivlüftung'), true);
+  assert.doesNotMatch(await text('status_chips'), /Frostschutz/);
 });
 
 test('cards of the other devices; names cannot inject HTML', async () => {
@@ -190,6 +193,11 @@ test('settings rows follow the equipment, badges the list of the device', async 
   assert.ok(!await page.locator('[data-row=bt_proxy]').isVisible());
   assert.ok(await page.locator('[data-rw=auto_co2_threshold]').isVisible());
   assert.ok(!await page.locator('[data-rw=config_device_id]').isVisible());
+  for (const [key, min, max] of [['co2_boost_start', '1000', '2000'], ['co2_boost_target', '600', '950'], ['co2_boost_duration', '30', '120']]) {
+    assert.ok(await page.locator(`[data-rw=${key}]`).isVisible(), key);
+    const boost = page.locator('#' + key);
+    assert.deepEqual([await boost.getAttribute('min'), await boost.getAttribute('max')], [min, max]);
+  }
   const input = page.locator('#auto_co2_threshold');
   assert.deepEqual([await input.getAttribute('min'), await input.getAttribute('max')], ['400', '2000']);
 });

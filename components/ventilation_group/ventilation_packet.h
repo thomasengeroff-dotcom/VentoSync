@@ -33,6 +33,7 @@
 #include <optional>
 
 #include "ventilation_state_machine.h"
+#include "../ventilation_logic/co2_boost.h"
 #include "../ventilation_logic/espnow_auth.h"
 #include "../ventilation_logic/summer_bypass.h"
 
@@ -61,7 +62,7 @@ enum MessageType {
 
 /// Ensure breaking packet schema changes are detected across nodes.
 /// Bump this whenever the VentilationPacket layout or semantics change.
-static constexpr uint8_t PROTOCOL_VERSION = 17; // Bumped: Durchlüften direction swap
+static constexpr uint8_t PROTOCOL_VERSION = 18; // Bumped: CO2 intensive ventilation
 
 /// @name VentilationPacket::room_flags bits (protocol v10)
 /// @{
@@ -84,6 +85,12 @@ static constexpr uint8_t ROOM_FLAG_NOX_STRONG = 0x40;
 /// older firmware never sets it, so its devices read as phase A). Only shown
 /// by the dashboard's setup wizard; the cycle logic does not use it.
 static constexpr uint8_t ROOM_FLAG_PHASE_B = 0x80;
+/// @}
+
+/// @name VentilationPacket::room_flags2 bits (protocol v18, room_flags is full)
+/// @{
+/// Sender's OWN CO2 intensive ventilation (own CO2 sensor) — never a fused value.
+static constexpr uint8_t ROOM_FLAG2_CO2_BOOST = 0x01;
 /// @}
 /// @brief Binary packet exchanged between peer devices via ESP-NOW.
 /// Layout is packed and must be identical on all firmware builds.
@@ -172,6 +179,13 @@ struct __attribute__((packed)) VentilationPacket {
   uint8_t vent_swapped;             ///< 1 = Phase A out / Phase B in.
   uint16_t vent_direction_elapsed_s; ///< Time since the last direction change (max 3600).
   uint8_t vent_swap_interval_min;   ///< Time per direction, 0 = no swap.
+
+  // CO2 intensive ventilation (v18) — room-wide settings like the sliders and
+  // the sender's own state (room_flags2).
+  uint16_t co2_boost_start;       ///< Start value in ppm (1000-2000).
+  uint16_t co2_boost_target;      ///< Target value in ppm (600-950).
+  uint8_t co2_boost_duration_min; ///< Maximum duration (30-120 min).
+  uint8_t room_flags2;            ///< See ROOM_FLAG2_*.
 };
 
 static_assert(sizeof(VentilationPacket) + ventosync::espnow_auth::TRAILER_SIZE <= 250,
@@ -199,6 +213,7 @@ struct PeerState {
   bool presence;       ///< Peer's own radar presence (ROOM_FLAG_PRESENCE).
   bool nox_active;     ///< Peer's own NOx boost (ROOM_FLAG_NOX_ACTIVE).
   bool nox_strong;     ///< Peer's own strong NOx event (ROOM_FLAG_NOX_STRONG).
+  bool co2_boost;      ///< Peer's own CO2 intensive ventilation (ROOM_FLAG2_CO2_BOOST).
   bool phase_b;        ///< Peer's configured phase is B (ROOM_FLAG_PHASE_B).
   uint8_t vacation_pre_mode_index; ///< Leader's pre-vacation mode index, else 0xFF.
   uint8_t vacation_pre_intensity;  ///< Leader's pre-vacation fan level, else 0.
@@ -296,6 +311,13 @@ inline std::optional<esphome::VentilationPacket> parse(const uint8_t *data, size
   if (pkt.vent_direction_elapsed_s > 3600)
     return out_of_range("vent_direction_elapsed_s", pkt.vent_direction_elapsed_s);
   if (pkt.vent_swap_interval_min > 60) return out_of_range("vent_swap_interval_min", pkt.vent_swap_interval_min);
+  namespace cb = ventosync::co2_boost;
+  if (pkt.co2_boost_start < cb::START_MIN_PPM || pkt.co2_boost_start > cb::START_MAX_PPM)
+    return out_of_range("co2_boost_start", pkt.co2_boost_start);
+  if (pkt.co2_boost_target < cb::TARGET_MIN_PPM || pkt.co2_boost_target > cb::TARGET_MAX_PPM)
+    return out_of_range("co2_boost_target", pkt.co2_boost_target);
+  if (pkt.co2_boost_duration_min < cb::DURATION_MIN_MIN || pkt.co2_boost_duration_min > cb::DURATION_MAX_MIN)
+    return out_of_range("co2_boost_duration_min", pkt.co2_boost_duration_min);
   // Display-only text: terminate instead of rejecting the packet
   pkt.device_name[DEVICE_NAME_SIZE - 1] = '\0';
   return pkt;
@@ -362,6 +384,7 @@ inline void update_peer_state(esphome::PeerState &peer, const esphome::Ventilati
   peer.presence = (pkt.room_flags & esphome::ROOM_FLAG_PRESENCE) != 0;
   peer.nox_active = (pkt.room_flags & esphome::ROOM_FLAG_NOX_ACTIVE) != 0;
   peer.nox_strong = (pkt.room_flags & esphome::ROOM_FLAG_NOX_STRONG) != 0;
+  peer.co2_boost = (pkt.room_flags2 & esphome::ROOM_FLAG2_CO2_BOOST) != 0;
   peer.phase_b = (pkt.room_flags & esphome::ROOM_FLAG_PHASE_B) != 0;
   peer.vacation_pre_mode_index = pkt.vacation_pre_mode_index;
   peer.vacation_pre_intensity = pkt.vacation_pre_intensity;
