@@ -10,7 +10,7 @@
                edit this file directly, then run tailwind/build_css.sh.
   Author:      Thomas Engeroff
   Created:     2026-03-09
-  Modified:    2026-12-26
+  Modified:    2026-12-27
 -->
 <html lang="de" class="dark">
 <head>
@@ -609,7 +609,7 @@
 
     // Border colour of the status card per automatik_grund key (auto_status.h)
     const REASON_TONE = {co2_notfall: 'danger', schimmelschutz: 'danger', nox: 'danger',
-                         fenster: 'warn', urlaub: 'warn', uebersteuerung: 'warn', keine_daten: 'warn',
+                         fenster: 'warn', frostschutz: 'warn', urlaub: 'warn', uebersteuerung: 'warn', keine_daten: 'warn',
                          co2: 'accent', feuchte: 'accent'};
     const TONE_BORDER = {danger: '#cf6679', warn: '#f2b84b', accent: '#03dac6'};
     const MODE_SHORT = ["Automatik", "WRG", "Durchlüften", "Stoßlüftung", "Aus"]; // UI mode index 0-4
@@ -621,6 +621,7 @@
       const chips = [];
       if (data.vacation_active) chips.push(chip('Urlaubsmodus', 'warn'));
       if (data.window_guard) chips.push(chip(data.window_paused ? 'Fenster offen – pausiert' : 'Fenster offen (Sperre ignoriert)', 'warn'));
+      if (data.auto_reason === 'frostschutz') chips.push(chip('Frostschutz aktiv', 'warn'));
       if (data.auto_reason === 'nox') chips.push(chip('NOx-Stoßlüftung', 'danger'));
       if (data.luefter_modus === 'Smart-Automatik' && Number(data.auto_override_min) > 0)
         chips.push(chip(`Übersteuert – noch ${data.auto_override_min} min`, 'warn'));

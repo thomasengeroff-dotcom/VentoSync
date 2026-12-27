@@ -36,6 +36,8 @@ Text aus Grund und angewendeter Lüfterstufe, zum Beispiel:
 | `CO2-Sensor ausgefallen → Stufe 2` | seit 1.1.9: Der Sensor dieses Geräts liefert keinen Wert mehr und kein anderes Gerät im Raum misst CO2; der Lüfter läuft auf der Mindeststufe (`sgp41`-Varianten: `VOC-Sensor ausgefallen`). Geräte ohne Sensorplatine zeigen `Grundlüftung` |
 | `Keine Sensordaten: Stufe 3 gehalten` | Sicherheitsnetz, falls kein Bedarf berechenbar ist; im Normalbetrieb nicht zu erwarten |
 | `Pausiert: Fenster offen` | Fenstersperre stoppt den Lüfter |
+| `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` | seit 1.3.0: Unter 2 °C außen tauschen die Geräte des Raums beim Durchlüften paarweise die Richtung (unter −10 °C alle 8 min) |
+| `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` | seit 1.3.0: Stoßlüftung unter −10 °C außen |
 | `Manuell: Wärmerückgewinnung → Stufe 5` | manueller Modus |
 | `Urlaubsmodus → Stufe 1` | Urlaubsmodus aktiv (Stufe = `Urlaubsmodus Intensität` des Masters) |
 | `Aus` | Modus `Aus` |
@@ -67,17 +69,18 @@ Der Grund als stabiler Schlüssel. Bei mehreren gleichzeitigen Gründen gewinnt 
 | Priorität | Schlüssel | Bedeutung |
 | :---: | --- | --- |
 | 1 | `aus` | Betriebsmodus `Aus` |
-| 2 | `urlaub` | Urlaubsmodus aktiv |
+| 2 | `urlaub` | Urlaubsmodus aktiv (greift dabei der Frostschutz, steht `frostschutz`) |
 | 3 | `fenster` | Fenstersperre stoppt den Lüfter (nicht, wenn `Fenstersperre ignorieren` an ist) |
-| 4 | `manuell` | manueller Modus (`Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`) |
-| 5 | `nox` | NOx-Stoßlüftung im Raum |
-| 6 | `co2_notfall` | CO2-Notfall der Klima-Koordination oder CO2 über der `CO2 Notfallgrenze` während einer Übersteuerung (auch ohne Klima-Koordination) |
-| 7 | `schimmelschutz` | Feuchte-Notfall der Klima-Koordination |
-| 8 | `uebersteuerung` | Übersteuerung läuft |
-| 9 | `keine_daten` | CO2- oder VOC-Sensor dieses Geräts ausgefallen und kein CO2-Wert im Raum (seit 1.1.9); in Räumen ohne Sensorplatine gilt `grundlueftung` |
-| 10 | `co2` | CO2 über Sollwert |
-| 11 | `feuchte` | Luftfeuchte über Sollwert |
-| 12 | `grundlueftung` | kein Bedarf, Mindeststufe |
+| 4 | `frostschutz` | Frostschutz ändert `Durchlüften` oder `Stoßlüftung` (seit 1.3.0, braucht die NTC-Fühler) |
+| 5 | `manuell` | manueller Modus (`Wärmerückgewinnung`, `Durchlüften`, `Stoßlüftung`) |
+| 6 | `nox` | NOx-Stoßlüftung im Raum |
+| 7 | `co2_notfall` | CO2-Notfall der Klima-Koordination oder CO2 über der `CO2 Notfallgrenze` während einer Übersteuerung (auch ohne Klima-Koordination) |
+| 8 | `schimmelschutz` | Feuchte-Notfall der Klima-Koordination |
+| 9 | `uebersteuerung` | Übersteuerung läuft |
+| 10 | `keine_daten` | CO2- oder VOC-Sensor dieses Geräts ausgefallen und kein CO2-Wert im Raum (seit 1.1.9); in Räumen ohne Sensorplatine gilt `grundlueftung` |
+| 11 | `co2` | CO2 über Sollwert |
+| 12 | `feuchte` | Luftfeuchte über Sollwert |
+| 13 | `grundlueftung` | kein Bedarf, Mindeststufe |
 
 ```yaml
 # Bedingung: Die Automatik regelt gerade wegen CO2 oder Feuchte
@@ -96,7 +99,7 @@ state:
 | --- | --- |
 | **Entitäts-ID** | `event.…_luftung_ereignis` |
 | **Firmware-ID** | `lueftung_ereignis` |
-| **Event-Typen** | die 12 Schlüssel von `Automatik-Grund` sowie `nox_abbruch_aussenluft`, `nox_abbruch_max_dauer` |
+| **Event-Typen** | die 13 Schlüssel von `Automatik-Grund` sowie `nox_abbruch_aussenluft`, `nox_abbruch_max_dauer` |
 
 Eine [Event-Entität](https://www.home-assistant.io/integrations/event/): Ihr Zustand ist der Zeitstempel des letzten Ereignisses, das Attribut `event_type` dessen Typ.
 

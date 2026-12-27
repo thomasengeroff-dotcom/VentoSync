@@ -152,6 +152,10 @@ test('state chips and warnings', async () => {
   assert.doesNotMatch(await text('status_chips'), /Übersteuert/);
   assert.equal(await text('override_hint'), '');
   assert.ok(!await visible('auto_room_vals'));
+  assert.doesNotMatch(await text('status_chips'), /Frostschutz/);
+  device.update({auto_reason: 'frostschutz', auto_status: 'Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4'});
+  await eventually(async () => (await text('status_chips')).includes('Frostschutz aktiv'), true);
+  assert.ok((await page.locator('body').innerText()).includes('wechselt alle 15 min die Richtung'));
 });
 
 test('cards of the other devices; names cannot inject HTML', async () => {

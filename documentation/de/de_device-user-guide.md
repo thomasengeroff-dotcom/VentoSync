@@ -163,11 +163,14 @@ Für „jetzt gerade mehr / weniger Luft“ (Kochen, Besuch, ruhige Nacht) einfa
   in die **Wärmerückgewinnung** (die rechte Modus-LED geht aus). Die Dauer (0–120 min, 0 = unbegrenzt)
   wird in Home Assistant oder im Web-Dashboard eingestellt.
 - Keine Wärmerückgewinnung – im Winter nur kurz verwenden.
+- **Bei Kälte** (unter 2 °C außen) tauschen die Geräte alle 15 Minuten die Richtung, unter −10 °C alle
+  8 Minuten, damit der Wärmespeicher nicht einfriert (seit 1.3.0, nicht bei Geräten ohne Temperaturfühler).
 
 ### 4. Stoßlüftung
 
 - Ablauf alle 2 Stunden: **15 Minuten Lüften** in eine Richtung auf der eingestellten Stufe, danach
   **105 Minuten Pause** (Lüfter stehen). Jeder zweite Durchgang lüftet in die Gegenrichtung.
+- Unter −10 °C Außentemperatur dauert ein Durchgang nur 5 Minuten (Frostschutz, seit 1.3.0).
 - **Stillstand ist hier normal:** Die meiste Zeit stehen die Lüfter, obwohl die Modus-LED leuchtet.
 - Die Stärke des Durchgangs bestimmt die **Stufen-Taste**. Für eine kräftige Stoßlüftung eine hohe Stufe wählen.
 - Läuft unbegrenzt, bis ein anderer Modus gewählt wird.
@@ -322,6 +325,7 @@ So erkennst du sie am Gerät:
 | :--- | :--- | :--- |
 | **Fenster offen** (Fenstersperre) | Lüfter stehen, Master-LED pulsiert ca. 30 s lang | Läuft nach dem Schließen automatisch weiter. Einzelne Geräte können in Home Assistant von der Sperre ausgenommen sein. |
 | **Durchlüften-Timer abgelaufen** | Rechte Modus-LED aus, linke an → Wärmerückgewinnung | Normal, siehe [Durchlüften](#3-durchlüften). |
+| **Frostschutz** (unter 2 °C bzw. −10 °C außen) | Beim Durchlüften wechselt die Richtung alle 15 bzw. 8 Minuten; die Stoßlüftung steht schon nach 5 Minuten (unter −10 °C) | Normal. Home Assistant und das Web-Dashboard zeigen „Frostschutz“. |
 | **Sommerkühlung** in der Smart-Automatik | Konstanter Luftstrom, linke Modus-LED pulsiert weiter | Normal, die Automatik kehrt selbst zur Wärmerückgewinnung zurück. |
 | **Urlaubsmodus** (über Home Assistant) | Ab Werk Stoßlüftung auf Stufe 1 (rechte Modus-LED, Stufen-LED 1 schwach) | Wird über Home Assistant beendet; danach stellt das Gerät den vorherigen Modus wieder her. |
 | **Klimaanlage aktiv** (Klima-Koordination) | Smart-Automatik lüftet höchstens auf Stufe 3 | Bei sehr hohem CO2 oder hoher Feuchte regelt das Gerät trotzdem hoch. |

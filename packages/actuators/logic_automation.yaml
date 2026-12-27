@@ -83,6 +83,7 @@ interval:
     id: auto_mode_interval
     then:
       - lambda: "guard_config_sync();"
+      - lambda: "frost_protection_tick();"
       - lambda: "evaluate_auto_mode();"
       - lambda: "vacation_adopt_leader_snapshot();"
 

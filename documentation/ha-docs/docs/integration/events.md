@@ -19,7 +19,8 @@ Jedes VentoSync-Gerät hat eine [Event-Entität](https://www.home-assistant.io/i
 | `aus` | der Raum in den Modus `Aus` geht | 30 s |
 | `urlaub` | der Urlaubsmodus beginnt | 30 s |
 | `fenster` | die Fenstersperre den Lüfter dieses Geräts stoppt | 30 s |
-| `manuell` | ein manueller Modus gewählt wird | 30 s |
+| `frostschutz` | der Frostschutz beim `Durchlüften` die Richtung tauschen lässt (unter 2 °C außen) oder die `Stoßlüftung` verkürzt (unter −10 °C); einmal, nicht bei jedem Tausch (seit 1.3.0) | 30 s |
+| `manuell` | ein manueller Modus gewählt wird oder der Frostschutz endet | 30 s |
 | `nox` | eine NOx-Stoßlüftung im Raum läuft | 30 s |
 | `co2_notfall` | der CO2-Notfall der Klima-Koordination greift oder das CO2 während einer Übersteuerung die `CO2 Notfallgrenze` erreicht | 30 s |
 | `schimmelschutz` | der Schimmelschutz der Klima-Koordination greift | 30 s |
@@ -31,7 +32,7 @@ Jedes VentoSync-Gerät hat eine [Event-Entität](https://www.home-assistant.io/i
 | `nox_abbruch_aussenluft` | eine NOx-Stoßlüftung abbricht, weil das NOx von draußen kommt | sofort |
 | `nox_abbruch_max_dauer` | eine NOx-Stoßlüftung nach 60 min Höchstdauer endet | sofort |
 
-Die ersten zwölf Typen entsprechen den Schlüsseln von [`Automatik-Grund`](../entitaeten/automatik-status.md#automatik-grund). Ein Ereignis kommt erst, wenn der neue Grund **30 s ohne Unterbrechung** besteht; kurzes Hin und Her erzeugt keine Ereignisse. Beim Start eines Geräts wird kein Ereignis ausgelöst.
+Die ersten dreizehn Typen entsprechen den Schlüsseln von [`Automatik-Grund`](../entitaeten/automatik-status.md#automatik-grund). Ein Ereignis kommt erst, wenn der neue Grund **30 s ohne Unterbrechung** besteht; kurzes Hin und Her erzeugt keine Ereignisse. Beim Start eines Geräts wird kein Ereignis ausgelöst.
 
 :::info Ein Ereignis pro Gerät
 Jedes Gerät eines Raums löst seine Ereignisse selbst aus — ein Raum mit zwei Geräten meldet `co2` also zweimal. Für raumbezogene Automationen nur die Event-Entität **eines** Geräts verwenden (z. B. des Masters).
@@ -70,6 +71,24 @@ actions:
       message: "Lüftung Wohnzimmer: {{ trigger.to_state.attributes.event_type }}"
 ```
 
+Nachricht mit dem genauen Text, wenn der Frostschutz greift:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.ventosync_wohnzimmer_luftung_ereignis
+    not_from: unavailable
+conditions:
+  - condition: state
+    entity_id: event.ventosync_wohnzimmer_luftung_ereignis
+    attribute: event_type
+    state: frostschutz
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ states('sensor.ventosync_wohnzimmer_automatik_status') }}"
+```
+
 :::tip Event oder Zustand?
 - **Event** (`Lüftung Ereignis`): „Benachrichtige mich, **wenn** …“ — entprellt, ein Trigger pro Wechsel.
 - **Zustand** (`Automatik-Grund`): „Tu etwas, **solange** …“ — als Bedingung oder in Vorlagen.
@@ -82,6 +101,7 @@ Home Assistant zeigt die Ereignisse im Logbuch und auf der Entitätsseite. Mit e
 ```jinja
 {% set texte = {
   'aus': 'Lüftung aus', 'urlaub': 'Urlaubsmodus', 'fenster': 'Fenster offen – pausiert',
+  'frostschutz': 'Frostschutz aktiv',
   'manuell': 'Manueller Betrieb', 'nox': 'NOx-Stoßlüftung', 'co2_notfall': 'CO2-Notfall',
   'schimmelschutz': 'Schimmelschutz', 'uebersteuerung': 'Übersteuerung',
   'keine_daten': 'Sensor ausgefallen', 'co2': 'CO2 erhöht', 'feuchte': 'Feuchte erhöht',

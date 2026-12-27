@@ -24,7 +24,7 @@ Beim allerersten Einschalten ist **Modus 1 (Smart-Automatik)** aktiv (Werkseinst
 | :-: | :--- | :---: | :--- | :--- | :--- |
 | **1** | **🤖 Smart-Automatik** *(Standard)* | 🟢 *(pulsiert)* / ⚫ | Dynamischer PID (Stufen 1–10) basierend auf CO2 & Feuchte | 50s – 70s dynamisch | `select.luftermodus` → `Smart-Automatik` |
 | **2** | **❄️ Wärmerückgewinnung** *(Eco)* | 🟢 / ⚫ | Konstante manuelle Stufe (1–10) mit Pendellüftung / Wärmetausch | 50s – 70s dynamisch | `select.luftermodus` → `Wärmerückgewinnung` |
-| **3** | **🌬️ Durchlüften** *(Sommer)* | 🟢 / 🟢 | Konstanter Luftstrom ohne Richtungswechsel (Phase A rein, Phase B raus) | Dauerhaft / Timer | `select.luftermodus` → `Durchlüften` |
+| **3** | **🌬️ Durchlüften** *(Sommer)* | 🟢 / 🟢 | Konstanter Luftstrom ohne Richtungswechsel (Phase A rein, Phase B raus); unter 2 °C außen Richtungstausch | Dauerhaft / Timer | `select.luftermodus` → `Durchlüften` |
 | **4** | **💨 Stoßlüftung** | ⚫ / 🟢 | Lüften in eine Richtung auf der manuellen Stufe (Phase A rein, Phase B raus), danach Pause; Richtung jeden zweiten Durchgang getauscht | 2-h-Zyklus (15 min Lüften / 105 min Pause) | `select.luftermodus` → `Stoßlüftung` |
 | **5** | **⭕ Aus** *(Monitoring)* | ⚫ / ⚫ | Lüfter gestoppt (0 RPM), raumweit; alle Sensoren, WLAN & Web-UI bleiben voll aktiv | — | `select.luftermodus` → `Aus` |
 
@@ -118,6 +118,7 @@ Beim allerersten Einschalten ist **Modus 1 (Smart-Automatik)** aktiv (Werkseinst
   - die Klima-Koordination meldet keine aktive Klimaanlage (bei laufender Klimaanlage wird Wärmerückgewinnung erzwungen).
 
   Zurück in die Wärmerückgewinnung geht es, wenn `sommerbetrieb` ausgeht, außen ≥ innen − 0,5 °C wird oder innen < Schwelle − 0,5 °C fällt. Eine Uhrzeit-Bedingung gibt es nicht — die „Nachtkühlung" ergibt sich aus der Temperaturbedingung. Seit *1.1.10* entscheidet der Master für den ganzen Raum; `sommerbetrieb` muss deshalb beim Master ankommen (dessen Verbindung zu Home Assistant).
+- **Frostschutz** *(1.3.0)*: Unter **2 °C** Außentemperatur läuft das Durchlüften weiter, aber die Geräte tauschen alle **15 min** paarweise die Richtung, unter **−10 °C** alle **8 min**. So wärmt die Raumluft den ausgekühlten Keramikspeicher wieder auf. Details, auch für einzelne Geräte und Räume ohne NTC: [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz).
 - **Temperaturen während des Durchlüftens:** Bei konstantem Luftstrom kann jedes Gerät nur einen seiner beiden NTCs messen (ansaugende Geräte: außen, ausblasende Geräte: innen). Die Raumtemperatur misst, falls vorhanden, in jedem Fall die Sensorplatine (SCD43 / SHT45). Ein fehlender Wert kommt von einem Peer des Raums, sonst wird die letzte eigene Messung bis zu 30 min verwendet. Ist die Innen- oder Außentemperatur gar nicht verfügbar (z. B. die Außentemperatur bei einem einzelnen Phase-B-Gerät), kehrt die Automatik für mindestens 5 min in die Wärmerückgewinnung zurück, misst beide Temperaturen neu und darf erst dann wieder in den Bypass wechseln.
 
 ---
@@ -133,7 +134,8 @@ Beim allerersten Einschalten ist **Modus 1 (Smart-Automatik)** aktiv (Werkseinst
 - **Stufe:** Der Durchgang läuft auf der **manuell eingestellten Lüfterstufe** (`number.lufter_intensitat`, 1–10) plus dem Radar-Versatz — eine eigene Stoßlüftungs-Stufe gibt es nicht. Für einen intensiven Durchgang eine hohe Stufe wählen; der Urlaubsmodus nutzt den Modus bewusst auf Stufe 1.
 - **Wechselnde Richtung:** Jeder zweite Durchgang tauscht die Richtung (Phase A saugt ab, Phase B bläst hinein), damit Keramikkerne und beide Gebäudeseiten gleichmäßig belastet werden. Die Richtung wechselt nur in der Pause, nie unter Last.
 - **Raum-Synchronisation:** Der Master (Geräte-ID 1) teilt mit jedem Heartbeat seine Position im 4-Stunden-Ablauf (zwei Durchgänge); alle Geräte des Raums pausieren und lüften gemeinsam, Zu-/Abluft-Paare laufen immer gegengleich — auch nach dem Neustart eines Geräts.
-- **Hinweis Winter:** Ohne Wärmerückgewinnung saugt die Zuluftseite 15 von 120 Minuten Außenluft an. Wer das nicht möchte (z. B. im Urlaub im Winter), nutzt stattdessen `Wärmerückgewinnung` (Urlaub: `select.urlaubsmodus_betriebsmodus`).
+- **Frostschutz** *(1.3.0)*: Unter **−10 °C** Außentemperatur dauert ein Durchgang nur **5 statt 15 Minuten**; der 2-Stunden-Ablauf bleibt gleich. Siehe [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz).
+- **Hinweis Winter:** Ohne Wärmerückgewinnung saugt die Zuluftseite 15 von 120 Minuten Außenluft an (unter −10 °C 5 von 120). Wer das nicht möchte (z. B. im Urlaub im Winter), nutzt stattdessen `Wärmerückgewinnung` (Urlaub: `select.urlaubsmodus_betriebsmodus`).
 
 ---
 

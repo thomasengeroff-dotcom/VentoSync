@@ -21,7 +21,7 @@
 // Description: Implementation of the ventilation state machine.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-25
+// Modified:    2026-12-27
 // ==========================================================================
 #include "ventilation_state_machine.h"
 #include <climits>
@@ -55,6 +55,18 @@ bool VentilationStateMachine::update(uint32_t now) {
         }
     }
 
+    // 1.1 Durchlüften direction swap (frost protection)
+    if (current_mode == MODE_VENTILATION) {
+        const uint32_t elapsed = elapsed_ms(now, vent_direction_start);
+        if (vent_swap_interval_ms > 0 && elapsed >= vent_swap_interval_ms) {
+            vent_swapped = !vent_swapped;
+            vent_direction_start = now;
+            dirty = true;
+        } else if (elapsed > VENT_DIRECTION_MAX_MS) {
+            vent_direction_start = now - VENT_DIRECTION_MAX_MS; // never wraps
+        }
+    }
+
     // 2. Handle Stoßlüftung Cycle (15 min burst / 105 min pause, direction
     //    inverted every second burst — derived from the super-cycle position)
     if (current_mode == MODE_STOSSLUEFTUNG) {
@@ -64,7 +76,7 @@ bool VentilationStateMachine::update(uint32_t now) {
             stoss_cycle_start += (elapsed / STOSS_SUPER_CYCLE_MS) * STOSS_SUPER_CYCLE_MS;
         }
         const uint32_t pos = get_stoss_pos(now);
-        const bool active = (pos % STOSS_CYCLE_MS) < STOSS_ACTIVE_MS;
+        const bool active = (pos % STOSS_CYCLE_MS) < stoss_active_ms();
         const bool flip = pos >= STOSS_CYCLE_MS;
         if (active != stoss_active_phase || flip != stoss_direction_flip) {
             stoss_active_phase = active;
@@ -106,6 +118,7 @@ void VentilationStateMachine::set_mode(VentilationMode mode, uint32_t now, uint3
             stoss_cycle_start = now;
             stoss_active_phase = true;
             stoss_direction_flip = false;
+            stoss_shortened = false;
         }
         if (duration > 0) sync_stoss(now, duration);
         return;
@@ -118,6 +131,11 @@ void VentilationStateMachine::set_mode(VentilationMode mode, uint32_t now, uint3
     // accidental double-presses is handled at the UI layer.
     if (current_mode == mode && duration == ventilation_duration_ms) return;
 
+    if (mode == MODE_VENTILATION && current_mode != mode) {
+        vent_swapped = false;
+        vent_direction_start = now;
+        vent_swap_interval_ms = 0;
+    }
     current_mode = mode;
     ventilation_duration_ms = duration;
 
@@ -216,8 +234,60 @@ void VentilationStateMachine::sync_stoss(uint32_t now, uint32_t remaining_ms) {
     if (remaining_ms == 0 || remaining_ms > STOSS_SUPER_CYCLE_MS) return;
     const uint32_t pos = (STOSS_SUPER_CYCLE_MS - remaining_ms) % STOSS_SUPER_CYCLE_MS;
     stoss_cycle_start = now - pos;
-    stoss_active_phase = (pos % STOSS_CYCLE_MS) < STOSS_ACTIVE_MS;
+    stoss_active_phase = (pos % STOSS_CYCLE_MS) < stoss_active_ms();
     stoss_direction_flip = pos >= STOSS_CYCLE_MS;
+}
+
+bool VentilationStateMachine::set_vent_swap_interval(uint32_t ms) {
+    const bool changed = ms != vent_swap_interval_ms;
+    vent_swap_interval_ms = ms;
+    return changed;
+}
+
+uint32_t VentilationStateMachine::vent_direction_elapsed(uint32_t now) const {
+    return std::min(elapsed_ms(now, vent_direction_start), VENT_DIRECTION_MAX_MS);
+}
+
+/**
+ * @brief   Mirrors the direction swap of the leading device (see the header).
+ * @details The clocks differ by up to a few hundred ms (and `elapsed` has a
+ *          resolution of 1 s): a packet sent just before the peer's swap must
+ *          not undo our own one, and small differences are not corrected.
+ */
+bool VentilationStateMachine::sync_vent_swap(uint32_t now, bool swapped, uint32_t elapsed, uint32_t interval_ms) {
+    constexpr uint32_t TOLERANCE_MS = 3000;
+    if (current_mode != MODE_VENTILATION) return false;
+    const uint32_t own = vent_direction_elapsed(now);
+    if (swapped != vent_swapped) {
+        const bool swap_ahead = interval_ms > 0 && own < TOLERANCE_MS && elapsed + TOLERANCE_MS >= interval_ms;
+        if (swap_ahead) return false;
+        vent_swapped = swapped;
+        vent_direction_start = now - elapsed;
+        vent_swap_interval_ms = interval_ms;
+        return true;
+    }
+    const uint32_t diff = own > elapsed ? own - elapsed : elapsed - own;
+    if (diff > TOLERANCE_MS / 2) vent_direction_start = now - elapsed;
+    vent_swap_interval_ms = interval_ms;
+    return false;
+}
+
+/**
+ * @brief   Shortens the running burst in severe frost (see the header).
+ * @param[in] now     Current system time in milliseconds.
+ * @param[in] severe  Severe frost outdoors.
+ */
+void VentilationStateMachine::limit_stoss_burst(uint32_t now, bool severe) {
+    if (current_mode != MODE_STOSSLUEFTUNG) {
+        stoss_shortened = false;
+        return;
+    }
+    const uint32_t burst_elapsed = get_stoss_pos(now) % STOSS_CYCLE_MS;
+    if (burst_elapsed < STOSS_ACTIVE_FROST_MS) {
+        stoss_shortened = severe;
+    } else if (severe && burst_elapsed < STOSS_ACTIVE_MS) {
+        stoss_shortened = true;
+    }
 }
 
 /**
@@ -337,16 +407,17 @@ HardwareState VentilationStateMachine::get_target_state(uint32_t now) const {
     // direction only changes during the pause, so no other ramp is needed.
     if (current_mode == MODE_STOSSLUEFTUNG && stoss_active_phase && RAMP_DURATION_MS > 0) {
         const uint32_t burst_elapsed = get_stoss_pos(now) % STOSS_CYCLE_MS;
+        const uint32_t burst_ms = stoss_active_ms();
         if (burst_elapsed < RAMP_DURATION_MS) {
             // Ramp-up at start of active burst
             float burst_ramp = static_cast<float>(burst_elapsed)
                              / static_cast<float>(RAMP_DURATION_MS);
             state.ramp_factor = std::min(state.ramp_factor, burst_ramp);
-        } else if (STOSS_ACTIVE_MS > RAMP_DURATION_MS &&
-                   burst_elapsed > (STOSS_ACTIVE_MS - RAMP_DURATION_MS) &&
-                   burst_elapsed < STOSS_ACTIVE_MS) {
+        } else if (burst_ms > RAMP_DURATION_MS &&
+                   burst_elapsed > (burst_ms - RAMP_DURATION_MS) &&
+                   burst_elapsed < burst_ms) {
             // Ramp-down before entering pause phase
-            const uint32_t remaining = STOSS_ACTIVE_MS - burst_elapsed;
+            const uint32_t remaining = burst_ms - burst_elapsed;
             float burst_ramp = static_cast<float>(remaining)
                              / static_cast<float>(RAMP_DURATION_MS);
             state.ramp_factor = std::min(state.ramp_factor, burst_ramp);
@@ -364,7 +435,7 @@ HardwareState VentilationStateMachine::get_target_state(uint32_t now) const {
  */
 bool VentilationStateMachine::direction_in_for(bool phase_a) const {
     if (current_mode == MODE_VENTILATION) {
-        return phase_a;
+        return phase_a != vent_swapped;
     }
     if (current_mode == MODE_STOSSLUEFTUNG) {
         // One-way burst: Phase A in / Phase B out, inverted every second burst
@@ -378,12 +449,13 @@ bool VentilationStateMachine::direction_in_for(bool phase_a) const {
 /**
  * @brief   Current airflow direction of another device of the room.
  * @details See the header; the cycle-dependent modes need our own mode to
- *          match, MODE_VENTILATION only depends on the phase.
+ *          match, MODE_VENTILATION depends on the phase and the room's direction swap.
  */
 bool VentilationStateMachine::peer_direction_in(uint8_t peer_mode, bool peer_phase_a, uint32_t now,
                                                 bool &direction_in) const {
     if (peer_mode == MODE_VENTILATION) {
-        direction_in = peer_phase_a;
+        // Our own swap state only applies while we run the mode ourselves
+        direction_in = current_mode == MODE_VENTILATION ? direction_in_for(peer_phase_a) : peer_phase_a;
         return true;
     }
     if (peer_mode != current_mode || !get_target_state(now).fan_enabled) {

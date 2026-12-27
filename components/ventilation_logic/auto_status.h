@@ -22,7 +22,7 @@
 //              and German status text for Home Assistant. Pure, unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-16
-// Modified:    2026-12-25
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -43,6 +43,7 @@ enum class Reason : uint8_t {
   OFF,                ///< Mode "Aus".
   VACATION,           ///< Vacation mode.
   WINDOW,             ///< Paused by the window guard.
+  FROST,              ///< Frost protection swaps the Durchlüften direction or shortens the Stoßlüftung.
   MANUAL,             ///< Manual mode (Wärmerückgewinnung / Durchlüften / Stoßlüftung).
   NOX,                ///< NOx boost (gas hob, fireplace).
   EMERGENCY_CO2,      ///< CO2 emergency (Smart Climate Control or override guard).
@@ -61,6 +62,7 @@ inline const char *reason_key(Reason r) {
     case Reason::OFF:                return "aus";
     case Reason::VACATION:           return "urlaub";
     case Reason::WINDOW:             return "fenster";
+    case Reason::FROST:              return "frostschutz";
     case Reason::MANUAL:             return "manuell";
     case Reason::NOX:                return "nox";
     case Reason::EMERGENCY_CO2:      return "co2_notfall";
@@ -86,6 +88,9 @@ struct Inputs {
   bool auto_mode = false;
   const char *mode_label = "";   ///< German mode name (manual modes).
   int level = 0;                 ///< Current fan level 1–10.
+  int frost_vent_swap_min = 0;         ///< Frost protection swaps the Durchlüften direction every … min (0 = no).
+  bool frost_stoss_shortened = false;  ///< Frost protection shortens the Stoßlüftung.
+  float frost_t_out = NAN;             ///< Outdoor temperature for the text.
   bool summer_cooling = false;   ///< Smart-Automatik runs the summer bypass.
 
   bool nox_active = false;       ///< Room-wide NOx boost.
@@ -128,9 +133,11 @@ inline std::string fmt(const char *format, double a = 0, double b = 0) {
 /// @brief Picks the reason (priority order of `Reason`).
 inline Reason select_reason(const Inputs &in) {
   if (in.mode_off) return Reason::OFF;
-  if (in.vacation) return Reason::VACATION;
+  const bool frost = !in.auto_mode && (in.frost_vent_swap_min > 0 || in.frost_stoss_shortened);
+  // The vacation preset may be a one-way mode: its frost notice must not be hidden.
+  if (in.vacation && !(frost && !in.window_paused)) return Reason::VACATION;
   if (in.window_paused) return Reason::WINDOW;
-  if (!in.auto_mode) return Reason::MANUAL;
+  if (!in.auto_mode) return frost ? Reason::FROST : Reason::MANUAL;
   if (in.nox_active) return Reason::NOX;
   if (in.emergency_co2) return Reason::EMERGENCY_CO2;
   if (in.emergency_humidity) return Reason::EMERGENCY_HUMIDITY;
@@ -168,6 +175,18 @@ inline Status describe(const Inputs &in) {
       break;
     case Reason::WINDOW:
       text = "Pausiert: Fenster offen";
+      break;
+    case Reason::FROST:
+      text = "Frostschutz";
+      if (!std::isnan(in.frost_t_out)) {
+        std::string t = detail::fmt("%.1f", in.frost_t_out);
+        t.replace(t.find('.'), 1, ",");
+        text += " (" + t + " °C außen)";
+      }
+      text += in.frost_vent_swap_min > 0
+                  ? ": Durchlüften wechselt alle " + std::to_string(in.frost_vent_swap_min) + " min die Richtung"
+                  : std::string(": Stoßlüftung auf 5 min verkürzt");
+      text += level;
       break;
     case Reason::MANUAL:
       text = std::string("Manuell: ") + in.mode_label + level;
@@ -218,7 +237,7 @@ inline Status describe(const Inputs &in) {
       break;
   }
   const bool automatic = s.reason != Reason::OFF && s.reason != Reason::VACATION &&
-                         s.reason != Reason::WINDOW && s.reason != Reason::MANUAL;
+                         s.reason != Reason::WINDOW && s.reason != Reason::FROST && s.reason != Reason::MANUAL;
   if (automatic && in.ac_cap && !(s.reason == Reason::NOX && in.nox_strong) &&
       s.reason != Reason::EMERGENCY_CO2 && s.reason != Reason::EMERGENCY_HUMIDITY) {
     text += " (Klimaanlage: max. Stufe " + std::to_string(in.ac_max_level) + ")";

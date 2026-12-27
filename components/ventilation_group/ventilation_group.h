@@ -21,7 +21,7 @@
 // Description: Definitions for the ventilation group component.
 // Author:      Thomas Engeroff
 // Created:     2026-01-28
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -721,6 +721,12 @@ public:
       }
     }
 
+    // 4. Durchlüften direction swap (frost protection): mirror the leading
+    //    device, so all devices of the room swap at the same time
+    if (pkt->current_mode == MODE_VENTILATION && vent_swap_leader_id(now) == pkt->device_id) {
+      if (adopt_vent_swap(*pkt)) update_hardware();
+    }
+
     // 5. Temperature sync
     if (!std::isnan(pkt->t_in)) {
       last_peer_t_in = pkt->t_in;
@@ -739,6 +745,20 @@ public:
   }
 
   // --- HELPERS ---
+
+  /// Device ID that leads the direction swap of Durchlüften: the lowest one in
+  /// the room, normally the Master.
+  int vent_swap_leader_id(uint32_t now) const {
+    return ventosync::room::lowest_fresh_device_id(
+        device_id, peers, now, ventosync::room::fusion_max_age_ms(sync_interval_ms, PEER_TIMEOUT_MS));
+  }
+  bool is_vent_swap_leader(uint32_t now) const { return vent_swap_leader_id(now) == device_id; }
+
+  /// Takes over a peer's direction swap. @return true if the direction changed.
+  bool adopt_vent_swap(const VentilationPacket &pkt) {
+    return state_machine.sync_vent_swap(millis(), pkt.vent_swapped != 0, pkt.vent_direction_elapsed_s * 1000u,
+                                        pkt.vent_swap_interval_min * 60000u);
+  }
 
   /**
    * @brief   Returns the remaining ventilation timer duration.
@@ -939,6 +959,11 @@ public:
 
     pkt.cycle_pos_ms = state_machine.get_cycle_pos(now);
     pkt.phase_state = state_machine.global_phase;
+    if (state_machine.current_mode == MODE_VENTILATION) {
+      pkt.vent_swapped = state_machine.vent_swapped ? 1 : 0;
+      pkt.vent_direction_elapsed_s = static_cast<uint16_t>(state_machine.vent_direction_elapsed(now) / 1000u);
+      pkt.vent_swap_interval_min = static_cast<uint8_t>(state_machine.vent_swap_interval_ms / 60000u);
+    }
 
     // Fill sensor data from local components if bound
     pkt.fan_rpm = (fan_rpm_sensor_ && fan_rpm_sensor_->has_state()) ? fan_rpm_sensor_->state : static_cast<float>(NAN);

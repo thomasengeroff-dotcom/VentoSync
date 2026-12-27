@@ -21,7 +21,7 @@
 // Description: Global component pointers and constants.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -73,6 +73,7 @@
 #include "esphome/components/ventilation_logic/auto_status.h"
 #include "esphome/components/ventilation_logic/auto_level.h"
 #include "esphome/components/ventilation_logic/summer_bypass.h"
+#include "esphome/components/ventilation_logic/frost_guard.h"
 
 // --- Constants ---------------------------------------------------------
 // Summer bypass thresholds: ventosync::summer (summer_bypass.h).
@@ -366,6 +367,13 @@ namespace hvac_state {
 namespace window_state {
   /// Window state pushed by Home Assistant (API action `set_window_open`), runtime only.
   inline ventosync::room::HaPushedFlag pushed;
+}
+
+namespace frost_state {
+  /// Frost protection of the one-way modes, runtime only (frost_helpers.h).
+  inline ventosync::frost::Guard guard;
+  /// Notice: the last Stoßlüftung burst was shortened.
+  inline bool stoss_notice = false;
 }
 
 namespace presence_state {

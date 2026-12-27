@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-27
+
+> **Update all devices of a room.** The ESP-NOW protocol changes to v17: devices with 1.3.0 and older devices ignore each other
+> until all of them are updated.
+
+### Added
+
+- **Frost protection for the one-way modes.** In heat recovery the constant reversal keeps the ceramic core warm; in `Durchlüften`
+  and `Stoßlüftung` the core of the supply unit only cooled down. The firmware now reacts to the outdoor temperature:
+  - `Durchlüften` keeps running, but below **2 °C** the units of a room swap their direction in pairs every **15 minutes**, below
+    **−10 °C** every **8 minutes**. Room air warms the cold core while the partner unit takes over the supply air. A unit without
+    a partner alternates between supply and extract air on its own.
+  - `Stoßlüftung` is shortened from 15 to **5 minutes** below **−10 °C**; the 2-hour schedule stays the same.
+  - The summer cooling of `Smart-Automatik` ends below 2 °C.
+  - It uses the lowest outdoor temperature measured by the NTC probes of the room. Devices without NTCs (`nosensor`) have no
+    frost protection.
+- **Notice in Home Assistant and on the web dashboard.** `Automatik-Status` shows for example
+  `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4`. `Automatik-Grund` and
+  `Lüftung Ereignis` have the new key `frostschutz`, and the dashboard shows the tag *Frostschutz aktiv*.
+
+### Changed
+
+- **ESP-NOW protocol v17** (was v16): the packets carry the schedule of the direction swap.
+- **Outdoor temperature in the manual modes.** Devices now also share their current outdoor temperature with the room in
+  `Wärmerückgewinnung`, `Durchlüften` and `Stoßlüftung` instead of the last value from `Smart-Automatik`.
+
+Tested with unit tests and simulated devices, not yet in real frost.
+
 ## [1.2.2] - 2026-12-26
 
 ### Fixed

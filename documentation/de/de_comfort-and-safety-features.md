@@ -13,6 +13,7 @@ Dieses Dokument beschreibt die erweiterten Steuerungs-, Komfort- und Schutzfunkt
 - [🌊 Sanftanlauf (Slew-Rate Limiter)](#-sanftanlauf-slew-rate-limiter)
 - [⚙️ Virtuelle Drehzahlberechnung & Tachometer](#️-virtuelle-drehzahlberechnung--tachometer)
 - [🔄 Klartext-Richtungsanzeige](#-klartext-richtungsanzeige)
+- [❄️ Frostschutz](#️-frostschutz)
 - [🌴 Urlaubsmodus (Vacation Mode)](#-urlaubsmodus-vacation-mode)
 - [🔒 Kindersicherung (Child Protection Mode)](#-kindersicherung-child-protection-mode)
 
@@ -59,6 +60,30 @@ Für eine einfache Diagnose und Überwachung der ESP-NOW-Gruppensynchronisation 
   * 🟢 **„Zuluft (Rein)“**
   * 🔵 **„Abluft (Raus)“**
   * ⚫ **„Stillstand“**
+
+---
+
+## ❄️ Frostschutz
+
+*Seit 1.3.0, immer aktiv, kein Schalter.* In der Wärmerückgewinnung wärmt der ständige Richtungswechsel den Keramikspeicher immer wieder auf. Läuft ein Gerät dagegen dauerhaft in eine Richtung, kühlt der Speicher auf der Zuluftseite nur noch aus, und Feuchtigkeit kann darin gefrieren. Deshalb greift die Firmware in den beiden Modi mit einer Richtung ein:
+
+| Außentemperatur | `Durchlüften` | `Stoßlüftung` |
+| :--- | :--- | :--- |
+| ab 2 °C | eine Richtung, wie eingestellt | 15 min Lüften / 105 min Pause |
+| **unter 2 °C** | läuft weiter, die Geräte tauschen **alle 15 min** die Richtung | unverändert (15 min) |
+| **unter −10 °C** | Tausch **alle 8 min** | Durchgang auf **5 min** verkürzt, der 2-Stunden-Takt bleibt |
+
+* **Paarweise**: Alle Geräte eines Raums tauschen gleichzeitig. Wo eben noch Außenluft hereinkam, strömt jetzt Raumluft hinaus und wärmt den Speicher auf, das Partnergerät übernimmt die Zuluft. Zu- und Abluft bleiben ausgeglichen. Der Tausch läuft über den normalen Sanftanlauf.
+* **Zeitpunkt**: Gezählt wird ab der letzten Richtungsänderung. Wird es während eines langen `Durchlüften` kalt, tauschen die Geräte sofort, sobald die Zeit schon überschritten ist. Der `Durchlüften`-Timer läuft unverändert weiter.
+* **Ende**: Eine Stufe endet 1 °C über ihrer Schwelle (3 °C bzw. −9 °C). Danach kehren die Geräte einmal in ihre eingestellte Richtung zurück und bleiben dort. Auch ein neu gewähltes `Durchlüften` beginnt immer in der eingestellten Richtung.
+* **Einzelnes Gerät oder Partner nicht erreichbar**: Das Gerät tauscht allein zwischen Zuluft und Abluft. Ein einzelnes Gerät, das nur absaugt (Phase B), bleibt bei seiner Richtung, sein Speicher wird ohnehin von der Raumluft gewärmt.
+* **Temperatur**: Es gilt die niedrigste Außentemperatur, die ein Gerät des Raums mit seinem äußeren NTC misst. Messen kann nur ein Gerät, das gerade Außenluft ansaugt; der letzte Wert gilt höchstens 30 min. **Ohne NTC (Varianten `nosensor`) gibt es keinen Frostschutz.**
+* **Wer entscheidet**: das Gerät mit der niedrigsten ID im Raum, normalerweise der Master. Die anderen übernehmen seinen Zeitplan per ESP-NOW (Protokoll v17) und halten ihn auch ein, wenn einzelne Pakete verloren gehen.
+* **Smart-Automatik**: Die Sommerkühlung wird unter 2 °C beendet bzw. nicht gestartet. Sonst läuft die Automatik ohnehin in der Wärmerückgewinnung.
+* **Meldung**: `Automatik-Status` zeigt z. B. `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` oder `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1`, in Home Assistant und oben im Web-Dashboard (dort zusätzlich der Hinweis *Frostschutz aktiv*). `Automatik-Grund` wechselt auf `frostschutz`, und `Lüftung Ereignis` löst nach 30 s einmal mit diesem Typ aus.
+
+> [!NOTE]
+> Der Frostschutz ist mit Unit-Tests und simulierten Geräten geprüft, aber noch nicht bei echtem Frost.
 
 ---
 

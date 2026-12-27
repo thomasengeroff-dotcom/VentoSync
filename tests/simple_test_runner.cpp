@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -30,6 +30,7 @@
 #include "../components/ventilation_logic/level_override.h"
 #include "../components/ventilation_logic/nox_boost.h"
 #include "../components/ventilation_logic/auto_status.h"
+#include "../components/ventilation_logic/frost_guard.h"
 #include "../components/ventilation_logic/espnow_auth.h"
 #include "../components/ventilation_logic/room_key.h"
 #include "../components/ventilation_logic/auto_level.h"
@@ -2170,6 +2171,9 @@ bool test_packet_parse() {
       {"vacation_preset_level", [](esphome::VentilationPacket &p) { p.vacation_preset_level = 11; }},
       {"summer_cooling_threshold", [](esphome::VentilationPacket &p) { p.summer_cooling_threshold = 17; }},
       {"summer_cooling_threshold", [](esphome::VentilationPacket &p) { p.summer_cooling_threshold = 31; }},
+      {"vent_swapped", [](esphome::VentilationPacket &p) { p.vent_swapped = 2; }},
+      {"vent_direction_elapsed_s", [](esphome::VentilationPacket &p) { p.vent_direction_elapsed_s = 3601; }},
+      {"vent_swap_interval_min", [](esphome::VentilationPacket &p) { p.vent_swap_interval_min = 61; }},
   };
   for (const auto &c : cases) {
     auto p = valid_packet();
@@ -2717,6 +2721,152 @@ bool test_room_settings() {
 // ============================================================
 // T-8l: Smart-Automatik level decision chain (auto_level.h decide())
 // ============================================================
+// T-8n: Frost protection — stages, direction swap, short burst
+//       (frost_guard.h, VentilationStateMachine)
+// ============================================================
+bool test_frost_protection() {
+  namespace fr = ventosync::frost;
+  using SM = esphome::VentilationStateMachine;
+  constexpr uint32_t MIN = 60u * 1000u;
+
+  // 1. Stages with hysteresis
+  fr::Guard g;
+  g.update(0, NAN);
+  TEST_ASSERT(!g.cold() && !g.severe() && std::isnan(g.t_out()));
+  g.update(10000, 2.0f);
+  TEST_ASSERT(!g.cold());
+  g.update(20000, 1.9f);
+  TEST_ASSERT(g.cold() && !g.severe());
+  g.update(30000, 2.9f);
+  TEST_ASSERT(g.cold());
+  g.update(40000, 3.0f);
+  TEST_ASSERT(!g.cold());
+  g.update(50000, -10.0f);
+  TEST_ASSERT(g.cold() && !g.severe());
+  g.update(60000, -10.1f);
+  TEST_ASSERT(g.severe());
+  g.update(70000, -9.1f);
+  TEST_ASSERT(g.severe());
+  g.update(80000, -9.0f);
+  TEST_ASSERT(g.cold() && !g.severe());
+  // The last value is held while nothing is measured, then it is unknown
+  g.update(80000 + fr::HOLD_MS - 1, NAN);
+  TEST_ASSERT(g.cold() && g.t_out() == -9.0f);
+  g.update(80000 + fr::HOLD_MS, NAN);
+  TEST_ASSERT(!g.cold() && std::isnan(g.t_out()));
+  TEST_ASSERT(fr::min_valid(NAN, 3.0f) == 3.0f && fr::min_valid(3.0f, NAN) == 3.0f && fr::min_valid(-1.0f, 3.0f) == -1.0f);
+  TEST_ASSERT(std::isnan(fr::min_valid(NAN, NAN)));
+
+  // 2. Interval: 15 / 8 min, none without a device that blows in; always swap back
+  TEST_ASSERT(fr::vent_swap_interval_ms(false, false, true, false) == 0);
+  TEST_ASSERT(fr::vent_swap_interval_ms(true, false, true, false) == 15u * MIN);
+  TEST_ASSERT(fr::vent_swap_interval_ms(true, true, true, false) == 8u * MIN);
+  TEST_ASSERT(fr::vent_swap_interval_ms(true, true, false, false) == 0);
+  TEST_ASSERT(fr::vent_swap_interval_ms(true, true, false, true) == 8u * MIN);
+  TEST_ASSERT(fr::vent_swap_interval_ms(false, false, true, true) == 15u * MIN);
+
+  // 3. Swap: counted from the start of the mode, both phase groups stay opposite
+  const uint32_t t0 = UINT32_MAX - 20u * MIN;  // crosses the millis() wrap
+  SM a;
+  a.set_mode(esphome::MODE_VENTILATION, t0);
+  TEST_ASSERT(a.set_vent_swap_interval(15u * MIN) && !a.set_vent_swap_interval(15u * MIN));
+  TEST_ASSERT((a.update(t0 + 15u * MIN - 1u), !a.vent_swapped));
+  TEST_ASSERT(a.direction_in_for(true) && !a.direction_in_for(false));
+  TEST_ASSERT(a.update(t0 + 15u * MIN));
+  TEST_ASSERT(!a.direction_in_for(true) && a.direction_in_for(false));
+  bool in = true;
+  TEST_ASSERT(a.peer_direction_in(esphome::MODE_VENTILATION, true, t0, in) && !in);
+  TEST_ASSERT(a.vent_direction_elapsed(t0 + 20u * MIN) == 5u * MIN);
+  a.set_mode(esphome::MODE_VENTILATION, t0 + 20u * MIN, 60u * MIN);  // other timer: direction stays
+  TEST_ASSERT(a.vent_swapped);
+  a.set_vent_swap_interval(8u * MIN);  // colder: the shorter interval counts at once
+  TEST_ASSERT(a.update(t0 + 23u * MIN) && !a.vent_swapped);
+  a.set_vent_swap_interval(0);
+  TEST_ASSERT((a.update(t0 + 50u * MIN), !a.vent_swapped));
+  // A long time without a swap saturates instead of wrapping
+  SM l;
+  l.set_mode(esphome::MODE_VENTILATION, 0);
+  uint32_t t = 0;
+  for (int h = 0; h < 24 * 60; h++) l.update(t += 60u * MIN);  // 60 days
+  TEST_ASSERT(l.vent_direction_elapsed(t) >= SM::VENT_DIRECTION_MAX_MS - 1u);
+
+  // 4. Mirroring the leading device
+  SM m, s;
+  m.set_mode(esphome::MODE_VENTILATION, 0);
+  s.set_mode(esphome::MODE_VENTILATION, 0);
+  m.set_vent_swap_interval(8u * MIN);
+  m.update(8u * MIN);
+  TEST_ASSERT(s.sync_vent_swap(9u * MIN, m.vent_swapped, m.vent_direction_elapsed(9u * MIN), m.vent_swap_interval_ms));
+  TEST_ASSERT(s.vent_swapped && s.vent_direction_elapsed(9u * MIN) == 1u * MIN);
+  TEST_ASSERT((s.update(16u * MIN - 1u), s.vent_swapped));
+  TEST_ASSERT(s.update(16u * MIN) && !s.vent_swapped);  // on its own, without another packet
+  // A packet sent just before the leader's swap does not undo our own one ...
+  TEST_ASSERT(!s.sync_vent_swap(16u * MIN + 500u, true, 8u * MIN - 1000u, 8u * MIN) && !s.vent_swapped);
+  // ... an older direction does, small differences are kept, larger ones corrected
+  TEST_ASSERT(!s.sync_vent_swap(17u * MIN, false, 1u * MIN - 1000u, 8u * MIN) && s.vent_direction_start == 16u * MIN);
+  TEST_ASSERT(!s.sync_vent_swap(17u * MIN, false, 2u * MIN, 8u * MIN) && s.vent_direction_start == 15u * MIN);
+  TEST_ASSERT(s.sync_vent_swap(17u * MIN, true, 3u * MIN, 0) && s.vent_swapped && s.vent_swap_interval_ms == 0);
+  s.set_mode(esphome::MODE_ECO_RECOVERY, 18u * MIN);
+  TEST_ASSERT(!s.sync_vent_swap(18u * MIN, true, 0, 8u * MIN));
+  s.set_mode(esphome::MODE_VENTILATION, 19u * MIN);  // starts in the normal direction again
+  TEST_ASSERT(!s.vent_swapped && s.vent_swap_interval_ms == 0);
+
+  // 5. Stoßlüftung burst: 5 min below -10 °C, never resumed, schedule unchanged
+  SM b;
+  b.set_mode(esphome::MODE_STOSSLUEFTUNG, 0);
+  b.limit_stoss_burst(1u * MIN, true);
+  TEST_ASSERT(b.stoss_active_ms() == 5u * MIN);
+  b.limit_stoss_burst(2u * MIN, false);
+  TEST_ASSERT(b.stoss_active_ms() == 15u * MIN);
+  b.limit_stoss_burst(4u * MIN, true);
+  TEST_ASSERT(b.get_target_state(5u * MIN - 1000u).ramp_factor < 0.5f);
+  TEST_ASSERT(b.update(5u * MIN) && !b.stoss_active_phase);
+  b.limit_stoss_burst(6u * MIN, false);
+  b.update(6u * MIN);
+  TEST_ASSERT(!b.stoss_active_phase);
+  b.limit_stoss_burst(121u * MIN, false);  // next burst: warm again
+  b.update(121u * MIN);
+  TEST_ASSERT(b.stoss_active_phase && b.stoss_direction_flip && !b.stoss_shortened);
+  b.limit_stoss_burst(130u * MIN, true);  // cold in the middle of the burst
+  b.update(130u * MIN);
+  TEST_ASSERT(!b.stoss_active_phase);
+  b.set_mode(esphome::MODE_ECO_RECOVERY, 131u * MIN);
+  b.limit_stoss_burst(131u * MIN, true);
+  TEST_ASSERT(!b.stoss_shortened);
+
+  // 6. Leader of the swap: lowest device ID among the fresh peers
+  std::vector<esphome::PeerState> peers(2);
+  peers[0].device_id = 1; peers[0].last_seen_ms = 0;
+  peers[1].device_id = 3; peers[1].last_seen_ms = 900000;
+  TEST_ASSERT(ventosync::room::lowest_fresh_device_id(2, peers, 1000, 300000) == 1);
+  TEST_ASSERT(ventosync::room::lowest_fresh_device_id(2, peers, 900000, 300000) == 2);
+
+  // 7. Automatik-Status
+  using namespace ventosync::auto_status;
+  Inputs i;
+  i.mode_label = "Durchlüften";
+  i.level = 4;
+  i.frost_t_out = -3.24f;
+  i.frost_vent_swap_min = 15;
+  TEST_ASSERT(describe(i).text == "Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4");
+  TEST_ASSERT(std::string(reason_key(describe(i).reason)) == "frostschutz");
+  i.vacation = true;  // the vacation preset can be Durchlüften
+  TEST_ASSERT(describe(i).reason == Reason::FROST);
+  i.window_paused = true;
+  TEST_ASSERT(describe(i).reason != Reason::FROST);
+  i.window_paused = i.vacation = false;
+  i.frost_vent_swap_min = 0;
+  i.frost_stoss_shortened = true;
+  i.frost_t_out = NAN;
+  TEST_ASSERT(describe(i).text == "Frostschutz: Stoßlüftung auf 5 min verkürzt → Stufe 4");
+  i.auto_mode = true;
+  TEST_ASSERT(describe(i).reason != Reason::FROST);
+  i.auto_mode = i.frost_stoss_shortened = false;
+  TEST_ASSERT(describe(i).reason == Reason::MANUAL);
+  return true;
+}
+
+// ============================================================
 bool test_auto_level_decide() {
   namespace al = ventosync::auto_level;
   const uint8_t ECO = esphome::MODE_ECO_RECOVERY;
@@ -3032,6 +3182,7 @@ int main() {
     {"T-8k: Room-wide settings registry (slider ranges, keys)", test_room_settings},
     {"T-8l: Smart-Automatik level decision chain", test_auto_level_decide},
     {"T-8m: ESP-NOW room key (derivation, length, NVS record)", test_room_key},
+    {"T-8n: Frost protection (stages, direction swap, short burst)", test_frost_protection},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {

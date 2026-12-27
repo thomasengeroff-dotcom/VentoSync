@@ -88,7 +88,7 @@ Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es 
 | Einrichtung | DIP-Schalter auf der Platine | Einrichtungs-Assistent im Browser |
 | Smart Home und Dashboard | ❌ | ✅ |
 | Updates | Gerät einschicken | über WLAN (OTA) |
-| Frostschutz | durch den Richtungswechsel, laut Hersteller bis −20 °C | gleiches Prinzip, [Zusatzschutz geplant](documentation/de/de_roadmap-and-future-enhancements.md) |
+| Frostschutz | durch den Richtungswechsel, laut Hersteller bis −20 °C | gleiches Prinzip, dazu [Frostschutz](documentation/de/de_comfort-and-safety-features.md#️-frostschutz) für Durchlüften und Stoßlüftung |
 | Lizenz | proprietär | Open Source (GPL v3) |
 
 👉 Punkt für Punkt: **[Funktionsvergleich mit VentoMaxx](documentation/de/de_ventomaxx-comparison.md)**

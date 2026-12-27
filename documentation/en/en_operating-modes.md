@@ -25,7 +25,7 @@ On the very first power-on **Mode 1 (Smart Automatic)** is active (factory defau
 | :-: | :--- | :---: | :--- | :--- | :--- |
 | **1** | **🤖 Smart Automatic** *(Standard)* | 🟢 *(pulses)* / ⚫ | Dynamic PID (Levels 1–10) based on CO2 & Humidity | 50s – 70s dynamic | `select.luftermodus` → `Smart-Automatik` |
 | **2** | **❄️ Heat Recovery** *(Eco)* | 🟢 / ⚫ | Constant manual level (1–10) with push-pull heat exchange | 50s – 70s dynamic | `select.luftermodus` → `Wärmerückgewinnung` |
-| **3** | **🌬️ Cross-Ventilation** *(Summer)* | 🟢 / 🟢 | Constant airflow without direction change (Phase A in, Phase B out) | Continuous / Timer | `select.luftermodus` → `Durchlüften` |
+| **3** | **🌬️ Cross-Ventilation** *(Summer)* | 🟢 / 🟢 | Constant airflow without direction change (Phase A in, Phase B out); direction swap below 2 °C outdoors | Continuous / Timer | `select.luftermodus` → `Durchlüften` |
 | **4** | **💨 Boost Ventilation** | ⚫ / 🟢 | One-way burst at the manual level (Phase A in, Phase B out), then pause; direction inverted every second burst | 2 h cycle (15 min burst / 105 min pause) | `select.luftermodus` → `Stoßlüftung` |
 | **5** | **⭕ Off** *(Monitoring)* | ⚫ / ⚫ | Fan stopped (0 RPM), room-wide; all sensors, Wi-Fi & web UI remain fully active | — | `select.luftermodus` → `Aus` |
 
@@ -119,6 +119,7 @@ On the very first power-on **Mode 1 (Smart Automatic)** is active (factory defau
   - Smart Climate Control does not report an active AC (heat recovery is enforced while the AC runs).
 
   It switches back to heat recovery when `sommerbetrieb` turns off, outdoor ≥ indoor − 0.5 °C, or indoor < threshold − 0.5 °C. There is no time-of-day condition — "night cooling" results from the temperature condition. Since *1.1.10* the Master decides for the whole room, so `sommerbetrieb` must reach the Master (its connection to Home Assistant).
+- **Frost protection** *(1.3.0)*: below **2 °C** outdoors cross-ventilation keeps running, but the units swap their direction in pairs every **15 min**, below **−10 °C** every **8 min**. Room air thus warms the cooled-down ceramic core again. Details, also for single units and rooms without NTCs: [Frost Protection](en_comfort-and-safety-features.md#️-frost-protection).
 - **Temperatures during cross-ventilation:** With constant airflow each unit can measure only one of its two NTCs (intake units: outdoor, exhaust units: indoor). The indoor temperature is measured by the sensor board (SCD43 / SHT45) in any case, if fitted. A missing value comes from a peer of the room, otherwise the unit's last measurement is used for up to 30 min. If the indoor or outdoor temperature is not available at all (e.g. the outdoor value of a single Phase-B unit), the automatic returns to heat recovery for at least 5 min to re-measure both temperatures before it may re-enter the bypass.
 
 ---
@@ -134,7 +135,8 @@ On the very first power-on **Mode 1 (Smart Automatic)** is active (factory defau
 - **Level:** The burst runs at the **manually set fan level** (`number.lufter_intensitat`, 1–10) plus the radar presence offset — there is no separate boost level. For an intensive burst select a high level; the vacation mode uses this mode deliberately at level 1.
 - **Alternating Direction:** Every second burst inverts the direction (Phase A extracts, Phase B blows in), so the ceramic cores and both sides of the building are loaded evenly. The direction only changes during the pause, never under load.
 - **Room synchronization:** The Master (device ID 1) shares its position in the 4-hour schedule (two bursts) with every heartbeat; all devices of the room pause and burst together and push-pull pairs always run in opposite directions — also after a device restarts.
-- **Winter note:** Without heat recovery the supply side draws in outdoor air for 15 of 120 minutes. If that is undesirable (e.g., during vacation in winter), use `Wärmerückgewinnung` instead (vacation: `select.urlaubsmodus_betriebsmodus`).
+- **Frost protection** *(1.3.0)*: below **−10 °C** outdoors a burst lasts only **5 instead of 15 minutes**; the 2-hour schedule stays the same. See [Frost Protection](en_comfort-and-safety-features.md#️-frost-protection).
+- **Winter note:** Without heat recovery the supply side draws in outdoor air for 15 of 120 minutes (below −10 °C 5 of 120). If that is undesirable (e.g., during vacation in winter), use `Wärmerückgewinnung` instead (vacation: `select.urlaubsmodus_betriebsmodus`).
 
 ---
 

@@ -51,9 +51,10 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## ❄️ Frost Protection Automation
 
-> 💡 **Not implemented yet** — the firmware currently does not react to frost. In heat recovery the constant reversal protects the unit, as in the original; one-way operation (`Durchlüften`, `Stoßlüftung`) lacks this protection.
+> 🔶 **Partly implemented (1.3.0):** the [Frost Protection](en_comfort-and-safety-features.md#️-frost-protection) covers one-way operation: in `Durchlüften` the units swap their direction in pairs below 2 °C, and `Stoßlüftung` is shortened below −10 °C. Home Assistant and the web dashboard show a notice.
 
-* **Thermal Core Regeneration**: At sub-zero outdoor temperatures, moisture inside the ceramic regenerator can freeze. By monitoring the outdoor NTC sensor, VentoSync will automatically lengthen exhaust cycles or temporarily deactivate intake flow to thaw the heat exchanger safely.
+* **Still open – heat recovery in severe frost**: there the constant reversal protects the unit, as in the original. Whether very low temperatures need longer extract phases has to be measured in real frost.
+* **Still open – units without NTCs** (`nosensor` variants): they would only know the outdoor temperature if Home Assistant provided it.
 
 ---
 
@@ -68,7 +69,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 * **Points to clarify**:
   * Room-wide decision by the Master (like the summer bypass, which already runs `Smart-Automatik` on top of `MODE_VENTILATION`), so push-pull pairs always blow in opposite directions.
   * Whether cross-ventilation actually achieves a higher air exchange — or the same exchange at a lower, quieter level — than alternating operation (no reversal ramps, no pendulum air in the regenerator); to be verified by measurement.
-  * Cold-weather limit: no or a time-limited rescue at very low outdoor temperatures (cold draught, frost on the incoming side), interplay with the planned frost protection.
+  * Cold-weather limit: no or a time-limited rescue at very low outdoor temperatures (cold draught, frost on the incoming side), interplay with the frost protection (since 1.3.0).
   * Interplay with the HVAC coordination (enforced heat recovery while the AC runs), the summer bypass and the level override.
   * Its own reason in the Automatik-Status / event entity, so the switch is visible in Home Assistant.
 
@@ -84,7 +85,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## 🔔 Advanced Alarm & Filter Notification System
 
-> 🔶 **Partly implemented:** the filter alarm (> 365 operating days or > 3 years, [push notification via HA](en_filter-change-alarm-ha-setup.md)), the over-temperature notification, and Master LED blink codes for peer loss, Wi-Fi loss, over-temperature and window lock. A sensor failure is shown since 1.1.9 in the Automatik-Status and by the problem sensors `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; a ready-made push notification or blink code for it is still missing. Humidity and frost alerts are still open.
+> 🔶 **Partly implemented:** the filter alarm (> 365 operating days or > 3 years, [push notification via HA](en_filter-change-alarm-ha-setup.md)), the over-temperature notification, and Master LED blink codes for peer loss, Wi-Fi loss, over-temperature and window lock. A sensor failure is shown since 1.1.9 in the Automatik-Status and by the problem sensors `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; a ready-made push notification or blink code for it is still missing. Since 1.3.0 the frost protection is reported by the Automatik-Status and `event.luftung_ereignis` (`frostschutz`). A humidity alert is still open.
 
 * **Multi-Channel Alerts**: Visual blink codes on the Master LED combined with Home Assistant push notifications for events such as critical indoor humidity (>75% rH), frost alerts, sensor failures, or filter cleaning maintenance cycles (based on fan runtime hours).
 

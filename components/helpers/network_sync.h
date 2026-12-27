@@ -21,7 +21,7 @@
 // Description: ESP-NOW peer synchronization and state mirroring.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -1366,6 +1366,7 @@ inline void process_espnow_packet_local(const std::vector<uint8_t> &frame, const
       // Join the running timer / burst schedule instead of starting a new one
       if (pkt->current_mode == esphome::MODE_VENTILATION && mode_idx == MODE_INDEX_VENT) {
         v->state_machine.sync_ventilation(millis(), pkt->remaining_duration_ms, pkt->vent_timer_min * 60000u);
+        v->adopt_vent_swap(pkt_val);
       } else if (pkt->current_mode == esphome::MODE_STOSSLUEFTUNG) {
         v->state_machine.sync_stoss(millis(), pkt->remaining_duration_ms);
       }
