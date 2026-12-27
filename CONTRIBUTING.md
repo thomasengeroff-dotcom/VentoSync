@@ -12,6 +12,7 @@ contributions are all welcome. This guide explains how to get a change merged qu
   Always state the firmware version, the firmware variant and the PCB revision, and attach a log excerpt.
 - **Suggest a feature** — use the feature request form and describe the problem first, then your idea.
 - **Hardware questions** (PCB, wiring, sensor boards, fan types) — use the hardware question form.
+- **Interest in the PCB** — it is currently not for sale; use the [interest form](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml) to tell us about your interest.
 - **Security issues** — do **not** open a public issue, see [SECURITY.md](SECURITY.md).
 - **Pull requests** — for anything larger than a small fix, please open an issue first so we can agree on the approach.
 

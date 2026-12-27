@@ -1,0 +1,27 @@
+name: Interest in the PCB / Interesse an der Platine
+description: The PCB is not for sale. Tell me here if you are interested. / Die Platine wird nicht verkauft. Hier kannst du dein Interesse mitteilen.
+title: "[PCB] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **The PCB is a private prototype and is currently not for sale.** This form only shows me how much interest there is. It is not an order, and I do not make an offer here.
+        **Die Platine ist ein privater Prototyp und wird derzeit nicht verkauft.** Dieses Formular zeigt mir nur, wie groß das Interesse ist. Es ist keine Bestellung, und ich mache hier kein Angebot.
+
+        > 🔓 **This issue is public.** Please do not post private data (postal address, e-mail, phone number).
+        > **Dieses Issue ist öffentlich.** Bitte keine privaten Daten eintragen (Anschrift, E-Mail, Telefonnummer).
+  - type: input
+    id: unit
+    attributes:
+      label: Ventilation unit / Lüftungsgerät
+      placeholder: "VentoMaxx V-WRG …"
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: What interests you about it? / Was interessiert dich daran?
+      description: For example which sensors or functions matter to you. / Zum Beispiel, welche Sensoren oder Funktionen dir wichtig sind.
+    validations:
+      required: true
