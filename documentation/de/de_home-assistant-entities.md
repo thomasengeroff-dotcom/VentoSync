@@ -29,6 +29,12 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Dokumentation:* Mit *Lüftertyp* AxiRev immer die gemessene Tacho-Drehzahl (0 im Stillstand, unbekannt bei Werten über
     6000 RPM). Mit dem Original-Lüfter: ein plausibler Tacho-Wert, sonst
     geschätzt als Geschwindigkeitsanteil × 4200 RPM (auch bei Werten über 6000 RPM, Störimpulse an einem offenen Tacho-Eingang).
+* **`binary_sensor.lufter_storung`** („Lüfter Störung“, YAML-ID `fan_fault`, seit 1.6.0)
+  * *Typ:* Binary Sensor (Problem)
+  * *Dokumentation:* Aktiv, wenn der AxiRev 126 trotz Vorgabe steht oder viel zu langsam dreht; das Gerät sendet dazu eine Push-Nachricht. Mit dem Original-Lüfter *unbekannt*. Details: [Lüfterüberwachung](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126).
+* **`sensor.lufter_status`** („Lüfter Status“, YAML-ID `fan_status`, seit 1.6.0)
+  * *Typ:* Textsensor (Diagnose)
+  * *Dokumentation:* Befund der Lüfterüberwachung im Klartext, z. B. `In Ordnung` oder `Steht still oder kein Drehzahlsignal`.
 * **`sensor.lufter_pwm`** („Lüfter PWM“, YAML-ID `fan_pwm_percent`)
   * *Typ:* Sensor (%)
   * *Dokumentation:* Aktuelles PWM-Tastverhältnis (50 % = Stillstand, < 50 % Abluft, > 50 % Zuluft). Die Werte je Stufe
@@ -135,6 +141,9 @@ Drei **raumweite** Einstellungen (Konfiguration, gespeichert) der Smart-Automati
 * **SCD43** (Präzisions-CO2, `ventosync` / `ventosync_scd43_only` / `ventosync_v2_scd43_only`): `sensor.scd41_co2`, `sensor.scd41_temperatur`, `sensor.scd41_luftfeuchtigkeit`
 * **SGP41 + SHT45 Sensorboard** (nur `ventosync_sgp41` / `ventosync_v2_sgp41`): `sensor.sht45_temperatur`, `sensor.sht45_luftfeuchtigkeit` (Raumtemperatur / -feuchte für die Regelung), `sensor.sgp41_voc_index`, `sensor.sgp41_nox_index` (Sensirion-Index 1–500, 100 bzw. 1 = normal; der VOC-Index speist das CO2-Äquivalent, der NOx-Index die [NOx-Stoßlüftung](#nox-stoßlüftung-seit-01038)), `sensor.sgp41_voc_co2_aquivalent` („SGP41 VOC CO2-Äquivalent“, VOC-Index abgebildet auf 400–2200 ppm, speist `Effektiver CO2 Wert`)
 * **`binary_sensor.co2_sensor_storung`** („CO2-Sensor Störung“, SCD43-Varianten) / **`binary_sensor.voc_sensor_storung`** („VOC-Sensor Störung“, `sgp41`-Varianten), YAML-ID `air_sensor_fault`, seit 1.1.9 — aktiv, wenn der Sensor dieses Geräts 5 Minuten lang keinen gültigen Wert liefert (im Betrieb etwa 7 Minuten nach dem Ausfall). In Varianten ohne Sensorboard gibt es die Entität nicht. Läuft eine Sensor-Variante ohne angeschlossenes Board, bleibt sie dauerhaft aktiv.
+* **`binary_sensor.temperatur_feuchtesensor_storung`** („Temperatur-/Feuchtesensor Störung“, YAML-ID `climate_sensor_fault`, nur `sgp41`-Varianten, seit 1.6.0) — dasselbe für den SHT45. Seit 1.6.0 schickt das Gerät bei jedem Sensorausfall auch eine [Push-Nachricht](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung).
+* **`binary_sensor.hohe_luftfeuchtigkeit`** („Hohe Luftfeuchtigkeit“, YAML-ID `humidity_alarm`, Varianten mit Sensorplatine, seit 1.6.0) — [Feuchte-Warnung](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung): aktiv, wenn die Raumfeuchte 2 Stunden lang zu hoch war.
+* **`number.feuchte_warnung_ab`** („Feuchte-Warnung ab“, YAML-ID `humidity_alarm_threshold`, seit 1.6.0) — Schwelle dafür, 60–85 %, Standard 70 % (Konfiguration, pro Gerät). Unter 5 °C außen gilt sie 5 Punkte niedriger.
 * **BMP390** (Präzisions-Luftdruck): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur` (Platinentemperatur neben dem Netzteil, deutlich über der Raumtemperatur — kein Raumsensor)
 * **NTC-Thermistoren** (Luft im Rohr): `sensor.temp_abluft_innen` („Temp. Abluft (Innen)“), `sensor.temp_zuluft_aussen` („Temp. Zuluft (Außen)“), dazu die Diagnosewerte `…_raw`
 

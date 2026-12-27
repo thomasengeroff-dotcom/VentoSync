@@ -88,6 +88,8 @@ All devices in a room find each other automatically upon startup or room change 
 - 🌟 **Advanced Comfort & Protection Features**:
   - 📈 **Phase Continuity & Soft Start**: Proportional cycle scaling during speed changes and smooth speed transitions (~10 % of full speed per second, direction changes always through standstill) for minimal wear and quiet operation.
   - 🔄 **Real-Time Diagnostics**: Plain-text airflow direction (*Supply Air*, *Exhaust Air*, *Standstill*) and fan speed (original fan: calculated, 4200 RPM @ 100%; AxiRev 126: measured by the tacho).
+  - 🚨 **Fan Monitoring** *(1.6.0, AxiRev 126)*: reports a blocked, broken or far too slow fan by push message, in Home Assistant and on the web dashboard. *→ [Details](en_comfort-and-safety-features.md#-fan-monitoring-axirev-126)*
+  - 🔔 **Sensor Failure & Humidity Warning** *(1.6.0, with a sensor board)*: push message with a tip when a sensor stops delivering values or the air is too humid for more than 2 hours. *→ [Details](en_comfort-and-safety-features.md#-sensor-failure--humidity-warning)*
   - 🌴 **Vacation Mode**: Automated energy-saving mode with configurable presets during extended absences.
   - 🔒 **Child Protection Mode**: Locks physical panel buttons via Home Assistant or holding the Mode button for 5s with LED feedback.
   > 👉 *For complete details, entities & configuration, see [📄 Comfort & Safety Features](en_comfort-and-safety-features.md).*  

@@ -86,6 +86,8 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
 - 🌟 **Erweiterte Komfort- & Schutzfunktionen**:
   - 📈 **Phasen-Kontinuität & Sanftanlauf**: Proportionalskalierung bei Stufenwechseln und sanfte Geschwindigkeitsübergänge (~10 % der vollen Geschwindigkeit pro Sekunde, Richtungswechsel immer über den Stillstand) für minimalen Verschleiß und leisen Betrieb.
   - 🔄 **Echtzeit-Diagnose**: Klartext-Richtungsanzeige (*Zuluft*, *Abluft*, *Stillstand*) und Drehzahl (Original-Lüfter: berechnet, 4200 RPM @ 100%; AxiRev 126: per Tacho gemessen).
+  - 🚨 **Lüfterüberwachung** *(1.6.0, AxiRev 126)*: meldet einen blockierten, defekten oder viel zu langsamen Lüfter per Push-Nachricht, in Home Assistant und im Web-Dashboard. *→ [Details](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126)*
+  - 🔔 **Sensorausfall & Feuchte-Warnung** *(1.6.0, mit Sensorplatine)*: Push-Nachricht mit Tipp, wenn ein Sensor keine Werte mehr liefert oder die Luft länger als 2 Stunden zu feucht ist. *→ [Details](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung)*
   - 🌴 **Urlaubsmodus**: Automatischer Energiesparbetrieb mit konfigurierbarem Modus/Stufe bei längerer Abwesenheit.
   - 🔒 **Kindersicherung**: Sperrung der Gerätetasten über Home Assistant oder per Tastendruck (Modus-Taste 5s halten) mit LED-Feedback.
   > 👉 *Ausführliche Dokumentation, Parameter & Funktionsweise siehe [📄 Komfort- und Sicherheitsfunktionen](de_comfort-and-safety-features.md).*

@@ -34,8 +34,11 @@
 #              the self-heating near the Traco power supply.
 # Author:      Thomas Engeroff
 # Created:     2026-10-15
-# Modified:    2026-12-25
+# Modified:    2026-12-27
 # ==========================================================================
+
+packages:
+  climate_alarms: !include climate_alarms.yaml
 
 globals:
   # NOx boost threshold (HA number below, 20–100, per device — only devices
@@ -173,12 +176,54 @@ binary_sensor:
     id: air_sensor_fault
     device_class: problem
     entity_category: diagnostic
+    # Push message; the first state after a boot is always "off" (5 min delay).
+    on_press:
+      then:
+        - homeassistant.service:
+            service: notify.notify
+            data:
+              title: "VOC-Sensor ausgefallen"
+              message: !lambda |-
+                return id(device_name).state + ": " + air_sensor_fault_text();
+    on_release:
+      then:
+        - homeassistant.service:
+            service: notify.notify
+            data:
+              title: "VOC-Sensor wieder in Ordnung"
+              message: !lambda |-
+                return id(device_name).state + ": Der Sensor liefert wieder Werte.";
+
+  # The SHT45 is a chip of its own and can fail while the SGP41 still works.
+  - platform: template
+    name: "Temperatur-/Feuchtesensor Störung"
+    id: climate_sensor_fault
+    device_class: problem
+    entity_category: diagnostic
+    # Push message; the first state after a boot is always "off" (5 min delay).
+    on_press:
+      then:
+        - homeassistant.service:
+            service: notify.notify
+            data:
+              title: "Temperatur- und Feuchtesensor ausgefallen"
+              message: !lambda |-
+                return id(device_name).state + ": " + climate_sensor_fault_text();
+    on_release:
+      then:
+        - homeassistant.service:
+            service: notify.notify
+            data:
+              title: "Temperatur- und Feuchtesensor wieder in Ordnung"
+              message: !lambda |-
+                return id(device_name).state + ": Der Sensor liefert wieder Werte.";
 
 interval:
   - interval: 10s
     then:
       - lambda: |-
           id(air_sensor_fault).publish_state(update_air_sensor_fault(id(voc_co2eq).state, "VOC-Sensor"));
+          id(climate_sensor_fault).publish_state(update_climate_sensor_fault(id(scd41_humidity).state));
 
 # Web dashboard: VOC / NOx index rows, CO2 value labelled "CO2-Äquivalent (VOC)",
 # NOx boost threshold setting
@@ -186,3 +231,4 @@ wrg_dashboard:
   voc_index_id: sgp41_voc_index
   nox_index_id: sgp41_nox_index
   nox_boost_threshold_id: nox_boost_threshold
+  climate_sensor_fault_id: climate_sensor_fault

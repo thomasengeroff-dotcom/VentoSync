@@ -145,6 +145,7 @@
         <h2 class="text-lg font-semibold text-white">Wartung</h2>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Filter Betriebstage:</span> <span class="font-medium text-lg" id="val_filter_operating_days">--</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Filterwechsel Alarm:</span> <span class="font-medium text-lg" id="val_filter_change_alarm">--</span></div>
+        <div class="flex justify-between items-center gap-2"><span class="text-gray-400 text-sm" title="Gemessene Drehzahl gegen Vorgabe, nur bei Lüftern mit Drehzahlsignal (AxiRev 126)">Lüfter:</span> <span class="font-medium text-sm text-right" id="val_fan_status">--</span></div>
         <button id="btn_filter_reset" onclick="filterReset()" class="hidden w-full text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg p-2 transition-colors">Filterwechsel bestätigen (Zähler zurücksetzen)</button>
       </div>
       </div>
@@ -363,6 +364,7 @@
                  ['n', 'automatik_max_luefterstufe', 'Max. Stufe', ''],
                  ['n', 'auto_co2_threshold', 'CO2-Grenzwert', 'ppm'],
                  ['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%'],
+                 ['n', 'humidity_alarm_threshold', 'Feuchte-Warnung ab (dieses Gerät)', '%'],
                  ['n', 'auto_presence_slider', 'Anwesenheit-Anpassung (manuelle Modi)', 'Stufen'],
                  ['n', 'auto_override_duration', 'Übersteuerung Dauer', 'min'],
                  ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung Schwelle', '°C'],
@@ -666,6 +668,8 @@
     const TONE_BORDER = {danger: '#cf6679', warn: '#f2b84b', accent: '#03dac6'};
     const MODE_SHORT = ["Automatik", "WRG", "Durchlüften", "Stoßlüftung", "Aus"]; // UI mode index 0-4
 
+    // Sensors of the board at H2 (event_log.h Kind::SENSOR)
+    const sensorName = id => id === 2 ? 'Temperatur-/Feuchtesensor' : (STATE || {}).voc_index !== undefined ? 'VOC-Sensor' : 'CO2-Sensor';
     function renderStatus(data) {
       document.getElementById('val_auto_status').textContent = data.auto_status || '--';
       document.getElementById('status_card').style.setProperty('--tone', TONE_BORDER[REASON_TONE[data.auto_reason]] || '#7a909c');
@@ -682,6 +686,10 @@
       if (data.hvac_enabled && data.hvac_status) chips.push(chip('Klima: ' + data.hvac_status, 'accent'));
       if (data.child_lock) chips.push(chip('Kindersicherung aktiv', 'gray'));
       if (data.filter_change_alarm) chips.push(chip('Filterwechsel fällig', 'danger'));
+      if (data.humidity_alarm) chips.unshift(chip('Hohe Luftfeuchtigkeit', 'warn'));
+      if (data.climate_sensor_fault) chips.unshift(chip(sensorName(2) + ' ausgefallen', 'danger'));
+      if (data.air_sensor_fault) chips.unshift(chip(sensorName(1) + ' ausgefallen', 'danger'));
+      if (data.fan_fault) chips.unshift(chip('Lüfter-Störung', 'danger'));
       document.getElementById('status_chips').innerHTML = chips.join('');
     }
 
@@ -1019,7 +1027,9 @@
     const LOG_ICON = {boot: 'M12 3v9M6.3 7a8 8 0 1 0 11.4 0', mode: 'M4 8h10M18 8h2M4 16h2M10 16h10M16 6v4M8 14v4',
                       reason: 'M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3', window: 'M5 4h14v16H5zM12 4v16M5 12h14',
                       vacation: 'M3 12h18M12 12v7a2 2 0 0 0 4 0M3 12a9 9 0 0 1 18 0', filter: 'M4 5h16l-6 8v6l-4-2v-4z',
-                      wifi: 'M4 10a12 12 0 0 1 16 0M7.5 14a7 7 0 0 1 9 0M12 18h.01', peer: 'M4 7h7v10H4zM15 9h5v8h-5M11 12h4'};
+                      wifi: 'M4 10a12 12 0 0 1 16 0M7.5 14a7 7 0 0 1 9 0M12 18h.01', peer: 'M4 7h7v10H4zM15 9h5v8h-5M11 12h4',
+                      fan: 'M12 12a4 4 0 1 0-4-4M12 12a4 4 0 1 0 4 4M12 12a4 4 0 1 0 4-4M12 12a4 4 0 1 0-4 4',
+                      sensor: 'M12 3l10 18H2zM12 10v5M12 18h.01', humid: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'};
     const LOG_TONE = {danger: 'text-danger bg-danger/10', warn: 'text-warn bg-warn/10', accent: 'text-accent bg-accent/10', gray: 'text-gray-300 bg-gray-700/60'};
     // Text, details and tone of an event {k, v, l, m} of GET /log (event_log.h)
     function describeEvent(e) {
@@ -1030,6 +1040,9 @@
         case 'window': return [on ? 'Fenster geöffnet' : 'Fenster geschlossen', '', on ? 'warn' : 'gray'];
         case 'vacation': return [on ? 'Urlaubsmodus gestartet' : 'Urlaubsmodus beendet', '', on ? 'warn' : 'gray'];
         case 'filter': return [on ? 'Filterwechsel fällig' : 'Filterwechsel bestätigt', '', on ? 'danger' : 'gray'];
+        case 'fan': return [on ? 'Lüfter-Störung' : 'Lüfter läuft wieder', '', on ? 'danger' : 'gray'];
+        case 'sensor': return [sensorName(id) + (on ? ' ausgefallen' : ' liefert wieder Werte'), '', on ? 'danger' : 'gray'];
+        case 'humid': return [on ? 'Hohe Luftfeuchtigkeit' : 'Luftfeuchtigkeit wieder in Ordnung', '', on ? 'warn' : 'gray'];
         case 'wifi': return [on ? 'WLAN wieder verbunden' : 'WLAN getrennt', '', on ? 'gray' : 'warn'];
         case 'peer': return [`${deviceName((peer || {}).name) || 'Gerät ' + id} ${on ? 'verbunden' : 'nicht mehr erreichbar'}`, '', on ? 'gray' : 'warn'];
       }
@@ -1484,6 +1497,10 @@
         const alarmEl = document.getElementById("val_filter_change_alarm");
         alarmEl.innerText = data.filter_change_alarm ? "ALARM" : "OK";
         alarmEl.className = data.filter_change_alarm ? "font-bold text-danger text-lg" : "font-medium text-accent text-lg";
+
+        const fanState = document.getElementById("val_fan_status");
+        fanState.textContent = data.fan_status || "--";
+        fanState.className = "text-sm text-right " + (data.fan_fault ? "font-bold text-danger" : data.fan_status === "In Ordnung" ? "font-medium text-accent" : "font-medium text-gray-400");
 
         const radarEl = document.getElementById("val_radar_presence");
         radarEl.innerText = data.radar_presence ? "Ja" : "Nein";

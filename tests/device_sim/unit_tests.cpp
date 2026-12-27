@@ -475,13 +475,44 @@ SIM_TEST(led_master_shows_the_role_and_errors) {
   sense(r.slave(), [](Sensors &s) { s.board_temp = 45; });
   r.run(MINUTE);
   CHECK(!on(1));
-  // Lost partner: two blinks after more than 3 min, before every other message.
+  // Lost partner: two blinks after more than 3 min; only an overheated or failed device comes first.
   r.slave().power_off();
   r.run(2 * MINUTE);
   CHECK(effect(0) != "Error Peer");
-  sense(r.master(), [](Sensors &s) { s.board_temp = 52; });
   r.run(3 * MINUTE);
   CHECK_EQ(effect(0), "Error Peer");
+  sense(r.master(), [](Sensors &s) { s.board_temp = 52; });
+  r.run(MINUTE);
+  CHECK_EQ(effect(0), "Warning Safety");
+}
+
+SIM_TEST(led_failed_sensor_blinks_for_an_hour_then_after_a_key_press) {
+  Room r(1);
+  Node &n = r.master();
+  auto effect = [&] { return n.state().leds.at("master").effect; };
+  sense(n, [](Sensors &s) { s.co2 = 700; s.humidity = 50; s.room_temp = 21; });
+  r.run(20 * MINUTE);
+  CHECK_EQ(effect(), "None");
+  sense(n, [](Sensors &s) { s.board_error = true; });
+  r.run(5 * MINUTE);
+  CHECK_EQ(effect(), "None");
+  r.run(4 * MINUTE);
+  CHECK_EQ(effect(), "Error Device");
+  CHECK(n.state().leds.at("master").brightness <= 0.101f);
+  r.run(50 * MINUTE);
+  CHECK_EQ(effect(), "Error Device");
+  r.run(15 * MINUTE);
+  CHECK_EQ(effect(), "None");
+  n->press_level();
+  r.run(5 * SECOND);
+  CHECK_EQ(effect(), "Error Device");
+  r.run(2 * MINUTE);
+  CHECK_EQ(effect(), "None");
+  sense(n, [](Sensors &s) { s.board_error = false; });
+  r.run(MINUTE);
+  n->press_level();
+  r.run(5 * SECOND);
+  CHECK_EQ(effect(), "None");
 }
 
 SIM_TEST(led_open_window_is_shown_only_for_half_a_minute) {
@@ -491,7 +522,10 @@ SIM_TEST(led_open_window_is_shown_only_for_half_a_minute) {
   int seconds = 0;
   for (int i = 0; i < 180; i++) {
     r.run(SECOND);
-    seconds += r.master().state().leds.at("master").effect == "Window Lock";
+    const Led led = r.master().state().leds.at("master");
+    if (led.effect != "Window Lock") continue;
+    seconds++;
+    CHECK_MSG(led.brightness <= 0.031f, show(led.brightness));  // opened in a dark room
   }
   CHECK_MSG(seconds >= 1 && seconds <= 60, show(seconds) + " s");
   CHECK_EQ(r.master().state().leds.at("master").effect, "None");

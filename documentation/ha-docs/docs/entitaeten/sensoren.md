@@ -102,14 +102,28 @@ Seit 1.1.9, nur in Varianten mit Sensorplatine.
 | --- | --- | --- | --- |
 | CO2-Sensor Störung | `binary_sensor.…_co2_sensor_storung` | Binary Sensor (`problem`), diagnostic | SCD43 |
 | VOC-Sensor Störung | `binary_sensor.…_voc_sensor_storung` | Binary Sensor (`problem`), diagnostic | SGP41 |
+| Temperatur-/Feuchtesensor Störung (seit 1.6.0) | `binary_sensor.…_temperatur_feuchtesensor_storung` | Binary Sensor (`problem`), diagnostic | SGP41 |
 
-Wird `on` (= Problem), wenn der Sensor **dieses Geräts** 5 Minuten lang keinen gültigen Wert liefert. Fällt er im Betrieb aus, sind es etwa 7 Minuten, weil Lesefehler zuerst 2 Minuten überbrückt werden. Sobald wieder ein Wert kommt, geht die Anzeige aus. Sie meldet auch dann, wenn ein anderes Gerät den Raum weiter mit Messwerten versorgt; `Automatik-Status` zeigt in dem Fall den regulären Grund. Der SHT45 (Temperatur, Feuchte) wird nicht überwacht.
+Wird `on` (= Problem), wenn der Sensor **dieses Geräts** 5 Minuten lang keinen gültigen Wert liefert. Fällt er im Betrieb aus, sind es etwa 7 Minuten, weil Lesefehler zuerst 2 Minuten überbrückt werden. Sobald wieder ein Wert kommt, geht die Anzeige aus. Sie meldet auch dann, wenn ein anderes Gerät den Raum weiter mit Messwerten versorgt; `Automatik-Status` zeigt in dem Fall den regulären Grund. Der SHT45 (Temperatur, Feuchte) hat seit 1.6.0 eine eigene Anzeige.
+
+Seit 1.6.0 schickt das Gerät bei Ausfall und Entwarnung selbst eine [Push-Nachricht](../integration/actions.md#vom-gerät-ausgelöste-benachrichtigungen), und die Master-LED blinkt einfach.
 
 :::caution Passende Variante
 Läuft auf einem Gerät ohne Sensorplatine eine Variante mit Sensor, bleibt die Störung dauerhaft an. Dann die passende [Variante](../konzepte/varianten.md) flashen.
 :::
 
 Beispiel: [Benachrichtigung bei Sensorausfall](../beispiele/automationen.md#sensorausfall).
+
+## Feuchte-Warnung
+
+Seit 1.6.0, nur in Varianten mit Sensorplatine, je Gerät.
+
+| Entität | Entitäts-ID | Typ | Werte |
+| --- | --- | --- | --- |
+| Hohe Luftfeuchtigkeit | `binary_sensor.…_hohe_luftfeuchtigkeit` | Binary Sensor (`problem`) | `on` / `off` |
+| Feuchte-Warnung ab | `number.…_feuchte_warnung_ab` | Number, config | 60–85 %, Schritt 1, Standard 70 |
+
+Wird `on`, wenn die Raumfeuchte 2 Stunden lang mindestens so hoch war wie die Schwelle. Unter 5 °C Außentemperatur gilt sie 5 Punkte niedriger, weil die Wände dann kälter sind. Die Warnung endet, wenn die Feuchte mehr als 3 Punkte unter die Schwelle fällt. Die [Push-Nachricht](../integration/actions.md#vom-gerät-ausgelöste-benachrichtigungen) kommt höchstens einmal in 24 Stunden. Auf die Lüfterstufe hat die Warnung keinen Einfluss.
 
 ## BMP390 (Luftdruck)
 

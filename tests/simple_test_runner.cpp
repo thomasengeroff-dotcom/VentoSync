@@ -37,6 +37,8 @@
 #include "../components/ventilation_logic/auto_level.h"
 #include "../components/ventilation_logic/summer_bypass.h"
 #include "../components/ventilation_logic/event_log.h"
+#include "../components/ventilation_logic/fan_monitor.h"
+#include "../components/ventilation_logic/humidity_alarm.h"
 #include "../components/ventilation_logic/history.h"
 #include "../components/ventilation_logic/hrv_efficiency.h"
 #include "../components/ventilation_logic/fan_profile.h"
@@ -2623,7 +2625,7 @@ bool test_event_log() {
   w.update(in, 1, log);  // nothing known yet
   in.mode = 0;
   in.reason = reason(Reason::BASE);
-  in.window = in.vacation = in.filter = 0;
+  in.window = in.vacation = in.filter = in.fan = 0;
   in.wifi = 1;
   w.update(in, 2, log);
   TEST_ASSERT(log.size() == 1);
@@ -2698,10 +2700,158 @@ bool test_event_log() {
   TEST_ASSERT(json.find("{\"t\":240,\"k\":\"reason\",\"v\":\"grundlueftung\",\"l\":5},") != std::string::npos);
   TEST_ASSERT(json.find("{\"t\":402,\"k\":\"peer\",\"v\":-2}]}") != std::string::npos);
 
+  // Fan fault and all-clear
+  e::Log fan_log;
+  for (const int fault : {1, 0}) {
+    in.fan = fault;
+    w.update(in, 510 + 10u * static_cast<uint32_t>(1 - fault), fan_log);
+    w.update(in, 516 + 10u * static_cast<uint32_t>(1 - fault), fan_log);
+  }
+  json.clear();
+  fan_log.append_json(json, 600);
+  TEST_ASSERT(json.find("{\"t\":516,\"k\":\"fan\",\"v\":1},{\"t\":526,\"k\":\"fan\",\"v\":0}") != std::string::npos);
+
   // Ring: the oldest entries are dropped, the total keeps counting
   for (uint32_t i = 0; i < e::CAPACITY; i++) log.add({1000 + i, e::Kind::MODE, 0, 1, e::NO_VALUE});
   TEST_ASSERT(log.size() == e::CAPACITY && log.total() == e::CAPACITY + 10);
   TEST_ASSERT(log.at(0).t_s == 1000 && log.at(e::CAPACITY - 1).t_s == 1000 + e::CAPACITY - 1);
+  return true;
+}
+
+// ============================================================
+// T-8s: Humidity warning (humidity_alarm.h)
+// ---------------------------------------------------------
+bool test_humidity_alarm() {
+  using namespace ventosync::humidity_alarm;
+  constexpr uint32_t STEP = 10000u;
+  // Starts close to the millis() wrap
+  uint32_t now = 0xFFFFFFFFu - 30u * 60u * 1000u;
+  Detector d;
+  auto run = [&](float rh, float t_out, uint32_t minutes) {
+    for (uint32_t i = 0; i < minutes * 6u; i++) d.update(rh, t_out, 70.0f, now += STEP);
+    return d.active();
+  };
+  TEST_ASSERT(!run(90.0f, 15.0f, 119));   // shorter than two hours
+  TEST_ASSERT(!run(60.0f, 15.0f, 1));     // starts over
+  TEST_ASSERT(!run(71.0f, 15.0f, 60));
+  TEST_ASSERT(!run(69.5f, 15.0f, 5));     // noise does not start over
+  TEST_ASSERT(!run(NAN, 15.0f, 4));       // nor a short gap
+  TEST_ASSERT(run(71.0f, 15.0f, 53));
+  TEST_ASSERT(std::abs(d.limit() - 70.0f) < 0.01f);
+  TEST_ASSERT(d.take_start_message(now));
+  TEST_ASSERT(run(67.5f, 15.0f, 60));
+  TEST_ASSERT(run(NAN, NAN, 60));         // failed sensor: no all-clear
+  TEST_ASSERT(!run(67.0f, 15.0f, 1));
+  TEST_ASSERT(d.take_end_message());
+  // A long gap starts over
+  TEST_ASSERT(!run(75.0f, 15.0f, 100));
+  TEST_ASSERT(!run(NAN, 15.0f, 10));
+  TEST_ASSERT(!run(75.0f, 15.0f, 100));
+  TEST_ASSERT(run(75.0f, 15.0f, 21));
+  TEST_ASSERT(!d.take_start_message(now));  // one message per day
+  TEST_ASSERT(!run(50.0f, 15.0f, 1));
+  TEST_ASSERT(!d.take_end_message());       // and no all-clear for a silent one
+  // Cold: 5 points earlier, with hysteresis, kept while the temperature is unknown
+  TEST_ASSERT(!run(66.0f, 5.5f, 150));
+  TEST_ASSERT(run(66.0f, 4.0f, 121));
+  TEST_ASSERT(std::abs(d.limit() - 65.0f) < 0.01f);
+  TEST_ASSERT(run(66.0f, 5.5f, 1));
+  TEST_ASSERT(run(66.0f, NAN, 60));
+  TEST_ASSERT(!run(66.0f, 7.0f, 1));        // milder: 70 % again
+  run(50.0f, 7.0f, 24u * 60u);
+  TEST_ASSERT(run(80.0f, 7.0f, 121));
+  TEST_ASSERT(d.take_start_message(now));   // the next day
+
+  auto has = [](const std::string &t, const char *part) { return t.find(part) != std::string::npos; };
+  TEST_ASSERT(compare_outdoor(10.0f, 6.0f) == Outdoor::DRIER && compare_outdoor(10.0f, 11.0f) == Outdoor::WETTER);
+  TEST_ASSERT(compare_outdoor(10.0f, NAN) == Outdoor::UNKNOWN && compare_outdoor(NAN, 6.0f) == Outdoor::UNKNOWN);
+  TEST_ASSERT(message(74.0f, 70.0f, Outdoor::UNKNOWN, true) == "seit 2 Stunden über 70 % (jetzt 74 %).");
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::DRIER, false), "Smart-Automatik einschalten"));
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::DRIER, true), "Max. Stufe"));
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::WETTER, false), "Entfeuchter"));
+  TEST_ASSERT(clamp_threshold(10.0f) == 60.0f && clamp_threshold(99.0f) == 85.0f && clamp_threshold(NAN) == 70.0f);
+  return true;
+}
+
+// ============================================================
+// T-8r: Fan speed monitoring (fan_monitor.h)
+// ============================================================
+bool test_fan_monitor() {
+  using namespace ventosync::fan_monitor;
+  uint32_t now = 0xFFFFF000u;  // wraps during the test
+  Detector d;
+  // Feeds `seconds` of one command; returns the seconds until the fault changed (0 = no change).
+  auto run = [&](Detector &det, float target, float rpm, int seconds) {
+    const Fault before = det.fault();
+    int changed = 0;
+    for (int s = 1; s <= seconds; s++) {
+      now += 1000;
+      if (det.update(target, rpm, now) != before && changed == 0) changed = s;
+    }
+    return changed;
+  };
+  // Heat recovery: 50 s per direction with 5 s of ramp at both ends
+  auto cycles = [&](Detector &det, float supply_rpm, float extract_rpm, int count) {
+    const Fault before = det.fault();
+    int changed = 0, s = 0;
+    for (int half = 0; half < 2 * count; half++) {
+      const float sign = half % 2 == 0 ? 1.0f : -1.0f, rpm = half % 2 == 0 ? supply_rpm : extract_rpm;
+      for (int i = 0; i < 50; i++) {
+        const float ramp = std::min({1.0f, static_cast<float>(i) / 5.0f, static_cast<float>(50 - i) / 5.0f});
+        now += 1000;
+        s++;
+        if (det.update(sign * 893.0f * ramp, rpm, now) != before && changed == 0) changed = s;
+      }
+    }
+    return changed;
+  };
+
+  // Normal operation, tolerance at level 1, stop
+  TEST_ASSERT(cycles(d, 890, 880, 20) == 0);
+  TEST_ASSERT(run(d, 893, 640, 1000) == 0);
+  TEST_ASSERT(run(d, 0, 0, 1000) == 0);
+  TEST_ASSERT(status_text(d, true) == "In Ordnung");
+  TEST_ASSERT(status_text(d, false) == "Nicht überwacht (Lüfter ohne Drehzahlsignal)");
+
+  // Standstill in a steady direction: 60 s after settling; kept while the fan is off
+  int s = run(d, 893, 0, 120);
+  TEST_ASSERT(s >= 65 && s <= 75);
+  TEST_ASSERT(d.fault() == Fault::STALLED);
+  TEST_ASSERT(status_text(d, true) == "Steht still oder kein Drehzahlsignal");
+  TEST_ASSERT(run(d, 0, 0, 600) == 0);
+  // All-clear after two minutes at speed
+  s = run(d, 893, 890, 200);
+  TEST_ASSERT(s >= 120 && s <= 135);
+  TEST_ASSERT(d.fault() == Fault::NONE);
+
+  // Standstill in heat recovery: found within three minutes
+  s = cycles(d, 0, 0, 5);
+  TEST_ASSERT(s > 60 && s <= 180);
+  // Unusable readings neither confirm nor clear
+  TEST_ASSERT(run(d, 893, NAN, 1000) == 0);
+  TEST_ASSERT(cycles(d, 890, 890, 10) > 0);
+
+  // Fails in one direction only: found, and does not flap
+  s = cycles(d, 890, 0, 6);
+  TEST_ASSERT(s > 0 && d.fault() == Fault::STALLED);
+  TEST_ASSERT(cycles(d, 890, 0, 20) == 0);
+
+  // Too slow: after three judged minutes, then stalled for good
+  Detector slow;
+  s = run(slow, -2310, 1000, 400);
+  TEST_ASSERT(s >= 180 && s <= 200);
+  TEST_ASSERT(slow.fault() == Fault::SLOW);
+  TEST_ASSERT(status_text(slow, true) == "Zu langsam: 1000 statt 2310 U/min");
+  TEST_ASSERT(run(slow, -2310, 100, 70) > 0 && slow.fault() == Fault::STALLED);
+
+  // A short standstill (the fan restarts itself) and a blocked main loop are no fault
+  Detector brief;
+  TEST_ASSERT(run(brief, 893, 890, 30) == 0);
+  TEST_ASSERT(run(brief, 893, 0, 50) == 0);
+  TEST_ASSERT(run(brief, 893, 890, 5) == 0);
+  TEST_ASSERT(run(brief, 893, 0, 50) == 0);
+  now += 600000;
+  TEST_ASSERT(brief.update(893, 0, now) == Fault::NONE);
   return true;
 }
 
@@ -3439,6 +3589,19 @@ int main() {
     std::cout << "[PASS] Tacho Plausibility" << std::endl;
   } else {
     std::cout << "[FAIL] Tacho Plausibility" << std::endl;
+    all_passed = false;
+  }
+
+  if (test_fan_monitor()) {
+    std::cout << "[PASS] Fan Speed Monitoring" << std::endl;
+  } else {
+    std::cout << "[FAIL] Fan Speed Monitoring" << std::endl;
+    all_passed = false;
+  }
+  if (test_humidity_alarm()) {
+    std::cout << "[PASS] Humidity Warning" << std::endl;
+  } else {
+    std::cout << "[FAIL] Humidity Warning" << std::endl;
     all_passed = false;
   }
 

@@ -15,7 +15,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 - [❄️ Frostschutz-Automatik](#️-frostschutz-automatik)
 - [📅 Autarker Wochenzeitplan](#-autarker-wochenzeitplan)
 - [🔔 Erweiterte Alarm- & Filterüberwachung](#-erweiterte-alarm---filterüberwachung)
-- [🔄 Closed-Loop Drehzahlüberwachung](#-closed-loop-drehzahlüberwachung)
+- [🔄 Konstanter Volumenstrom](#-konstanter-volumenstrom)
 - [🌬️ Aerodynamische Rückwärts-Kompensation](#️-aerodynamische-rückwärts-kompensation)
 - [🧠 KI-gestützte vorausschauende Lüftungssteuerung](#-ki-gestützte-vorausschauende-lüftungssteuerung)
 - [🔌 Erweiterungen & Gebäudeautomations-Gateways](#-erweiterungen--gebäudeautomations-gateways)
@@ -66,17 +66,16 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🔔 Erweiterte Alarm- & Filterüberwachung
 
-> 🔶 **Teilweise umgesetzt:** der Filteralarm (> 365 Betriebstage oder > 3 Jahre, [Push-Nachricht über HA](de_filter-change-alarm-ha-setup.md)), die Übertemperatur-Meldung und Blinkcodes der Master-LED für Peer-Ausfall, WLAN-Ausfall, Übertemperatur und Fenstersperre. Einen Sensorausfall zeigen seit 1.1.9 der Automatik-Status und die Störungssensoren `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; eine fertige Push-Nachricht oder ein Blinkcode dafür fehlt noch. Den Frostschutz melden seit 1.3.0 der Automatik-Status und `event.luftung_ereignis` (`frostschutz`). Eine Meldung zu hoher Luftfeuchtigkeit ist noch offen.
+> 🔶 **Größtenteils umgesetzt:** Filter, Übertemperatur, [Lüfter, Sensorausfall und hohe Luftfeuchtigkeit](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung) melden sich per Push-Nachricht, Störungen am Gerät zusätzlich per [Blinkcode](de_control-panel-operation.md#-diagnose-blinkcodes-master-led).
 
-* **Multi-Kanal-Benachrichtigung**: Optische Blinkcodes auf der Master-LED kombiniert mit Home Assistant Push-Nachrichten bei kritischen Zuständen (z. B. extreme Luftfeuchtigkeit >75% rH, Frostgefahr, Sensorausfall oder filterbetriebsstundenbasierte Reinigungserinnerungen).
+* **Erinnerung an die Filterreinigung**: Zwischenerinnerung nach Betriebsstunden, zusätzlich zum Filterwechsel-Alarm.
 
 ---
 
-## 🔄 Closed-Loop Drehzahlüberwachung
+## 🔄 Konstanter Volumenstrom
 
-> 🔶 **Teilweise umgesetzt:** Die Tachomessung funktioniert seit 1.1.1 mit dem Lüftertyp AxiRev 126 (`Lüfter Drehzahl`). Eine Regelung darauf gibt es derzeit nicht: Die Tacho-Korrektur aus 1.1.1 / 1.1.2 wurde in 1.1.3 durch eine feste Board-Kalibrierung ersetzt.
+> 🔶 **Teilweise umgesetzt:** Die Drehzahl des AxiRev 126 wird gemessen und seit 1.6.0 [überwacht](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126). Offen ist der Ausgleich von Gegendruck. Die Drehzahl allein reicht dafür nicht, weil der Lüfter sie auch bei Gegendruck selbst hält.
 
-* **Echtzeit-Tachomessung**: Kontinuierliches Monitoring der tatsächlichen Drehzahl über den GPIO20 Pulse-Counter bei 4-PIN PWM-Lüftern (z. B. AxiRev).
 * **Konstanter Volumenstrom**: Automatischer Ausgleich von Gegendruck bei starkem Wind oder zunehmender Filterverschmutzung.
 
 ---

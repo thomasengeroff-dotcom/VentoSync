@@ -80,6 +80,9 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | SGP41 NOx Index | `sensor.…_sgp41_nox_index` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | SGP41 VOC CO2-Äquivalent | `sensor.…_sgp41_voc_co2_aquivalent` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | VOC-Sensor Störung | `binary_sensor.…_voc_sensor_storung` | binary_sensor | diagnostic | SGP41 | [Sensoren](sensoren.md#störungsanzeige) |
+| Temperatur-/Feuchtesensor Störung | `binary_sensor.…_temperatur_feuchtesensor_storung` | binary_sensor | diagnostic | SGP41 | [Sensoren](sensoren.md#störungsanzeige) |
+| Hohe Luftfeuchtigkeit | `binary_sensor.…_hohe_luftfeuchtigkeit` | binary_sensor | – | mit Klimasensor | [Sensoren](sensoren.md#feuchte-warnung) |
+| Feuchte-Warnung ab | `number.…_feuchte_warnung_ab` | number | config | mit Klimasensor | [Sensoren](sensoren.md#feuchte-warnung) |
 | BMP390 Luftdruck | `sensor.…_bmp390_luftdruck` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | BMP390 Temperatur | `sensor.…_bmp390_temperatur` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | Radar Anwesenheit | `binary_sensor.…_radar_anwesenheit` | binary_sensor | – | Radar | [Radar](radar.md) |
@@ -98,6 +101,8 @@ Alle Sensoren gelten pro Gerät.
 | Filterwechsel Alarm | `binary_sensor.…_filterwechsel_alarm` | binary_sensor | – | Gerät | alle | [Wartung](wartung.md#filterwechsel-alarm) |
 | Filter Betriebstage | `sensor.…_filter_betriebstage` | sensor | diagnostic | Gerät | alle | [Wartung](wartung.md#filter-betriebstage) |
 | Filterwechsel (Reset) | `button.…_filterwechsel_reset` | button | config | Gerät | alle | [Wartung](wartung.md#filterwechsel-reset) |
+| Lüfter Störung | `binary_sensor.…_lufter_storung` | binary_sensor | – | Gerät | alle (nur AxiRev 126) | [Wartung](wartung.md#lüfter-störung) |
+| Lüfter Status | `sensor.…_lufter_status` | sensor | diagnostic | Gerät | alle | [Wartung](wartung.md#lüfter-status) |
 | Maximale LED Helligkeit | `number.…_maximale_led_helligkeit` | number | – | Raum | alle | [Wartung](wartung.md#maximale-led-helligkeit) |
 | Kindersicherung | `switch.…_kindersicherung` | switch | config | Gerät | alle | [Wartung](wartung.md#kindersicherung) |
 | ESP Neustart erzwingen | `button.…_esp_neustart_erzwingen` | button | config | Gerät | alle | [Wartung](wartung.md#esp-neustart-erzwingen) |

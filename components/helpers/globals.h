@@ -72,6 +72,8 @@
 #include "esphome/components/ventilation_logic/co2_boost.h"
 #include "esphome/components/ventilation_logic/nox_boost.h"
 #include "esphome/components/ventilation_logic/auto_status.h"
+#include "esphome/components/ventilation_logic/fan_monitor.h"
+#include "esphome/components/ventilation_logic/humidity_alarm.h"
 #include "esphome/components/ventilation_logic/auto_level.h"
 #include "esphome/components/ventilation_logic/summer_bypass.h"
 #include "esphome/components/ventilation_logic/frost_guard.h"
@@ -255,6 +257,9 @@ extern esphome::template_::TemplateTextSensor *const espnow_peers_display; ///< 
 
 namespace led_state {
   inline std::string last_master_effect = "__none__";
+  /// Failure of the own sensor / fan: last time without one, first hour over.
+  inline uint32_t device_error_since_ms = 0;
+  inline bool device_error_hour_over = false;
   inline float last_master_brightness = -1.0f;
 }
 /// @}
@@ -434,6 +439,14 @@ namespace auto_status_state {
   inline ventosync::auto_status::SensorFault sensor_fault;
   inline const char *failed_sensor = nullptr;
 }
+
+namespace climate_alarm_state {
+  /// Temperature / humidity chip of the SGP41 board (SHT45), see climate.h.
+  inline ventosync::auto_status::SensorFault climate_sensor;
+  inline bool climate_sensor_failed = false;
+  /// Humidity warning of this device (climate_alarms.yaml).
+  inline ventosync::humidity_alarm::Detector humidity;
+}
 /// @}
 
 namespace override_state {
@@ -520,6 +533,7 @@ inline float current_smoothed_speed = 0.0f; // Track active slew-rate mapped spe
 inline uint32_t last_slew_update_ms = 0;    // Timestamp of last slew step
 inline float fan_output_speed = 0.0f;       // Signed speed at the motor (+ supply, - extract air)
 inline bool fan_output_ramping = false;     // Motor output still on its way to the wanted speed / direction
+inline ventosync::fan_monitor::Detector fan_monitor_detector;  // Speed monitoring (AxiRev), see update_fan_monitor()
 /// @}
 
 /// @name NTC Stabilization State

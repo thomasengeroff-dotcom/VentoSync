@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-27
+
+### Added
+
+- **Fan monitoring for the ebm-papst AxiRev 126.** The device compares the measured with the commanded speed and reports a fan that
+  stands still (blocked, broken or no speed signal) after about 2 to 3 minutes in heat recovery, and one that runs below 60 % of its
+  speed after 3 minutes of judged running time. The message disappears by itself once the fan runs properly for 2 minutes.
+  - Home Assistant: new entities `Lüfter Störung` (problem) and `Lüfter Status` (finding in plain text).
+  - Push message on a fault and on the all-clear via `notify.notify`. The device must be allowed to perform Home Assistant actions
+    (ESPHome integration → device → Configure).
+  - Web dashboard: tag *Lüfter-Störung*, the finding in the *Wartung* card and an entry in the event log. `/state` has the new keys
+    `fan_fault` and `fan_status`.
+- The original VentoMaxx fan has no speed signal and cannot be monitored; `Lüfter Störung` stays *unknown* there.
+- **Push message when a sensor fails** (variants with a sensor board), with an all-clear once it works again. The SHT45 of the SGP41 board
+  is now monitored too: new entity `Temperatur-/Feuchtesensor Störung`. Web dashboard: tag and entry in the event log.
+- **Humidity warning** (variants with a sensor board): `Hohe Luftfeuchtigkeit` turns on after 2 hours at or above the new per-device setting
+  `Feuchte-Warnung ab` (60–85 %, default 70 %), 5 points earlier below 5 °C outdoors. The push message says whether ventilation
+  helps at the moment and comes at most once in 24 hours. Web dashboard: tag, setting and entry in the event log.
+- **Blink code 1×** on the Master LED for a failed sensor or fan of this device: dimmed (10 %), for one hour, then only after a key press.
+
+### Changed
+
+- **The blinking for an open window is now very dim** (3 %). It always used full brightness, because the blink effect ignored the
+  brightness set by the firmware.
+- **Order of the blink codes**: overheating now comes first, then the device's own sensor or fan, the partner device, Wi-Fi and the open
+  window. Until now a missing partner device hid the overheating warning.
+
+### Notes
+
+If the AxiRev is selected but its white tacho wire is not connected, the device now reports a fault. The ESP-NOW protocol is unchanged
+by this release. Checked with unit tests, simulated devices and a browser, not yet on a real device with a blocked fan or a failed
+sensor.
+
 ## [1.5.1] - 2026-12-27
 
 ### Fixed

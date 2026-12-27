@@ -15,7 +15,7 @@ This document outlines planned features, architectural concepts, and upcoming ha
 - [❄️ Frost Protection Automation](#️-frost-protection-automation)
 - [📅 Self-Sufficient On-Device Weekly Schedules](#-self-sufficient-on-device-weekly-schedules)
 - [🔔 Advanced Alarm & Filter Notification System](#-advanced-alarm--filter-notification-system)
-- [🔄 Closed-Loop Speed & RPM Monitoring](#-closed-loop-speed--rpm-monitoring)
+- [🔄 Constant Volume Flow](#-constant-volume-flow)
 - [🌬️ Aerodynamic Reverse Compensation](#️-aerodynamic-reverse-compensation)
 - [🧠 AI-Powered Predictive Ventilation Control](#-ai-powered-predictive-ventilation-control)
 - [🔌 Hardware Expansion & Industrial Smart Home Gateways](#-hardware-expansion--industrial-smart-home-gateways)
@@ -66,17 +66,16 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## 🔔 Advanced Alarm & Filter Notification System
 
-> 🔶 **Partly implemented:** the filter alarm (> 365 operating days or > 3 years, [push notification via HA](en_filter-change-alarm-ha-setup.md)), the over-temperature notification, and Master LED blink codes for peer loss, Wi-Fi loss, over-temperature and window lock. A sensor failure is shown since 1.1.9 in the Automatik-Status and by the problem sensors `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; a ready-made push notification or blink code for it is still missing. Since 1.3.0 the frost protection is reported by the Automatik-Status and `event.luftung_ereignis` (`frostschutz`). A humidity alert is still open.
+> 🔶 **Mostly implemented:** filter, over-temperature, [fan, sensor failure and high humidity](en_comfort-and-safety-features.md#-sensor-failure--humidity-warning) are reported by push message, faults of the device also by [blink code](en_control-panel-operation.md#-diagnostic-blink-codes-master-led).
 
-* **Multi-Channel Alerts**: Visual blink codes on the Master LED combined with Home Assistant push notifications for events such as critical indoor humidity (>75% rH), frost alerts, sensor failures, or filter cleaning maintenance cycles (based on fan runtime hours).
+* **Filter Cleaning Reminder**: an intermediate reminder based on fan runtime hours, in addition to the filter change alarm.
 
 ---
 
-## 🔄 Closed-Loop Speed & RPM Monitoring
+## 🔄 Constant Volume Flow
 
-> 🔶 **Partly implemented:** the tacho measurement works since 1.1.1 with the fan type AxiRev 126 (`Lüfter Drehzahl`). There is currently no closed loop: the tacho correction of 1.1.1 / 1.1.2 was replaced by a fixed board calibration in 1.1.3.
+> 🔶 **Partly implemented:** the speed of the AxiRev 126 is measured and, since 1.6.0, [monitored](en_comfort-and-safety-features.md#-fan-monitoring-axirev-126). Compensating back pressure is still open. The speed alone is not enough for that, because the fan holds it by itself even against back pressure.
 
-* **Tachometer Pulse Feedback**: Continuous real-time measurement of actual motor RPM via GPIO20 pulse counter on 4-PIN PWM fans (e.g. AxiRev).
 * **Constant Volume Flow**: Automatic PWM trim compensation when filters become dirty or backpressure increases due to strong outdoor wind gusts.
 
 ---

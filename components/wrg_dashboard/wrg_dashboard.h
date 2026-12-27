@@ -251,6 +251,10 @@ protected:
   select::Select *mode_select_{nullptr};       ///< Resolved in setup().
   text_sensor::TextSensor *reason_sensor_{nullptr};
   binary_sensor::BinarySensor *filter_alarm_{nullptr};
+  binary_sensor::BinarySensor *fan_fault_{nullptr};
+  binary_sensor::BinarySensor *air_sensor_fault_{nullptr};
+  binary_sensor::BinarySensor *climate_sensor_fault_{nullptr};
+  binary_sensor::BinarySensor *humidity_alarm_{nullptr};
 
   sensor::Sensor *efficiency_sensor_{nullptr};  ///< Resolved from sensors_ in setup().
   sensor::Sensor *t_out_sensor_{nullptr};

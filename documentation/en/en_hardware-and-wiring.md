@@ -98,7 +98,8 @@ above already includes it); the stop stays at exactly 50 %. The constants are `A
 
 `Lüfter Drehzahl` shows the **measured** tacho speed — never an estimate, 0 while the rotor stands still. The firmware does
 not regulate the speed from it: the closed-loop correction of *1.1.1* / *1.1.2* was replaced by this fixed calibration in
-*1.1.3*. Back pressure from wind or the stack effect therefore reduces the speed and the flow along the fan curve.
+*1.1.3*. Back pressure from wind or the stack effect therefore reduces the flow along the fan curve. Since *1.6.0* the device reports a
+blocked, broken or far too slow fan: [fan monitoring](en_comfort-and-safety-features.md#-fan-monitoring-axirev-126).
 
 ### 🌿 SGP41 + SHT45 Sensor Board: VOC & NOx
 

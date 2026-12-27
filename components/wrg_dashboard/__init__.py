@@ -66,6 +66,11 @@ SENSORS = {
 }
 BINARY_SENSORS = {
     "filter_change_alarm_id": "filter_change_alarm",
+    "fan_fault_id": "fan_fault",
+    # Only set by the sensor board packages (climate_alarms.yaml, sensor_SGP41_SHT45.yaml)
+    "air_sensor_fault_id": "air_sensor_fault",
+    "climate_sensor_fault_id": "climate_sensor_fault",
+    "humidity_alarm_id": "humidity_alarm",
     "radar_presence_id": "radar_presence",
     # User's ESP-NOW room key active / a device of the room uses another one
     "room_key_custom_id": "room_key_custom",
@@ -78,6 +83,7 @@ TEXT_SENSORS = {
     "room_id_id": "room_id",
     "phase_id": "phase",
     "direction_display_id": "direction_display",
+    "fan_status_id": "fan_status",
     "auto_status_id": "auto_status",
     "auto_reason_id": "auto_reason",
     "hvac_status_id": "hvac_status",
@@ -102,6 +108,8 @@ NUMBERS = {
     "vacation_intensity_id": "vacation_intensity",
     # Only set by packages/sensors/sensor_SGP41_SHT45.yaml
     "nox_boost_threshold_id": "nox_boost_threshold",
+    # Only set by packages/sensors/climate_alarms.yaml
+    "humidity_alarm_threshold_id": "humidity_alarm_threshold",
     # Device configuration (packages/base/device_config.yaml)
     "config_floor_id_id": "config_floor_id",
     "config_room_id_id": "config_room_id",

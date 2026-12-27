@@ -21,7 +21,7 @@
 # Description: LED indicator configurations and animations.
 # Author:      Thomas Engeroff
 # Created:     2026-04-21
-# Modified:    2026-10-11
+# Modified:    2026-12-27
 # ==========================================================================
 
 # ---------------------------------------------------------
@@ -44,6 +44,16 @@ light:
     default_transition_length: 0s
     gamma_correct: 1.0
     effects:
+      # Own hardware: air sensor or fan. As dim as the night light of the panel
+      # (equal to DEVICE_LED_BRIGHTNESS, led_feedback.h).
+      - strobe:
+          name: "Error Device"
+          colors:
+            - state: true
+              brightness: 10%
+              duration: 500ms
+            - state: false
+              duration: 5000ms
       - strobe:
           name: "Error Peer"
           colors:
@@ -99,9 +109,13 @@ light:
             - state: false
               duration: 2000ms
       - strobe:
+          # Very dim: windows are often opened in a dark room. A strobe step sets
+          # its own brightness (default 100 %), whatever the call that starts the
+          # effect says; keep it equal to WINDOW_LED_BRIGHTNESS (led_feedback.h).
           name: "Window Lock"
           colors:
             - state: true
+              brightness: 3%
               duration: 1000ms
             - state: false
               duration: 2000ms

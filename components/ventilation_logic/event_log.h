@@ -59,11 +59,14 @@ enum class Kind : uint8_t {
   FILTER,    ///< 1 = filter change due, 0 = confirmed.
   WIFI,      ///< 1 = connected again, 0 = lost.
   PEER,      ///< Device ID of the room: positive = reachable, negative = no data any more.
+  FAN,       ///< 1 = fan stands still or is too slow, 0 = runs again (fan_monitor.h).
+  SENSOR,    ///< Sensor of this device: positive = failed, negative = works again; 1 = CO2 / VOC, 2 = temperature / humidity.
+  HUMIDITY,  ///< 1 = humidity warning started, 0 = ended (humidity_alarm.h).
 };
 
 /// JSON key per kind (order of Kind).
-constexpr std::array<const char *, 8> KIND_KEYS = {
-    {"boot", "mode", "reason", "window", "vacation", "filter", "wifi", "peer"}};
+constexpr std::array<const char *, 11> KIND_KEYS = {
+    {"boot", "mode", "reason", "window", "vacation", "filter", "wifi", "peer", "fan", "sensor", "humid"}};
 
 /// Measured value of an event that has none.
 constexpr int16_t NO_VALUE = INT16_MIN;
@@ -155,6 +158,9 @@ struct Inputs {
   int vacation = -1;
   int filter = -1;
   int wifi = -1;
+  int fan = -1;  ///< Fan fault
+  int air_sensor = -1, climate_sensor = -1;  ///< Sensor failures
+  int humid = -1;  ///< Humidity warning
   uint32_t peers = 0;  ///< Bit n = device ID n of the room sends (IDs 1–31).
   int level = 0;
   float co2 = NAN;       ///< Room value of the automatic in ppm.
@@ -178,6 +184,10 @@ class Watcher {
     simple_(vacation_, in.vacation, DEBOUNCE_S, Kind::VACATION, now_s, log);
     simple_(filter_, in.filter, DEBOUNCE_S, Kind::FILTER, now_s, log);
     simple_(wifi_, in.wifi, WIFI_DEBOUNCE_S, Kind::WIFI, now_s, log);
+    simple_(fan_, in.fan, DEBOUNCE_S, Kind::FAN, now_s, log);
+    simple_(humid_, in.humid, DEBOUNCE_S, Kind::HUMIDITY, now_s, log);
+    sensor_(air_sensor_, in.air_sensor, 1, now_s, log);
+    sensor_(climate_sensor_, in.climate_sensor, 2, now_s, log);
     // As long as the event entity of Home Assistant (ReasonTracker)
     if (reason_.update(in.reason, auto_status::EVENT_DEBOUNCE_MS / 1000u, now_s)) {
       const auto r = static_cast<auto_status::Reason>(in.reason);
@@ -218,6 +228,9 @@ class Watcher {
   static void simple_(Debounced &d, int v, uint32_t debounce_s, Kind kind, uint32_t now_s, Log &log) {
     if (d.update(v, debounce_s, now_s)) log.add({now_s, kind, 0, static_cast<int16_t>(v), NO_VALUE});
   }
+  static void sensor_(Debounced &d, int v, int16_t id, uint32_t now_s, Log &log) {
+    if (d.update(v, DEBOUNCE_S, now_s)) log.add({now_s, Kind::SENSOR, 0, static_cast<int16_t>(v != 0 ? id : -id), NO_VALUE});
+  }
   static int16_t measured_(auto_status::Reason r, const Inputs &in) {
     using auto_status::Reason;
     float v = NAN;
@@ -232,7 +245,7 @@ class Watcher {
   }
 
   bool booted_ = false;
-  Debounced mode_, reason_, window_, vacation_, filter_, wifi_;
+  Debounced mode_, reason_, window_, vacation_, filter_, wifi_, fan_, humid_, air_sensor_, climate_sensor_;
   uint32_t peers_ = 0;
 };
 
