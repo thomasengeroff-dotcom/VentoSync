@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 620" width="80mm" height="62mm" font-family="Handbuch, sans-serif">
+<image href="luefterklemme.jpg" x="0" y="0" width="800" height="620"/>
+<path d="M85 460L172 325" stroke="#ffffff" stroke-width="7"/>
+<path d="M85 460L172 325" stroke="{{akzent}}" stroke-width="4"/>
+<circle cx="85" cy="460" r="26" fill="{{akzent}}"/>
+<text x="85" y="470.1" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">1</text>
+<path d="M305 540L248 325" stroke="#ffffff" stroke-width="7"/>
+<path d="M305 540L248 325" stroke="{{akzent}}" stroke-width="4"/>
+<circle cx="305" cy="540" r="26" fill="{{akzent}}"/>
+<text x="305" y="550.1" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">2</text>
+<path d="M490 460L297 340" stroke="#ffffff" stroke-width="7"/>
+<path d="M490 460L297 340" stroke="{{akzent}}" stroke-width="4"/>
+<circle cx="490" cy="460" r="26" fill="{{akzent}}"/>
+<text x="490" y="470.1" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">3</text>
+<path d="M570 300L380 330" stroke="#ffffff" stroke-width="7"/>
+<path d="M570 300L380 330" stroke="{{akzent}}" stroke-width="4"/>
+<circle cx="570" cy="300" r="26" fill="{{akzent}}"/>
+<text x="570" y="310.1" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">4</text>
+</svg>

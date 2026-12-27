@@ -44,7 +44,14 @@ VentoSync ersetzt die Steuerung der VentoMaxx V-WRG Lüftungsgeräte durch eine 
 
 ### Alternativer Lüfter: ebm-papst AxiRev 126
 
-Der Original-Lüfter kann bleiben. Wer ihn ersetzen möchte, kann den **ebm-papst AxiRev 126** einbauen, der seine Drehzahl per Tacho zurückmeldet. Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es dafür einen Adapter aus dem 3D-Drucker.
+Der Original-Lüfter kann bleiben. Der **ebm-papst AxiRev 126** ist aber der deutlich bessere und modernere Lüfter:
+
+- **In beiden Richtungen fast gleich:** Durch die nahezu symmetrischen Flügel sind die Kennlinien für Zuluft und Abluft fast identisch (frei blasend 130 und 135 m³/h).
+- **Angenehmer im Raum:** Der Richtungswechsel fällt akustisch weniger auf. Laut [Hersteller](https://www.ebmpapst.com/content/dam/ebm-papst/news/2022/axirev-126/2022_06_Pressemitteilung_AxiRev126_ebm-papst_DE.pdf) ist er bis zu 5 dB(A) leiser als sein Vorgänger.
+- **Mehr Luftleistung:** Er hat mehr Reserven als der Vorgänger. VentoSync begrenzt ihn zugunsten der Lautstärke auf etwa die Luftmenge des Originals.
+- **Gemessene Drehzahl** per Tachosignal.
+
+Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es dafür einen Adapter aus dem 3D-Drucker.
 
 <p align="center">
   <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 im 3D-gedruckten Adapter auf der Schale des Keramikkerns" />
@@ -212,6 +219,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
+| 📕 [Kurzanleitung (PDF)](documentation/manual/VentoSync-Kurzanleitung.pdf) | Anschluss, Montage und Inbetriebnahme der PCB v2.0, bebildert zum Ausdrucken (Entwurf) |
 | [Installation & Einrichtung](documentation/de/de_installation-and-setup.md) | Einbau, Lüfteranschluss, Web-Installer, WLAN, Updates, Sicherheit |
 | [Dynamische Geräte-Konfiguration](documentation/de/de_dynamic-configuration.md) | Stockwerk, Raum, Geräte-ID und Phase, mit Beispielhaus |
 | [Platine & Sensorboards](documentation/de/de_pcb-and-sensor-boards.md) | PCB v2.0 / v1.0, Anschlüsse, Sensorwahl je Raum |
@@ -222,6 +230,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
+| 📕 [Benutzerhandbuch (PDF)](documentation/manual/VentoSync-Benutzerhandbuch.pdf) | Alle Funktionen in einem Dokument, für die PCB v2.0 (Entwurf) |
 | [Bedienungsanleitung für Bewohner](documentation/de/de_device-user-guide.md) | Tasten, LEDs und Fehlercodes ohne Vorwissen |
 | [Bedienung am Lüftungsgerät](documentation/de/de_control-panel-operation.md) | LED-Logik und Tastenfunktionen im Detail |
 | [Bedienung & Einstellungen](documentation/de/de_control-and-settings.md) | Modi, Steuerungen in Home Assistant, Lüfterstufen mit PWM und Drehzahl |

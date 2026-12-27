@@ -44,7 +44,14 @@ VentoSync replaces the control unit of VentoMaxx V-WRG heat recovery ventilation
 
 ### Alternative fan: ebm-papst AxiRev 126
 
-The original fan can stay. If you want to replace it, you can install the **ebm-papst AxiRev 126**, which reports its speed through a tacho signal. It is round and does not fit the existing screw holes, so there is a 3D-printed adapter for it.
+The original fan can stay. But the **ebm-papst AxiRev 126** is the clearly better and more modern fan:
+
+- **Almost the same in both directions:** thanks to its nearly symmetrical blades, the fan curves for supply and exhaust air are almost identical (130 and 135 m³/h in free air).
+- **More pleasant in the room:** the change of direction is less noticeable. According to the [manufacturer](https://mag.ebmpapst.com/en/industries/refrigeration-ventilation/reversible-axial-fan-axirev-brings-new-wind-for-decentralized-residential-ventilation_16243/) it is up to 5 dB(A) quieter than its predecessor.
+- **More air performance:** it has more reserve than its predecessor. VentoSync limits it to about the airflow of the original to keep it quiet.
+- **Measured speed** through a tacho signal.
+
+It is round and does not fit the existing screw holes, so there is a 3D-printed adapter for it.
 
 <p align="center">
   <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 in the 3D-printed adapter on the shell of the ceramic core" />
@@ -212,6 +219,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
+| 📕 [Quick guide (PDF, German)](documentation/manual/VentoSync-Kurzanleitung.pdf) | Wiring, mounting and commissioning of PCB v2.0, illustrated, for printing (draft) |
 | [Installation & Setup](documentation/en/en_installation-and-setup.md) | Mounting, fan connection, web installer, Wi-Fi, updates, security |
 | [Dynamic Device Configuration](documentation/en/en_dynamic-configuration.md) | Floor, room, device ID and phase, with an example house |
 | [Circuit Board & Sensor Boards](documentation/en/en_pcb-and-sensor-boards.md) | PCB v2.0 / v1.0, connectors, sensor choice per room |
@@ -222,6 +230,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
+| 📕 [User manual (PDF, German)](documentation/manual/VentoSync-Benutzerhandbuch.pdf) | All functions in one document, for PCB v2.0 (draft) |
 | [User guide for residents](documentation/en/en_device-user-guide.md) | Buttons, LEDs and error codes without prior knowledge |
 | [Control Panel Operation](documentation/en/en_control-panel-operation.md) | LED logic and button functions in detail |
 | [Operation & Settings](documentation/en/en_control-and-settings.md) | Modes, controls in Home Assistant, fan levels with PWM and speed |
