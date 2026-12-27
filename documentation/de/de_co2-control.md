@@ -55,6 +55,12 @@ Zusammenspiel mit Feuchteregelung, raumweitem Bedarf und Master-Stufe: [📄 Sma
 
 ---
 
+## CO2-Intensivlüftung *(seit 1.4.0)*
+
+Reicht die Regelung nicht aus und bleibt der CO2-Wert trotz hoher Stufe 15 Minuten über **`CO2-Intensivlüftung: Startwert`** (Standard 1200 ppm), lüftet der Raum ohne Wärmerückgewinnung in eine Richtung, auf der höchsten Automatik-Stufe. Bei **`CO2-Intensivlüftung: Zielwert`** (800 ppm), spätestens nach **`CO2-Intensivlüftung: Höchstdauer`** (60 min), läuft die Wärmerückgewinnung wieder. Ablauf, Zusammenspiel mit Klimaanlage, Frostschutz und Fenstersperre: [Smart-Automatik Logik §10](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140).
+
+---
+
 ## Geräuschbegrenzung (Max-Level)
 
 Der Slider **`Smart-Automatik Max Lüfterstufe`** (5–10) begrenzt die maximale Lüfterstufe, die die Automatik anfordern darf.

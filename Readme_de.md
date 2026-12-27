@@ -145,7 +145,7 @@ VentoSync läuft auch ganz ohne Sensoren. Für die Regelung nach Luftqualität b
 > [!CAUTION]
 > **LEBENSGEFAHR (230 V Netzspannung):** Einbau und elektrischer Anschluss dürfen **ausnahmslos nur von einer qualifizierten Elektrofachkraft** durchgeführt werden. Vor dem Öffnen des Gehäuses den Leitungsschutzschalter ausschalten und die Spannungsfreiheit prüfen.
 
-1. **Platine besorgen.** Bei Interesse schreib mir an **<thomas@engeroff.net>**. Ob die Produktionsdaten der Platine offengelegt werden, ist noch nicht entschieden; Layout-PDF und Stückliste der PCB v1.0 liegen in [`EasyEDA-Pro/`](EasyEDA-Pro/).
+1. **Die Platine.** Meine Platine ist ein privater Prototyp und wird derzeit **nicht verkauft**. Dein **[Interesse an der Platine](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml)** kannst du mir auf GitHub mitteilen (öffentlich, keine Bestellung). Ob die Produktionsdaten der Platine offengelegt werden, ist noch nicht entschieden; Layout-PDF und Stückliste der PCB v1.0 liegen in [`EasyEDA-Pro/`](EasyEDA-Pro/).
 2. **Firmware installieren.** Bei abgeschalteter Netzspannung die Platine per USB-C an den Computer anschließen, den **[VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** in Chrome oder Edge öffnen, Platine und Sensoren auswählen und das WLAN eintragen. Kompilieren ist nicht nötig.
 3. **Einbauen lassen.** Die Elektrofachkraft setzt die Platine in das Originalgehäuse und schließt Lüfter, Bedienpanel und Netz an.
 4. **Einrichten.** Im Browser `http://<geräte-ip>/` öffnen. Der Einrichtungs-Assistent führt durch Raum, Geräte-ID, Richtung und Automatik.
@@ -256,7 +256,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
-| [Smart-Automatik (Auto-Logik)](documentation/de/de_smart-automatic-logic.md) | Regelung, NOx-Stoßlüftung, Automatik-Status |
+| [Smart-Automatik (Auto-Logik)](documentation/de/de_smart-automatic-logic.md) | Regelung, CO2-Intensivlüftung, NOx-Stoßlüftung, Automatik-Status |
 | [CO2-Regelung](documentation/de/de_co2-control.md) · [Feuchtemanagement](documentation/de/de_humidity-management.md) | PID-Regler, absolute Feuchte, Außenluftsensor |
 | [Wärmerückgewinnung & Effizienz](documentation/de/de_heat-recovery-and-efficiency.md) | Physik, Formeln, NTC-Filter |
 | [ESP-NOW Kommunikation](documentation/de/de_esp-now-communication.md) | Funkprotokoll, Raum-Erkennung, Sicherheit |

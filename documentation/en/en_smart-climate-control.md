@@ -76,6 +76,7 @@ The standard dual-PID (CO2 + Humidity) regulation is replaced by a **CO2-only** 
 | **Min fan level** | `automatik_min_fan_level` (default 2) | **1** (fixed) | Base ventilation (DIN 1946-6 *Feuchteschutz*). Deliberately below the user's normal minimum: while the AC runs in cooling / dry mode it dehumidifies far more effectively than ventilation. |
 | **Humidity PID** | Active (dehumidification) | **Ignored** | Ventilation-based dehumidification would import humid outdoor air. The mold guard (below) remains as a safety net. |
 | **Summer cooling (bypass)** | Active (cross-ventilation) | **Suppressed** | Cross-ventilation imports air the AC then has to re-condition. |
+| **[CO2 intensive ventilation](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140)** *(1.4.0)* | Active | **Blocked**, a running one ends | It ventilates without heat recovery. The CO2 emergency (below) covers high CO2 here. |
 | **Operating mode inside Smart-Automatik** | Dynamic (Heat Recovery / Cross-Ventilation) | **Forced: Heat Recovery** | Minimizes thermal exchange with outdoors while the room is conditioned. |
 
 Everything else stays unchanged: the CO2 PID (`kp = 0.001`, `ki = 0.0000005`), the discrete level mapping with its ±25 % hysteresis band and the soft ramp of **±1 level per 10-second cycle** are the same code paths as in normal automatic operation — only the setpoint and the level window are exchanged.

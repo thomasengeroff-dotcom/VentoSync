@@ -327,6 +327,7 @@ on the unit:
 | **Durchlüften timer expired** | Right mode LED off, left on → Wärmerückgewinnung | Normal, see [Durchlüften](#3-durchlüften-cross-ventilation). |
 | **Frost protection** (below 2 °C / −10 °C outdoors) | During Durchlüften the direction changes every 15 / 8 minutes; Stoßlüftung stops after only 5 minutes (below −10 °C) | Normal. Home Assistant and the web dashboard show "Frostschutz". |
 | **Summer cooling** in Smart-Automatik | Constant airflow, left mode LED keeps pulsing | Normal, the automatic returns to heat recovery by itself. |
+| **CO2 intensive ventilation** in Smart-Automatik (since 1.4.0, only with a CO2 or VOC sensor in the room) | Constant airflow at the maximum level of the automatic (factory default 7), left mode LED keeps pulsing | Normal: the CO2 was too high despite strong ventilation (factory default 1200 ppm). Ends once the CO2 is good (800 ppm), after 60 minutes at the latest. Pressing the Level button or changing the mode ends it at once. |
 | **Vacation mode** (via Home Assistant) | By default Stoßlüftung at level 1 (right mode LED, level LED 1 dim) | Ended via Home Assistant; the unit then restores the previous mode. |
 | **Air conditioning active** (climate coordination) | Smart-Automatik ventilates at most at level 3 | With very high CO2 or humidity the unit still ramps up. |
 | **NOx boost** (SGP41 sensor board only, off by default) | Smart-Automatik ramps up to its maximum level (factory default 7) | For combustion gases, e.g. from a gas hob; ends on its own after 60 minutes at the latest. |

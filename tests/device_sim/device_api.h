@@ -9,7 +9,7 @@
 // Description: Interface between the test process and one simulated VentoSync device.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -88,6 +88,7 @@ struct Snapshot {
   float efficiency = NAN, energy_wh = NAN, supply_temp = NAN;  ///< Last heat recovery cycle
   float rpm = NAN;           ///< Lüfter Drehzahl
   bool nox_active = false;   ///< This unit's own NOx boost
+  bool co2_boost = false;    ///< This unit's own CO2 intensive ventilation
   std::map<std::string, Led> leds;  ///< "power", "master", "wrg", "vent", "l1" ... "l5"
   float pwm_hz = NAN;
   bool external_antenna = false;    ///< PCB v1.0: RF switch on, U.FL selected

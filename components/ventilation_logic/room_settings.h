@@ -24,10 +24,11 @@
 //              the CI check against the YAML sliders. No ESPHome dependencies.
 // Author:      Thomas Engeroff
 // Created:     2026-12-20
-// Modified:    2026-12-20
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
+#include "co2_boost.h"
 #include "defaults.h"
 #include "hvac_coordinator.h"
 #include "level_override.h"
@@ -90,6 +91,9 @@ inline constexpr RoomSetting ROOM_SETTINGS[] = {
     {"auto_presence_slider", "auto_presence_slider", Kind::NUMBER, {-5, 5}},
     {"auto_override_duration", "auto_override_duration", Kind::NUMBER, {30, 300}},
     {"auto_summer_cooling_threshold", "auto_summer_cooling_threshold", Kind::NUMBER, {18, 30}},
+    {"co2_boost_start", "co2_boost_start", Kind::NUMBER, {1000, 2000}},
+    {"co2_boost_target", "co2_boost_target", Kind::NUMBER, {600, 950}},
+    {"co2_boost_duration", "co2_boost_duration", Kind::NUMBER, {30, 120}},
     {"hvac_enabled", "smart_climate_control", Kind::SWITCH, {0, 0}},
     {"hvac_co2_threshold", "hvac_co2_threshold", Kind::NUMBER, {800, 1500}},
     {"hvac_max_fan_level", "hvac_max_fan_level", Kind::NUMBER, {1, 5}},
@@ -133,6 +137,9 @@ inline constexpr Range AUTO_HUMIDITY_THRESHOLD = range_of("auto_humidity_thresho
 inline constexpr Range AUTO_PRESENCE = range_of("auto_presence_slider");
 inline constexpr Range AUTO_OVERRIDE_DURATION = range_of("auto_override_duration");
 inline constexpr Range SUMMER_COOLING_THRESHOLD = range_of("auto_summer_cooling_threshold");
+inline constexpr Range CO2_BOOST_START = range_of("co2_boost_start");
+inline constexpr Range CO2_BOOST_TARGET = range_of("co2_boost_target");
+inline constexpr Range CO2_BOOST_DURATION = range_of("co2_boost_duration");
 inline constexpr Range HVAC_CO2_THRESHOLD = range_of("hvac_co2_threshold");
 inline constexpr Range HVAC_MAX_FAN_LEVEL = range_of("hvac_max_fan_level");
 inline constexpr Range HVAC_EMERGENCY_CO2 = range_of("hvac_emergency_co2");
@@ -162,7 +169,8 @@ static_assert(valid(AUTO_MIN_FAN_LEVEL) && valid(AUTO_MAX_FAN_LEVEL) && valid(AU
                   valid(AUTO_HUMIDITY_THRESHOLD) && valid(AUTO_PRESENCE) && valid(AUTO_OVERRIDE_DURATION) &&
                   valid(SUMMER_COOLING_THRESHOLD) && valid(HVAC_CO2_THRESHOLD) && valid(HVAC_MAX_FAN_LEVEL) &&
                   valid(HVAC_EMERGENCY_CO2) && valid(VACATION_LEVEL) && valid(VENT_TIMER) &&
-                  valid(SYNC_INTERVAL) && valid(LED_MAX_BRIGHTNESS),
+                  valid(SYNC_INTERVAL) && valid(LED_MAX_BRIGHTNESS) && valid(CO2_BOOST_START) &&
+                  valid(CO2_BOOST_TARGET) && valid(CO2_BOOST_DURATION),
               "range_of(): unknown key or not a NUMBER setting");
 
 static_assert(same(HVAC_CO2_THRESHOLD, hvac::CO2_THRESHOLD_MIN_PPM, hvac::CO2_THRESHOLD_MAX_PPM),
@@ -175,6 +183,14 @@ static_assert(same(AUTO_OVERRIDE_DURATION, auto_override::MIN_DURATION_MIN, auto
               "auto_override_duration range != level_override.h");
 static_assert(same(SUMMER_COOLING_THRESHOLD, summer::THRESHOLD_MIN_C, summer::THRESHOLD_MAX_C),
               "auto_summer_cooling_threshold range != summer_bypass.h");
+static_assert(same(CO2_BOOST_START, co2_boost::START_MIN_PPM, co2_boost::START_MAX_PPM) &&
+                  same(CO2_BOOST_TARGET, co2_boost::TARGET_MIN_PPM, co2_boost::TARGET_MAX_PPM) &&
+                  same(CO2_BOOST_DURATION, co2_boost::DURATION_MIN_MIN, co2_boost::DURATION_MAX_MIN),
+              "co2_boost_* ranges != co2_boost.h");
+static_assert(CO2_BOOST_START.contains(co2_boost::DEFAULT_START_PPM) &&
+                  CO2_BOOST_TARGET.contains(co2_boost::DEFAULT_TARGET_PPM) &&
+                  CO2_BOOST_DURATION.contains(co2_boost::DEFAULT_MAX_DURATION_MIN),
+              "default outside the slider range");
 static_assert(same(SYNC_INTERVAL, room::SYNC_INTERVAL_MIN_MIN, room::SYNC_INTERVAL_MAX_MIN),
               "sync_interval_config range != room_fusion.h");
 static_assert(AUTO_MIN_FAN_LEVEL.contains(defaults::AUTO_MIN_FAN_LEVEL), "default outside the slider range");

@@ -64,6 +64,10 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
 - **LED-Helligkeit**: `number.maximale_led_helligkeit` ("Maximale LED Helligkeit", 5–100 %, Standard: 80 %) zur Begrenzung der maximalen Panel-Helligkeit.
 - **CO2-Grenzwert**: `number.smart_automatik_co2_grenzwert` (400–2000 ppm, Standard: 1000; im Smart-Automatik-Modus immer aktiv)
 - **Sommerkühlung-Schwelle**: `number.smart_automatik_sommerkuhlung_schwelle` (18–30 °C, Standard: 22) — Raumtemperatur, ab der die Smart-Automatik in den Sommer-Bypass wechseln darf; **raumweit** (ESP-NOW-Protokoll v15)
+- **CO2-Intensivlüftung** *(Konfiguration, 1.4.0)*, alle drei **raumweit**:
+  - `number.co2_intensivluftung_startwert` — CO2-Wert, ab dem ohne Wärmerückgewinnung durchgelüftet wird, 1000–2000 ppm (Standard: `1200`)
+  - `number.co2_intensivluftung_zielwert` — CO2-Wert, bei dem das endet, 600–950 ppm (Standard: `800`)
+  - `number.co2_intensivluftung_hochstdauer` — längste Dauer, 30–120 min (Standard: `60`)
 - **Klima-Koordination** *(Konfiguration)*:
   - `switch.klima_koordination` — HVAC-Koordination aktivieren, **raumweit** (Standard: aus)
   - `number.klima_koordination_co2_grenzwert` — Gelockerter CO2-Sollwert bei aktiver Klimaanlage, 800–1500 ppm (Standard: `1200`)

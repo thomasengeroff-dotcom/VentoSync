@@ -145,7 +145,7 @@ VentoSync also works without any sensors. For air-quality control, each room get
 > [!CAUTION]
 > **DANGER TO LIFE (230 V mains voltage):** installation and electrical connection **MUST only be performed by a qualified electrician**. Before opening the housing, switch off the circuit breaker and verify that the system is de-energized.
 
-1. **Get a board.** If you are interested, contact me at **<thomas@engeroff.net>**. Whether the production files of the board will be published is not decided yet; layout PDF and bill of materials of PCB v1.0 are in [`EasyEDA-Pro/`](EasyEDA-Pro/).
+1. **The board.** My PCB is a private prototype and is currently **not for sale**. You can tell me about your **[interest in the PCB](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml)** on GitHub (public, not an order). Whether the production files of the board will be published is not decided yet; layout PDF and bill of materials of PCB v1.0 are in [`EasyEDA-Pro/`](EasyEDA-Pro/).
 2. **Install the firmware.** With the mains switched off, connect the board to a computer by USB-C, open the **[VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** in Chrome or Edge, choose board and sensors and enter your Wi-Fi. Nothing to compile.
 3. **Have it installed.** The electrician fits the board into the original housing and connects fan, control panel and mains.
 4. **Set it up.** Open `http://<device-ip>/` in the browser. The setup wizard guides you through room, device ID, direction and automatic mode.
@@ -256,7 +256,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
-| [Smart automatic logic](documentation/en/en_smart-automatic-logic.md) | Regulation, NOx boost, Automatik-Status |
+| [Smart automatic logic](documentation/en/en_smart-automatic-logic.md) | Regulation, CO2 intensive ventilation, NOx boost, Automatik-Status |
 | [CO2 control](documentation/en/en_co2-control.md) · [Humidity management](documentation/en/en_humidity-management.md) | PID controllers, absolute humidity, outdoor sensor |
 | [Heat Recovery & Efficiency](documentation/en/en_heat-recovery-and-efficiency.md) | Physics, formulas, NTC filters |
 | [ESP-NOW Communication](documentation/en/en_esp-now-communication.md) | Radio protocol, room discovery, security |

@@ -379,7 +379,7 @@ SIM_TEST(auto_room_goes_on_with_the_remaining_sensor) {
   r.sense_all([](Sensors &s) { s.co2 = 1900; });
   r.go(5 * MINUTE);
   r.sense(r.master(), [](Sensors &s) { s.board_error = true; });
-  r.go(20 * MINUTE);
+  r.go(9 * MINUTE);
   CHECK(r.level() >= 6);
   CHECK_LEVEL(r, r.level());
   CHECK_REASON(r.master(), "co2");
@@ -1173,7 +1173,9 @@ SIM_TEST(day_bedroom_night_with_two_people) {
   r.live(8 * HOUR);
   CHECK_MSG(r.peak < 1300, "peak " + show(r.peak) + " ppm");
   CHECK_MSG(changes(r.trace[0]) <= 12, show(changes(r.trace[0])) + " level changes in a night");
-  CHECK_EQ(max_step(r.trace[0]), 1);
+  CHECK(max_step(r.trace[0]) <= 2);  // 2: a CO2 intensive ventilation started or ended
+  const auto events = r.master().state().events;
+  CHECK_EQ(std::count(events.begin(), events.end(), "co2_intensivlueftung"), 1);
   r.persons = 0;
   uint64_t t = 0;
   for (; r.level() > 2 && t < 12 * HOUR; t += 10 * MINUTE) r.live(10 * MINUTE);
@@ -1419,6 +1421,269 @@ SIM_TEST(frost_ends_the_summer_cooling_of_the_automatic) {
   r.sense_all([](Sensors &s) { s.ntc_out = 0; });  // an outdoor sensor that cannot be right, or a cold night
   r.go(5 * MINUTE);
   for (auto &n : r.nodes) CHECK_EQ(n->state().mode, static_cast<int>(esphome::MODE_ECO_RECOVERY));
+}
+
+// === CO2 intensive ventilation ===============================================
+
+namespace {
+constexpr const char *BOOST = "co2_intensivlueftung";
+
+/// Pair in winter-mild weather; only the slave has a CO2 sensor unless a test adds one.
+struct Crowd : Frost {
+  explicit Crowd(int devices = 2, float outdoor = 8) : Frost(devices, outdoor) { co2(slave(), 700); }
+  void co2(Node &n, float ppm) { sense(n, [ppm](Sensors &s) { s.co2 = ppm; }); }
+  void ppm(float v) { co2(slave(), v); }
+  bool one_way() {
+    return std::all_of(nodes.begin(), nodes.end(), [](auto &n) {
+      return !n->powered() || n->state().mode == static_cast<int>(esphome::MODE_VENTILATION);
+    });
+  }
+  bool recovering() {
+    return std::all_of(nodes.begin(), nodes.end(), [](auto &n) {
+      return !n->powered() || n->state().mode == static_cast<int>(esphome::MODE_ECO_RECOVERY);
+    });
+  }
+  bool boosting() { return one_way() && std::all_of(nodes.begin(), nodes.end(), [](auto &n) {
+      return !n->powered() || n->state().auto_reason == BOOST; }); }
+  /// Minutes until the whole room is ventilated one-way, -1 after the limit.
+  int minutes_to_boost(int limit) {
+    for (int m = 0; m <= limit; m++) {
+      if (boosting()) return m;
+      go(MINUTE);
+    }
+    return -1;
+  }
+  int minutes_to_end(int limit) {
+    for (int m = 0; m <= limit; m++) {
+      if (recovering()) return m;
+      go(MINUTE);
+    }
+    return -1;
+  }
+  void start() {
+    ppm(1900);
+    const int m = minutes_to_boost(25);
+    CHECK_MSG(m >= 15 && m <= 18, "started after " + show(m) + " min");
+  }
+};
+}  // namespace
+
+SIM_TEST(co2_boost_sensor_device_drives_the_room_until_the_target) {
+  Crowd r(4);
+  r.go(5 * MINUTE);
+  r.start();
+  r.go(2 * MINUTE);
+  CHECK_LEVEL(r, 7);
+  CHECK_MODE(r, AUTO);  // still Smart-Automatik for the user
+  CHECK_EQ(r.swaps(10 * MINUTE).size(), size_t{0});
+  CHECK_EQ(r.overlap, 0);  // neighbours blow against each other
+  CHECK(r.slave().state().co2_boost && !r.master().state().co2_boost);  // own decision only, no echo
+  for (auto &n : r.nodes) {
+    CHECK_EQ(n->state().auto_status, std::string("CO2-Intensivlüftung: 1900 ppm (Ziel 800) → Stufe 7"));
+    const auto events = n->state().events;
+    CHECK_EQ(std::count(events.begin(), events.end(), BOOST), 1);
+  }
+  r.ppm(850);  // below the setpoint of the controller, above the target
+  r.go(5 * MINUTE);
+  CHECK(r.boosting());
+  CHECK_LEVEL(r, 7);
+  r.ppm(790);
+  r.go(2 * MINUTE);
+  CHECK(r.recovering());
+  CHECK(r.level() < 7);
+  r.go(HOUR);
+  CHECK(r.recovering());
+  CHECK_LEVEL(r, 2);
+}
+
+SIM_TEST(co2_boost_first_tries_a_higher_level) {
+  for (const auto &[ppm, from, to] : {std::tuple{1150.0f, -1, -1}, {1250.0f, 45, 80}, {1400.0f, 20, 45}, {1700.0f, 15, 18}}) {
+    Crowd r;
+    r.ppm(ppm);
+    const int m = r.minutes_to_boost(180);
+    CHECK_MSG(m >= from && m <= to, show(ppm) + " ppm: " + show(m) + " min");
+  }
+}
+
+SIM_TEST(co2_boost_maximum_duration_then_half_an_hour_of_heat_recovery) {
+  Crowd r;
+  r.master()->set_number("co2_boost_duration", 30);  // any unit sets it for the room
+  r.go(MINUTE);
+  r.start();
+  int m = r.minutes_to_end(70);
+  CHECK_MSG(m >= 29 && m <= 31, show(m));
+  m = r.minutes_to_boost(70);
+  CHECK_MSG(m >= 29 && m <= 32, show(m));
+}
+
+SIM_TEST(co2_boost_settings_are_room_wide) {
+  Crowd r(3);
+  r.master()->set_number("co2_boost_start", 1500);
+  r.run(3 * SECOND);
+  r.slave(1)->set_number("co2_boost_target", 900);
+  r.go(MINUTE);
+  for (auto &n : r.nodes) {
+    CHECK_EQ((*n)->global("co2_boost_start"), 1500);
+    CHECK_EQ((*n)->global("co2_boost_target"), 900);
+  }
+  r.ppm(1430);
+  CHECK_EQ(r.minutes_to_boost(120), -1);
+  r.start();
+  r.ppm(890);
+  r.go(2 * MINUTE);
+  CHECK(r.recovering());
+}
+
+SIM_TEST(co2_boost_user_ends_it) {
+  // Mode left and selected again within a few seconds, on the unit without the sensor
+  Crowd r;
+  r.start();
+  r.master()->select_mode(MODES[WRG]);
+  r.run(3 * SECOND);
+  CHECK_MODE(r, WRG);
+  r.master()->select_mode(MODES[AUTO]);
+  r.go(20 * MINUTE);
+  CHECK(r.recovering());
+  const int m = r.minutes_to_boost(30);
+  CHECK_MSG(m >= 8 && m <= 13, show(m));  // 30 min pause since the abort
+
+  // Level chosen by hand (below the CO2 emergency of 1500 ppm, which would lift it)
+  Crowd h;
+  h.ppm(1400);
+  CHECK(h.minutes_to_boost(60) > 0);
+  h.master()->set_number("fan_intensity_display", 3);
+  h.go(MINUTE);
+  CHECK(h.recovering());
+  CHECK_LEVEL(h, 3);
+  for (auto &n : h.nodes) CHECK_REASON(*n, "uebersteuerung");
+  h.go(40 * MINUTE);
+  CHECK(h.recovering());  // not while the user's level is active
+}
+
+SIM_TEST(co2_boost_ends_without_the_sensor) {
+  Crowd r;
+  r.start();
+  r.sense(r.slave(), [](Sensors &s) { s.board_error = true; });
+  int m = r.minutes_to_end(10);  // the last CO2 value stays valid for up to 7 min
+  CHECK_MSG(m >= 6 && m <= 8, "sensor failed: " + show(m));
+
+  Crowd p;
+  p.start();
+  p.slave().power_off();
+  m = p.minutes_to_end(10);
+  CHECK_MSG(m >= 4 && m <= 6, "unit without power: " + show(m));
+}
+
+SIM_TEST(co2_boost_goes_on_without_the_master) {
+  Crowd r(3);
+  r.start();
+  r.master().power_off();
+  r.go(20 * MINUTE);
+  CHECK(r.boosting());
+  CHECK(r.in(1) != r.in(2));
+  r.master().power_on();
+  r.go(MINUTE);
+  CHECK(r.boosting());  // the rebooted master joins at once
+  CHECK_LEVEL(r, 7);
+}
+
+SIM_TEST(co2_boost_two_sensors_share_the_pause) {
+  Crowd r;
+  r.master()->set_number("co2_boost_duration", 30);
+  r.co2(r.master(), 1300);
+  r.start();
+  const int m = r.minutes_to_end(80);
+  CHECK_MSG(m >= 29 && m <= 32, show(m));
+  r.co2(r.master(), 1900);
+  r.go(25 * MINUTE);
+  CHECK(r.recovering());
+}
+
+SIM_TEST(co2_boost_not_with_the_air_conditioner) {
+  Crowd r;
+  r.master()->set_switch("hvac", true);
+  r.start();
+  r.set_ac(true);
+  r.go(2 * MINUTE);
+  CHECK(r.recovering());
+  for (auto &n : r.nodes) CHECK_REASON(*n, "co2_notfall");
+  r.go(HOUR);
+  CHECK(r.recovering());
+}
+
+SIM_TEST(co2_boost_returns_to_the_summer_cooling) {
+  Crowd r;
+  r.sense_all(warm_day);
+  r.ppm(1900);
+  r.go(3 * MINUTE);
+  CHECK(r.one_way());
+  CHECK_REASON(r.master(), "co2");
+  CHECK(contains(r.master().state().auto_status, "Sommer-Kühlung"));
+  r.go(20 * MINUTE);
+  CHECK(r.boosting());
+  r.ppm(790);
+  r.go(4 * MINUTE);
+  CHECK(r.one_way());
+  CHECK_REASON(r.master(), "grundlueftung");
+
+  // The season ends during the boost: back to heat recovery, not to the cooling
+  r.ppm(1900);
+  r.go(25 * MINUTE);
+  CHECK(r.boosting());
+  r.sense_all([](Sensors &s) { s.summer = false; });
+  r.go(5 * MINUTE);
+  CHECK(r.boosting());
+  r.ppm(790);
+  r.go(2 * MINUTE);
+  CHECK(r.recovering());
+}
+
+SIM_TEST(co2_boost_does_not_turn_into_summer_cooling) {
+  // Only a little cooler outside: enough to keep a running cooling, too little to start one.
+  Crowd r;
+  r.sense_all([](Sensors &s) { s.summer = true; s.room_temp = s.ntc_in = 24; s.ntc_out = 23; });
+  r.start();
+  r.go(10 * MINUTE);
+  r.ppm(790);
+  r.go(2 * MINUTE);
+  CHECK(r.recovering());
+}
+
+SIM_TEST(co2_boost_in_frost_swaps_the_pair) {
+  for (const auto &[outdoor, minutes] : {std::pair{-3.0f, 15}, {-15.0f, 8}}) {
+    Crowd r(2, outdoor);
+    r.slave()->set_number("co2_boost_duration", 120);
+    r.go(MINUTE);
+    r.start();
+    r.overlap = 0;
+    const auto times = r.swaps(4 * static_cast<uint64_t>(minutes) * MINUTE);
+    CHECK_MSG(times.size() >= 3 && times.size() <= 5, show(times.size()) + " swaps");
+    for (size_t i = 1; i < times.size(); i++) CHECK_MSG(std::abs(times[i] - minutes * 60) <= 12, show(times[i]) + " s");
+    CHECK_MSG(r.overlap <= 5 * 3, show(r.overlap) + " s same direction");
+    CHECK(r.boosting());
+    for (auto &n : r.nodes)
+      CHECK(contains(n->state().auto_status, ("Frostschutz: Richtungswechsel alle " + show(minutes) + " min").c_str()));
+    r.ppm(790);
+    r.go(2 * MINUTE);
+    CHECK(r.recovering());
+  }
+}
+
+SIM_TEST(co2_boost_window_and_bad_radio) {
+  Crowd r;
+  r.loss = 0.3;
+  r.ppm(1900);
+  r.go(8 * MINUTE);
+  r.set_window(true);  // the delay starts again: a paused fan has tried nothing
+  r.go(10 * MINUTE);
+  r.set_window(false);
+  r.go(10 * MINUTE);
+  CHECK(r.recovering());
+  const int m = r.minutes_to_boost(15);
+  CHECK_MSG(m >= 0, "not started");
+  int apart = 0;
+  r.go(20 * MINUTE, [&] { apart += r.in(0) == r.in(1); });
+  CHECK_MSG(apart <= 2, show(apart));
 }
 
 // === Random operation ========================================================

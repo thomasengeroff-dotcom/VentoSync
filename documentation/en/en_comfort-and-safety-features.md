@@ -78,8 +78,8 @@ To simplify diagnostics and live monitoring of ESP-NOW multi-device synchronizat
 * **End**: a stage ends 1 °C above its threshold (3 °C and −9 °C). The units then return to their configured direction once and stay there. A newly selected `Durchlüften` always starts in the configured direction, too.
 * **Single unit or partner out of reach**: the unit alternates between supply and extract air on its own. A single unit that only extracts (Phase B) keeps its direction, because room air warms its core anyway.
 * **Temperature**: the lowest outdoor temperature measured by the outer NTC of any unit in the room. Only a unit that is currently drawing in outdoor air can measure it; the last value is valid for at most 30 min. **Without NTCs (`nosensor` variants) there is no frost protection.**
-* **Who decides**: the unit with the lowest ID in the room, normally the Master. The others take over its schedule over ESP-NOW (protocol v17) and keep to it even if single packets are lost.
-* **Smart-Automatik**: summer cooling is ended or not started below 2 °C. Otherwise the automatic runs in heat recovery anyway.
+* **Who decides**: the unit with the lowest ID in the room, normally the Master. The others take over its schedule over ESP-NOW (since protocol v17) and keep to it even if single packets are lost.
+* **Smart-Automatik**: summer cooling is ended or not started below 2 °C. The [CO2 intensive ventilation](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140) *(1.4.0)* keeps running, and the units swap their direction as in `Durchlüften`; `Automatik-Status` then shows `CO2-Intensivlüftung … · Frostschutz: Richtungswechsel alle 15 min`. Otherwise the automatic runs in heat recovery anyway.
 * **Notice**: `Automatik-Status` shows e.g. `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` or `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1`, in Home Assistant and at the top of the web dashboard (plus the tag *Frostschutz aktiv* there). `Automatik-Grund` changes to `frostschutz`, and `Lüftung Ereignis` fires once with this type after 30 s.
 
 > [!NOTE]

@@ -69,6 +69,7 @@
 #include "esphome/components/ventilation_logic/ventilation_logic.h"
 #include "esphome/components/ventilation_logic/hvac_coordinator.h"
 #include "esphome/components/ventilation_logic/room_fusion.h"
+#include "esphome/components/ventilation_logic/co2_boost.h"
 #include "esphome/components/ventilation_logic/nox_boost.h"
 #include "esphome/components/ventilation_logic/auto_status.h"
 #include "esphome/components/ventilation_logic/auto_level.h"
@@ -204,6 +205,14 @@ extern esphome::template_::TemplateNumber
     *const auto_override_duration; ///< HA number "Smart-Automatik: Übersteuerung Dauer".
 extern esphome::template_::TemplateSensor
     *const auto_override_remaining; ///< HA sensor "Automatik-Übersteuerung Restzeit" (min).
+/// CO2 intensive ventilation ("CO2-Intensivlüftung", room-wide, ESP-NOW synced):
+/// start value (ppm), target value (ppm), maximum duration (min) and their HA numbers.
+extern esphome::globals::RestoringGlobalsComponent<int> *const co2_boost_start_val;
+extern esphome::globals::RestoringGlobalsComponent<int> *const co2_boost_target_val;
+extern esphome::globals::RestoringGlobalsComponent<int> *const co2_boost_duration_val;
+extern esphome::template_::TemplateNumber *const co2_boost_start;
+extern esphome::template_::TemplateNumber *const co2_boost_target;
+extern esphome::template_::TemplateNumber *const co2_boost_duration;
 extern esphome::globals::GlobalsComponent<float> *const co2_pid_result;
 extern esphome::globals::GlobalsComponent<float> *const humidity_pid_result;
 extern esphome::globals::RestoringGlobalsComponent<float>
@@ -405,6 +414,13 @@ namespace nox_state {
   inline float threshold = static_cast<float>(ventosync::nox::THRESHOLD_DEFAULT);
   /// Grace for read errors of the SGP41 (see sensor_value_or_nan()).
   inline uint32_t last_ok_ms = 0;
+}
+
+namespace co2_boost_state {
+  /// Own detector, fed with this device's own CO2 reading (co2_boost.h).
+  inline ventosync::co2_boost::Detector detector;
+  /// Room-wide result applied by the last evaluate_auto_mode().
+  inline bool room_active = false;
 }
 
 namespace auto_status_state {
@@ -618,6 +634,8 @@ inline void auto_override_start(int level);
 inline void auto_override_adopt(const esphome::VentilationPacket *pkt);
 /** @brief Ends the level override (mode change). */
 inline void auto_override_clear(const char *reason);
+/** @brief Ends this device's own CO2 intensive ventilation (mode change by the user). */
+inline void co2_boost_abort();
 /** @brief Updates filter wear-out analytics. */
 inline void update_filter_analytics();
 /** @brief Orchestrates a mode transition. */
