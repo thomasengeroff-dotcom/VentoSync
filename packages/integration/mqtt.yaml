@@ -32,7 +32,7 @@
 #
 # Author:      Thomas Engeroff
 # Created:     2026-08-27
-# Modified:    2026-08-27
+# Modified:    2026-12-26
 # ==========================================================================
 
 mqtt:
@@ -40,6 +40,10 @@ mqtt:
   port: !secret mqtt_port
   username: !secret mqtt_username
   password: !secret mqtt_password
+
+  # Never reboot because the broker (or the Wi-Fi) is unreachable (ESPHome
+  # default: 15 min) — the ventilation does not depend on it.
+  reboot_timeout: 0s
 
   # Topic prefix for all MQTT messages published by this device.
   # Uses the existing per-device addressing substitutions (floor_id, room_id,

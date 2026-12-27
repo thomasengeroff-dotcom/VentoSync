@@ -143,7 +143,7 @@ No. The web dashboard covers the CO2/VOC automatic, all manual modes, updates an
 <details>
 <summary><strong>What happens if the Wi-Fi or router fails?</strong></summary>
 
-The ventilation keeps running. The units of a room talk directly to each other, and the control panel works independently of the Wi-Fi. While the Wi-Fi is missing, however, each unit briefly restarts about every 5 minutes and then takes over the state of the room again. [More about ESP-NOW](documentation/en/en_esp-now-communication.md)
+The ventilation keeps running. The units of a room talk directly to each other, and the control panel works independently of the Wi-Fi. Each unit reconnects by itself as soon as the Wi-Fi is back. Only Home Assistant, the web dashboard and updates are unavailable in the meantime. (Versions 1.1.5 to 1.2.1 restart about every 5 minutes during an outage; fixed in 1.2.2.) [More about ESP-NOW](documentation/en/en_esp-now-communication.md)
 
 </details>
 

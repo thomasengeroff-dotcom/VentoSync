@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] - 2026-12-26
+
+### Fixed
+
+- **Restart every 5 minutes without Wi-Fi.** While the router or Wi-Fi was down, every device that had been set up for a Wi-Fi
+  restarted about every 5 minutes. The cause was `wifi: reboot_timeout: 5min`: ESPHome used to ignore it on devices with a
+  fallback hotspot, but applies it to them since 2026.11, so VentoSync 1.1.5 to 1.2.1 were affected. The timeout is now off
+  (`0s`), as it effectively was before. The device keeps ventilating and reconnects by itself when the Wi-Fi is back.
+- **MQTT: restart every 15 minutes without a broker.** `packages/integration/mqtt.yaml` now sets `reboot_timeout: 0s`, so neither
+  a broker nor a Wi-Fi outage restarts the device.
+
+No ESP-NOW protocol change — devices can be updated individually.
+
 ## [1.2.1] - 2026-12-26
 
 > **Before updating:** Home Assistant must be **2026.9.0 or newer**, otherwise it recreates the entities of the updated devices.
