@@ -7,6 +7,7 @@
 | [Fenstersperre](#fenstersperre) | aktiv, sobald ein Fenster gemeldet wird | Fensterkontakt und Home Assistant |
 | [Klima-Koordination](#klima) | aus | Klimaanlage und Home Assistant |
 | [Urlaubsmodus](#urlaubsmodus) | aus | Home Assistant |
+| [Frostschutz](#frostschutz) | immer aktiv | Temperaturfühler an mindestens einem Gerät des Raums |
 | [Schutz vor Überhitzung](#hitze) | immer aktiv | nichts |
 
 ## Kindersicherung {: #kindersicherung }
@@ -58,6 +59,27 @@ gilt wieder die normale Regelung. Einrichtung: [Klimaanlage melden](#ha-klima).
 Ein Schalter in Home Assistant versetzt alle Räume in den Urlaubsmodus. Ab Werk läuft dann die **Stoßlüftung auf Stufe 1**.
 Betriebsart und Stufe sind unter *Urlaubsmodus* einstellbar. {{raumweit}} Nach dem Ausschalten stellt VentoSync die
 vorherige Betriebsart und Stufe wieder her. Einrichtung: [Eingänge aus Home Assistant](#ha-eingaenge).
+
+## Frostschutz {: #frostschutz }
+
+Strömt kalte Luft lange in dieselbe Richtung, kühlt der Keramikspeicher aus, und Feuchte kann darin gefrieren. VentoSync greift
+deshalb bei Kälte von selbst ein. In der Wärmerückgewinnung ist das nicht nötig, der ständige Richtungswechsel wärmt den Speicher.
+
+| Außentemperatur | Durchlüften | Stoßlüftung |
+|---|---|---|
+| unter 2 °C | Geräte tauschen alle **15 Minuten** die Richtung | unverändert, 15 Minuten |
+| unter −10 °C | Geräte tauschen alle **8 Minuten** die Richtung | verkürzt auf **5 Minuten** |
+
+- Alle Geräte des Raums tauschen gleichzeitig. Ein Gerät ohne Partner wechselt allein zwischen Zuluft und Abluft.
+- Die Sommerkühlung der Smart-Automatik läuft unter 2 °C nicht. Bei der [CO₂-Intensivlüftung](#co2-intensiv) tauschen die Geräte
+  die Richtung wie beim Durchlüften.
+- Es zählt die niedrigste Außentemperatur, die ein Gerät des Raums misst.
+- *Automatik-Status* und Web-Dashboard zeigen den Eingriff an. In Home Assistant löst zusätzlich das Ereignis *Lüftung Ereignis*
+  mit dem Typ `frostschutz` aus.
+
+!!! vorsicht "VORSICHT: Nur mit Temperaturfühlern"
+    Hat kein Gerät des Raums Temperaturfühler, gibt es **keinen Frostschutz**. Bei Frost dann die Wärmerückgewinnung oder die
+    Smart-Automatik verwenden. Die Funktion ist in der Simulation geprüft, aber noch nicht bei echtem Frost.
 
 ## Schutz vor Überhitzung {: #hitze }
 

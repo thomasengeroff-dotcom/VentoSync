@@ -13,6 +13,8 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Lüfter steht, Platine nur über USB versorgt | Lüfter braucht Netzspannung | normal, kein Fehler |
 | Lüfter läuft zu schnell oder zu langsam | falscher Lüftertyp eingestellt | *Lüftertyp* unter *Gerätekonfiguration* prüfen |
 | Luft strömt anders als angezeigt | Lüfter verkehrt herum eingebaut | Lüfter umdrehen, nicht die Phase ändern |
+| Richtung wechselt beim Durchlüften, oder Stoßlüftung endet nach 5 Minuten | Frostschutz | normal bei Kälte, siehe [Frostschutz](#frostschutz) |
+| Luft strömt in der Smart-Automatik lange in eine Richtung | CO₂-Intensivlüftung oder Sommerkühlung | normal, den Grund zeigt der *Automatik-Status*; siehe [CO₂-Intensivlüftung](#co2-intensiv) |
 | Beide Geräte eines Paars blasen in dieselbe Richtung | gleiche Phase | ein Gerät auf A, eines auf B stellen |
 | Tasten reagieren nicht, LEDs blinken 3× | Kindersicherung | Modus-Taste 5 Sekunden halten |
 | Bedienfeld ganz ohne Funktion | Flachbandkabel nicht richtig in U8 | von einer Elektrofachkraft prüfen lassen |
@@ -27,6 +29,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Schwaches Signal, Abbrüche | Antennenstecker und Lage der Antenne prüfen lassen; sie darf nicht auf Metall liegen. |
 | Dashboard nicht erreichbar | IP-Adresse im Router nachsehen. Smartphone und Gerät müssen im selben Netz sein, nicht im Gäste-WLAN. |
 | Diagramme fehlen | Der Browser braucht dafür Internetzugang. Alles andere funktioniert ohne. |
+| Raumansicht bewegt sich nicht | Steht der Lüfter, steht auch die Luft im Bild. Sonst im Betriebssystem „Bewegung reduzieren“ ausschalten. |
 | Home Assistant ohne Backup neu eingerichtet, Gerät lehnt ab | Im Web-Dashboard unter *Gerätekonfiguration* auf *Home-Assistant-Schlüssel zurücksetzen* klicken, dann neu einbinden. |
 
 ## Mehrere Geräte {: #st-raum }
