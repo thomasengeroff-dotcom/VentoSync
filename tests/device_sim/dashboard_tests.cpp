@@ -9,7 +9,7 @@
 // Description: Tests of the web dashboard server (components/wrg_dashboard) over its HTTP interface.
 // Author:      Thomas Engeroff
 // Created:     2026-12-26
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 #include <sys/socket.h>
@@ -169,7 +169,7 @@ SIM_TEST(web_rejects_requests_of_other_sites) {
   Node &n = r.master();
   state(r, n);
   const std::string host = "ventosync-000001.local";
-  for (const char *path : {"/state", "/meta", "/history"}) {
+  for (const char *path : {"/state", "/meta", "/history", "/log"}) {
     CHECK_EQ(get(n, path, {{"Host", host}, {"Origin", "http://" + host}}).status, 200);
     CHECK_EQ(get(n, path, {{"Host", host}, {"Origin", ""}}).status, 200);
     for (const char *origin : {"http://evil.example", "http://ventosync-000001.local.evil.example", "null", "ventosync-000001.local"}) {
@@ -621,6 +621,219 @@ SIM_TEST(web_history_holds_24_hours_of_averages) {
   CHECK(h.at("series.level.287") == "0");
 }
 
+// === Event log =================================================================
+
+SIM_TEST(web_log_tells_what_happened) {
+  Room r(2);
+  Node &n = r.master();
+  auto log = [&] { return Json(get(n, "/log").body); };
+  auto last = [&] {
+    const Json l = log();
+    const std::string p = "events." + std::to_string(l.keys("events").size() - 1) + ".";
+    return l.at(p + "k") + " " + l.at(p + "v");
+  };
+  r.run(MINUTE);
+  CHECK(log().at("events.0.k") == "boot");
+  CHECK(last() == "peer 2");
+  n->select_mode(MODES[AUTO]);
+  n.sensors.co2 = 1500;
+  n->set_sensors(n.sensors);
+  r.run(30 * MINUTE);
+  Json l = log();
+  std::string co2;
+  for (const auto &i : l.keys("events")) if (l.at("events." + i + ".v") == "co2") co2 = "events." + i + ".";
+  CHECK(!co2.empty());
+  CHECK(std::abs(l.number(co2 + "m") - 1500) < 5);
+  CHECK(l.number(co2 + "l") >= 1);
+  n->push_window(true);
+  r.run(20 * SECOND);
+  CHECK_MSG(last() == "window 1", last());
+  n->push_window(false);
+  r.run(10 * SECOND);
+  CHECK_MSG(last() == "window 0", last());
+  r.run(MINUTE);
+  n->select_mode(MODES[AUS]);
+  r.run(MINUTE);
+  CHECK_MSG(last() == "mode 4", last());
+  r.slave().power_off();
+  r.run(7 * MINUTE);
+  CHECK_MSG(last() == "peer -2", last());
+  // The page re-reads the log when the number of events changes
+  CHECK(state(r, n).at("log_total") == log().at("total"));
+  CHECK(log().number("now_s") - state(r, n).number("sys.uptime_s") < 5);
+  n.power_off();
+  n.power_on(0, 4);
+  r.run(2 * SECOND);
+  CHECK_EQ(log().keys("events").size(), 1u);  // RAM only
+}
+
+SIM_TEST(web_fan_fault_with_a_tacho) {
+  // AxiRev 126: a blocked fan is reported on the page and in the event log; the original fan is not monitored.
+  Room r(1);
+  Node &n = r.master();
+  auto tacho = [&](float rpm) {
+    n.sensors.tacho_rpm = rpm;  // -1 = turns as commanded
+    n->set_sensors(n.sensors);
+  };
+  auto last_event = [&] {
+    const Json l(get(n, "/log").body);
+    const std::string p = "events." + std::to_string(l.keys("events").size() - 1) + ".";
+    return l.at(p + "k") + " " + l.at(p + "v");
+  };
+  n->select_mode(MODES[WRG]);
+  tacho(0);
+  r.run(10 * MINUTE);
+  CHECK(state(r, n).at("fan_fault") == "false");
+  CHECK(state(r, n).at("fan_status") == "Nicht überwacht (Lüfter ohne Drehzahlsignal)");
+  n->select_fan_type("ebm-papst AxiRev 126");
+  tacho(-1);
+  for (const int level : {1, 10, 4}) {
+    n->set_number("fan_intensity_display", static_cast<float>(level));
+    r.run(10 * MINUTE);
+    CHECK(state(r, n).at("fan_fault") == "false");
+    CHECK(state(r, n).at("fan_status") == "In Ordnung");
+  }
+  tacho(0);
+  r.run(4 * MINUTE);
+  CHECK(state(r, n).at("fan_fault") == "true");
+  CHECK(state(r, n).at("fan_status") == "Steht still oder kein Drehzahlsignal");
+  CHECK_MSG(last_event() == "fan 1", last_event());
+  tacho(-1);
+  r.run(5 * MINUTE);
+  CHECK(state(r, n).at("fan_fault") == "false");
+  CHECK_MSG(last_event() == "fan 0", last_event());
+  // Half the speed only
+  tacho(-0.5f);
+  r.run(10 * MINUTE);
+  CHECK(state(r, n).at("fan_status").rfind("Zu langsam: ", 0) == 0);
+  // The wrong fan type was set: the message disappears
+  n->select_fan_type("VentoMaxx Original (ebm-papst 4412)");
+  r.run(20 * SECOND);
+  CHECK(state(r, n).at("fan_fault") == "false");
+  // Modes with a standing fan and one direction
+  n->select_fan_type("ebm-papst AxiRev 126");
+  tacho(-1);
+  for (const int mode : {STOSS, VENT, AUS, AUTO}) {
+    n->select_mode(MODES[mode]);
+    r.run(30 * MINUTE);
+    CHECK_MSG(state(r, n).at("fan_fault") == "false", MODES[mode]);
+  }
+}
+
+SIM_TEST(web_failed_sensor_is_reported) {
+  Room r(2);
+  Node &n = r.master();
+  auto set = [&](Node &d, auto change) { change(d.sensors); d->set_sensors(d.sensors); };
+  auto last_events = [&] {
+    const Json l(get(n, "/log").body);
+    std::string all;
+    for (const auto &i : l.keys("events")) all += l.at("events." + i + ".k") + " " + l.at("events." + i + ".v") + ", ";
+    return all;
+  };
+  auto has = [](const std::string &text, const char *part) { return text.find(part) != std::string::npos; };
+  n->select_mode(MODES[AUTO]);
+  set(n, [](Sensors &s) { s.co2 = 700; s.humidity = 50; s.room_temp = 21; s.nox_index = 1; });
+  r.run(10 * MINUTE);
+  CHECK(state(r, n).at("air_sensor_fault") == "false");
+  CHECK(state(r, n).at("climate_sensor_fault") == "false");
+  CHECK(n.state().pushes.empty());
+  set(n, [](Sensors &s) { s.board_error = true; });
+  r.run(9 * MINUTE);
+  CHECK(state(r, n).at("air_sensor_fault") == "true");
+  CHECK(state(r, n).at("climate_sensor_fault") == "true");
+  CHECK_MSG(has(last_events(), "sensor 1") && has(last_events(), "sensor 2"), last_events());
+  CHECK_EQ(n.state().pushes.size(), 2u);
+  CHECK_MSG(has(n.state().pushes[0], "CO2-Sensor ausgefallen") && has(n.state().pushes[0], "nur auf Mindeststufe"), n.state().pushes[0]);
+  CHECK_MSG(has(n.state().pushes[1], "Temperatur- und Feuchtesensor ausgefallen"), n.state().pushes[1]);
+  set(n, [](Sensors &s) { s.board_error = false; });
+  r.run(MINUTE);
+  CHECK(state(r, n).at("air_sensor_fault") == "false");
+  CHECK_EQ(n.state().pushes.size(), 4u);
+  CHECK_MSG(has(last_events(), "sensor -1"), last_events());
+  // Another device of the room still measures; in the manual modes nothing about the automatic
+  set(r.slave(), [](Sensors &s) { s.co2 = 800; });
+  r.run(5 * MINUTE);
+  set(n, [](Sensors &s) { s.board_error = true; });
+  r.run(9 * MINUTE);
+  CHECK_MSG(has(n.state().pushes.at(4), "eines anderen Geräts"), n.state().pushes.at(4));
+  CHECK(r.slave().state().pushes.empty());
+  // A room without a sensor board never reports a failure
+  CHECK(state(r, r.slave()).at("climate_sensor_fault") != "true");
+}
+
+SIM_TEST(web_humidity_warning) {
+  Room r(1);
+  Node &n = r.master();
+  auto climate = [&](float rh, float t_out, float rh_out) {
+    n.sensors.humidity = rh;
+    n.sensors.room_temp = 21;
+    n.sensors.ntc_in = 21;
+    n.sensors.ntc_out = t_out;
+    n.sensors.outdoor_humidity = rh_out;
+    n->set_sensors(n.sensors);
+  };
+  auto on = [&] { return state(r, n).at("humidity_alarm") == "true"; };
+  auto pushes = [&] { return n.state().pushes; };
+  n->select_mode(MODES[WRG]);
+  climate(80, 12, 70);
+  r.run(HOUR);  // shower
+  climate(55, 12, 70);
+  r.run(HOUR);
+  climate(74, 12, 70);
+  r.run(110 * MINUTE);
+  CHECK(!on() && pushes().empty());
+  r.run(15 * MINUTE);
+  CHECK(on());
+  CHECK_EQ(pushes().size(), 1u);
+  CHECK_MSG(pushes()[0].find("über 70 % (jetzt 74 %)") != std::string::npos, pushes()[0]);
+  CHECK_MSG(pushes()[0].find("Tipp: Smart-Automatik einschalten") != std::string::npos, pushes()[0]);
+  CHECK(Json(get(n, "/log").body).at("events." + std::to_string(Json(get(n, "/log").body).keys("events").size() - 1) + ".k") == "humid");
+  climate(68, 12, 70);
+  r.run(10 * MINUTE);
+  CHECK(on());
+  climate(66, 12, 70);
+  r.run(MINUTE);
+  CHECK(!on());
+  CHECK_EQ(pushes().size(), 2u);  // all-clear
+  // The same day again: shown, but no second message
+  climate(75, 12, 70);
+  r.run(130 * MINUTE);
+  CHECK(on());
+  climate(50, 12, 70);
+  r.run(MINUTE);
+  CHECK(!on());
+  CHECK_EQ(pushes().size(), 2u);
+  // Frost: from 65 %, and the setting is moved in the dashboard
+  climate(66, 0, 80);
+  r.run(130 * MINUTE);
+  CHECK(on());
+  n->set_number("humidity_alarm_threshold", 80);
+  r.run(MINUTE);
+  CHECK(!on());
+}
+
+SIM_TEST(web_state_counts_down_to_the_change_of_direction) {
+  Room r(1);
+  Node &n = r.master();
+  n->select_mode(MODES[WRG]);
+  r.run(20 * SECOND);
+  const Json before = state(r, n);
+  CHECK(shows(before.number("swap_s"), static_cast<int>(n.state().cycle_ms / 1000)));
+  const float left = before.number("swap_left_s");
+  CHECK(left >= 0 && left <= before.number("swap_s"));
+  const bool in = n.state().pwm > 0.5f;
+  r.run((static_cast<uint32_t>(left) + 8) * SECOND);
+  CHECK((n.state().pwm > 0.5f) != in);
+  n->select_mode(MODES[VENT]);
+  r.run(3 * SECOND);
+  CHECK(!state(r, n).has("swap_left_s"));  // one direction only
+  n.sensors.ntc_out = -5;  // frost protection swaps every 15 min
+  n->set_sensors(n.sensors);
+  r.run(3 * MINUTE);
+  CHECK(shows(state(r, n).number("swap_s"), 900));
+  CHECK(state(r, n).number("swap_left_s") < 900);
+}
+
 // === Live stream ===============================================================
 
 SIM_TEST(web_stream_pushes_the_state) {
@@ -734,9 +947,11 @@ SIM_TEST(web_fixtures_for_the_page) {
   peer->set_sensors(peer.sensors);
   peer->set_name("<b>Bad</b> & \"Süd\"");
   set(n, "setup_done", "1");
+  n->set_number("co2_boost_start", 2000);  // normal heat recovery, not the CO2 intensive ventilation
   r.run(2 * HOUR);
   state(r, n);
   save("state", get(n, "/state"));
   save("meta", get(n, "/meta"));
   save("history", get(n, "/history"));
+  save("log", get(n, "/log"));
 }

@@ -228,7 +228,7 @@ Good to know:
 
 - The **maximum LED brightness** (5–100 %, default 80 %) is set in Home Assistant or the web dashboard and
   applies to the whole room. The pulsing mode LED in Smart-Automatik and the blink codes of the Master LED ignore it
-  (always up to full brightness).
+  (2×, 3× and 4× blink at full brightness, 1× is dimmed to 10 %, the window signal is very dim at 3 %).
 - When someone changes the mode or level on another unit in the room, **all units in the room light up
   together** and show the new state for 30 seconds.
 
@@ -248,15 +248,16 @@ appear on **every** unit (not only the Master) and regardless of whether the pan
 
 | Pattern | Meaning | Cause | What to do |
 | :--- | :--- | :--- | :--- |
+| **1× long** (0.5 s), then 5 s pause, dimmed | **Sensor or fan of this unit failed** (since 1.6.0) | The CO2, VOC or temperature / humidity sensor has delivered no values for at least 5 minutes, or the fan (AxiRev 126 only) stands still or is too slow. Blinks for one hour, then only for about 30 seconds after a key press. | The exact cause is shown on the web dashboard and in Home Assistant. Restart the unit once. If the message stays, look for an object in the fan or have the sensor board checked. |
 | **2× long** (0.5 s each), then 5 s pause | **Lost connection to a partner unit** | A unit of the same room has not reported for more than 3 minutes (e.g. no power, defective, out of range). Only active when "ESP-NOW Peerprüfung" (peer check) is switched on in Home Assistant (on by default); at the earliest 3 minutes after start-up. | Check that all units of the room have power (Power LED lit?). Restart the affected unit if necessary (Power > 10 s). If a unit is permanently out of service, switch off the peer check in Home Assistant. |
 | **3× long** (0.5 s each), then 5 s pause | **Wi-Fi connection lost** | The unit has been connected to neither Wi-Fi nor Home Assistant for more than 30 seconds. | Check router / Wi-Fi. Ventilation continues, and coordination between the units of the room also works without Wi-Fi. The unit reconnects by itself as soon as the Wi-Fi is back (firmware 1.1.5 to 1.2.1: restart about every 5 minutes while the Wi-Fi is missing). If it cannot rejoin the Wi-Fi at all, it opens its own hotspot for reconfiguration (see [Troubleshooting](#️-troubleshooting)). |
 | **4× very fast** (0.1 s each), then 2 s pause, **full brightness** | **Overheating warning** | The temperature inside the unit is **50–60 °C** (power supply limit range). | Find the heat source (direct sun on the indoor unit, heating, covered vents). The warning clears automatically below 48 °C. **At 60 °C the unit shuts down for protection** (see below). |
-| **Slow pulse** (1 s on, 2 s off) | **Window open – ventilation paused** | Home Assistant reports an open window in the room; after 5 s all fans of the room stop. The pulse is shown for only about **30 seconds** (then off so it does not disturb at night) – the pause itself continues. | Close the window – ventilation resumes automatically in the selected mode. |
+| **Slow, very dim pulse** (1 s on, 2 s off) | **Window open – ventilation paused** | Home Assistant reports an open window in the room; after 5 s all fans of the room stop. The pulse is shown for only about **30 seconds** (then off so it does not disturb at night) – the pause itself continues. | Close the window – ventilation resumes automatically in the selected mode. |
 | **Permanently dim on** | **No error** – this unit is the room's **Master** | – | – |
 | **Off** | **No error** (non-Master unit) | – | – |
 
 **Priority:** if several states occur at once, the LED shows only the most important one:
-partner unit (2×) → Wi-Fi (3×) → overheating (4×) → window open.
+overheating (4×) → sensor or fan (1×) → partner unit (2×) → Wi-Fi (3×) → window open.
 
 ### Emergency shutdown on overheating (above 60 °C)
 
@@ -327,6 +328,7 @@ on the unit:
 | **Durchlüften timer expired** | Right mode LED off, left on → Wärmerückgewinnung | Normal, see [Durchlüften](#3-durchlüften-cross-ventilation). |
 | **Frost protection** (below 2 °C / −10 °C outdoors) | During Durchlüften the direction changes every 15 / 8 minutes; Stoßlüftung stops after only 5 minutes (below −10 °C) | Normal. Home Assistant and the web dashboard show "Frostschutz". |
 | **Summer cooling** in Smart-Automatik | Constant airflow, left mode LED keeps pulsing | Normal, the automatic returns to heat recovery by itself. |
+| **CO2 intensive ventilation** in Smart-Automatik (since 1.4.0, only with a CO2 or VOC sensor in the room) | Constant airflow at the maximum level of the automatic (factory default 7), left mode LED keeps pulsing | Normal: the CO2 was too high despite strong ventilation (factory default 1200 ppm). Ends once the CO2 is good (800 ppm), after 60 minutes at the latest. Pressing the Level button or changing the mode ends it at once. |
 | **Vacation mode** (via Home Assistant) | By default Stoßlüftung at level 1 (right mode LED, level LED 1 dim) | Ended via Home Assistant; the unit then restores the previous mode. |
 | **Air conditioning active** (climate coordination) | Smart-Automatik ventilates at most at level 3 | With very high CO2 or humidity the unit still ramps up. |
 | **NOx boost** (SGP41 sensor board only, off by default) | Smart-Automatik ramps up to its maximum level (factory default 7) | For combustion gases, e.g. from a gas hob; ends on its own after 60 minutes at the latest. |

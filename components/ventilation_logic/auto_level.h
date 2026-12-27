@@ -23,7 +23,7 @@
 //              level override, soft ramp. No ESPHome dependencies — unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-18
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -169,6 +169,7 @@ struct Inputs {
   float demand = NAN;          ///< Fused room demand 0..1 (NaN = no data; 0 during the mode-switch hold-off).
   bool nox_active = false;     ///< Room-wide NOx boost running (demand forced to 1.0).
   bool nox_strong = false;     ///< Strong NOx event (lifts the AC cap).
+  bool co2_boost = false;      ///< Room-wide CO2 intensive ventilation running (demand forced to 1.0).
   bool hvac_restrict = false;  ///< Smart Climate Control restricts the levels.
   int hvac_min = 1;            ///< Coordinator window while restricted.
   int hvac_max = 10;
@@ -185,7 +186,7 @@ struct Inputs {
 /// Result of one Smart-Automatik level decision.
 struct Decision {
   bool hold = false;          ///< No demand data: keep the current level, change nothing.
-  float demand = NAN;         ///< Demand used (1.0 while the NOx boost runs).
+  float demand = NAN;         ///< Demand used (1.0 while the NOx or CO2 boost runs).
   Window window{1, 10, false};
   bool following_master = false;     ///< Level taken from the Master (slave).
   bool master_lifted_cap = false;    ///< The Master runs above the AC cap: cap lifted here too.
@@ -197,7 +198,7 @@ struct Decision {
  * @brief   One Smart-Automatik level decision (steps 4b-5 of evaluate_auto_mode()).
  *
  * @details Order — each step is unit-tested on its own, the chain here:
- *          1. NOx boost forces the demand to 1.0; no demand data (NaN) holds
+ *          1. NOx boost / CO2 intensive ventilation force the demand to 1.0; no demand data (NaN) holds
  *             the level (the ramp state is not touched).
  *          2. Level window (level_window()).
  *          3. Slave with a fresh Master: the Master's level as it is — the
@@ -215,7 +216,7 @@ struct Decision {
  */
 inline Decision decide(const Inputs &in, RampState &ramp) {
   Decision d;
-  d.demand = in.nox_active ? 1.0f : in.demand;
+  d.demand = (in.nox_active || in.co2_boost) ? 1.0f : in.demand;
   d.window = level_window(in.user_min, in.user_max, in.hvac_restrict, in.hvac_min, in.hvac_max,
                           in.nox_active, in.nox_strong);
   if (std::isnan(d.demand)) {

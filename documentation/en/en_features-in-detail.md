@@ -81,12 +81,15 @@ All devices in a room find each other automatically upon startup or room change 
 - ❄️🔥 **Smart Climate Control (HVAC Coordination)**: While the room air conditioner is active, `Smart-Automatik` throttles to a CO2-only loop (relaxed 1200 ppm target, fan cap Level 3, enforced heat recovery) so the ventilation stops importing hot outdoor air. CO2 emergency (1500 ppm) and mold guard (70 % rH) restore full regulation automatically; AC release is debounced (120 s).
   > 👉 *Concept, state machine & HA template sensor: [📄 Smart Climate Control](en_smart-climate-control.md).*
 - 🔥 **NOx Boost (SGP41 + SHT45 board)**: in Smart-Automatik a NOx event (gas hob, fireplace) raises the room's fan to the automatic maximum for a limited time (threshold 20–100 adjustable in HA, 10 min hold, max. 60 min). If the NOx does not fall while outdoor air is blown in, it comes from outside and the boost is aborted immediately. Room-wide switch `NOx-Stoßlüftung`, off by default.
+- 💨 **CO2 Intensive Ventilation** *(1.4.0)*: if the CO2 stays above the start value (default 1200 ppm) for 15 minutes in Smart-Automatik despite a high fan level, the whole room ventilates in one direction without heat recovery until the target (800 ppm) or the maximum duration (60 min) is reached. All three values can be set in Home Assistant and on the web dashboard. *→ [Details](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140)*
 - 💬 **Automatik-Status & HA event**: `sensor.automatik_status` explains what the fan does and why (e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`); `sensor.automatik_grund` gives the reason as a key and the event entity `Lüftung Ereignis` fires on every (stable) reason change and on NOx aborts — ready for HA automations.
   > 👉 *Details: [📄 Smart automatic Mode – sections 8 and 9](en_smart-automatic-logic.md#8-nox-boost-sgp41--sht45-board-since-01038).*
 
 - 🌟 **Advanced Comfort & Protection Features**:
   - 📈 **Phase Continuity & Soft Start**: Proportional cycle scaling during speed changes and smooth speed transitions (~10 % of full speed per second, direction changes always through standstill) for minimal wear and quiet operation.
   - 🔄 **Real-Time Diagnostics**: Plain-text airflow direction (*Supply Air*, *Exhaust Air*, *Standstill*) and fan speed (original fan: calculated, 4200 RPM @ 100%; AxiRev 126: measured by the tacho).
+  - 🚨 **Fan Monitoring** *(1.6.0, AxiRev 126)*: reports a blocked, broken or far too slow fan by push message, in Home Assistant and on the web dashboard. *→ [Details](en_comfort-and-safety-features.md#-fan-monitoring-axirev-126)*
+  - 🔔 **Sensor Failure & Humidity Warning** *(1.6.0, with a sensor board)*: push message with a tip when a sensor stops delivering values or the air is too humid for more than 2 hours. *→ [Details](en_comfort-and-safety-features.md#-sensor-failure--humidity-warning)*
   - 🌴 **Vacation Mode**: Automated energy-saving mode with configurable presets during extended absences.
   - 🔒 **Child Protection Mode**: Locks physical panel buttons via Home Assistant or holding the Mode button for 5s with LED feedback.
   > 👉 *For complete details, entities & configuration, see [📄 Comfort & Safety Features](en_comfort-and-safety-features.md).*  
@@ -139,12 +142,12 @@ The original 9-LED / 3-button control panel of the VentoMaxx V-WRG-1 is fully pr
 
 ## 📊 VentoSync Dashboard - Local Web Dashboard
 
-You do not need a smart home server to use VentoSync: Each ventilation unit hosts its own built-in web page that you can open directly in any web browser on your smartphone, tablet, or PC — allowing you to monitor air quality live, change ventilation modes, and adjust settings without installing any apps or extra software. Since 0.10.49 the device keeps a **24 h history** (5-minute averages of CO2, climate, fan level, demand and heat recovery, with min / mean / max), pushes live values via Server-Sent Events, shows when the connection is lost, confirms every change and links to the dashboards of the other devices in the room. The *Einstellungen* card is collapsed by default (since 1.0.0), so the status is what you see first. Since 1.0.3 air quality has two tiles: what this device measures and the room values the Smart-Automatik works with.
+You do not need a smart home server to use VentoSync: Each ventilation unit hosts its own built-in web page that you can open directly in any web browser on your smartphone, tablet, or PC — allowing you to monitor air quality live, change ventilation modes, and adjust settings without installing any apps or extra software. Since 0.10.49 the device keeps a **24 h history** (5-minute averages of CO2, climate, fan level, demand and heat recovery, with min / mean / max), pushes live values via Server-Sent Events, shows when the connection is lost, confirms every change and links to the dashboards of the other devices in the room. The *Einstellungen* card is collapsed by default (since 1.0.0), so the status is what you see first. Since 1.0.3 air quality has two tiles: what this device measures and the room values the Smart-Automatik works with. Since 1.5.0 the page shows the room with an **animated air flow**, keeps an **event log** and downloads the readings of the last 24 hours as an **Excel file**.
 
 <p align="center">
-  <img src="../screenshots/wrg-dashboard1.png" alt="WRG Dashboard: status, sensors and settings" width="48%" />
+  <img src="../screenshots/wrg-dashboard1.png" alt="WRG Dashboard: room view with air flow and key figures" width="48%" />
   &nbsp;
-  <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: devices in the room, 24 h history and statistics" width="48%" />
+  <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: devices in the room, event log and 24 h history" width="48%" />
 </p>
 
 > 👉 *The dashboard is the device's web page at `http://<device-ip>/` (since 0.10.55 it replaces the native ESPHome page; the "Visit" link in Home Assistant opens it). The page is fully styled without internet access, e.g. in the fallback hotspot (since 0.10.57); only the charts need internet (Chart.js, a fixed version checked by its integrity hash since 1.1.6). For all dashboard features and the ESP-NOW live visualization, see [📄 Local Web Dashboard Guide](en_local-web-dashboard.md).*
@@ -161,7 +164,7 @@ I deliberately chose **not** to use powerline communication (PLC / data transmis
   <img src="../../EasyEDA-Pro/PCB%20mounting/PCB-ANT-in-Gehäuse.jpg" alt="External Antenna in Housing" width="500" />
 </p>
 
-> 👉 *For complete protocol details (v17, authenticated frames), dynamic room discovery, unicast architecture, and antenna optimization, see [📄 ESP-NOW Communication Guide](en_esp-now-communication.md).*
+> 👉 *For complete protocol details (v18, authenticated frames), dynamic room discovery, unicast architecture, and antenna optimization, see [📄 ESP-NOW Communication Guide](en_esp-now-communication.md).*
 
 ---
 

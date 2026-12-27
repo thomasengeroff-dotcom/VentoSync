@@ -54,6 +54,9 @@ Currently, the following scenarios are automatically verified:
 9.  **Smart Climate Control (HVAC Coordinator)**: T-7a–T-7j — disabled transparency, standby, throttled profile (CO2-only, level cap, ECO lock), CO2 emergency hysteresis, emergency margin guard, AC release debounce, fail-safe unknown AC state, suspension without CO2, mold guard, latch reset.
 10. **Room-wide fusion & Smart Climate Control inputs**: T-7k–T-7t — room CO2 / demand / humidity fusion (freshness, no feedback loop), AC state sources (HA push expiry, API link, peer flag), configuration ranges and fusion window, Smart-Automatik level mapping that always enforces the level window (HVAC cap regression), window state (T-7q) and room-wide radar presence hold (T-7r), held readings for unmeasurable NTCs in continuous ventilation (T-7s), Stoßlüftung one-way bursts and schedule alignment incl. rebooted slave and `millis()` wrap (T-7t).
 11. **Frost protection**: T-8n — temperature stages with hysteresis and hold time, direction swap in `Durchlüften` and its synchronization, shortened Stoßlüftung burst, Automatik-Status text.
+12. **CO2 intensive ventilation**: T-8o — start delay and level condition, target, maximum duration, pause, manual abort, air conditioner, sensor loss, window, second sensor in the room, `millis()` wrap, packet fields and Automatik-Status text.
+13. **Fan speed monitoring**: T-8r — standstill, too slow, failure in one direction, settling and ramps, all-clear, unusable readings, `millis()` overflow.
+14. **Humidity warning**: T-8s — two-hour delay, noise and gaps, release, earlier threshold in the cold, one message per day, advice texts, `millis()` overflow.
 
 ## Adding New Tests
 

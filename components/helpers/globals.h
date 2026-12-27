@@ -69,11 +69,15 @@
 #include "esphome/components/ventilation_logic/ventilation_logic.h"
 #include "esphome/components/ventilation_logic/hvac_coordinator.h"
 #include "esphome/components/ventilation_logic/room_fusion.h"
+#include "esphome/components/ventilation_logic/co2_boost.h"
 #include "esphome/components/ventilation_logic/nox_boost.h"
 #include "esphome/components/ventilation_logic/auto_status.h"
+#include "esphome/components/ventilation_logic/fan_monitor.h"
+#include "esphome/components/ventilation_logic/humidity_alarm.h"
 #include "esphome/components/ventilation_logic/auto_level.h"
 #include "esphome/components/ventilation_logic/summer_bypass.h"
 #include "esphome/components/ventilation_logic/frost_guard.h"
+#include "esphome/components/ventilation_logic/hrv_efficiency.h"
 
 // --- Constants ---------------------------------------------------------
 // Summer bypass thresholds: ventosync::summer (summer_bypass.h).
@@ -204,6 +208,14 @@ extern esphome::template_::TemplateNumber
     *const auto_override_duration; ///< HA number "Smart-Automatik: Übersteuerung Dauer".
 extern esphome::template_::TemplateSensor
     *const auto_override_remaining; ///< HA sensor "Automatik-Übersteuerung Restzeit" (min).
+/// CO2 intensive ventilation ("CO2-Intensivlüftung", room-wide, ESP-NOW synced):
+/// start value (ppm), target value (ppm), maximum duration (min) and their HA numbers.
+extern esphome::globals::RestoringGlobalsComponent<int> *const co2_boost_start_val;
+extern esphome::globals::RestoringGlobalsComponent<int> *const co2_boost_target_val;
+extern esphome::globals::RestoringGlobalsComponent<int> *const co2_boost_duration_val;
+extern esphome::template_::TemplateNumber *const co2_boost_start;
+extern esphome::template_::TemplateNumber *const co2_boost_target;
+extern esphome::template_::TemplateNumber *const co2_boost_duration;
 extern esphome::globals::GlobalsComponent<float> *const co2_pid_result;
 extern esphome::globals::GlobalsComponent<float> *const humidity_pid_result;
 extern esphome::globals::RestoringGlobalsComponent<float>
@@ -245,6 +257,9 @@ extern esphome::template_::TemplateTextSensor *const espnow_peers_display; ///< 
 
 namespace led_state {
   inline std::string last_master_effect = "__none__";
+  /// Failure of the own sensor / fan: last time without one, first hour over.
+  inline uint32_t device_error_since_ms = 0;
+  inline bool device_error_hour_over = false;
   inline float last_master_brightness = -1.0f;
 }
 /// @}
@@ -407,6 +422,13 @@ namespace nox_state {
   inline uint32_t last_ok_ms = 0;
 }
 
+namespace co2_boost_state {
+  /// Own detector, fed with this device's own CO2 reading (co2_boost.h).
+  inline ventosync::co2_boost::Detector detector;
+  /// Room-wide result applied by the last evaluate_auto_mode().
+  inline bool room_active = false;
+}
+
 namespace auto_status_state {
   /// Snapshot filled by evaluate_auto_mode(), completed live by update_auto_status().
   inline ventosync::auto_status::Inputs last;
@@ -416,6 +438,14 @@ namespace auto_status_state {
   /// (update_air_sensor_fault()); failed_sensor stays nullptr without a board.
   inline ventosync::auto_status::SensorFault sensor_fault;
   inline const char *failed_sensor = nullptr;
+}
+
+namespace climate_alarm_state {
+  /// Temperature / humidity chip of the SGP41 board (SHT45), see climate.h.
+  inline ventosync::auto_status::SensorFault climate_sensor;
+  inline bool climate_sensor_failed = false;
+  /// Humidity warning of this device (climate_alarms.yaml).
+  inline ventosync::humidity_alarm::Detector humidity;
 }
 /// @}
 
@@ -503,6 +533,7 @@ inline float current_smoothed_speed = 0.0f; // Track active slew-rate mapped spe
 inline uint32_t last_slew_update_ms = 0;    // Timestamp of last slew step
 inline float fan_output_speed = 0.0f;       // Signed speed at the motor (+ supply, - extract air)
 inline bool fan_output_ramping = false;     // Motor output still on its way to the wanted speed / direction
+inline ventosync::fan_monitor::Detector fan_monitor_detector;  // Speed monitoring (AxiRev), see update_fan_monitor()
 /// @}
 
 /// @name NTC Stabilization State
@@ -530,7 +561,7 @@ inline esphome::optional<float> filter_ntc_combined(int sensor_idx,
                                                      float ref_temp);
 
 /** @brief Calculates dynamic thermal wait time from cycle duration.
- *  Shared between filter_ntc_combined() and calculate_heat_recovery_efficiency(). */
+ *  Used by filter_ntc_combined(). */
 inline uint32_t calc_ntc_wait_ms(uint32_t cycle_ms);
 
 /** @brief Checks if a MAC matches this device. */
@@ -618,6 +649,8 @@ inline void auto_override_start(int level);
 inline void auto_override_adopt(const esphome::VentilationPacket *pkt);
 /** @brief Ends the level override (mode change). */
 inline void auto_override_clear(const char *reason);
+/** @brief Ends this device's own CO2 intensive ventilation (mode change by the user). */
+inline void co2_boost_abort();
 /** @brief Updates filter wear-out analytics. */
 inline void update_filter_analytics();
 /** @brief Orchestrates a mode transition. */

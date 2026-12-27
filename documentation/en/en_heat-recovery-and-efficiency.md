@@ -81,6 +81,25 @@ $$
  \eta_{WRG} = \frac{\int (\text{T}_{Supply} - \text{T}_{Outside}) dt}{\int (\text{T}_{Room} - \text{T}_{Outside}) dt}
 $$
 
+**How it is measured (since 1.5.1):**
+
+- **Supply air temperature:** indoor NTC, unfiltered every 5 s from the start of the supply air phase. Up to 1.5.0 this value was up to
+  30 s old. At the start of a phase the warm room air of the exhaust phase was still counted and the efficiency was too high.
+- **Outdoor and room temperature:** the filtered NTC values, i.e. with the settling time of 40 % of the phase after a change of direction.
+- **Lag of the sensor:** the NTC follows the air with a delay and reads the cooling supply air too warm. The device removes this
+  error: $\int T_{air}\,dt = \int T_{NTC}\,dt + \tau \cdot (T_{NTC,end} - T_{NTC,start})$. It measures the time constant $\tau$ itself
+  in every exhaust phase, when evenly warm room air passes the sensor (initial value 12.5 s, allowed 3–30 s). There is no settling time
+  for the supply air on purpose: it really is warmest at the start of the phase.
+- **Only complete supply air phases** in heat recovery mode count, with at least 2 K between indoors and outdoors.
+- **Display:** `WRG Effizienz` is the mean of the last 5 supply air phases (a good 10 minutes, also on the device page),
+  `WRG Effizienz (Zyklus)` the value of the last phase. Outside heat recovery both are *unknown*.
+
+Example from a measurement (V-WRG, level 1, 10 °C outdoors): 1.5.0 showed 95–97 % per cycle and at times 100 %, the same readings give
+about 90 % with the new calculation.
+
+**Limit of the measurement:** if the housing and the ceramic warm the indoor NTC as well, the value is still too high. Only a
+reference thermometer in the air stream can tell. The value is good for comparisons, it does not replace a test bench.
+
 **Why this is mathematically superior:**
 If the efficiency was calculated as a simple average of instantaneous point-in-time efficiencies, it would become highly inaccurate and numerically unstable (exploding values) when the temperature difference ($\Delta T$) is very small (e.g., during the transition seasons). By integrating the temperature deltas over time, the calculation remains physically accurate, stable, and provides a true representation of the thermal energy recovered during the cycle.
 
@@ -99,7 +118,7 @@ over the outdoor air in K). The three temperatures make the heat recovery tangib
 |---|---|---|---|
 | 2.0 °C | 18.4 °C | 21.0 °C | ≈ 86 % |
 
-The mean covers the whole phase — at its start the ceramic is still warm, towards the end the supply air gets cooler —
+Since 1.5.1 the mean is corrected for the lag of the sensor. It covers the whole phase — at its start the ceramic is still warm, towards the end the supply air gets cooler —
 so it matches the energy-based efficiency ($\eta \approx (T_{Supply} - T_{Outside}) / (T_{Room} - T_{Outside})$).
 It is only published in heat recovery mode (incl. Smart-Automatik); in *Durchlüften*, *Stoßlüftung* and *Aus* there is
 no recovery and the sensor is *unknown*. A phase longer than one half-cycle (e.g. left over from a mode change) is

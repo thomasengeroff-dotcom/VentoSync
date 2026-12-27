@@ -31,6 +31,9 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | Smart-Automatik: Übersteuerung Dauer | `number.…_smart_automatik_ubersteuerung_dauer` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#übersteuerung-dauer) |
 | Automatik-Übersteuerung Restzeit | `sensor.…_automatik_ubersteuerung_restzeit` | sensor | – | Raum | alle | [Smart-Automatik](smart-automatik.md#automatik-übersteuerung-restzeit) |
 | Smart-Automatik: Sommerkühlung Schwelle | `number.…_smart_automatik_sommerkuhlung_schwelle` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#sommerkühlung-schwelle) |
+| CO2-Intensivlüftung: Startwert | `number.…_co2_intensivluftung_startwert` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
+| CO2-Intensivlüftung: Zielwert | `number.…_co2_intensivluftung_zielwert` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
+| CO2-Intensivlüftung: Höchstdauer | `number.…_co2_intensivluftung_hochstdauer` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
 | Radar Lüfter-Anpassung | `number.…_radar_lufter_anpassung` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#radar-lüfter-anpassung) |
 | Automatik-Status | `sensor.…_automatik_status` | sensor (Text) | – | Gerät | alle | [Automatik-Status](automatik-status.md#automatik-status) |
 | Automatik-Grund | `sensor.…_automatik_grund` | sensor (Text) | – | Gerät | alle | [Automatik-Status](automatik-status.md#automatik-grund) |
@@ -77,6 +80,9 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | SGP41 NOx Index | `sensor.…_sgp41_nox_index` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | SGP41 VOC CO2-Äquivalent | `sensor.…_sgp41_voc_co2_aquivalent` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | VOC-Sensor Störung | `binary_sensor.…_voc_sensor_storung` | binary_sensor | diagnostic | SGP41 | [Sensoren](sensoren.md#störungsanzeige) |
+| Temperatur-/Feuchtesensor Störung | `binary_sensor.…_temperatur_feuchtesensor_storung` | binary_sensor | diagnostic | SGP41 | [Sensoren](sensoren.md#störungsanzeige) |
+| Hohe Luftfeuchtigkeit | `binary_sensor.…_hohe_luftfeuchtigkeit` | binary_sensor | – | mit Klimasensor | [Sensoren](sensoren.md#feuchte-warnung) |
+| Feuchte-Warnung ab | `number.…_feuchte_warnung_ab` | number | config | mit Klimasensor | [Sensoren](sensoren.md#feuchte-warnung) |
 | BMP390 Luftdruck | `sensor.…_bmp390_luftdruck` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | BMP390 Temperatur | `sensor.…_bmp390_temperatur` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | Radar Anwesenheit | `binary_sensor.…_radar_anwesenheit` | binary_sensor | – | Radar | [Radar](radar.md) |
@@ -95,6 +101,8 @@ Alle Sensoren gelten pro Gerät.
 | Filterwechsel Alarm | `binary_sensor.…_filterwechsel_alarm` | binary_sensor | – | Gerät | alle | [Wartung](wartung.md#filterwechsel-alarm) |
 | Filter Betriebstage | `sensor.…_filter_betriebstage` | sensor | diagnostic | Gerät | alle | [Wartung](wartung.md#filter-betriebstage) |
 | Filterwechsel (Reset) | `button.…_filterwechsel_reset` | button | config | Gerät | alle | [Wartung](wartung.md#filterwechsel-reset) |
+| Lüfter Störung | `binary_sensor.…_lufter_storung` | binary_sensor | – | Gerät | alle (nur AxiRev 126) | [Wartung](wartung.md#lüfter-störung) |
+| Lüfter Status | `sensor.…_lufter_status` | sensor | diagnostic | Gerät | alle | [Wartung](wartung.md#lüfter-status) |
 | Maximale LED Helligkeit | `number.…_maximale_led_helligkeit` | number | – | Raum | alle | [Wartung](wartung.md#maximale-led-helligkeit) |
 | Kindersicherung | `switch.…_kindersicherung` | switch | config | Gerät | alle | [Wartung](wartung.md#kindersicherung) |
 | ESP Neustart erzwingen | `button.…_esp_neustart_erzwingen` | button | config | Gerät | alle | [Wartung](wartung.md#esp-neustart-erzwingen) |

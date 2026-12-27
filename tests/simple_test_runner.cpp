@@ -29,13 +29,18 @@
 #include "../components/ventilation_logic/room_fusion.h"
 #include "../components/ventilation_logic/level_override.h"
 #include "../components/ventilation_logic/nox_boost.h"
+#include "../components/ventilation_logic/co2_boost.h"
 #include "../components/ventilation_logic/auto_status.h"
 #include "../components/ventilation_logic/frost_guard.h"
 #include "../components/ventilation_logic/espnow_auth.h"
 #include "../components/ventilation_logic/room_key.h"
 #include "../components/ventilation_logic/auto_level.h"
 #include "../components/ventilation_logic/summer_bypass.h"
+#include "../components/ventilation_logic/event_log.h"
+#include "../components/ventilation_logic/fan_monitor.h"
+#include "../components/ventilation_logic/humidity_alarm.h"
 #include "../components/ventilation_logic/history.h"
+#include "../components/ventilation_logic/hrv_efficiency.h"
 #include "../components/ventilation_logic/fan_profile.h"
 #include "../components/ventilation_logic/room_settings.h"
 #include "../components/ventilation_group/ventilation_packet.h"
@@ -55,28 +60,134 @@
     return false;                                                              \
   }
 
+/// Runs heat recovery with 70 s per direction and a reading every 5 s.
+/// ntc(second of the 140 s cycle, supply phase first) = indoor NTC [°C].
+template<typename Ntc>
+int run_heat_recovery(ventosync::hrv::Calculator &calc, uint32_t &now, int cycles, Ntc ntc,
+                      float room = 21.75f, float outside = 10.0f, float flow = 17.0f) {
+  int results = 0;
+  for (int second = 0; second < cycles * 140; second += 5, now += 5000) {
+    ventosync::hrv::Sample s;
+    s.now_ms = now;
+    s.supply = second % 140 < 70;
+    s.heat_recovery = true;
+    s.phase_ms = 70000;
+    s.t_indoor_ntc = ntc(second % 140);
+    s.t_room = room;
+    s.t_outside = outside;
+    s.flow_m3h = flow;
+    results += calc.update(s);
+  }
+  return results;
+}
+
+// T-1: Heat recovery efficiency (hrv_efficiency.h)
 bool test_heat_recovery() {
-  // T_in=20, T_out=0, T_supply=16 -> Eff = (16-0)/(20-0) = 80%
-  float eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, 16.0f, 0.0f);
-  TEST_ASSERT(std::abs(eff - 80.0f) < 0.1f);
+  using namespace ventosync::hrv;
+  const auto near = [](float a, float b, float tol) { return std::abs(a - b) <= tol; };
 
-  // ΔT < 1 °C → 0 (Division-by-zero-Schutz)
-  eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, 16.0f, 20.0f);
-  TEST_ASSERT(eff == 0.0f);
+  // Area method: the window ends before the curve has settled.
+  for (const float tau : {5.0f, 12.5f, 25.0f}) {
+    const float rest = std::exp(-60.0f / tau);
+    const float area = tau * (1.0f - rest) - 60.0f * rest;
+    TEST_ASSERT(near(settling_time_constant(area, 1.0f - rest, 60.0f), tau, 0.2f));
+  }
 
-  // Ergebnis > 100 % (Sensor-Rauschen) → auf 100 % gekappt (Changelog:
-  // Clamping)
-  eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, 25.0f, 0.0f);
-  TEST_ASSERT(eff == 100.0f);
+  // Readings of a V-WRG at level 1 (2026-12-27, 10 °C outdoors, 21.75 °C room).
+  // Uncorrected they give 92.8 %, 1.5.0 showed 95 to 97 % and up to 100 % live.
+  static constexpr float MEASURED[] = {21.83f, 21.50f, 21.17f, 20.91f, 20.63f, 20.44f, 20.20f,
+                                       20.11f, 20.92f, 21.40f, 21.60f, 21.68f, 21.74f, 21.76f};
+  const auto measured = [](int second) {  // readings at 3, 13, ... 133 s
+    const float x = (static_cast<float>(second) + 137.0f) / 10.0f;
+    const int i = static_cast<int>(x);
+    const float f = x - static_cast<float>(i);
+    return MEASURED[i % 14] * (1.0f - f) + MEASURED[(i + 1) % 14] * f;
+  };
+  uint32_t now = UINT32_MAX - 200000u;  // millis() wraps during the run
+  {
+    Calculator calc;
+    TEST_ASSERT(std::isnan(calc.values().mean_pct));
+    TEST_ASSERT(run_heat_recovery(calc, now, 10, measured) == 10);
+    TEST_ASSERT(near(calc.values().phase_pct, 90.0f, 1.0f));
+    TEST_ASSERT(near(calc.values().mean_pct, 90.0f, 1.0f));
+    TEST_ASSERT(near(calc.values().supply_temp, 20.6f, 0.15f));
+    // 12.5 s; joining the few readings by straight lines makes it a bit longer.
+    TEST_ASSERT(near(calc.ntc_lag_s(), 12.5f, 3.0f));
 
-  // Negativer Wert → 0 % gekappt
-  eff =
-      VentilationLogic::calculate_heat_recovery_efficiency(20.0f, -5.0f, 0.0f);
-  TEST_ASSERT(eff == 0.0f);
+    // Leaving heat recovery clears the values once.
+    Sample off;
+    off.now_ms = now;
+    TEST_ASSERT(calc.update(off));
+    TEST_ASSERT(std::isnan(calc.values().mean_pct) && std::isnan(calc.values().supply_temp));
+    TEST_ASSERT(!calc.update(off));
+  }
 
+  // Known air temperature behind a lagging NTC: the supply air cools down from
+  // 95 % to 75 % within the phase (mean 85 %), also with heat outdoors.
+  for (const float outside : {0.0f, 35.0f}) {
+    for (const float lag : {5.0f, 12.5f, 20.0f}) {
+      Calculator calc;
+      const float room = 21.0f;
+      float ntc = room;
+      const auto lagging = [&](int second) {
+        const float reading = ntc;
+        for (int i = 0; i < 50; i++) {
+          const float t = static_cast<float>(second) + static_cast<float>(i) * 0.1f;
+          const float air = t < 70.0f ? outside + (0.95f - 0.20f * t / 70.0f) * (room - outside) : room;
+          ntc += (air - ntc) * 0.1f / lag;
+        }
+        return reading;
+      };
+      run_heat_recovery(calc, now, 30, lagging, room, outside);
+      TEST_ASSERT(near(calc.ntc_lag_s(), lag, 1.0f));
+      TEST_ASSERT(near(calc.values().mean_pct, 85.0f, 1.0f));
+      // Energy of the evaluated 65 s: rho * cp * V * dT * t
+      const float wh = 1.2f * 1005.0f * 17.0f / 3600.0f * 0.85f * (room - outside) * 65.0f / 3600.0f;
+      TEST_ASSERT(near(calc.values().energy_wh, wh, std::abs(wh) * 0.03f));
+    }
+  }
+
+  {  // The mean covers the last phases, the phase value only the last one.
+    Calculator calc;
+    const auto constant = [](float pct) { return [=](int) { return 20.0f * pct / 100.0f; }; };
+    run_heat_recovery(calc, now, 6, constant(60.0f), 20.0f, 0.0f);
+    run_heat_recovery(calc, now, 1, constant(80.0f), 20.0f, 0.0f);
+    TEST_ASSERT(near(calc.values().phase_pct, 80.0f, 0.1f));
+    TEST_ASSERT(near(calc.values().mean_pct, 64.0f, 0.1f));
+
+    // Implausible phase: supply temperature yes, efficiency no, the mean stays.
+    run_heat_recovery(calc, now, 1, constant(130.0f), 20.0f, 0.0f);
+    TEST_ASSERT(std::isnan(calc.values().phase_pct) && near(calc.values().mean_pct, 64.0f, 0.1f));
+    TEST_ASSERT(near(calc.values().supply_temp, 26.0f, 0.1f));
+
+    // Less than 2 K between indoors and outdoors: no efficiency, no old mean.
+    run_heat_recovery(calc, now, 1, constant(95.0f), 20.0f, 18.5f);
+    TEST_ASSERT(std::isnan(calc.values().phase_pct) && std::isnan(calc.values().mean_pct));
+    TEST_ASSERT(near(calc.values().supply_temp, 19.0f, 0.1f));
+
+    // A missing sensor clears the values.
+    run_heat_recovery(calc, now, 1, constant(80.0f), 20.0f, 0.0f);
+    TEST_ASSERT(near(calc.values().mean_pct, 80.0f, 0.1f));
+    TEST_ASSERT(run_heat_recovery(calc, now, 1, constant(80.0f), 20.0f, NAN) == 1);
+    TEST_ASSERT(std::isnan(calc.values().mean_pct) && std::isnan(calc.values().supply_temp));
+  }
+
+  {  // Phases with a gap or entered halfway are dropped.
+    Calculator calc;
+    int results = 0;
+    const auto phase = [&](int from, int to, int skip_from, int skip_to) {
+      for (int second = from; second <= to; second += 5, now += 5000) {
+        if (second >= skip_from && second < skip_to) continue;
+        results += calc.update({now, second < 70, true, 70000, 16.0f, 20.0f, 0.0f, 17.0f});
+      }
+    };
+    phase(40, 70, 0, 0);
+    TEST_ASSERT(results == 0);
+    phase(0, 70, 20, 45);
+    TEST_ASSERT(results == 0);
+    phase(0, 70, 0, 0);
+    TEST_ASSERT(results == 1 && near(calc.values().phase_pct, 80.0f, 0.1f));
+  }
   return true;
 }
 
@@ -2118,6 +2229,9 @@ static esphome::VentilationPacket valid_packet() {
   pkt.vacation_preset_mode_index = 3; // Stoßlüftung
   pkt.vacation_preset_level = 1;
   pkt.summer_cooling_threshold = 22;
+  pkt.co2_boost_start = 1200;
+  pkt.co2_boost_target = 800;
+  pkt.co2_boost_duration_min = 60;
   return pkt;
 }
 
@@ -2171,6 +2285,12 @@ bool test_packet_parse() {
       {"vacation_preset_level", [](esphome::VentilationPacket &p) { p.vacation_preset_level = 11; }},
       {"summer_cooling_threshold", [](esphome::VentilationPacket &p) { p.summer_cooling_threshold = 17; }},
       {"summer_cooling_threshold", [](esphome::VentilationPacket &p) { p.summer_cooling_threshold = 31; }},
+      {"co2_boost_start", [](esphome::VentilationPacket &p) { p.co2_boost_start = 999; }},
+      {"co2_boost_start", [](esphome::VentilationPacket &p) { p.co2_boost_start = 2001; }},
+      {"co2_boost_target", [](esphome::VentilationPacket &p) { p.co2_boost_target = 599; }},
+      {"co2_boost_target", [](esphome::VentilationPacket &p) { p.co2_boost_target = 951; }},
+      {"co2_boost_duration_min", [](esphome::VentilationPacket &p) { p.co2_boost_duration_min = 29; }},
+      {"co2_boost_duration_min", [](esphome::VentilationPacket &p) { p.co2_boost_duration_min = 121; }},
       {"vent_swapped", [](esphome::VentilationPacket &p) { p.vent_swapped = 2; }},
       {"vent_direction_elapsed_s", [](esphome::VentilationPacket &p) { p.vent_direction_elapsed_s = 3601; }},
       {"vent_swap_interval_min", [](esphome::VentilationPacket &p) { p.vent_swap_interval_min = 61; }},
@@ -2228,7 +2348,10 @@ bool test_peer_state_from_packet() {
   TEST_ASSERT(peer.last_seen_ms == 12345u && peer.device_id == 3 && peer.fan_intensity == 6);
   TEST_ASSERT(peer.current_mode_index == 0);
   TEST_ASSERT(peer.room_co2 == 850.0f);
-  TEST_ASSERT(peer.window_open && peer.nox_active);
+  TEST_ASSERT(peer.window_open && peer.nox_active && !peer.co2_boost);
+  pkt.room_flags2 = esphome::ROOM_FLAG2_CO2_BOOST;
+  ventosync::packet::update_peer_state(peer, pkt, mac, 12345u);
+  TEST_ASSERT(peer.co2_boost && peer.nox_active);
   TEST_ASSERT(!peer.hvac_ac_active && !peer.presence && !peer.nox_strong && !peer.phase_b);
   TEST_ASSERT(peer.vacation_pre_mode_index == 0xFF);
 
@@ -2477,6 +2600,262 @@ bool test_dashboard_history() {
 }
 
 // ============================================================
+// T-8q: Dashboard event log (event_log.h)
+// ============================================================
+bool test_event_log() {
+  namespace e = ventosync::events;
+  using ventosync::auto_status::Reason;
+  auto reason = [](Reason r) { return static_cast<int>(r); };
+
+  // Keys: every reason can be found again, unknown ones are ignored
+  for (int r = 0; r <= reason(Reason::BASE); r++) {
+    TEST_ASSERT(e::reason_from_key(ventosync::auto_status::reason_key(static_cast<Reason>(r))) == r);
+  }
+  TEST_ASSERT(e::reason_from_key("") == -1);
+  TEST_ASSERT(e::reason_from_key("irgendwas") == -1);
+
+  e::Log log;
+  e::Watcher w;
+  e::Inputs in;
+  std::string json;
+  log.append_json(json, 3);
+  TEST_ASSERT(json == "{\"now_s\":3,\"total\":0,\"events\":[]}");
+
+  // The state after the boot is taken over silently
+  w.update(in, 1, log);  // nothing known yet
+  in.mode = 0;
+  in.reason = reason(Reason::BASE);
+  in.window = in.vacation = in.filter = in.fan = 0;
+  in.wifi = 1;
+  w.update(in, 2, log);
+  TEST_ASSERT(log.size() == 1);
+  TEST_ASSERT(log.at(0).kind == e::Kind::BOOT && log.at(0).t_s == 0);
+
+  // CO2 demand: logged after 30 s with level and room value; a short flip is not
+  in.reason = reason(Reason::HUMIDITY);
+  w.update(in, 10, log);
+  in.reason = reason(Reason::CO2);
+  in.level = 5;
+  in.co2 = 1149.6f;
+  w.update(in, 20, log);
+  w.update(in, 49, log);
+  TEST_ASSERT(log.size() == 1);
+  w.update(in, 50, log);
+  w.update(in, 51, log);
+  TEST_ASSERT(log.size() == 2);
+  TEST_ASSERT(log.at(1).kind == e::Kind::REASON && log.at(1).value == reason(Reason::CO2));
+  TEST_ASSERT(log.at(1).measured == 1150 && log.at(1).level == 5);
+
+  // Mode button clicked through: only the mode it stays in
+  in.mode = 1;
+  w.update(in, 60, log);
+  in.mode = 2;
+  w.update(in, 63, log);
+  in.reason = reason(Reason::MANUAL);  // told by the mode already
+  w.update(in, 68, log);
+  w.update(in, 120, log);
+  TEST_ASSERT(log.size() == 3);
+  TEST_ASSERT(log.at(2).kind == e::Kind::MODE && log.at(2).value == 2);
+
+  // Humidity value; without a value none is reported
+  in.reason = reason(Reason::EMERGENCY_HUMIDITY);
+  in.humidity = NAN;
+  w.update(in, 130, log);
+  w.update(in, 160, log);
+  TEST_ASSERT(log.at(3).measured == e::NO_VALUE);
+  in.reason = reason(Reason::HUMIDITY);
+  in.humidity = 64.4f;
+  w.update(in, 170, log);
+  w.update(in, 200, log);
+  TEST_ASSERT(log.at(4).measured == 64);
+  in.reason = reason(Reason::BASE);  // the CO2 value would explain nothing
+  w.update(in, 210, log);
+  w.update(in, 240, log);
+  TEST_ASSERT(log.at(5).measured == e::NO_VALUE);
+
+  // Unknown values change nothing; Wi-Fi waits 30 s
+  in.window = 1;
+  in.mode = -1;
+  in.wifi = 0;
+  w.update(in, 300, log);
+  w.update(in, 305, log);
+  TEST_ASSERT(log.size() == 7 && log.at(6).kind == e::Kind::WINDOW && log.at(6).value == 1);
+  in.wifi = 1;
+  w.update(in, 320, log);
+  w.update(in, 400, log);
+  TEST_ASSERT(log.size() == 7);
+
+  // Devices of the room
+  in.peers = (1u << 2) | (1u << 25);
+  w.update(in, 401, log);
+  in.peers = 1u << 25;
+  w.update(in, 402, log);
+  TEST_ASSERT(log.size() == 10);
+  TEST_ASSERT(log.at(7).value == 2 && log.at(8).value == 25 && log.at(9).value == -2);
+
+  json.clear();
+  log.append_json(json, 500);
+  TEST_ASSERT(json.rfind("{\"now_s\":500,\"total\":10,\"events\":[{\"t\":0,\"k\":\"boot\",\"v\":0},", 0) == 0);
+  TEST_ASSERT(json.find("{\"t\":50,\"k\":\"reason\",\"v\":\"co2\",\"l\":5,\"m\":1150},") != std::string::npos);
+  TEST_ASSERT(json.find("{\"t\":240,\"k\":\"reason\",\"v\":\"grundlueftung\",\"l\":5},") != std::string::npos);
+  TEST_ASSERT(json.find("{\"t\":402,\"k\":\"peer\",\"v\":-2}]}") != std::string::npos);
+
+  // Fan fault and all-clear
+  e::Log fan_log;
+  for (const int fault : {1, 0}) {
+    in.fan = fault;
+    w.update(in, 510 + 10u * static_cast<uint32_t>(1 - fault), fan_log);
+    w.update(in, 516 + 10u * static_cast<uint32_t>(1 - fault), fan_log);
+  }
+  json.clear();
+  fan_log.append_json(json, 600);
+  TEST_ASSERT(json.find("{\"t\":516,\"k\":\"fan\",\"v\":1},{\"t\":526,\"k\":\"fan\",\"v\":0}") != std::string::npos);
+
+  // Ring: the oldest entries are dropped, the total keeps counting
+  for (uint32_t i = 0; i < e::CAPACITY; i++) log.add({1000 + i, e::Kind::MODE, 0, 1, e::NO_VALUE});
+  TEST_ASSERT(log.size() == e::CAPACITY && log.total() == e::CAPACITY + 10);
+  TEST_ASSERT(log.at(0).t_s == 1000 && log.at(e::CAPACITY - 1).t_s == 1000 + e::CAPACITY - 1);
+  return true;
+}
+
+// ============================================================
+// T-8s: Humidity warning (humidity_alarm.h)
+// ---------------------------------------------------------
+bool test_humidity_alarm() {
+  using namespace ventosync::humidity_alarm;
+  constexpr uint32_t STEP = 10000u;
+  // Starts close to the millis() wrap
+  uint32_t now = 0xFFFFFFFFu - 30u * 60u * 1000u;
+  Detector d;
+  auto run = [&](float rh, float t_out, uint32_t minutes) {
+    for (uint32_t i = 0; i < minutes * 6u; i++) d.update(rh, t_out, 70.0f, now += STEP);
+    return d.active();
+  };
+  TEST_ASSERT(!run(90.0f, 15.0f, 119));   // shorter than two hours
+  TEST_ASSERT(!run(60.0f, 15.0f, 1));     // starts over
+  TEST_ASSERT(!run(71.0f, 15.0f, 60));
+  TEST_ASSERT(!run(69.5f, 15.0f, 5));     // noise does not start over
+  TEST_ASSERT(!run(NAN, 15.0f, 4));       // nor a short gap
+  TEST_ASSERT(run(71.0f, 15.0f, 53));
+  TEST_ASSERT(std::abs(d.limit() - 70.0f) < 0.01f);
+  TEST_ASSERT(d.take_start_message(now));
+  TEST_ASSERT(run(67.5f, 15.0f, 60));
+  TEST_ASSERT(run(NAN, NAN, 60));         // failed sensor: no all-clear
+  TEST_ASSERT(!run(67.0f, 15.0f, 1));
+  TEST_ASSERT(d.take_end_message());
+  // A long gap starts over
+  TEST_ASSERT(!run(75.0f, 15.0f, 100));
+  TEST_ASSERT(!run(NAN, 15.0f, 10));
+  TEST_ASSERT(!run(75.0f, 15.0f, 100));
+  TEST_ASSERT(run(75.0f, 15.0f, 21));
+  TEST_ASSERT(!d.take_start_message(now));  // one message per day
+  TEST_ASSERT(!run(50.0f, 15.0f, 1));
+  TEST_ASSERT(!d.take_end_message());       // and no all-clear for a silent one
+  // Cold: 5 points earlier, with hysteresis, kept while the temperature is unknown
+  TEST_ASSERT(!run(66.0f, 5.5f, 150));
+  TEST_ASSERT(run(66.0f, 4.0f, 121));
+  TEST_ASSERT(std::abs(d.limit() - 65.0f) < 0.01f);
+  TEST_ASSERT(run(66.0f, 5.5f, 1));
+  TEST_ASSERT(run(66.0f, NAN, 60));
+  TEST_ASSERT(!run(66.0f, 7.0f, 1));        // milder: 70 % again
+  run(50.0f, 7.0f, 24u * 60u);
+  TEST_ASSERT(run(80.0f, 7.0f, 121));
+  TEST_ASSERT(d.take_start_message(now));   // the next day
+
+  auto has = [](const std::string &t, const char *part) { return t.find(part) != std::string::npos; };
+  TEST_ASSERT(compare_outdoor(10.0f, 6.0f) == Outdoor::DRIER && compare_outdoor(10.0f, 11.0f) == Outdoor::WETTER);
+  TEST_ASSERT(compare_outdoor(10.0f, NAN) == Outdoor::UNKNOWN && compare_outdoor(NAN, 6.0f) == Outdoor::UNKNOWN);
+  TEST_ASSERT(message(74.0f, 70.0f, Outdoor::UNKNOWN, true) == "seit 2 Stunden über 70 % (jetzt 74 %).");
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::DRIER, false), "Smart-Automatik einschalten"));
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::DRIER, true), "Max. Stufe"));
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::WETTER, false), "Entfeuchter"));
+  TEST_ASSERT(clamp_threshold(10.0f) == 60.0f && clamp_threshold(99.0f) == 85.0f && clamp_threshold(NAN) == 70.0f);
+  return true;
+}
+
+// ============================================================
+// T-8r: Fan speed monitoring (fan_monitor.h)
+// ============================================================
+bool test_fan_monitor() {
+  using namespace ventosync::fan_monitor;
+  uint32_t now = 0xFFFFF000u;  // wraps during the test
+  Detector d;
+  // Feeds `seconds` of one command; returns the seconds until the fault changed (0 = no change).
+  auto run = [&](Detector &det, float target, float rpm, int seconds) {
+    const Fault before = det.fault();
+    int changed = 0;
+    for (int s = 1; s <= seconds; s++) {
+      now += 1000;
+      if (det.update(target, rpm, now) != before && changed == 0) changed = s;
+    }
+    return changed;
+  };
+  // Heat recovery: 50 s per direction with 5 s of ramp at both ends
+  auto cycles = [&](Detector &det, float supply_rpm, float extract_rpm, int count) {
+    const Fault before = det.fault();
+    int changed = 0, s = 0;
+    for (int half = 0; half < 2 * count; half++) {
+      const float sign = half % 2 == 0 ? 1.0f : -1.0f, rpm = half % 2 == 0 ? supply_rpm : extract_rpm;
+      for (int i = 0; i < 50; i++) {
+        const float ramp = std::min({1.0f, static_cast<float>(i) / 5.0f, static_cast<float>(50 - i) / 5.0f});
+        now += 1000;
+        s++;
+        if (det.update(sign * 893.0f * ramp, rpm, now) != before && changed == 0) changed = s;
+      }
+    }
+    return changed;
+  };
+
+  // Normal operation, tolerance at level 1, stop
+  TEST_ASSERT(cycles(d, 890, 880, 20) == 0);
+  TEST_ASSERT(run(d, 893, 640, 1000) == 0);
+  TEST_ASSERT(run(d, 0, 0, 1000) == 0);
+  TEST_ASSERT(status_text(d, true) == "In Ordnung");
+  TEST_ASSERT(status_text(d, false) == "Nicht überwacht (Lüfter ohne Drehzahlsignal)");
+
+  // Standstill in a steady direction: 60 s after settling; kept while the fan is off
+  int s = run(d, 893, 0, 120);
+  TEST_ASSERT(s >= 65 && s <= 75);
+  TEST_ASSERT(d.fault() == Fault::STALLED);
+  TEST_ASSERT(status_text(d, true) == "Steht still oder kein Drehzahlsignal");
+  TEST_ASSERT(run(d, 0, 0, 600) == 0);
+  // All-clear after two minutes at speed
+  s = run(d, 893, 890, 200);
+  TEST_ASSERT(s >= 120 && s <= 135);
+  TEST_ASSERT(d.fault() == Fault::NONE);
+
+  // Standstill in heat recovery: found within three minutes
+  s = cycles(d, 0, 0, 5);
+  TEST_ASSERT(s > 60 && s <= 180);
+  // Unusable readings neither confirm nor clear
+  TEST_ASSERT(run(d, 893, NAN, 1000) == 0);
+  TEST_ASSERT(cycles(d, 890, 890, 10) > 0);
+
+  // Fails in one direction only: found, and does not flap
+  s = cycles(d, 890, 0, 6);
+  TEST_ASSERT(s > 0 && d.fault() == Fault::STALLED);
+  TEST_ASSERT(cycles(d, 890, 0, 20) == 0);
+
+  // Too slow: after three judged minutes, then stalled for good
+  Detector slow;
+  s = run(slow, -2310, 1000, 400);
+  TEST_ASSERT(s >= 180 && s <= 200);
+  TEST_ASSERT(slow.fault() == Fault::SLOW);
+  TEST_ASSERT(status_text(slow, true) == "Zu langsam: 1000 statt 2310 U/min");
+  TEST_ASSERT(run(slow, -2310, 100, 70) > 0 && slow.fault() == Fault::STALLED);
+
+  // A short standstill (the fan restarts itself) and a blocked main loop are no fault
+  Detector brief;
+  TEST_ASSERT(run(brief, 893, 890, 30) == 0);
+  TEST_ASSERT(run(brief, 893, 0, 50) == 0);
+  TEST_ASSERT(run(brief, 893, 890, 5) == 0);
+  TEST_ASSERT(run(brief, 893, 0, 50) == 0);
+  now += 600000;
+  TEST_ASSERT(brief.update(893, 0, now) == Fault::NONE);
+  return true;
+}
+
+// ============================================================
 // T-8g: Level taken over from a peer's state packet (vacation mode)
 // ============================================================
 bool test_level_to_adopt() {
@@ -2695,6 +3074,7 @@ bool test_room_settings() {
 
   // Room-wide keys (dashboard RAUMWEIT badge via /meta)
   TEST_ASSERT(rs::is_room_wide("auto_co2_threshold"));
+  TEST_ASSERT(rs::is_room_wide("co2_boost_start") && rs::is_room_wide("co2_boost_target"));
   TEST_ASSERT(rs::is_room_wide("hvac_enabled"));
   TEST_ASSERT(rs::is_room_wide("luefter_modus"));
   TEST_ASSERT(!rs::is_room_wide("peer_check"));  // per device (badge was wrong up to 1.1.5)
@@ -2867,6 +3247,143 @@ bool test_frost_protection() {
 }
 
 // ============================================================
+// T-8o: CO2 intensive ventilation (co2_boost.h) and its status text
+// ============================================================
+bool test_co2_boost() {
+  namespace cb = ventosync::co2_boost;
+  constexpr uint32_t MIN = 60000u;
+
+  TEST_ASSERT(cb::is_high_level(5, 2, 7) && !cb::is_high_level(4, 2, 7));
+  TEST_ASSERT(cb::is_high_level(6, 1, 10) && !cb::is_high_level(5, 1, 10));
+
+  const uint32_t t0 = UINT32_MAX - 20 * MIN;  // millis() wraps during the test
+  const auto base = [&](float co2 = 1300.0f) {
+    cb::Inputs in;
+    in.now_ms = t0;
+    in.automatic = in.high_level = true;
+    in.co2_ppm = co2;
+    return in;
+  };
+  const auto started = [&](cb::Detector &d) {
+    cb::Inputs in = base();
+    d.update(in);
+    in.now_ms = t0 + cb::START_DELAY_MS;
+    return d.update(in) == cb::Event::STARTED && d.active();
+  };
+
+  // 1. Starts after 15 min, not earlier; noise around the start value does not reset the delay
+  {
+    cb::Detector d;
+    cb::Inputs in = base();
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.now_ms = t0 + 5 * MIN;
+    in.co2_ppm = 1155.0f;
+    d.update(in);
+    in.now_ms = t0 + cb::START_DELAY_MS;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);  // delay over, but below the start value
+    in.co2_ppm = 1200.0f;
+    TEST_ASSERT(d.update(in) == cb::Event::STARTED);
+  }
+  // 2. Everything that prevents a start also restarts the delay
+  void (*const blockers[])(cb::Inputs &) = {
+      [](cb::Inputs &i) { i.co2_ppm = 1140.0f; },
+      [](cb::Inputs &i) { i.co2_ppm = NAN; },
+      [](cb::Inputs &i) { i.high_level = false; },
+      [](cb::Inputs &i) { i.automatic = false; },
+      [](cb::Inputs &i) { i.level_override = true; },
+      [](cb::Inputs &i) { i.heat_recovery_locked = true; },
+      [](cb::Inputs &i) { i.window_paused = true; },
+  };
+  for (const auto block : blockers) {
+    cb::Detector d;
+    d.update(base());
+    cb::Inputs in = base();
+    in.now_ms = t0 + 10 * MIN;
+    block(in);
+    d.update(in);
+    in = base();
+    in.now_ms = t0 + 16 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.now_ms = t0 + 31 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::STARTED);
+  }
+  // 3. Ends: reason, and whether the 30 min pause follows
+  struct End { cb::Event event; bool pause; void (*change)(cb::Inputs &); };
+  const End ends[] = {
+      {cb::Event::TARGET_REACHED, false, [](cb::Inputs &i) { i.co2_ppm = 800.0f; }},
+      {cb::Event::AC, false, [](cb::Inputs &i) { i.heat_recovery_locked = true; }},
+      {cb::Event::SENSOR_LOST, false, [](cb::Inputs &i) { i.co2_ppm = NAN; }},
+      {cb::Event::USER, true, [](cb::Inputs &i) { i.level_override = true; }},
+      {cb::Event::USER, true, [](cb::Inputs &i) { i.automatic = false; }},
+      {cb::Event::MAX_DURATION, true, [](cb::Inputs &i) { i.now_ms += 60 * MIN; }},
+  };
+  for (const End &e : ends) {
+    cb::Detector d;
+    TEST_ASSERT(started(d));
+    cb::Inputs in = base(801.0f);
+    in.now_ms = t0 + 16 * MIN;
+    in.high_level = false;     // neither the level nor the window end it
+    in.window_paused = true;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE && d.active());
+    e.change(in);
+    TEST_ASSERT(d.update(in) == e.event && !d.active());
+    TEST_ASSERT(std::string(cb::event_label(e.event)).rfind("beendet", 0) == 0);
+    const uint32_t end = in.now_ms;
+    in = base();
+    in.now_ms = end;
+    d.update(in);
+    in.now_ms = end + 16 * MIN;
+    TEST_ASSERT((d.update(in) == cb::Event::STARTED) != e.pause);
+    in.now_ms = end + cb::PAUSE_MS;
+    d.update(in);
+    TEST_ASSERT(d.active());
+  }
+  // 4. Mode change
+  {
+    cb::Detector d;
+    TEST_ASSERT(!d.abort(t0));
+    TEST_ASSERT(started(d));
+    TEST_ASSERT(d.abort(t0 + 16 * MIN) && !d.active());
+  }
+  // 5. A second sensor waits for the pause after the boost of a peer
+  {
+    cb::Detector d;
+    cb::Inputs in = base();
+    d.update(in);
+    in.peer_active = true;
+    in.now_ms = t0 + 20 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.peer_active = false;
+    in.now_ms = t0 + 30 * MIN;
+    d.update(in);
+    in.now_ms = t0 + 59 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::NONE);
+    in.now_ms = t0 + 60 * MIN;
+    TEST_ASSERT(d.update(in) == cb::Event::STARTED);
+  }
+  TEST_ASSERT(std::string(cb::event_label(cb::Event::STARTED)) == "gestartet");
+  TEST_ASSERT(std::string(cb::event_label(cb::Event::NONE)) == "keine Änderung");
+
+  // 6. Automatik-Status
+  using namespace ventosync::auto_status;
+  Inputs i;
+  i.auto_mode = i.co2_boost = true;
+  i.co2_boost_target = 800;
+  i.level = 7;
+  TEST_ASSERT(describe(i).text == "CO2-Intensivlüftung (Ziel 800) → Stufe 7");
+  i.room_co2 = 1250;
+  i.demand = 0.3f;
+  TEST_ASSERT(describe(i).text == "CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7");
+  TEST_ASSERT(std::string(reason_key(describe(i).reason)) == "co2_intensivlueftung");
+  i.frost_vent_swap_min = 15;
+  TEST_ASSERT(describe(i).text ==
+              "CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7 · Frostschutz: Richtungswechsel alle 15 min");
+  i.nox_active = true;
+  TEST_ASSERT(describe(i).reason == Reason::NOX);
+  return true;
+}
+
+// ============================================================
 bool test_auto_level_decide() {
   namespace al = ventosync::auto_level;
   const uint8_t ECO = esphome::MODE_ECO_RECOVERY;
@@ -2898,6 +3415,16 @@ bool test_auto_level_decide() {
     in.nox_active = true;
     const al::Decision d = al::decide(in, ramp);
     TEST_ASSERT(!d.hold && d.demand == 1.0f && d.target_level == 5);  // ramp ±1
+  }
+  // CO2 intensive ventilation: maximum level, also without demand data
+  for (const float demand : {NAN, 0.0f}) {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = demand;
+    in.co2_boost = true;
+    in.current_level = 7;
+    const al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(!d.hold && d.target_level == 7);
   }
   // Demand mapping inside the user's window, ramped
   {
@@ -3065,6 +3592,19 @@ int main() {
     all_passed = false;
   }
 
+  if (test_fan_monitor()) {
+    std::cout << "[PASS] Fan Speed Monitoring" << std::endl;
+  } else {
+    std::cout << "[FAIL] Fan Speed Monitoring" << std::endl;
+    all_passed = false;
+  }
+  if (test_humidity_alarm()) {
+    std::cout << "[PASS] Humidity Warning" << std::endl;
+  } else {
+    std::cout << "[FAIL] Humidity Warning" << std::endl;
+    all_passed = false;
+  }
+
   std::cout << "Running VentilationStateMachine Tests..." << std::endl;
   if (test_mode_off()) {
     std::cout << "[PASS] Mode OFF" << std::endl;
@@ -3183,6 +3723,8 @@ int main() {
     {"T-8l: Smart-Automatik level decision chain", test_auto_level_decide},
     {"T-8m: ESP-NOW room key (derivation, length, NVS record)", test_room_key},
     {"T-8n: Frost protection (stages, direction swap, short burst)", test_frost_protection},
+    {"T-8o: CO2 intensive ventilation (start, ends, pause, status)", test_co2_boost},
+    {"T-8q: Dashboard event log (debounce, values, ring buffer)", test_event_log},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {

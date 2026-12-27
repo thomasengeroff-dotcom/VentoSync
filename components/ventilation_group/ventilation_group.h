@@ -176,6 +176,9 @@ public:
   /// ROOM_FLAG_NOX_ACTIVE / ROOM_FLAG_NOX_STRONG; set by auto_mode.h. Never fused.
   bool nox_local_active = false;
   bool nox_local_strong = false;
+  /// CO2 intensive ventilation decided by THIS device's own sensor
+  /// (co2_boost.h). Broadcast as ROOM_FLAG2_CO2_BOOST; set by auto_mode.h. Never fused.
+  bool co2_boost_local = false;
 
   /// Room-wide Smart-Automatik level override (Level button in
   /// Smart-Automatik). Shared in every packet; adopted in network_sync.h.
@@ -235,6 +238,9 @@ public:
   esphome::globals::RestoringGlobalsComponent<bool> *hvac_enabled_global_{nullptr};
   esphome::globals::RestoringGlobalsComponent<bool> *nox_boost_enabled_global_{nullptr};
   esphome::globals::RestoringGlobalsComponent<int> *auto_override_duration_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *co2_boost_start_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *co2_boost_target_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *co2_boost_duration_global_{nullptr};
 #ifdef USE_TEXT
   text::Text *device_name_text_{nullptr}; ///< HA text "Gerätename" (sent to the peers, v16).
 #endif
@@ -282,6 +288,12 @@ public:
   void set_nox_boost_enabled_global(esphome::globals::RestoringGlobalsComponent<bool> *g) { nox_boost_enabled_global_ = g; }
   /** @brief Sets the level override duration reference (room-wide setting, minutes). */
   void set_auto_override_duration_global(esphome::globals::RestoringGlobalsComponent<int> *g) { auto_override_duration_global_ = g; }
+  /** @brief Sets the CO2 intensive ventilation start value (ppm) reference (room-wide setting). */
+  void set_co2_boost_start_global(esphome::globals::RestoringGlobalsComponent<int> *g) { co2_boost_start_global_ = g; }
+  /** @brief Sets the CO2 intensive ventilation target value (ppm) reference (room-wide setting). */
+  void set_co2_boost_target_global(esphome::globals::RestoringGlobalsComponent<int> *g) { co2_boost_target_global_ = g; }
+  /** @brief Sets the CO2 intensive ventilation maximum duration (min) reference (room-wide setting). */
+  void set_co2_boost_duration_global(esphome::globals::RestoringGlobalsComponent<int> *g) { co2_boost_duration_global_ = g; }
 #ifdef USE_TEXT
   /** @brief Sets the device name text entity ("Gerätename", shown on the peers' dashboards). */
   void set_device_name_text(text::Text *t) { device_name_text_ = t; }
@@ -938,6 +950,19 @@ public:
         summer_cooling_threshold_global_ != nullptr ? summer_cooling_threshold_global_->value()
                                                     : static_cast<int>(ventosync::summer::DEFAULT_THRESHOLD_C),
         ventosync::summer::THRESHOLD_MIN_C, ventosync::summer::THRESHOLD_MAX_C));
+
+    // CO2 intensive ventilation: room-wide settings (clamped into the ranges parse() accepts) and own state
+    namespace cb = ventosync::co2_boost;
+    const auto setting = [](esphome::globals::RestoringGlobalsComponent<int> *g, int fallback, int min, int max) {
+      return std::clamp(g != nullptr ? g->value() : fallback, min, max);
+    };
+    pkt.co2_boost_start = static_cast<uint16_t>(
+        setting(co2_boost_start_global_, cb::DEFAULT_START_PPM, cb::START_MIN_PPM, cb::START_MAX_PPM));
+    pkt.co2_boost_target = static_cast<uint16_t>(
+        setting(co2_boost_target_global_, cb::DEFAULT_TARGET_PPM, cb::TARGET_MIN_PPM, cb::TARGET_MAX_PPM));
+    pkt.co2_boost_duration_min = static_cast<uint8_t>(
+        setting(co2_boost_duration_global_, cb::DEFAULT_MAX_DURATION_MIN, cb::DURATION_MIN_MIN, cb::DURATION_MAX_MIN));
+    if (co2_boost_local) pkt.room_flags2 |= ROOM_FLAG2_CO2_BOOST;  // own CO2 sensor only
 
     // Own device name (display only, empty without one)
 #ifdef USE_TEXT

@@ -266,6 +266,23 @@ ventosync_alle_an:
 
 ## Benachrichtigungen
 
+### Lüfterstörung melden
+
+Das Gerät meldet eine Störung des AxiRev 126 schon selbst über `notify.notify`. Diese Automation schickt sie stattdessen an ein bestimmtes Telefon.
+
+```yaml
+- alias: "VentoSync: Lüfterstörung"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.ventosync_wohnzimmer_lufter_storung
+      to: "on"
+  actions:
+    - action: notify.mobile_app_mein_telefon
+      data:
+        title: "Lüfter-Störung"
+        message: "Wohnzimmer: {{ states('sensor.ventosync_wohnzimmer_lufter_status') }}"
+```
+
 ### Filterwechsel melden
 
 ```yaml
@@ -331,7 +348,7 @@ Meldet, wenn der CO2-Wert 15 Minuten über 1400 ppm bleibt — etwa weil die Kli
 
 ### Sensorausfall
 
-Seit 1.1.9. Bei den `sgp41`-Varianten heißt die Entität `binary_sensor.…_voc_sensor_storung`.
+Seit 1.6.0 meldet das Gerät einen Sensorausfall schon selbst über `notify.notify`. Diese Automation brauchst du nur für ein bestimmtes Telefon oder ältere Firmware. Bei den `sgp41`-Varianten heißt die Entität `binary_sensor.…_voc_sensor_storung`.
 
 ```yaml
 - alias: "VentoSync: CO2-Sensor ausgefallen"

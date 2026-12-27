@@ -27,36 +27,52 @@
           integrity="sha384-QNblkbyxBIEDBeWMlGbRmPym07awAt0w3j/IL6gBfgQ85NJYarUUYonyyUpT8zPS"
           crossorigin="anonymous"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    input[type=range]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      height: 16px;
-      width: 16px;
-      border-radius: 50%;
-      background: #03dac6;
-      cursor: pointer;
-      margin-top: -6px;
-    }
-    input[type=range]::-webkit-slider-runnable-track {
-      width: 100%;
-      height: 4px;
-      cursor: pointer;
-      background: #555;
-      border-radius: 2px;
-    }
+    :root { color-scheme: dark; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+           background: #0a1419 radial-gradient(1100px 520px at 12% -120px, #12394b 0%, transparent 70%) no-repeat; }
+    :focus-visible { outline: 2px solid #03dac6; outline-offset: 2px; }
+    .card { background: #12212a; border: 1px solid #1e333f; border-radius: 18px; }
+    input[type=range] { background: #243a46; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 22px; width: 22px; border-radius: 50%;
+      background: #03dac6; border: 4px solid #12212a; box-shadow: 0 0 0 2px #03dac6; cursor: pointer; }
+    input[type=range]::-moz-range-thumb { height: 14px; width: 14px; border-radius: 50%; background: #03dac6;
+      border: 4px solid #12212a; box-shadow: 0 0 0 2px #03dac6; cursor: pointer; }
+    /* On/off settings as switches */
+    input[type=checkbox] { appearance: none; width: 42px; height: 24px; border-radius: 12px; background: #38505d; position: relative; transition: background .2s; }
+    input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #dfe9ee; transition: transform .2s; }
+    input[type=checkbox]:checked { background: #03dac6; }
+    input[type=checkbox]:checked::after { transform: translateX(18px); background: #0a1419; }
+    /* Room view: drawn on the canvas (FLOW), texts above it */
+    #status_card { --tone: #7a909c; }
+    #tone_dot { background: var(--tone); box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 22%, transparent); }
+    #flow { position: relative; overflow: hidden; transition: height .4s; }
+    #flow canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .flow-text { position: absolute; top: 16px; text-shadow: 0 1px 6px #0a1419; }
+    .flow-text b { display: block; font-size: clamp(22px, 3.4vw, 34px); font-weight: 600; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; }
+    .flow-lane { position: absolute; transform: translateX(-50%); text-align: center; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: #1e333f; border-top: 1px solid #1e333f; }
+    #metrics > div { background: #12212a; padding: 16px 20px; }
+    #metrics b { font-size: 26px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+    .bar { position: relative; height: 6px; border-radius: 3px; margin-top: 10px; background: #243a46; }
+    .bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; transition: width .6s, left .6s, background .6s; }
+    /* Event log */
+    #log_list li { position: relative; display: grid; grid-template-columns: 44px 30px 1fr; gap: 10px; padding-bottom: 14px; break-inside: avoid; }
+    #log_list li::before { content: ""; position: absolute; left: 68px; top: 30px; bottom: 0; width: 1px; background: #243a46; }
+    #log_list svg { width: 30px; height: 30px; padding: 7px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     summary::-webkit-details-marker { display: none; }
   </style>
 </head>
-<body class="bg-bg text-gray-200 min-h-screen p-4 sm:p-6 lg:p-8 flex flex-col items-center">
-  <div class="w-full max-w-5xl space-y-6">
+<body class="bg-bg text-gray-200 min-h-screen p-3 sm:p-6 flex flex-col items-center">
+  <div class="w-full max-w-6xl space-y-5">
 
-    <header class="text-center space-y-2">
+    <header class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-1 pt-1">
       <!-- The device name ("Gerätename") replaces the generic title once set -->
-      <h1 class="text-3xl font-bold tracking-tight text-white break-words">
+      <h1 class="text-2xl font-semibold text-white break-words min-w-0">
         <span id="hdr_title">WRG Lüftung Dashboard</span>
-        <span id="hdr_version" class="text-sm font-normal text-gray-500 ml-2"></span>
+        <span id="hdr_version" class="text-sm font-normal text-gray-500 ml-1"></span>
       </h1>
-      <div class="text-xs text-gray-500 mb-4"><span id="conn_dot" class="inline-block w-2 h-2 rounded-full bg-gray-500 mr-1.5"></span><span id="conn_label">Verbinde …</span></div>
+      <div class="text-sm text-gray-400"><span id="conn_dot" class="inline-block w-2 h-2 rounded-full bg-gray-500 mr-1.5"></span><span id="conn_label">Verbinde …</span></div>
     </header>
 
     <!-- Shown when no data arrived for CONN_STALE_MS: the values below are outdated -->
@@ -64,19 +80,42 @@
       Verbindung zum Gerät verloren – letzte Daten vor <span id="conn_age">--</span>. Die Werte unten sind nicht aktuell.
     </div>
 
-    <!-- Automatik-Status: what the ventilation does and why, plus the active room inputs -->
-    <div id="status_card" class="bg-card rounded-xl p-5 shadow-lg border border-gray-800 border-l-4">
-      <div class="text-xs uppercase tracking-wider text-gray-500 mb-1">Automatik-Status</div>
-      <div id="val_auto_status" class="text-xl font-semibold text-white">--</div>
-      <div id="status_chips" class="flex flex-wrap gap-2 mt-3 empty:hidden"></div>
-    </div>
+    <!-- Automatik-Status (what the ventilation does and why), the room with its air flow, key figures -->
+    <section id="status_card" class="card overflow-hidden">
+      <div class="p-5">
+        <div class="flex items-start gap-4">
+          <span id="tone_dot" class="w-3 h-3 rounded-full shrink-0 mt-2"></span>
+          <div class="min-w-0">
+            <div id="val_auto_status" class="text-xl font-semibold text-white">--</div>
+            <div id="status_chips" class="flex flex-wrap gap-2 mt-3 empty:hidden"></div>
+          </div>
+        </div>
+      </div>
+      <div id="flow" role="img" style="height:300px">
+        <canvas id="flow_canvas"></canvas>
+        <div class="flow-text text-sm text-gray-300" style="left:20px"><span id="flow_out_label">Draußen</span><b id="flow_out"></b><span id="flow_out_rh"></span></div>
+        <div id="flow_swap" class="flow-text text-sm text-gray-300 text-center hidden" style="transform:translateX(-50%)">Wechsel in<b id="flow_swap_s"></b></div>
+        <div class="flow-text text-sm text-gray-300 text-right" style="right:20px">Raum<b id="flow_in"></b><span id="flow_in_rh"></span></div>
+        <div id="flow_lanes"></div>
+      </div>
+      <div id="metrics">
+        <div id="m_co2" class="hidden"><div class="text-sm text-gray-400" id="m_co2_label">CO2 im Raum</div><b id="m_co2_val"></b> <span class="text-sm text-gray-400">ppm</span> <span id="m_co2_rating" class="text-sm"></span>
+          <div class="bar" style="background:linear-gradient(90deg,#03dac6 0 25%,#f2b84b 50%,#cf6679 85%)"><i id="m_co2_bar" style="width:4px;top:-4px;bottom:-4px;background:#fff"></i></div></div>
+        <div id="m_eff" class="hidden"><div class="text-sm text-gray-400">Wärmerückgewinnung</div><b id="m_eff_val"></b> <span class="text-sm text-gray-400">%</span>
+          <div class="bar"><i id="m_eff_bar" style="background:linear-gradient(90deg,#5cd0ff,#ffc98a,#ff9a5c)"></i></div></div>
+        <div id="m_sup" class="hidden"><div class="text-sm text-gray-400">Zuluft kommt an mit</div><b id="m_sup_val"></b> <span class="text-sm text-gray-400">°C</span>
+          <div id="m_sup_note" class="text-sm text-gray-400 mt-1"></div></div>
+        <div id="m_fan"><div class="text-sm text-gray-400">Lüfterstufe</div><b id="m_fan_val">--</b> <span class="text-sm text-gray-400 whitespace-nowrap" id="m_fan_rpm"></span>
+          <div class="bar"><i id="m_fan_bar" class="bg-accent"></i></div></div>
+      </div>
+    </section>
 
-    <div id="main_grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 transition-opacity">
+    <div id="main_grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 transition-opacity">
 
       <!-- Device & system info + maintenance column -->
-      <div class="flex flex-col gap-6">
-      <div class="bg-card rounded-xl p-5 shadow-lg border border-gray-800 flex flex-col space-y-3">
-        <h2 class="text-xl font-semibold text-white border-b border-gray-700 pb-2 mb-2">Gerät &amp; System</h2>
+      <div class="flex flex-col gap-5">
+      <div class="card p-5 flex flex-col space-y-3">
+        <h2 class="text-lg font-semibold text-white">Gerät &amp; System</h2>
         <div class="flex justify-between items-center gap-3"><span class="text-gray-400 text-sm shrink-0">Gerätename:</span> <span class="font-medium text-lg truncate" id="val_device_name">--</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Geräte-ID:</span> <span class="font-medium text-lg"><span id="val_device_id">--</span> <span id="master_badge" class="hidden text-xs font-bold text-accent bg-accent/10 px-2 py-0.5 rounded-full">MASTER</span></span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Floor / Raum:</span> <span class="font-medium text-lg"><span id="val_floor_id">--</span> / <span id="val_room_id">--</span></span></div>
@@ -102,34 +141,35 @@
       </div>
 
       <!-- Maintenance -->
-      <div class="bg-card rounded-xl p-5 shadow-lg border border-gray-800 flex flex-col space-y-4 flex-1">
-        <h2 class="text-xl font-semibold text-white border-b border-gray-700 pb-2 mb-2">Wartung</h2>
+      <div class="card p-5 flex flex-col space-y-4 flex-1">
+        <h2 class="text-lg font-semibold text-white">Wartung</h2>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Filter Betriebstage:</span> <span class="font-medium text-lg" id="val_filter_operating_days">--</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Filterwechsel Alarm:</span> <span class="font-medium text-lg" id="val_filter_change_alarm">--</span></div>
+        <div class="flex justify-between items-center gap-2"><span class="text-gray-400 text-sm" title="Gemessene Drehzahl gegen Vorgabe, nur bei Lüftern mit Drehzahlsignal (AxiRev 126)">Lüfter:</span> <span class="font-medium text-sm text-right" id="val_fan_status">--</span></div>
         <button id="btn_filter_reset" onclick="filterReset()" class="hidden w-full text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg p-2 transition-colors">Filterwechsel bestätigen (Zähler zurücksetzen)</button>
       </div>
       </div>
 
       <!-- Status & Sensors -->
-      <div class="bg-card rounded-xl p-5 shadow-lg border border-gray-800 flex flex-col space-y-4">
-        <h2 class="text-xl font-semibold text-white border-b border-gray-700 pb-2 mb-2">Aktuelle Sensordaten</h2>
+      <div class="card p-5 flex flex-col space-y-4">
+        <h2 class="text-lg font-semibold text-white">Aktuelle Sensordaten</h2>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Board-Temperatur:</span> <span class="font-medium text-lg"><span id="val_temperature">--</span> °C</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Luftdruck:</span> <span class="font-medium text-lg"><span id="val_pressure">--</span> hPa</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Feuchtigkeit (Außen):</span> <span class="font-medium text-lg"><span id="val_outdoor_humidity">--</span> %</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Temperatur Außenluft:</span> <span class="font-medium text-lg"><span id="val_temp_zuluft">--</span> °C</span></div>
-        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm" title="Mittelwert des Innen-NTC über jede Zuluft-Phase im WRG-Betrieb; in Klammern die Erwärmung gegenüber der Außenluft">Temperatur Zuluft (nach WRG):</span> <span class="font-medium text-lg whitespace-nowrap shrink-0"><span id="val_temp_zuluft_wrg">--</span> °C<span id="val_wrg_gain" class="text-sm text-accent ml-1"></span></span></div>
+        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm" title="Mittelwert der letzten Zuluft-Phase im WRG-Betrieb, um die Trägheit des Fühlers korrigiert; in Klammern die Erwärmung gegenüber der Außenluft">Temperatur Zuluft (nach WRG):</span> <span class="font-medium text-lg whitespace-nowrap shrink-0"><span id="val_temp_zuluft_wrg">--</span> °C<span id="val_wrg_gain" class="text-sm text-accent ml-1"></span></span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Temperatur Abluft (innen):</span> <span class="font-medium text-lg"><span id="val_temp_abluft">--</span> °C</span></div>
-        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Effizienz WRG:</span> <span class="font-medium text-accent text-lg"><span id="val_heat_recovery_efficiency">--</span> %</span></div>
+        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm" title="Mittelwert der letzten 5 Zuluft-Phasen (gut 10 Minuten)">Effizienz WRG:</span> <span class="font-medium text-accent text-lg"><span id="val_heat_recovery_efficiency">--</span> %</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Lüfter RPM:</span> <span class="font-medium text-lg" id="val_fan_rpm">--</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Luftrichtung:</span> <span class="font-medium text-accent text-lg" id="val_direction_display">--</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Radar Präsenz:</span> <span class="font-medium text-lg" id="val_radar_presence">--</span></div>
       </div>
 
       <!-- Air quality column: side by side on the two-column layout, where it spans the full width -->
-      <div class="flex flex-col md:flex-row lg:flex-col gap-6 md:col-span-2 lg:col-span-1">
+      <div class="flex flex-col md:flex-row lg:flex-col gap-5 md:col-span-2 lg:col-span-1">
         <!-- Measured by this device's own sensor board -->
-        <div class="bg-card rounded-xl p-5 shadow-lg border border-gray-800 flex flex-col space-y-4 md:flex-1 lg:flex-none min-w-0">
-          <h2 class="text-xl font-semibold text-white border-b border-gray-700 pb-2 mb-2">Luftqualität <span class="block text-sm font-normal text-gray-500">Dieses Gerät</span></h2>
+        <div class="card p-5 flex flex-col space-y-4 md:flex-1 lg:flex-none min-w-0">
+          <h2 class="text-lg font-semibold text-white">Luftqualität <span class="block text-sm font-normal text-gray-500">Dieses Gerät</span></h2>
           <div class="flex justify-between items-center"><span class="text-gray-400 text-sm" id="lbl_room_co2">CO2:</span> <span class="font-medium text-lg"><span id="val_room_co2">--</span> ppm</span></div>
           <!-- SGP41 board: only shown when /state reports voc_index / nox_index (sensor_SGP41_SHT45.yaml) -->
           <div id="voc_index_row" class="hidden flex justify-between items-center"><span class="text-gray-400 text-sm">VOC-Index:</span> <span class="font-medium text-lg" id="val_voc_index">--</span></div>
@@ -141,8 +181,8 @@
         </div>
 
         <!-- auto_room_co2 / auto_room_rh: the values evaluate_auto_mode() uses. Display them only, never derive them from peers[] here -->
-        <div class="bg-card rounded-xl p-5 shadow-lg border border-gray-800 flex flex-col space-y-4 flex-1 min-w-0">
-          <h2 class="text-xl font-semibold text-white border-b border-gray-700 pb-2 mb-2">Luftqualität <span class="block text-sm font-normal text-gray-500">Von der Automatik genutzt (Raum)</span></h2>
+        <div class="card p-5 flex flex-col space-y-4 flex-1 min-w-0">
+          <h2 class="text-lg font-semibold text-white">Luftqualität <span class="block text-sm font-normal text-gray-500">Von der Automatik genutzt (Raum)</span></h2>
           <div id="auto_room_vals" class="space-y-4">
             <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">CO2:</span> <span class="font-medium text-lg" id="val_auto_room_co2">--</span></div>
             <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Luftfeuchtigkeit:</span> <span class="font-medium text-lg" id="val_auto_room_rh">--</span></div>
@@ -153,8 +193,8 @@
 
       <!-- Controls: rows are rendered from SETTINGS (below) and shown only when /state has the key.
            Collapsed by default: the status cards above are what the page is opened for -->
-      <details id="settings_card" data-remember="vs_card_settings" class="group/card bg-card rounded-xl p-5 shadow-lg border border-gray-800 space-y-4 md:col-span-2 lg:col-span-3">
-        <summary class="flex justify-between items-center cursor-pointer select-none list-none border-b border-transparent group-open/card:border-gray-700 group-open/card:pb-2 group-open/card:mb-2"><h2 class="text-xl font-semibold text-white">Einstellungen</h2><span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-accent transition-transform group-open/card:rotate-180" aria-hidden="true"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <details id="settings_card" data-remember="vs_card_settings" class="group/card card p-5 space-y-4 md:col-span-2 lg:col-span-3">
+        <summary class="flex justify-between items-center cursor-pointer select-none list-none border-b border-transparent group-open/card:border-gray-700 group-open/card:pb-2 group-open/card:mb-2"><h2 class="text-lg font-semibold text-white">Einstellungen</h2><span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-accent transition-transform group-open/card:rotate-180" aria-hidden="true"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
         <p class="text-xs text-gray-500 -mt-2"><span class="text-accent/80 font-semibold">RAUMWEIT</span> = gilt für alle Geräte des Raums und wird per ESP-NOW verteilt.</p>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-2">
@@ -206,19 +246,28 @@
       </details>
 
       <!-- Verbundene Geräte (ESP-NOW), open by default -->
-      <details open data-remember="vs_card_peers" class="group/card bg-card rounded-xl p-5 shadow-lg border border-gray-800 space-y-4 md:col-span-2 lg:col-span-3 hidden" id="peers_card">
-        <summary class="flex justify-between items-center cursor-pointer select-none list-none border-b border-transparent group-open/card:border-gray-700 group-open/card:pb-2 group-open/card:mb-2"><h2 class="text-xl font-semibold text-white">Verbundene Geräte (ESP-NOW)</h2><span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-accent transition-transform group-open/card:rotate-180" aria-hidden="true"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <details open data-remember="vs_card_peers" class="group/card card p-5 space-y-4 md:col-span-2 lg:col-span-3 hidden" id="peers_card">
+        <summary class="flex justify-between items-center cursor-pointer select-none list-none border-b border-transparent group-open/card:border-gray-700 group-open/card:pb-2 group-open/card:mb-2"><h2 class="text-lg font-semibold text-white">Verbundene Geräte (ESP-NOW)</h2><span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-accent transition-transform group-open/card:rotate-180" aria-hidden="true"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
         <div id="peers_container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-2"></div>
       </details>
 
+      <!-- Event log of the device (GET /log), newest first -->
+      <div class="card p-5 md:col-span-2 lg:col-span-3">
+        <h2 class="text-lg font-semibold text-white">Ereignisprotokoll</h2>
+        <p class="text-xs text-gray-500 mt-1 mb-4">Die letzten 100 Ereignisse seit dem Start des Geräts.</p>
+        <ol id="log_list" class="lg:columns-2 gap-10 text-sm"></ol>
+        <button id="log_more" onclick="LOG_ALL = !LOG_ALL; renderLog()" class="hidden text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors"></button>
+      </div>
+
       <!-- Charts: Live (browser, last 10 min) or the device's 24 h history (GET /history, 5-min means) -->
-      <div class="bg-card rounded-xl p-5 shadow-lg border border-gray-800 flex flex-col md:col-span-2 lg:col-span-3">
-        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-gray-700 pb-2 mb-3">
-          <h2 class="text-xl font-semibold text-white">Graphen &amp; Verlauf</h2>
-          <div class="flex gap-1 text-sm">
+      <div class="card p-5 flex flex-col md:col-span-2 lg:col-span-3">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-2">
+          <h2 class="text-lg font-semibold text-white">Graphen &amp; Verlauf</h2>
+          <div class="flex flex-wrap gap-1 text-sm">
             <button data-range="live" onclick="setRange('live')" class="px-3 py-1 rounded-lg border transition-colors">Live</button>
             <button data-range="6" onclick="setRange(6)" class="px-3 py-1 rounded-lg border transition-colors">6 h</button>
             <button data-range="24" onclick="setRange(24)" class="px-3 py-1 rounded-lg border transition-colors">24 h</button>
+            <button id="btn_export" onclick="exportXlsx()" class="ml-2 flex items-center gap-1.5 px-3 py-1 rounded-lg font-semibold bg-accent hover:bg-accentHover text-black transition-colors"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Excel herunterladen</button>
           </div>
         </div>
         <p id="hist_note" class="text-xs text-gray-500 mb-4"></p>
@@ -315,9 +364,13 @@
                  ['n', 'automatik_max_luefterstufe', 'Max. Stufe', ''],
                  ['n', 'auto_co2_threshold', 'CO2-Grenzwert', 'ppm'],
                  ['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%'],
+                 ['n', 'humidity_alarm_threshold', 'Feuchte-Warnung ab (dieses Gerät)', '%'],
                  ['n', 'auto_presence_slider', 'Anwesenheit-Anpassung (manuelle Modi)', 'Stufen'],
                  ['n', 'auto_override_duration', 'Übersteuerung Dauer', 'min'],
-                 ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung Schwelle', '°C']],
+                 ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung Schwelle', '°C'],
+                 ['n', 'co2_boost_start', 'CO2-Intensivlüftung Startwert', 'ppm'],
+                 ['n', 'co2_boost_target', 'CO2-Intensivlüftung Zielwert', 'ppm'],
+                 ['n', 'co2_boost_duration', 'CO2-Intensivlüftung Höchstdauer', 'min']],
       grp_hvac: [['t', 'hvac_enabled', 'Klima-Koordination aktiv', ''],
                  ['n', 'hvac_co2_threshold', 'CO2-Grenzwert (Klima an)', 'ppm'],
                  ['n', 'hvac_max_fan_level', 'Max. Stufe (Klima an)', ''],
@@ -354,9 +407,9 @@
           const badge = ` <span data-rw="${k}" class="hidden text-[10px] font-semibold text-accent/80">RAUMWEIT</span>`;
           let ctl;
           if (t === 'n') {
-            ctl = `<span class="flex items-center gap-2 shrink-0"><input type="number" id="${k}" data-num="${k}" onchange="sendSet('${k}', this.value, this)" class="${INPUT_CLS} w-20 text-center"><span class="text-xs text-gray-500">${unit}</span></span>`;
+            ctl = `<span class="flex items-center gap-2"><input type="number" id="${k}" data-num="${k}" onchange="sendSet('${k}', this.value, this)" class="${INPUT_CLS} w-20 shrink-0 text-center"><span class="text-xs text-gray-500">${unit}</span></span>`;
           } else if (t === 't') {
-            ctl = `<input type="checkbox" id="${k}" data-sw="${k}" onchange="sendSet('${k}', this.checked ? 1 : 0, this)" class="w-5 h-5 accent-accent cursor-pointer shrink-0">`;
+            ctl = `<input type="checkbox" id="${k}" data-sw="${k}" onchange="sendSet('${k}', this.checked ? 1 : 0, this)" class="cursor-pointer shrink-0">`;
           } else if (t === 'x') {
             ctl = `<input type="text" id="${k}" data-txt="${k}" onchange="sendSet('${k}', this.value.trim(), this)" placeholder="z. B. VentoSync - DG Büro" class="${INPUT_CLS} w-56 min-w-0">`;
           } else {
@@ -459,7 +512,7 @@
     }
 
     const COL = {co2: '#bb86fc', level: '#03dac6', demand: '#f2b84b', t: '#cf6679', rh: '#03a9f4', ah: '#81c784', eff: '#03dac6', sup: '#f2b84b'};
-    const GRID = '#374151', TICK = '#9ca3af';
+    const GRID = '#1e333f', TICK = '#8fa3ae';
     function ds(label, color, yAxisID, extra) {
       return Object.assign({label: label, borderColor: color, backgroundColor: color, data: [], yAxisID: yAxisID,
                             tension: 0.3, borderWidth: 2, pointRadius: 0}, extra || {});
@@ -482,7 +535,7 @@
           interaction: {mode: 'index', intersect: false},
           plugins: {
             legend: {labels: {color: '#e5e7eb', usePointStyle: true, boxWidth: 8}, position: 'top'},
-            tooltip: {backgroundColor: 'rgba(30, 30, 30, 0.9)', titleColor: '#fff', bodyColor: '#e5e7eb',
+            tooltip: {backgroundColor: 'rgba(10, 20, 25, 0.95)', titleColor: '#fff', bodyColor: '#e5e7eb',
                       borderColor: GRID, borderWidth: 1, padding: 10}
           },
           scales: Object.assign({x: {ticks: {color: TICK, maxRotation: 0, autoSkipPadding: 15}, grid: {color: GRID}}}, scales)
@@ -558,7 +611,7 @@
       document.querySelectorAll('[data-range]').forEach(b => {
         const on = b.dataset.range === String(r);
         b.className = 'px-3 py-1 rounded-lg border transition-colors ' +
-          (on ? 'bg-accent/20 text-accent border-accent/40' : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700');
+          (on ? 'bg-accent/15 text-accent border-accent/40' : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700');
       });
       renderCharts();
     }
@@ -607,21 +660,25 @@
       histTimer = setTimeout(loadHistory, next_s * 1000);
     }
 
-    // Border colour of the status card per automatik_grund key (auto_status.h)
+    // Colour of the status card and the event log per automatik_grund key (auto_status.h)
     const REASON_TONE = {co2_notfall: 'danger', schimmelschutz: 'danger', nox: 'danger',
+                         co2_intensivlueftung: 'warn',
                          fenster: 'warn', frostschutz: 'warn', urlaub: 'warn', uebersteuerung: 'warn', keine_daten: 'warn',
                          co2: 'accent', feuchte: 'accent'};
     const TONE_BORDER = {danger: '#cf6679', warn: '#f2b84b', accent: '#03dac6'};
     const MODE_SHORT = ["Automatik", "WRG", "Durchlüften", "Stoßlüftung", "Aus"]; // UI mode index 0-4
 
+    // Sensors of the board at H2 (event_log.h Kind::SENSOR)
+    const sensorName = id => id === 2 ? 'Temperatur-/Feuchtesensor' : (STATE || {}).voc_index !== undefined ? 'VOC-Sensor' : 'CO2-Sensor';
     function renderStatus(data) {
       document.getElementById('val_auto_status').textContent = data.auto_status || '--';
-      document.getElementById('status_card').style.borderLeftColor = TONE_BORDER[REASON_TONE[data.auto_reason]] || '#4b5563';
+      document.getElementById('status_card').style.setProperty('--tone', TONE_BORDER[REASON_TONE[data.auto_reason]] || '#7a909c');
 
       const chips = [];
       if (data.vacation_active) chips.push(chip('Urlaubsmodus', 'warn'));
       if (data.window_guard) chips.push(chip(data.window_paused ? 'Fenster offen – pausiert' : 'Fenster offen (Sperre ignoriert)', 'warn'));
       if (data.auto_reason === 'frostschutz') chips.push(chip('Frostschutz aktiv', 'warn'));
+      if (data.auto_reason === 'co2_intensivlueftung') chips.push(chip('CO2-Intensivlüftung', 'warn'));
       if (data.auto_reason === 'nox') chips.push(chip('NOx-Stoßlüftung', 'danger'));
       if (data.luefter_modus === 'Smart-Automatik' && Number(data.auto_override_min) > 0)
         chips.push(chip(`Übersteuert – noch ${data.auto_override_min} min`, 'warn'));
@@ -629,7 +686,493 @@
       if (data.hvac_enabled && data.hvac_status) chips.push(chip('Klima: ' + data.hvac_status, 'accent'));
       if (data.child_lock) chips.push(chip('Kindersicherung aktiv', 'gray'));
       if (data.filter_change_alarm) chips.push(chip('Filterwechsel fällig', 'danger'));
+      if (data.humidity_alarm) chips.unshift(chip('Hohe Luftfeuchtigkeit', 'warn'));
+      if (data.climate_sensor_fault) chips.unshift(chip(sensorName(2) + ' ausgefallen', 'danger'));
+      if (data.air_sensor_fault) chips.unshift(chip(sensorName(1) + ' ausgefallen', 'danger'));
+      if (data.fan_fault) chips.unshift(chip('Lüfter-Störung', 'danger'));
       document.getElementById('status_chips').innerHTML = chips.join('');
+    }
+
+    // ---------- Room view: air flow through the units ----------
+    // One lane per device of the room. Particles follow s = 0 (outside) … 1 (room);
+    // colours follow the measured temperatures, the ceramic core stores and returns heat.
+    const COLD = 5, WARM = 21;  // colours without temperature sensors
+    const AIR = [[-8, 70, 140, 255], [5, 92, 208, 255], [14, 150, 226, 214], [19, 255, 206, 146], [25, 255, 154, 92], [34, 255, 98, 72]];
+    function airRgb(t) {
+      let i = 1;
+      while (i < AIR.length - 1 && t > AIR[i][0]) i++;
+      const [a, b] = [AIR[i - 1], AIR[i]], f = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])));
+      return [1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * f)).join();
+    }
+    const AIR_LUT = Array.from({length: 87}, (_, i) => `rgb(${airRgb(i / 2 - 8)})`);
+    const airColor = t => AIR_LUT[Math.min(86, Math.max(0, Math.round((t + 8) * 2)))];
+    const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    const FLOW_TOP = 104, FLOW_MAX = 6;  // px above the first unit; units drawn
+    const FLOW = {lanes: [], w: 0, h: 0, tOut: COLD, tIn: WARM, visible: true, last: 0,
+                  still: matchMedia('(prefers-reduced-motion: reduce)').matches, bg: null, air: null};
+    const SWAP = {at: 0, len: 0};  // next change of direction (ms), seconds between two
+
+    function flowLane(l) {
+      const old = FLOW.lanes.find(o => o.id === l.id);
+      if (old) return Object.assign(old, l);
+      const dots = Array.from({length: FLOW.w < 600 ? 60 : 110}, () =>
+        ({s: Math.random(), n: Math.random() * 2 - 1, v: 0.75 + Math.random() * 0.5, p: Math.random() * 6.3, x: null, y: 0}));
+      return Object.assign({v: 0, angle: Math.random() * 6, front: 0.5, dots: dots}, l);
+    }
+    function renderFlow(data) {
+      const dir = String(data.direction_display || ''), off = data.luefter_modus === 'Aus';
+      const own = {id: Number(data.device_id), name: deviceName(data.device_name), level: Number(data.fan_intensity_display) || 0,
+                   dir: off ? 0 : dir.includes('Zuluft') ? 1 : dir.includes('Abluft') ? -1 : 0};
+      const units = [own, ...(data.peers || []).filter(p => p.fresh).map(p => ({id: p.device_id, name: deviceName(p.name),
+        level: p.speed, dir: p.dir === 'in' ? 1 : p.dir === 'out' ? -1 : 0}))].sort((a, b) => a.id - b.id);
+      const tOut = num(data.temp_zuluft), rhOut = num(data.outdoor_humidity);
+      const tIn = num(data.room_temperature) ?? num(data.temp_abluft), rhIn = num(data.room_humidity) ?? num(data.auto_room_rh);
+      const eff = num(data.heat_recovery_efficiency);
+      FLOW.tOut = tOut ?? COLD;
+      FLOW.tIn = tIn ?? WARM;
+      FLOW.eff = eff ? Math.min(100, eff) / 100 : 0.8;
+      // Modes without a regular reversal (Durchlüften, Stoßlüftung): the core takes the temperature of the air
+      FLOW.oneWay = data.swap_s === undefined || data.swap_s > 300;
+      SWAP.len = data.swap_s || 0;
+      SWAP.at = Date.now() + (data.swap_left_s || 0) * 1000;
+      const count = FLOW.lanes.length;
+      FLOW.lanes = units.slice(0, FLOW_MAX).map(u => flowLane({...u, target: u.dir * (0.25 + 0.075 * u.level)}));
+
+      const el = id => document.getElementById(id), feuchte = FLOW.w < 600 ? '' : ' Feuchte';
+      el('flow_out').textContent = fmtNum(tOut, 1, ' °C').replace('--', '');
+      el('flow_out_rh').textContent = rhOut === null ? '' : `${Math.round(rhOut)} %${feuchte}`;
+      el('flow_in').textContent = fmtNum(tIn, 1, ' °C').replace('--', '');
+      el('flow_in_rh').textContent = rhIn === null ? '' : `${Math.round(rhIn)} %${feuchte}`;
+      const word = {1: 'Zuluft', '-1': 'Abluft', 0: 'Stillstand'};
+      const title = l => l.name || 'Gerät ' + l.id, doing = l => word[l.dir] + (l.dir ? `, Stufe ${l.level}` : '');
+      const box = el('flow_lanes');
+      while (box.children.length > 2 * FLOW.lanes.length) box.lastChild.remove();
+      while (box.children.length < 2 * FLOW.lanes.length) box.appendChild(document.createElement('div')).className = 'flow-lane';
+      FLOW.lanes.forEach((l, i) => {
+        box.children[2 * i].textContent = title(l);
+        box.children[2 * i].style.color = '#fff';
+        box.children[2 * i + 1].textContent = (l.dir < 0 ? '← ' : '') + doing(l) + (l.dir > 0 ? ' →' : '');
+        box.children[2 * i + 1].style.color = l.dir > 0 ? '#ffc98a' : l.dir < 0 ? '#8edcff' : '#8fa3ae';
+      });
+      el('flow').setAttribute('aria-label', 'Luftstrom im Raum. ' + FLOW.lanes.map(l => `${title(l)}: ${doing(l)}`).join('. '));
+      if (count !== FLOW.lanes.length) layoutFlow();
+      renderSwap();
+      if (FLOW.still) { FLOW.bg = null; for (let i = 0; i < 90; i++) stepFlow(0.03); drawFlow(); }
+    }
+    function renderSwap() {
+      const left = Math.max(0, Math.round((SWAP.at - Date.now()) / 1000));
+      document.getElementById('flow_swap').classList.toggle('hidden', !SWAP.len || !FLOW.lanes.some(l => l.dir));
+      document.getElementById('flow_swap_s').textContent = left < 100 ? left + ' s' : Math.ceil(left / 60) + ' min';
+    }
+
+    function layoutFlow() {
+      const box = document.getElementById('flow'), n = Math.max(1, FLOW.lanes.length);
+      const w = FLOW.w = box.clientWidth, lane = n === 1 ? 170 : n === 2 ? 132 : 104;
+      const h = FLOW.h = FLOW_TOP + n * lane + 12;
+      box.style.height = h + 'px';
+      const wall = FLOW.wall = Math.min(230, Math.max(124, w * 0.21));
+      FLOW.x0 = w * 0.44 - wall / 2;
+      FLOW.x1 = FLOW.x0 + wall;
+      FLOW.r = n > 2 ? 21 : 27;  // half height of the pipe
+      FLOW.lane = lane;
+      document.getElementById('flow_swap').style.left = w * 0.44 + 'px';
+      const texts = document.getElementById('flow_lanes').children;
+      FLOW.lanes.forEach((l, i) => {
+        l.y = FLOW_TOP + lane * (i + 0.5);
+        for (const [k, y] of [[0, l.y - FLOW.r - 24], [1, l.y + FLOW.r + 8]]) {
+          Object.assign(texts[2 * i + k].style, {left: w * 0.44 + 'px', top: y + 'px', maxWidth: wall - 8 + 'px'});
+        }
+      });
+      FLOW.dpr = Math.min(2, window.devicePixelRatio || 1);
+      const canvas = document.getElementById('flow_canvas');
+      canvas.width = w * FLOW.dpr;
+      canvas.height = h * FLOW.dpr;
+      FLOW.air = flowLayer();
+      FLOW.bg = null;
+    }
+    // Off-screen canvas of the size of the view, in CSS pixels
+    function flowLayer() {
+      const c = document.createElement('canvas');
+      c.width = FLOW.w * FLOW.dpr;
+      c.height = FLOW.h * FLOW.dpr;
+      const g = c.getContext('2d');
+      g.scale(FLOW.dpr, FLOW.dpr);
+      return g;
+    }
+
+    // What does not move: sky, room, wall with the pipes
+    function drawFlowScene() {
+      const g = flowLayer(), {w, h, x0, x1, r} = FLOW;
+      const fill = (x, y, dx, dy, x2, y2, stops) => {
+        const grad = g.createLinearGradient(x, y, x2, y2);
+        stops.forEach((c, i) => grad.addColorStop(i / (stops.length - 1), c));
+        g.fillStyle = grad;
+        g.fillRect(x, y, dx, dy);
+      };
+      const hour = new Date().getHours(), day = hour >= 7 && hour < 19;
+      fill(0, 0, x0, h, 0, h, day ? ['#17506b', '#1d6480', '#174657'] : ['#0a1b33', '#102d4a', '#123344']);
+      if (!day) {
+        g.fillStyle = '#cfe4ff';
+        for (let i = 0; i < 26; i++) { g.globalAlpha = 0.15 + (i % 5) * 0.1; g.fillRect((i * 97.3) % x0, (i * 53.7) % (h * 0.7), 1.3, 1.3); }
+        g.globalAlpha = 1;
+      }
+      for (const [dy, bend, color] of [[70, 26, '#123a48'], [38, -18, '#0e2c38']]) {  // hills
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(0, h - dy);
+        g.quadraticCurveTo(x0 * 0.5, h - dy - bend * 1.6, x0, h - dy + bend * 0.4);
+        g.lineTo(x0, h);
+        g.lineTo(0, h);
+        g.fill();
+      }
+      fill(x1, 0, w - x1, h, 0, h, ['#2b2a2d', '#33302f', '#2a2624']);
+      const lamp = g.createRadialGradient(w - 60, h - 118, 4, w - 60, h - 118, 230);
+      lamp.addColorStop(0, 'rgba(255,190,120,.30)');
+      lamp.addColorStop(1, 'rgba(255,190,120,0)');
+      g.fillStyle = lamp;
+      g.fillRect(x1, 0, w - x1, h);
+      // Floor, sofa and lamp
+      g.fillStyle = '#211d1c';
+      g.fillRect(x1, h - 14, w - x1, 14);
+      const box = (x, y, bw, bh, rad, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, bw, bh, rad); g.fill(); };
+      box(w - 61.5, h - 104, 3, 90, 1, '#5b5049');
+      box(w - 74, h - 17, 28, 4, 2, '#5b5049');
+      g.fillStyle = '#e8b887';
+      g.beginPath();
+      g.moveTo(w - 72, h - 130); g.lineTo(w - 48, h - 130); g.lineTo(w - 38, h - 102); g.lineTo(w - 82, h - 102);
+      g.fill();
+      if (w - x1 > 330) {
+        const x = w - 300;
+        box(x + 12, h - 74, 166, 46, 10, '#4a4e52');
+        box(x, h - 54, 26, 38, 9, '#565b60');
+        box(x + 164, h - 54, 26, 38, 9, '#565b60');
+        box(x + 24, h - 46, 142, 26, 6, '#61676c');
+      }
+      // Wall: render, insulation, bricks
+      fill(x0, 0, x1 - x0, h, 0, h, ['#26363f', '#1f2e36']);
+      box(x0, 0, 7, h, 0, '#5d717c');
+      box(x1 - 7, 0, 7, h, 0, '#8b8078');
+      g.save();
+      g.beginPath();
+      g.rect(x0 + 7, 0, x1 - x0 - 14, h);
+      g.clip();
+      g.strokeStyle = 'rgba(255,255,255,.035)';
+      g.lineWidth = 1.5;
+      for (let y = 0, row = 0; y < h; y += 17, row++) {
+        g.beginPath();
+        g.moveTo(x0, y);
+        g.lineTo(x1, y);
+        for (let x = x0 + (row % 2) * 22; x < x1; x += 44) { g.moveTo(x, y); g.lineTo(x, y + 17); }
+        g.stroke();
+      }
+      g.restore();
+      for (const l of FLOW.lanes) {
+        box(x0 + 9, l.y - r - 25, x1 - x0 - 18, 2 * r + 50, 12, 'rgba(14,25,31,.82)');
+        box(x0 - 10, l.y - r - 4, x1 - x0 + 18, 2 * r + 8, 6, '#6e828c');
+        box(x0 - 10, l.y - r, x1 - x0 + 18, 2 * r, 3, '#0b161c');
+        box(x0 - 16, l.y - r - 8, 9, 2 * r + 16, 4, '#8fa3ae');  // hood outside
+        box(x1 + 5, l.y - r - 9, 9, 2 * r + 18, 4, '#e6ecef');   // cover inside
+      }
+      return g.canvas;
+    }
+
+    // Position of the air in front of, inside and behind the pipe
+    function flowY(l, d, x, time) {
+      const {x0, x1, w, h, r} = FLOW;
+      const far = x < x0 ? (x0 - x) / x0 : x > x1 ? (x - x1) / (w - x1) : 0;
+      const open = smooth(far * 1.15);
+      const mid = FLOW_TOP + (h - FLOW_TOP) / 2 - 6;
+      const bend = (x > x1 ? 0.45 : 0.1) * open * (mid - l.y);  // in the room the units feed each other
+      return l.y + bend + d.n * (r * 0.72 + open * FLOW.lane * 0.55) + Math.sin(time * 1.3 + d.p + x * 0.012) * (2 + 9 * open) * (far > 0 ? 1 : 0.2);
+    }
+    // Temperature of the air of a unit at x: it changes inside the core
+    function flowTemp(l, x) {
+      const f = smooth((x - FLOW.x0) / ((FLOW.x1 - FLOW.x0) * 0.62)), {tOut, tIn, eff} = FLOW;
+      const gain = FLOW.oneWay ? 0 : eff;
+      return l.v >= 0 ? tOut + (tIn - tOut) * (gain * f + (1 - gain) * smooth((x - FLOW.x1) / (FLOW.w - FLOW.x1)))
+                      : tOut + (tIn - tOut) * (1 - gain * (1 - f));
+    }
+    function stepFlow(dt) {
+      const {w, x0, x1} = FLOW, g = FLOW.air, time = (FLOW.time = (FLOW.time || 0) + dt);
+      // Older traces fade out
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 3.2)})`;
+      g.fillRect(0, 0, w, FLOW.h);
+      g.globalCompositeOperation = 'lighter';
+      for (const l of FLOW.lanes) {
+        l.v += (l.target - l.v) * Math.min(1, dt * 1.4);  // the fan ramps down, turns and ramps up
+        l.angle += l.v * dt * 14;
+        const speed = Math.abs(l.v);
+        l.front = Math.min(1, Math.max(0, l.front - l.v * dt * (FLOW.oneWay ? 0.12 : 0.03)));
+        for (const d of l.dots) {
+          const inside = d.x !== null && d.x > x0 - 30 && d.x < x1 + 30;
+          d.s += l.v * d.v * dt * (inside ? 330 : 210) / w;
+          if (d.s > 1 || d.s < 0) { d.s -= Math.floor(d.s); d.n = Math.random() * 2 - 1; d.x = null; }
+          const x = d.s * (w + 40) - 20, y = flowY(l, d, x, time);
+          if (d.x !== null && speed > 0.02) {
+            const edge = Math.min(1, d.s * 7, (1 - d.s) * 5);
+            g.globalAlpha = Math.max(0, edge) * Math.min(0.75, 0.2 + speed);
+            g.strokeStyle = airColor(flowTemp(l, x));
+            g.lineWidth = inside ? 1.6 : 2.4;
+            g.beginPath();
+            g.moveTo(d.x, d.y);
+            g.lineTo(x, y);
+            g.stroke();
+          }
+          d.x = x;
+          d.y = y;
+        }
+      }
+      g.globalAlpha = 1;
+    }
+    function drawFlow() {
+      if (!FLOW.bg) FLOW.bg = drawFlowScene();
+      const canvas = document.getElementById('flow_canvas'), g = canvas.getContext('2d'), {w, h, x0, r, wall} = FLOW;
+      g.setTransform(FLOW.dpr, 0, 0, FLOW.dpr, 0, 0);
+      g.drawImage(FLOW.bg, 0, 0, w, h);
+      g.drawImage(FLOW.air.canvas, 0, 0, w, h);
+      for (const l of FLOW.lanes) {
+        // Ceramic core: exhaust air heats it from the room side, supply air cools it from outside
+        const cx = x0 + 10, cw = wall * 0.46, grad = g.createLinearGradient(cx, 0, cx + cw, 0);
+        const cold = airRgb(FLOW.tOut), warm = airRgb(FLOW.tIn), edge = 1 - l.front;
+        grad.addColorStop(0, `rgba(${edge < 0.05 ? warm : cold},.85)`);
+        grad.addColorStop(Math.max(0.01, Math.min(0.98, edge - 0.22)), `rgba(${edge < 0.05 ? warm : cold},.85)`);
+        grad.addColorStop(Math.max(0.02, Math.min(0.99, edge + 0.22)), `rgba(${edge > 0.95 ? cold : warm},.85)`);
+        grad.addColorStop(1, `rgba(${edge > 0.95 ? cold : warm},.85)`);
+        g.fillStyle = grad;
+        const rows = r > 24 ? 7 : 5, step = (2 * r - 4) / rows;
+        for (let i = 0; i < rows; i++) g.fillRect(cx, l.y - r + 3 + i * step, cw, step - 2.6);
+        // Fan with the time until the next change of direction around it
+        const fx = x0 + wall * 0.76, fr = r - 3;
+        g.fillStyle = '#0b161c';
+        g.beginPath();
+        g.arc(fx, l.y, fr + 5, 0, 7);
+        g.fill();
+        g.lineWidth = 3;
+        g.strokeStyle = '#38505d';
+        g.stroke();
+        if (SWAP.len && l.dir) {
+          g.strokeStyle = '#03dac6';
+          g.beginPath();
+          g.arc(fx, l.y, fr + 5, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, Math.max(0, (SWAP.at - Date.now()) / 1000 / SWAP.len)));
+          g.stroke();
+        }
+        g.save();
+        g.translate(fx, l.y);
+        g.rotate(l.angle);
+        g.fillStyle = '#bccbd3';
+        for (let i = 0; i < 7; i++) {
+          g.rotate(Math.PI * 2 / 7);
+          g.beginPath();
+          g.moveTo(3, 0);
+          g.quadraticCurveTo(fr * 0.55, -fr * 0.42, fr, -fr * 0.12);
+          g.quadraticCurveTo(fr * 0.75, fr * 0.2, 3, 3);
+          g.fill();
+        }
+        g.fillStyle = '#dfe9ee';
+        g.beginPath();
+        g.arc(0, 0, fr * 0.24, 0, 7);
+        g.fill();
+        g.restore();
+      }
+    }
+    function flowFrame(now) {
+      requestAnimationFrame(flowFrame);
+      const dt = Math.min(0.05, (now - FLOW.last) / 1000);
+      FLOW.last = now;
+      if (!FLOW.visible || !FLOW.lanes.length || dt <= 0) return;
+      stepFlow(dt);
+      drawFlow();
+    }
+    function startFlow() {
+      const box = document.getElementById('flow');
+      new ResizeObserver(() => { if (box.clientWidth !== FLOW.w) layoutFlow(); }).observe(box);
+      new IntersectionObserver(e => { FLOW.visible = e[e.length - 1].isIntersecting; }).observe(box);
+      setInterval(() => { FLOW.bg = null; }, 10 * 60 * 1000);  // day and night
+      layoutFlow();
+      if (!FLOW.still) requestAnimationFrame(flowFrame);
+    }
+
+    // Key figures below the room; a figure without a sensor is left out
+    function renderMetrics(data) {
+      const el = id => document.getElementById(id);
+      const show = (id, v, digits) => {
+        el(id).classList.toggle('hidden', v === null);
+        if (v !== null) el(id + '_val').textContent = v.toFixed(digits);
+      };
+      const own = num(data.room_co2), co2 = own ?? num(data.auto_room_co2);
+      show('m_co2', co2, 0);
+      el('m_co2_label').textContent = own !== null && data.voc_index !== undefined ? 'CO2-Äquivalent (VOC)' : 'CO2 im Raum';
+      el('m_co2_rating').textContent = own !== null ? data.room_co2_bewertung || '' : '';
+      el('m_co2_bar').style.left = Math.min(99, Math.max(0, ((co2 || 0) - 400) / 16)) + '%';  // 400–2000 ppm
+      const eff = num(data.heat_recovery_efficiency);
+      show('m_eff', eff, 0);
+      el('m_eff_bar').style.width = Math.min(100, Math.max(0, eff || 0)) + '%';
+      const tSup = num(data.temp_zuluft_wrg), tOut = num(data.temp_zuluft);
+      show('m_sup', tSup, 1);
+      el('m_sup_note').textContent = tOut === null || tSup === null ? '' : `draußen ${tOut.toFixed(1)}\u00a0°C`;
+      const level = data.luefter_modus === 'Aus' ? 0 : num(data.fan_intensity_display), rpm = num(data.fan_rpm);
+      el('m_fan_val').textContent = level === null ? '--' : level === 0 ? 'Aus' : level;
+      el('m_fan_rpm').textContent = level ? `von 10${rpm ? `, ${Math.round(rpm)} U/min` : ''}` : '';
+      el('m_fan_bar').style.width = (level || 0) * 10 + '%';
+    }
+
+    // ---------- Event log ----------
+    const LOG_SHORT = 8;
+    let LOG = [], LOG_TOTAL = null, LOG_ALL = false;
+    // automatik_grund keys (auto_status.h); mode, window and vacation have their own events
+    const REASON_LABEL = {co2: 'CO2 erhöht', feuchte: 'Feuchte erhöht', nox: 'NOx-Stoßlüftung', co2_intensivlueftung: 'CO2-Intensivlüftung',
+                          co2_notfall: 'CO2-Notfall', schimmelschutz: 'Schimmelschutz', frostschutz: 'Frostschutz',
+                          uebersteuerung: 'Stufe von Hand gewählt', keine_daten: 'Keine Sensordaten', grundlueftung: 'Grundlüftung, kein Bedarf'};
+    const LOG_ICON = {boot: 'M12 3v9M6.3 7a8 8 0 1 0 11.4 0', mode: 'M4 8h10M18 8h2M4 16h2M10 16h10M16 6v4M8 14v4',
+                      reason: 'M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3', window: 'M5 4h14v16H5zM12 4v16M5 12h14',
+                      vacation: 'M3 12h18M12 12v7a2 2 0 0 0 4 0M3 12a9 9 0 0 1 18 0', filter: 'M4 5h16l-6 8v6l-4-2v-4z',
+                      wifi: 'M4 10a12 12 0 0 1 16 0M7.5 14a7 7 0 0 1 9 0M12 18h.01', peer: 'M4 7h7v10H4zM15 9h5v8h-5M11 12h4',
+                      fan: 'M12 12a4 4 0 1 0-4-4M12 12a4 4 0 1 0 4 4M12 12a4 4 0 1 0 4-4M12 12a4 4 0 1 0-4 4',
+                      sensor: 'M12 3l10 18H2zM12 10v5M12 18h.01', humid: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'};
+    const LOG_TONE = {danger: 'text-danger bg-danger/10', warn: 'text-warn bg-warn/10', accent: 'text-accent bg-accent/10', gray: 'text-gray-300 bg-gray-700/60'};
+    // Text, details and tone of an event {k, v, l, m} of GET /log (event_log.h)
+    function describeEvent(e) {
+      const on = e.v > 0, id = Math.abs(e.v), peer = ((STATE || {}).peers || []).find(p => p.device_id === id);
+      switch (e.k) {
+        case 'boot': return ['Gerät gestartet', ((STATE || {}).sys || {}).reset_reason || '', 'gray'];
+        case 'mode': return ['Modus ' + ((((META || {}).selects || {}).luefter_modus || [])[e.v] || MODE_SHORT[e.v] || e.v), '', 'accent'];
+        case 'window': return [on ? 'Fenster geöffnet' : 'Fenster geschlossen', '', on ? 'warn' : 'gray'];
+        case 'vacation': return [on ? 'Urlaubsmodus gestartet' : 'Urlaubsmodus beendet', '', on ? 'warn' : 'gray'];
+        case 'filter': return [on ? 'Filterwechsel fällig' : 'Filterwechsel bestätigt', '', on ? 'danger' : 'gray'];
+        case 'fan': return [on ? 'Lüfter-Störung' : 'Lüfter läuft wieder', '', on ? 'danger' : 'gray'];
+        case 'sensor': return [sensorName(id) + (on ? ' ausgefallen' : ' liefert wieder Werte'), '', on ? 'danger' : 'gray'];
+        case 'humid': return [on ? 'Hohe Luftfeuchtigkeit' : 'Luftfeuchtigkeit wieder in Ordnung', '', on ? 'warn' : 'gray'];
+        case 'wifi': return [on ? 'WLAN wieder verbunden' : 'WLAN getrennt', '', on ? 'gray' : 'warn'];
+        case 'peer': return [`${deviceName((peer || {}).name) || 'Gerät ' + id} ${on ? 'verbunden' : 'nicht mehr erreichbar'}`, '', on ? 'gray' : 'warn'];
+      }
+      const unit = e.v === 'feuchte' || e.v === 'schimmelschutz' ? ' %' : ' ppm';
+      return [REASON_LABEL[e.v] || String(e.v), (e.m === undefined ? '' : e.m + unit + ', ') + 'Stufe ' + e.l, REASON_TONE[e.v] || 'gray'];
+    }
+    async function loadLog(total) {
+      LOG_TOTAL = total;  // asked for once; the next event asks again
+      try {
+        const res = await fetchT('/log');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const l = await res.json();
+        LOG = l.events.map(e => ({...e, ts: Date.now() - (l.now_s - e.t) * 1000}));
+        renderLog();
+      } catch (e) {
+        console.warn('Event log not loaded:', e);
+        setTimeout(() => { LOG_TOTAL = null; }, 5000);
+      }
+    }
+    function dayLabel(ts) {
+      const day = t => new Date(t).toDateString();
+      if (day(ts) === day(Date.now())) return 'Heute';
+      if (day(ts) === day(Date.now() - 86400000)) return 'Gestern';
+      return new Date(ts).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'});
+    }
+    function renderLog() {
+      let last = '';
+      document.getElementById('log_list').innerHTML = LOG.slice().reverse().slice(0, LOG_ALL ? undefined : LOG_SHORT).map(e => {
+        const [text, details, tone] = describeEvent(e), day = dayLabel(e.ts);
+        const head = day === last ? '' : `<li class="!block !pb-2 font-semibold text-gray-300 before:hidden">${day}</li>`;
+        last = day;
+        return `${head}<li><time class="text-gray-400 tabular-nums mt-1">${timeLabel(e.ts)}</time>
+          <svg viewBox="0 0 24 24" class="${LOG_TONE[tone]}" aria-hidden="true"><path d="${LOG_ICON[e.k] || LOG_ICON.reason}"/></svg>
+          <span class="mt-1"><span class="text-gray-200">${sanitizeHTML(text)}</span> <span class="text-gray-400">${sanitizeHTML(details)}</span></span></li>`;
+      }).join('');
+      const more = document.getElementById('log_more');
+      more.classList.toggle('hidden', LOG.length <= LOG_SHORT);
+      more.textContent = LOG_ALL ? 'Weniger anzeigen' : `Alle ${LOG.length} anzeigen`;
+    }
+
+    // ---------- Excel export ----------
+    // Builds the .xlsx in the browser (a ZIP of XML files), so it works without internet
+    function crc32(bytes) {
+      let c = ~0;
+      for (const b of bytes) {
+        c ^= b;
+        for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0);
+      }
+      return ~c >>> 0;
+    }
+    function zipFiles(files) {
+      const enc = new TextEncoder(), parts = [], index = [];
+      let pos = 0, indexSize = 0;
+      const block = (size, fields) => {
+        const v = new DataView(new ArrayBuffer(size));
+        for (const [at, bytes, value] of fields) bytes === 2 ? v.setUint16(at, value, true) : v.setUint32(at, value, true);
+        return new Uint8Array(v.buffer);
+      };
+      for (const [path, text] of Object.entries(files)) {
+        const name = enc.encode(path), data = enc.encode(text);
+        // Version, no compression, date 1980-01-01, checksum, sizes, length of the name
+        const common = at => [[at, 2, 20], [at + 8, 2, 33], [at + 10, 4, crc32(data)], [at + 14, 4, data.length], [at + 18, 4, data.length], [at + 22, 2, name.length]];
+        parts.push(block(30, [[0, 4, 0x04034b50], ...common(4)]), name, data);
+        index.push(block(46, [[0, 4, 0x02014b50], [4, 2, 20], ...common(6), [42, 4, pos]]), name);
+        pos += 30 + name.length + data.length;
+        indexSize += 46 + name.length;
+      }
+      const n = index.length / 2;
+      return new Blob([...parts, ...index, block(22, [[0, 4, 0x06054b50], [8, 2, n], [10, 2, n], [12, 4, indexSize], [16, 4, pos]])],
+                      {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    }
+    // Local time as an Excel date
+    const excelDate = ts => (Math.round(ts / 1000) - new Date(ts).getTimezoneOffset() * 60) / 86400 + 25569;
+    // Cell styles, see styles.xml below
+    const XL = {text: 0, head: 1, date: 2, int: 3, dec1: 4};
+    // sheets: [{name, cols: [[title, width, style]], rows}]; null = empty cell
+    function xlsxBlob(sheets) {
+      const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+      const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const pkg = 'http://schemas.openxmlformats.org/package/2006/', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+      const cell = (v, style) => v === null || v === undefined ? '<c/>' : typeof v === 'number' ? `<c s="${style}"><v>${v}</v></c>`
+        : `<c s="${style === XL.head ? style : XL.text}" t="inlineStr"><is><t>${sanitizeHTML(String(v).replace(/[\x00-\x1f]/g, ' '))}</t></is></c>`;
+      const each = f => sheets.map((s, i) => f(s, i + 1)).join('');
+      const files = {
+        '[Content_Types].xml': `${xml}<Types xmlns="${pkg}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/>${each((s, i) => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${type}worksheet+xml"/>`)}</Types>`,
+        '_rels/.rels': `${xml}<Relationships xmlns="${pkg}relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+        'xl/workbook.xml': `${xml}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets>${each((s, i) => `<sheet name="${s.name}" sheetId="${i}" r:id="rId${i}"/>`)}</sheets></workbook>`,
+        'xl/_rels/workbook.xml.rels': `${xml}<Relationships xmlns="${pkg}relationships">${each((s, i) => `<Relationship Id="rId${i}" Type="${rel}/worksheet" Target="worksheets/sheet${i}.xml"/>`)}<Relationship Id="rId0" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+        'xl/styles.xml': `${xml}<styleSheet xmlns="${main}"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy\\ hh:mm"/><numFmt numFmtId="165" formatCode="0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6B72"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="1" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
+      };
+      sheets.forEach((s, i) => {
+        const end = String.fromCharCode(64 + s.cols.length) + (s.rows.length + 1);
+        files[`xl/worksheets/sheet${i + 1}.xml`] = `${xml}<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"${i ? '' : ' tabSelected="1"'}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.cols.map(([, width], c) => `<col min="${c + 1}" max="${c + 1}" width="${width}" customWidth="1"/>`).join('')}</cols><sheetData><row ht="32" customHeight="1">${s.cols.map(([title]) => cell(title, XL.head)).join('')}</row>${s.rows.map(row => `<row>${row.map((v, c) => cell(v, s.cols[c][2])).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${end}"/></worksheet>`;
+      });
+      return zipFiles(files);
+    }
+    async function exportXlsx() {
+      await loadHistory();
+      if (!HIST.length) {
+        toast('Noch keine Messwerte: Der erste 5-Minuten-Mittelwert liegt 5 Minuten nach dem Gerätestart vor.', 'warn');
+        return;
+      }
+      const d = STATE || {}, sys = d.sys || {}, name = deviceName(d.device_name) || 'Gerät ' + (d.device_id || '');
+      const col = STATS.map(([label, , unit, digits]) => [label + (unit ? ` (${unit.trim()})` : ''), 17, digits ? XL.dec1 : XL.int]);
+      const round = (v, digits) => v === null || isNaN(v) ? null : Number(v.toFixed(digits));
+      const stats = STATS.map(([label, f, unit, digits]) => {
+        const v = HIST.map(f).filter(x => x !== null && !isNaN(x));
+        return v.length ? [label, unit.trim(), ...[Math.min(...v), v.reduce((a, b) => a + b, 0) / v.length, Math.max(...v)].map(x => round(x, digits))] : null;
+      }).filter(Boolean);
+      const blob = xlsxBlob([
+        {name: 'Messwerte', cols: [['Zeit', 18, XL.date], ...col],
+         rows: HIST.map(s => [excelDate(s.ts), ...STATS.map(([, f, , digits]) => round(f(s), digits))])},
+        {name: 'Statistik', cols: [['Messwert', 24], ['Einheit', 10], ['Min', 12], ['Mittel', 12], ['Max', 12]].map(c => [...c, XL.dec1]), rows: stats},
+        {name: 'Ereignisse', cols: [['Zeit', 18, XL.date], ['Ereignis', 36], ['Details', 28]],
+         rows: LOG.map(e => [excelDate(e.ts), ...describeEvent(e).slice(0, 2)])},
+        {name: 'Gerät', cols: [['Angabe', 24], ['Wert', 40, XL.date]],
+         rows: [['Gerät', name], ['Geräte-ID', String(d.device_id || '')], ['Stockwerk / Raum', `${d.floor_id || ''} / ${d.room_id || ''}`],
+                ['Firmware', `${sys.version || ''} ${sys.variant || ''}`], ['Exportiert am', excelDate(Date.now())],
+                ['Messwerte', 'Mittelwerte über je 5 Minuten, höchstens die letzten 24 Stunden seit dem Start des Geräts']]}]);
+      // File name in plain ASCII: umlauts written out, other special characters dropped
+      const plain = name.replace(/[äöüÄÖÜß]/g, c => ({ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss'})[c]).replace(/[^\w -]+/g, '').trim();
+      const now = new Date(), two = n => String(n).padStart(2, '0');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `VentoSync ${plain} ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      toast('Excel-Datei erstellt', 'ok');
     }
 
     // Readable device name ("Gerätename"), empty when not set
@@ -889,7 +1432,9 @@
       const stale = age > CONN_STALE_MS;
       document.getElementById('conn_banner').classList.toggle('hidden', !stale || !lastDataMs);
       document.getElementById('conn_age').textContent = lastDataMs ? fmtAge(age) : '--';
-      document.getElementById('main_grid').classList.toggle('opacity-50', stale && !!lastDataMs);
+      for (const id of ['main_grid', 'status_card']) document.getElementById(id).classList.toggle('opacity-50', stale && !!lastDataMs);
+      if (stale) FLOW.lanes.forEach(l => { l.target = 0; });  // nothing known: the air stands still
+      renderSwap();
       document.getElementById('conn_dot').className = 'inline-block w-2 h-2 rounded-full mr-1.5 ' +
         (stale ? 'bg-danger' : (streaming ? 'bg-accent' : 'bg-warn'));
       document.getElementById('conn_label').textContent = stale
@@ -953,6 +1498,10 @@
         alarmEl.innerText = data.filter_change_alarm ? "ALARM" : "OK";
         alarmEl.className = data.filter_change_alarm ? "font-bold text-danger text-lg" : "font-medium text-accent text-lg";
 
+        const fanState = document.getElementById("val_fan_status");
+        fanState.textContent = data.fan_status || "--";
+        fanState.className = "text-sm text-right " + (data.fan_fault ? "font-bold text-danger" : data.fan_status === "In Ordnung" ? "font-medium text-accent" : "font-medium text-gray-400");
+
         const radarEl = document.getElementById("val_radar_presence");
         radarEl.innerText = data.radar_presence ? "Ja" : "Nein";
         radarEl.className = data.radar_presence ? "font-medium text-accent text-lg" : "font-medium text-gray-400 text-lg";
@@ -977,6 +1526,9 @@
         }
 
         renderStatus(data);
+        renderFlow(data);
+        renderMetrics(data);
+        if (data.log_total !== LOG_TOTAL) loadLog(data.log_total);
         renderSystem(data);
         renderUpdate(data);
         renderRoomKey(data);
@@ -1135,6 +1687,13 @@
          'Sollwert der Feuchte-Regelung (relative Luftfeuchte): darüber lüftet die Automatik stärker. 60 % beugt Schimmel vor. Ist die Außenluft feuchter als die Raumluft (Außenfeuchte aus Home Assistant), wird dafür nicht gelüftet.'],
         ['n', 'auto_summer_cooling_threshold', 'Sommerkühlung ab', '°C',
          'Ist es innen wärmer als dieser Wert und draußen kühler, lüftet die Automatik ohne Wärmerückgewinnung (Durchlüften) und kühlt mit Außenluft.']]},
+      {step: 3, title: 'CO2-Intensivlüftung', rows: [
+        ['n', 'co2_boost_start', 'Startwert', 'ppm',
+         'Bleibt der CO2-Wert trotz hoher Lüfterstufe 15 min über diesem Wert, lüftet die Smart-Automatik ohne Wärmerückgewinnung in einer Richtung durch. Das senkt den CO2-Wert schneller, kostet aber Wärme.'],
+        ['n', 'co2_boost_target', 'Zielwert', 'ppm',
+         'Bei diesem CO2-Wert endet die Intensivlüftung und die Wärmerückgewinnung läuft weiter.'],
+        ['n', 'co2_boost_duration', 'Höchstdauer', 'min',
+         'Spätestens nach dieser Zeit endet sie, auch wenn der Zielwert nicht erreicht ist. Danach folgen mindestens 30 min Wärmerückgewinnung.']]},
       {step: 4, title: 'Klima-Koordination', rows: [
         ['t', 'hvac_enabled', 'Klima-Koordination aktiv', '',
          'Für Räume mit Klimaanlage: Meldet Home Assistant, dass sie läuft (Aktion <i>set_ac_active</i>, z. B. per Automation), begrenzt die Smart-Automatik die Stufe und toleriert mehr CO2, damit die gekühlte Luft nicht hinausgelüftet wird. Bei CO2-Notfall oder Schimmelgefahr lüftet sie trotzdem. Grenzwerte unter <i>Einstellungen → Klima-Koordination</i>; ohne Klimaanlage aus lassen.']]},
@@ -1229,7 +1788,7 @@
           oninput="WIZ.touched[this.id] = 1" class="${INPUT_CLS} w-56 min-w-0">`;
     }
     function wizToggle(id, value) {
-      return `<input type="checkbox" id="${id}"${value ? ' checked' : ''} onchange="WIZ.touched[this.id] = 1; wizUpdate()" class="w-5 h-5 accent-accent cursor-pointer shrink-0">`;
+      return `<input type="checkbox" id="${id}"${value ? ' checked' : ''} onchange="WIZ.touched[this.id] = 1; wizUpdate()" class="cursor-pointer shrink-0">`;
     }
     function wizControl([t, k, , unit], d) {
       if (t === 'n') return wizInput('wiz_' + k, k, d[k], unit);
@@ -1525,6 +2084,7 @@
     setRange(RANGE === 'live' || RANGE === 6 || RANGE === 24 ? RANGE : 'live');
     loadMeta();     // fills limits / options, then the first pollState()
     loadHistory();
+    startFlow();
     startStream();
     setInterval(tick, 1000);
   </script>

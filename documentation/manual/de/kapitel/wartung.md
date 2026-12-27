@@ -35,7 +35,7 @@ am Bedienfeld.
     zu Firmware 1.2.0 oder älter zurückkehrt, muss Raum, Geräte-ID und Einstellungen neu eintragen.
 
 Alle Geräte eines Raums **direkt nacheinander** aktualisieren. Mit unterschiedlichen Versionen verstehen sich die Geräte unter
-Umständen nicht.
+Umständen nicht. Geräte ab Firmware 1.4.0 und ältere Geräte ignorieren sich, bis alle aktualisiert sind.
 
 !!! hinweis "Selbst gebaute Firmware"
     Mit `esphome run <Variante>.yaml --device <IP-Adresse>` übertragen. Ein Update aus dem Dashboard oder aus Home Assistant ersetzt

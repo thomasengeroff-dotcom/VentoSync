@@ -11,7 +11,7 @@ Die **Fenstersperre (Window Guard)** pausiert automatisch alle Lüftungsgeräte 
 
 - ⏱️ **Smart Pause (5s Verzögerung)**: Die Sperre greift erst nach 5 Sekunden durchgehender Fenster-Öffnung, um kurzes Lüften oder Nachschauen abzufedern. Alle VentoSync-Geräte im Raum stoppen sofort ihre Lüfter.
 - 🔄 **Automatisches Fortsetzen**: Das System behält seinen aktuellen Betriebsmodus (z. B. Automatik oder Manuell) bei und nimmt den Betrieb nahtlos wieder auf, sobald alle Fenster geschlossen sind.
-- 🔆 **Visuelles Feedback (35s Limit)**: Ein markantes Pulsieren der Master-LED (1s An, 2s Aus) signalisiert den Zustand "Pause durch Fenster". Zur Vermeidung von Lichtstörungen nachts beginnt das Pulsieren 5 Sekunden nach dem Greifen der Sperre und stoppt 30 Sekunden später, während der Lüfter weiterhin sicher gestoppt bleibt.
+- 🔆 **Visuelles Feedback (35s Limit)**: Ein ganz schwaches Pulsieren der Master-LED (3 % Helligkeit seit 1.6.0, für dunkle Räume) (1s An, 2s Aus) signalisiert den Zustand "Pause durch Fenster". Zur Vermeidung von Lichtstörungen nachts beginnt das Pulsieren 5 Sekunden nach dem Greifen der Sperre und stoppt 30 Sekunden später, während der Lüfter weiterhin sicher gestoppt bleibt.
 - 📊 **HA Status-Entität**: Ein dedizierter Textsensor (`sensor.fenstersperre_aktiv`, `Ja` / `Nein`) bietet direkte Sichtbarkeit des Sperrstatus in Home Assistant.
 - 🎛️ **Individueller Bypass-Schalter**: Über den Schalter **"Fenstersperre ignorieren"** (`switch.fenstersperre_ignorieren`) können einzelne Geräte bei Bedarf von der Raumsperre ausgenommen werden.
 

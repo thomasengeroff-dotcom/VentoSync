@@ -29,6 +29,12 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Dokumentation:* Mit *Lüftertyp* AxiRev immer die gemessene Tacho-Drehzahl (0 im Stillstand, unbekannt bei Werten über
     6000 RPM). Mit dem Original-Lüfter: ein plausibler Tacho-Wert, sonst
     geschätzt als Geschwindigkeitsanteil × 4200 RPM (auch bei Werten über 6000 RPM, Störimpulse an einem offenen Tacho-Eingang).
+* **`binary_sensor.lufter_storung`** („Lüfter Störung“, YAML-ID `fan_fault`, seit 1.6.0)
+  * *Typ:* Binary Sensor (Problem)
+  * *Dokumentation:* Aktiv, wenn der AxiRev 126 trotz Vorgabe steht oder viel zu langsam dreht; das Gerät sendet dazu eine Push-Nachricht. Mit dem Original-Lüfter *unbekannt*. Details: [Lüfterüberwachung](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126).
+* **`sensor.lufter_status`** („Lüfter Status“, YAML-ID `fan_status`, seit 1.6.0)
+  * *Typ:* Textsensor (Diagnose)
+  * *Dokumentation:* Befund der Lüfterüberwachung im Klartext, z. B. `In Ordnung` oder `Steht still oder kein Drehzahlsignal`.
 * **`sensor.lufter_pwm`** („Lüfter PWM“, YAML-ID `fan_pwm_percent`)
   * *Typ:* Sensor (%)
   * *Dokumentation:* Aktuelles PWM-Tastverhältnis (50 % = Stillstand, < 50 % Abluft, > 50 % Zuluft). Die Werte je Stufe
@@ -111,15 +117,21 @@ Raumweiter Lüftungsstopp, solange ein Fenster offen ist. Einrichtung: [📄 Fen
 ### Kombinierte & berechnete Werte
 * **`sensor.effektiver_co2_wert`** („Effektiver CO2 Wert“, YAML-ID `effective_co2`) — CO2 für die Regelung: SCD43 (NDIR); in den `sgp41`-Varianten das CO2-Äquivalent des SGP41-VOC-Index.
 * **`sensor.co2_bewertung`** („CO2 Bewertung“, YAML-ID `effective_co2_bewertung`) — qualitative Einstufung des CO2-Werts.
-* **`sensor.wrg_effizienz`** („WRG Effizienz“, YAML-ID `heat_recovery_efficiency`) — gemessener WRG-Wirkungsgrad (%), siehe [Wärmerückgewinnung & Effizienz](de_heat-recovery-and-efficiency.md).
+* **`sensor.wrg_effizienz`** („WRG Effizienz“, YAML-ID `heat_recovery_efficiency`) — gemessener WRG-Wirkungsgrad (%), Mittelwert der letzten 5 Zuluft-Phasen (seit 1.5.1), außerhalb des WRG-Betriebs *unbekannt*, siehe [Wärmerückgewinnung & Effizienz](de_heat-recovery-and-efficiency.md).
 * **`sensor.wrg_effizienz_zyklus`** („WRG Effizienz (Zyklus)“) / **`sensor.wrg_energie_zyklus`** („WRG Energie (Zyklus)“) — Wirkungsgrad und rückgewonnene Energie (Wh) des letzten Push-Pull-Zyklus.
 * **`sensor.temp_zuluft_nach_wrg`** („Temp. Zuluft (nach WRG)“, YAML-ID `temp_zuluft_wrg`, seit 0.10.51) — Temperatur der Luft, die nach dem Keramikspeicher in den Raum strömt: Mittelwert des Innen-NTC über die letzte Zuluft-Phase, aktualisiert am Ende jeder Zuluft-Phase im WRG-Betrieb (auch Smart-Automatik), in den übrigen Modi *unbekannt*. Zusammen mit Außen- und Abluft zeigt sie, was die Wärmerückgewinnung bringt, siehe [Wärmerückgewinnung & Effizienz](de_heat-recovery-and-efficiency.md#zulufttemperatur-nach-wrg).
 * **`sensor.wrg_referenz_messpunkt`** („WRG Referenz-Messpunkt“, YAML-ID `wrg_reference_sensor`) — Referenz der Wirkungsgrad-Messung; meldet immer `NTC Sensoren` (Diagnose, eine andere Quelle wird nicht verwendet).
 
 ### Automatik-Status & Ereignis (seit 0.10.38)
-* **`sensor.automatik_status`** („Automatik-Status“, YAML-ID `automatik_status`) — was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). Siehe [Smart-Automatik Logik §9](de_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-ereignis-seit-01038).
-* **`sensor.automatik_grund`** („Automatik-Grund“, YAML-ID `automatik_grund`) — Grund als stabiler Schlüssel: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
+* **`sensor.automatik_status`** („Automatik-Status“, YAML-ID `automatik_status`) — was der Lüfter gerade macht und warum, z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7` (1.4.0), `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). Siehe [Smart-Automatik Logik §9](de_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-ereignis-seit-01038).
+* **`sensor.automatik_grund`** („Automatik-Grund“, YAML-ID `automatik_grund`) — Grund als stabiler Schlüssel: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_intensivlueftung` (1.4.0), `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
 * **`event.luftung_ereignis`** („Lüftung Ereignis“, YAML-ID `lueftung_ereignis`) — HA-Ereignis-Entität: löst mit dem neuen Grund-Schlüssel aus, sobald er 30 s besteht, und sofort mit `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer`, wenn eine NOx-Stoßlüftung abgebrochen wird.
+
+### CO2-Intensivlüftung (seit 1.4.0)
+Drei **raumweite** Einstellungen (Konfiguration, gespeichert) der Smart-Automatik: Bleibt der CO2-Wert trotz hoher Lüfterstufe zu hoch, lüftet der Raum ohne Wärmerückgewinnung in eine Richtung. Ablauf und Zusammenspiel: [Smart-Automatik Logik §10](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140).
+* **`number.co2_intensivluftung_startwert`** („CO2-Intensivlüftung: Startwert“, YAML-ID `co2_boost_start`) — CO2-Wert, ab dem sie startet, wenn er 15 min lang trotz hoher Stufe überschritten bleibt, 1000–2000 ppm, Schritt 50, Standard 1200.
+* **`number.co2_intensivluftung_zielwert`** („CO2-Intensivlüftung: Zielwert“, YAML-ID `co2_boost_target`) — CO2-Wert, bei dem sie endet, 600–950 ppm, Schritt 50, Standard 800.
+* **`number.co2_intensivluftung_hochstdauer`** („CO2-Intensivlüftung: Höchstdauer“, YAML-ID `co2_boost_duration`) — spätestes Ende, 30–120 min, Schritt 5, Standard 60; danach mindestens 30 min Wärmerückgewinnung.
 
 ### NOx-Stoßlüftung (seit 0.10.38)
 * **`switch.nox_stossluftung`** („NOx-Stoßlüftung“, YAML-ID `nox_boost_switch`) — aktiviert die NOx-Stoßlüftung in der Smart-Automatik, **raumweit** (Konfiguration, gespeichert, Standard aus). Alle Varianten haben ihn, damit der Master des Raums mitlüftet.
@@ -129,6 +141,9 @@ Raumweiter Lüftungsstopp, solange ein Fenster offen ist. Einrichtung: [📄 Fen
 * **SCD43** (Präzisions-CO2, `ventosync` / `ventosync_scd43_only` / `ventosync_v2_scd43_only`): `sensor.scd41_co2`, `sensor.scd41_temperatur`, `sensor.scd41_luftfeuchtigkeit`
 * **SGP41 + SHT45 Sensorboard** (nur `ventosync_sgp41` / `ventosync_v2_sgp41`): `sensor.sht45_temperatur`, `sensor.sht45_luftfeuchtigkeit` (Raumtemperatur / -feuchte für die Regelung), `sensor.sgp41_voc_index`, `sensor.sgp41_nox_index` (Sensirion-Index 1–500, 100 bzw. 1 = normal; der VOC-Index speist das CO2-Äquivalent, der NOx-Index die [NOx-Stoßlüftung](#nox-stoßlüftung-seit-01038)), `sensor.sgp41_voc_co2_aquivalent` („SGP41 VOC CO2-Äquivalent“, VOC-Index abgebildet auf 400–2200 ppm, speist `Effektiver CO2 Wert`)
 * **`binary_sensor.co2_sensor_storung`** („CO2-Sensor Störung“, SCD43-Varianten) / **`binary_sensor.voc_sensor_storung`** („VOC-Sensor Störung“, `sgp41`-Varianten), YAML-ID `air_sensor_fault`, seit 1.1.9 — aktiv, wenn der Sensor dieses Geräts 5 Minuten lang keinen gültigen Wert liefert (im Betrieb etwa 7 Minuten nach dem Ausfall). In Varianten ohne Sensorboard gibt es die Entität nicht. Läuft eine Sensor-Variante ohne angeschlossenes Board, bleibt sie dauerhaft aktiv.
+* **`binary_sensor.temperatur_feuchtesensor_storung`** („Temperatur-/Feuchtesensor Störung“, YAML-ID `climate_sensor_fault`, nur `sgp41`-Varianten, seit 1.6.0) — dasselbe für den SHT45. Seit 1.6.0 schickt das Gerät bei jedem Sensorausfall auch eine [Push-Nachricht](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung).
+* **`binary_sensor.hohe_luftfeuchtigkeit`** („Hohe Luftfeuchtigkeit“, YAML-ID `humidity_alarm`, Varianten mit Sensorplatine, seit 1.6.0) — [Feuchte-Warnung](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung): aktiv, wenn die Raumfeuchte 2 Stunden lang zu hoch war.
+* **`number.feuchte_warnung_ab`** („Feuchte-Warnung ab“, YAML-ID `humidity_alarm_threshold`, seit 1.6.0) — Schwelle dafür, 60–85 %, Standard 70 % (Konfiguration, pro Gerät). Unter 5 °C außen gilt sie 5 Punkte niedriger.
 * **BMP390** (Präzisions-Luftdruck): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur` (Platinentemperatur neben dem Netzteil, deutlich über der Raumtemperatur — kein Raumsensor)
 * **NTC-Thermistoren** (Luft im Rohr): `sensor.temp_abluft_innen` („Temp. Abluft (Innen)“), `sensor.temp_zuluft_aussen` („Temp. Zuluft (Außen)“), dazu die Diagnosewerte `…_raw`
 

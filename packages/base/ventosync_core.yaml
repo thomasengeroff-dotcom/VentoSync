@@ -67,6 +67,10 @@ substitutions:
   default_vacation_level: "1"            # 1-10, vacation preset fan level
   default_summer_cooling_threshold: "22" # °C (18-30), indoor threshold of the summer bypass
   default_auto_override_duration: "60"   # min (30-300), level override of the Level button
+  default_humidity_alarm: "70"           # % (60-85), humidity warning, per device (humidity_alarm.h)
+  default_co2_boost_start: "1200"        # ppm (1000-2000), CO2 intensive ventilation: start value
+  default_co2_boost_target: "800"        # ppm (600-950), CO2 intensive ventilation: target value
+  default_co2_boost_duration: "60"       # min (30-120), CO2 intensive ventilation: maximum duration
   default_auto_presence_offset: "0"      # levels (-5..+5), presence offset in the manual modes (0 = off)
 
   # SMART CLIMATE CONTROL (HVAC COORDINATION) CONFIG
@@ -148,7 +152,6 @@ esphome:
     - components/helpers/system_boot_helpers.h
     - components/helpers/network_sync.h
     - components/helpers/climate.h
-    - components/helpers/hrv_efficiency.h
     - components/helpers/auto_mode.h
     - components/helpers/system_lifecycle.h
     - components/helpers/led_feedback.h
@@ -226,6 +229,9 @@ ventilation_group:
   hvac_enabled_global: hvac_enabled_val
   nox_boost_enabled_global: nox_boost_enabled_val
   auto_override_duration_global: auto_override_duration_val
+  co2_boost_start_global: co2_boost_start_val
+  co2_boost_target_global: co2_boost_target_val
+  co2_boost_duration_global: co2_boost_duration_val
   device_name_text: device_name
 
 # Pure C++ helper library (IAQ classification, ramp logic, fan level cycling)
@@ -251,6 +257,8 @@ wrg_dashboard:
   filter_operating_days_id: filter_operating_days_sensor
   auto_override_remaining_id: auto_override_remaining
   filter_change_alarm_id: filter_change_alarm
+  fan_fault_id: fan_fault
+  fan_status_id: fan_status
   radar_presence_id: radar_presence
   room_key_custom_id: room_key_custom
   room_key_mismatch_id: room_key_mismatch
@@ -270,6 +278,9 @@ wrg_dashboard:
   auto_presence_slider_id: auto_presence_slider
   auto_override_duration_id: auto_override_duration
   auto_summer_cooling_threshold_id: auto_summer_cooling_threshold
+  co2_boost_start_id: co2_boost_start
+  co2_boost_target_id: co2_boost_target
+  co2_boost_duration_id: co2_boost_duration
   hvac_co2_threshold_id: hvac_co2_threshold
   hvac_max_fan_level_id: hvac_max_fan_level
   hvac_emergency_co2_id: hvac_emergency_co2
@@ -313,5 +324,8 @@ wrg_dashboard:
     auto_humidity_threshold: ${default_auto_humidity_threshold}
     auto_summer_cooling_threshold: ${default_summer_cooling_threshold}
     auto_override_duration: ${default_auto_override_duration}
+    co2_boost_start: ${default_co2_boost_start}
+    co2_boost_target: ${default_co2_boost_target}
+    co2_boost_duration: ${default_co2_boost_duration}
     vacation_intensity: ${default_vacation_level}
     vacation_mode: ${default_vacation_mode_index}   # option index (MODE_NAMES order)

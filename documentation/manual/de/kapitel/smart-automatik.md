@@ -9,6 +9,7 @@ Die Smart-Automatik misst laufend die Raumluft und stellt die Lüfterstufe danac
 2. **CO₂:** Steigt der Wert über den Grenzwert, erhöht VentoSync die Stufe nach und nach. CO₂ hat Vorrang vor der Feuchte.
 3. **Feuchte:** Steigt die Luftfeuchte über den Grenzwert, wird stärker gelüftet, aber nur wenn die Außenluft trockener ist.
 4. **Obergrenze:** Die Automatik geht nicht über die eingestellte Maximalstufe.
+5. **CO₂-Intensivlüftung:** Bleibt der CO₂-Wert trotzdem zu hoch, lüftet der Raum [in eine Richtung](#co2-intensiv).
 
 Die Stufe ändert sich alle 10 Sekunden um höchstens eine Stufe. Bei schlechter Luft dauert es bewusst einige Zeit, bis eine
 höhere Stufe erreicht ist. So bleibt die Lüftung unauffällig.
@@ -30,7 +31,7 @@ Alle Werte sind {{raumweit}} und stehen im Web-Dashboard und in Home Assistant.
 
 | Raum | Empfehlung für den Anfang |
 |---|---|
-| Schlafzimmer | Max Lüfterstufe 5 |
+| Schlafzimmer | Max Lüfterstufe 5; Startwert der CO₂-Intensivlüftung höher, wenn sie nachts stört |
 | Wohnzimmer, Büro | Max Lüfterstufe 7 bis 8 |
 
 ## Stufe vorübergehend selbst wählen {: #uebersteuerung .neue-seite }
@@ -38,6 +39,34 @@ Alle Werte sind {{raumweit}} und stehen im Web-Dashboard und in Home Assistant.
 Wer in der Smart-Automatik die Stufe ändert, übersteuert die Automatik für den ganzen Raum. Das geht mit der Stufen-Taste, im
 Web-Dashboard und in Home Assistant. Nach **60 Minuten** regelt die Automatik wieder selbst. Ein Wechsel der Betriebsart beendet
 die Übersteuerung sofort. Bei sehr schlechter Luft darf die Automatik trotzdem stärker lüften.
+
+## CO₂-Intensivlüftung {: #co2-intensiv }
+
+Sind viele Personen im Raum, reicht die normale Regelung manchmal nicht aus. Dann setzt der ganze Raum die Wärmerückgewinnung
+für begrenzte Zeit aus und lüftet auf der Maximalstufe in eine Richtung: ein Gerät hinein, sein Partner hinaus.
+
+- **Start:** Der CO₂-Wert liegt 15 Minuten lang über dem *Startwert*, obwohl die Automatik schon kräftig lüftet (ab Werk ab
+  Stufe 5). Bei knapper Überschreitung kann es eine Stunde und länger dauern, bis sie startet.
+- **Ende:** Der *Zielwert* ist erreicht, spätestens nach der *Höchstdauer*.
+- **Pause:** Nach der Höchstdauer und nach einem Abbruch von Hand folgen mindestens 30 Minuten ohne Intensivlüftung.
+- **Von Hand beenden:** Betriebsart wechseln oder eine Stufe wählen.
+- **Klimaanlage:** Bei eingeschalteter [Klima-Koordination](#klima) startet sie nicht, solange die Klimaanlage läuft.
+- **Kälte:** Unter 2 °C tauschen die Geräte regelmäßig die Richtung, siehe [Frostschutz](#frostschutz).
+
+Diese drei Werte sind ebenfalls {{raumweit}}:
+
+| Einstellung | Werk | Bereich | Bedeutung |
+|---|---|---|---|
+| CO₂-Intensivlüftung: Startwert | 1200 ppm | 1000 bis 2000 | ab hier startet die Intensivlüftung |
+| CO₂-Intensivlüftung: Zielwert | 800 ppm | 600 bis 950 | hier endet sie |
+| CO₂-Intensivlüftung: Höchstdauer | 60 min | 30 bis 120 | spätestes Ende |
+
+Es entscheidet das Gerät mit der Sensorplatine, alle anderen folgen. Fällt der Sensor aus, kehrt der Raum nach einigen Minuten
+zur Wärmerückgewinnung zurück. Einen Schalter gibt es nicht. Mit einem Startwert von 2000 ppm läuft sie praktisch nie.
+
+!!! hinweis "HINWEIS"
+    Während der Intensivlüftung geht Wärme verloren. Die Funktion ist in der Simulation geprüft, aber noch nicht an echten
+    Geräten. Wie viel schneller der CO₂-Wert dadurch sinkt, ist noch nicht gemessen.
 
 ## Sommerkühlung {: #sommerkuehlung }
 
@@ -69,4 +98,5 @@ Der **Master** entscheidet für den ganzen Raum. Er muss deshalb mit Home Assist
 ## Warum läuft der Lüfter gerade so {: #automatik-status }
 
 Der *Automatik-Status* im Web-Dashboard und in Home Assistant nennt den Grund im Klartext, zum Beispiel
-„CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5“, „Pausiert: Fenster offen“ oder „CO2-Sensor ausgefallen → Stufe 2“.
+„CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5“, „CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7“, „Pausiert: Fenster offen“
+oder „CO2-Sensor ausgefallen → Stufe 2“.

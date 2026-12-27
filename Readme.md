@@ -70,7 +70,7 @@ It is round and does not fit the existing screw holes, so there is a 3D-printed 
 - 💧 **Keeps moisture out:** before dehumidifying it checks whether the outdoor air really is drier (absolute humidity).
 - 🔥 **Recovers heat:** the fan reverses every 50 to 70 seconds, with up to 85 % heat recovery (manufacturer figure). The actual efficiency is calculated continuously.
 - 📡 **Units find each other:** all units of a room run in sync by radio (ESP-NOW), without a control cable, central unit or Wi-Fi router in between.
-- 📊 **Built-in web dashboard:** live values, 24 h history, settings and updates in the browser, no app and no smart home server required.
+- 📊 **Built-in web dashboard:** live animated air flow, 24 h history with Excel download, event log, settings and updates in the browser, no app and no smart home server required.
 - 🏠 **Home Assistant:** discovered automatically, and shows what the ventilation is doing and why. [MQTT](documentation/en/en_mqtt-integration.md) is optional, a [Bluetooth proxy](documentation/en/en_bluetooth-proxy.md) is experimental.
 - 🪟 **Thinks ahead:** [window guard](documentation/en/en_window-guard-ha-setup.md), [coordination with the air conditioner](documentation/en/en_smart-climate-control.md), summer night cooling, [vacation mode](documentation/en/en_vacation-mode-ha-setup.md), [filter change alarm](documentation/en/en_filter-change-alarm-ha-setup.md) and child lock.
 - 🌙 **Quiet and economical:** 10 finely graded fan levels, gentle direction changes, LEDs that dim by themselves at night. Measured at about 2.7 to 6 W per unit, roughly €7 to €8.50 of electricity per year in automatic mode (€0.30/kWh).
@@ -96,12 +96,15 @@ It is round and does not fit the existing screw holes, so there is a 3D-printed 
 ### What it looks like
 
 <p align="center">
-  <img src="documentation/screenshots/wrg-dashboard1.png" alt="Web dashboard: status, sensors and settings" width="32%" />
-  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web dashboard: devices in the room, 24 h history and statistics" width="32%" />
+  <img src="documentation/screenshots/dashboard-room-view.png" alt="Web dashboard: section through the room with two units, animated air flow and key figures" width="97%" />
+</p>
+<p align="center">
+  <img src="documentation/screenshots/dashboard-phone.png" alt="Web dashboard on a phone" width="22%" />
+  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web dashboard: devices in the room, event log and 24 h history with Excel download" width="42%" />
   <img src="documentation/screenshots/setup-wizard-1-room.png" alt="Setup wizard: assigning the room" width="32%" />
 </p>
 <p align="center">
-  <em>The web dashboard of every unit with status and settings (left), devices in the room and 24 h history (middle), and the setup wizard (right).</em>
+  <em>The web dashboard of every unit shows in an animation how the air currently flows through the room (top). Below: on a phone (left), devices, event log and 24 h history (middle), and the setup wizard (right).</em>
 </p>
 
 The original control panel with 3 buttons and 9 LEDs keeps working:
@@ -145,7 +148,7 @@ VentoSync also works without any sensors. For air-quality control, each room get
 > [!CAUTION]
 > **DANGER TO LIFE (230 V mains voltage):** installation and electrical connection **MUST only be performed by a qualified electrician**. Before opening the housing, switch off the circuit breaker and verify that the system is de-energized.
 
-1. **Get a board.** If you are interested, contact me at **<thomas@engeroff.net>**. Whether the production files of the board will be published is not decided yet; layout PDF and bill of materials of PCB v1.0 are in [`EasyEDA-Pro/`](EasyEDA-Pro/).
+1. **The board.** My PCB is a private prototype and is currently **not for sale**. You can tell me about your **[interest in the PCB](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml)** on GitHub (public, not an order). Whether the production files of the board will be published is not decided yet; layout PDF and bill of materials of PCB v1.0 are in [`EasyEDA-Pro/`](EasyEDA-Pro/).
 2. **Install the firmware.** With the mains switched off, connect the board to a computer by USB-C, open the **[VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** in Chrome or Edge, choose board and sensors and enter your Wi-Fi. Nothing to compile.
 3. **Have it installed.** The electrician fits the board into the original housing and connects fan, control panel and mains.
 4. **Set it up.** Open `http://<device-ip>/` in the browser. The setup wizard guides you through room, device ID, direction and automatic mode.
@@ -256,7 +259,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
-| [Smart automatic logic](documentation/en/en_smart-automatic-logic.md) | Regulation, NOx boost, Automatik-Status |
+| [Smart automatic logic](documentation/en/en_smart-automatic-logic.md) | Regulation, CO2 intensive ventilation, NOx boost, Automatik-Status |
 | [CO2 control](documentation/en/en_co2-control.md) · [Humidity management](documentation/en/en_humidity-management.md) | PID controllers, absolute humidity, outdoor sensor |
 | [Heat Recovery & Efficiency](documentation/en/en_heat-recovery-and-efficiency.md) | Physics, formulas, NTC filters |
 | [ESP-NOW Communication](documentation/en/en_esp-now-communication.md) | Radio protocol, room discovery, security |

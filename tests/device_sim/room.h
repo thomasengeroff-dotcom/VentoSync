@@ -9,7 +9,7 @@
 // Description: A room with several paired devices and checks shared by the simulation tests.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -41,8 +41,10 @@ struct Room : World {
     for (auto &n : nodes) {
       if (!n->powered()) continue;
       const Snapshot s = n->state();
+      // The CO2 intensive ventilation of the automatic runs one-way as well
+      const bool one_way = mode == VENT || (mode == AUTO && s.auto_reason == "co2_intensivlueftung");
       if (s.mode_index != mode || s.mode_select != MODES[mode] || s.auto_active != (mode == AUTO) ||
-          (mode == AUS) != (s.mode == esphome::MODE_OFF) || (mode == VENT) != (s.mode == esphome::MODE_VENTILATION) ||
+          (mode == AUS) != (s.mode == esphome::MODE_OFF) || one_way != (s.mode == esphome::MODE_VENTILATION) ||
           (mode == STOSS) != (s.mode == esphome::MODE_STOSSLUEFTUNG))
         return "device " + std::to_string(s.device_id) + ": index " + std::to_string(s.mode_index) + ", select '" +
                s.mode_select + "', state machine " + std::to_string(s.mode) + ", expected " + MODES[mode];

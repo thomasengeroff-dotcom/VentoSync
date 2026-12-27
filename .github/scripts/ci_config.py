@@ -10,7 +10,7 @@
 # Description: Single source for the firmware variant list (.github/variants.json)
 #              and consistency checks between YAML and C++ defaults.
 # Created:     2026-10-18
-# Modified:    2026-12-26
+# Modified:    2026-12-27
 # ==========================================================================
 """CI configuration helper (dependency-free, Python >= 3.8).
 
@@ -65,6 +65,10 @@ DEFAULTS = {
     "default_vacation_level": ("components/ventilation_logic/defaults.h", "VACATION_LEVEL"),
     "default_summer_cooling_threshold": ("components/ventilation_logic/summer_bypass.h", "DEFAULT_THRESHOLD_C"),
     "default_auto_override_duration": ("components/ventilation_logic/level_override.h", "DEFAULT_DURATION_MIN"),
+    "default_humidity_alarm": ("components/ventilation_logic/humidity_alarm.h", "DEFAULT_THRESHOLD_PCT"),
+    "default_co2_boost_start": ("components/ventilation_logic/co2_boost.h", "DEFAULT_START_PPM"),
+    "default_co2_boost_target": ("components/ventilation_logic/co2_boost.h", "DEFAULT_TARGET_PPM"),
+    "default_co2_boost_duration": ("components/ventilation_logic/co2_boost.h", "DEFAULT_MAX_DURATION_MIN"),
     "default_fan_type": ("components/ventilation_logic/fan_profile.h", "DEFAULT_FAN_TYPE_INDEX"),
     "hvac_default_co2_threshold": ("components/ventilation_logic/hvac_coordinator.h", "DEFAULT_CO2_THRESHOLD_PPM"),
     "hvac_default_emergency_co2": ("components/ventilation_logic/hvac_coordinator.h", "DEFAULT_EMERGENCY_CO2_PPM"),

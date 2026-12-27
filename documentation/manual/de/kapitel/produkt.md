@@ -15,12 +15,12 @@ durch den warmen Speicher in den Raum. Zwei Geräte arbeiten im Gegentakt, damit
 | Funktion | Voraussetzung |
 |---|---|
 | Fünf Betriebsarten, zehn Lüfterstufen | keine |
-| Regelung nach CO₂ | Sensorplatine SCD43 oder SGP41 + SHT45 in einem Gerät des Raums |
+| Regelung nach CO₂, CO₂-Intensivlüftung | Sensorplatine SCD43 oder SGP41 + SHT45 in einem Gerät des Raums |
 | Regelung nach Luftfeuchte | Sensorplatine und Außenfeuchte aus Home Assistant |
 | Sommerkühlung | Temperaturwerte und Freigabe aus Home Assistant |
 | Abstimmung mehrerer Geräte per Funk | gleiche Stockwerk-ID und Raum-ID |
-| Web-Dashboard im Browser, Updates ohne Ausbau | WLAN |
-| Messung der Wärmerückgewinnung | zwei Temperaturfühler |
+| Web-Dashboard im Browser mit Excel-Download, Updates ohne Ausbau | WLAN |
+| Messung der Wärmerückgewinnung, Frostschutz | zwei Temperaturfühler |
 | NOx-Stoßlüftung | Sensorplatine SGP41 + SHT45 |
 | Fenstersperre, Klima-Koordination, Urlaubsmodus | Home Assistant |
 

@@ -64,6 +64,10 @@ All functions are fully integrated into Home Assistant. Changes on the panel are
 - **LED Brightness**: `number.maximale_led_helligkeit` ("Maximale LED Helligkeit", 5–100 %, default: 80 %) to limit the maximum panel brightness.
 - **CO2 Limit**: `number.smart_automatik_co2_grenzwert` (400–2000 ppm, default: 1000; always active in Smart-Automatik mode)
 - **Summer Cooling Threshold**: `number.smart_automatik_sommerkuhlung_schwelle` (18–30 °C, default: 22) — indoor temperature above which Smart-Automatik may switch to the summer bypass; **room-wide** (ESP-NOW protocol v15)
+- **CO2 Intensive Ventilation** *(Configuration, 1.4.0)*, all three **room-wide**:
+  - `number.co2_intensivluftung_startwert` — CO2 value that starts one-way ventilation without heat recovery, 1000–2000 ppm (default: `1200`)
+  - `number.co2_intensivluftung_zielwert` — CO2 value that ends it, 600–950 ppm (default: `800`)
+  - `number.co2_intensivluftung_hochstdauer` — longest duration, 30–120 min (default: `60`)
 - **Smart Climate Control** *(Configuration)*:
   - `switch.klima_koordination` — Enable HVAC coordination, **room-wide** (default: off)
   - `number.klima_koordination_co2_grenzwert` — Relaxed CO2 target while the AC is active, 800–1500 ppm (default: `1200`)
@@ -77,6 +81,7 @@ All functions are fully integrated into Home Assistant. Changes on the panel are
   - `number.nox_stossluftung_schwelle` — NOx index that starts the boost, 20–100 (default: `20`, only on devices with the SGP41 board)
 - **Automatik-Status**: `sensor.automatik_status` (what the fan does and why), `sensor.automatik_grund` (reason key), `event.luftung_ereignis` (reason changes, NOx aborts)
 - **Sensor failure** *(1.1.9, variants with a sensor board)*: `binary_sensor.co2_sensor_storung` (SCD43) / `binary_sensor.voc_sensor_storung` (SGP41)
+- **Humidity warning** *(1.6.0, variants with a sensor board)*: `binary_sensor.hohe_luftfeuchtigkeit`, threshold `number.feuchte_warnung_ab` (60–85 %, default: `70`, per device) *→ [Details](en_comfort-and-safety-features.md#-sensor-failure--humidity-warning)*
 - **Diagnostics**: Display of RPM, temperature, humidity, and **CO2 content (ppm)**
 - **Vacation Mode** *(Configuration)*:
   - `select.urlaubsmodus_betriebsmodus` — Operating mode when vacation is active (default: `Stoßlüftung`)

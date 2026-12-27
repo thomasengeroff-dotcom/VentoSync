@@ -13,10 +13,9 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 - [🌙 Intelligenter Nacht- & Flüster-Schlafmodus](#-intelligenter-nacht---flüster-schlafmodus)
 - [🏠 Absenkung bei leerem Raum](#-absenkung-bei-leerem-raum)
 - [❄️ Frostschutz-Automatik](#️-frostschutz-automatik)
-- [💨 CO2-Rettung: Durchlüften statt Höchststufe](#-co2-rettung-durchlüften-statt-höchststufe)
 - [📅 Autarker Wochenzeitplan](#-autarker-wochenzeitplan)
-- [🔔 Erweiterte Alarme](#-erweiterte-alarme)
-- [🔄 Closed-Loop Drehzahlregelung](#-closed-loop-drehzahlregelung)
+- [🔔 Erinnerung an die Filterreinigung](#-erinnerung-an-die-filterreinigung)
+- [🔄 Konstanter Volumenstrom](#-konstanter-volumenstrom)
 - [🌬️ Aerodynamische Rückwärts-Kompensation](#️-aerodynamische-rückwärts-kompensation)
 - [🧠 KI-gestützte vorausschauende Lüftungssteuerung](#-ki-gestützte-vorausschauende-lüftungssteuerung)
 - [🔌 Erweiterungen & Gebäudeautomations-Gateways](#-erweiterungen--gebäudeautomations-gateways)
@@ -54,24 +53,6 @@ Offene Ergänzungen zum vorhandenen [Frostschutz](de_comfort-and-safety-features
 
 ---
 
-## 💨 CO2-Rettung: Durchlüften statt Höchststufe
-
-> 💡 **Idee — noch nicht umgesetzt.**
-
-* **Problem**: In der `Smart-Automatik` erhöht der CO2-PID die Lüfterstufe schrittweise. Sinkt der CO2-Wert trotzdem nicht (viele Personen, kleiner Raum, nur ein Gerätepaar), laufen die Lüfter am Ende lange laut auf der höchsten Stufe, ohne einen gesunden Wert zu erreichen.
-* **Idee**: Schafft es die CO2-Regelung in der `Smart-Automatik` nicht, den CO2-Wert ausreichend zu senken, wird die alternierende Wärmerückgewinnung ausgesetzt und der Raum wird stattdessen **durchgelüftet** (`Durchlüften`, durchgehender Luftstrom in eine Richtung: ein Gerät bläst hinein, sein Partner hinaus). Den CO2-Wert wieder auf einen gesunden Wert zu senken hat dann Vorrang vor der Wärmerückgewinnung — der Energieverlust wird für diese begrenzte Zeit in Kauf genommen, und die Lüfter müssen nicht ewig laut auf der höchsten Stufe brummen.
-* **Mögliche Auslösung**: CO2 über dem Sollwert, während die Automatik bereits für eine einstellbare Zeit (z. B. 15–20 min) auf ihrer Höchststufe (`automatik_max_luefterstufe`) läuft **und** der CO2-Trend nicht spürbar fällt.
-* **Mögliches Ende**: zurück zur Wärmerückgewinnung, sobald CO2 deutlich unter den Sollwert gefallen ist (Hysterese, z. B. nach dem Muster des Klima-Notfalls 1500 → 1200 ppm) oder nach einer Höchstdauer; die Lüfterstufe fährt danach wie gewohnt wieder herunter.
-* **Offene Punkte**:
-  * Raumweite Entscheidung durch den Master (wie beim Sommer-Bypass, der die `Smart-Automatik` bereits auf `MODE_VENTILATION` laufen lässt), damit Push-Pull-Paare immer gegenläufig blasen.
-  * Ob Durchlüften tatsächlich einen höheren Luftwechsel erreicht — oder denselben Luftwechsel auf einer niedrigeren, leiseren Stufe — als der Wechselbetrieb (keine Umkehr-Rampen, keine Pendelluft im Regenerator); per Messung zu prüfen.
-  * Grenze bei Kälte: keine oder nur zeitlich begrenzte Rettung bei sehr niedrigen Außentemperaturen (Zugluft, Frost auf der Zuluftseite), Zusammenspiel mit dem Frostschutz (seit 1.3.0).
-  * Zusammenspiel mit der Klima-Koordination (erzwungene Wärmerückgewinnung bei laufender Klimaanlage), dem Sommer-Bypass und der Stufen-Übersteuerung.
-  * Eigener Grund im Automatik-Status / in der Event-Entität, damit der Wechsel in Home Assistant sichtbar ist.
-
-
----
-
 ## 📅 Autarker Wochenzeitplan
 
 * **Autonome ESP32-Zeitschaltuhr**: Native Ausführung von Zeitplänen direkt auf dem Mikrocontroller (via SNTP-Zeitsynchronisation), um Komfortfunktionen auch bei Ausfall der zentralen Smart-Home-Zentrale oder des WLANs sicherzustellen.
@@ -79,16 +60,15 @@ Offene Ergänzungen zum vorhandenen [Frostschutz](de_comfort-and-safety-features
 
 ---
 
-## 🔔 Erweiterte Alarme
+## 🔔 Erinnerung an die Filterreinigung
 
-* **Hohe Luftfeuchtigkeit**: Meldung bei kritischer Raumfeuchte (z. B. > 75 % rH) als Blinkcode der Master-LED und als Home-Assistant-Push-Nachricht.
-* **Sensorausfall**: Fertige Push-Nachricht und Blinkcode, zusätzlich zu den vorhandenen [Störungssensoren](de_home-assistant-entities.md).
+* **Zwischenerinnerung**: Meldung nach Betriebsstunden, dass der Filter gereinigt werden sollte, zusätzlich zum vorhandenen [Filterwechsel-Alarm](de_filter-change-alarm-ha-setup.md).
 
 ---
 
-## 🔄 Closed-Loop Drehzahlregelung
+## 🔄 Konstanter Volumenstrom
 
-* **Konstanter Volumenstrom**: Automatischer Ausgleich von Gegendruck bei starkem Wind oder zunehmender Filterverschmutzung, geregelt über die gemessene Drehzahl. Voraussetzung ist ein Lüfter mit Tachosignal (z. B. [AxiRev 126](de_axirev126-adapter.md)).
+* **Ausgleich von Gegendruck**: Automatische Anpassung bei starkem Wind oder zunehmender Filterverschmutzung. Die gemessene Drehzahl des AxiRev 126 reicht dafür allein nicht, weil der Lüfter sie auch bei Gegendruck selbst hält.
 
 ---
 

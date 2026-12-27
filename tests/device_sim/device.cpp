@@ -44,6 +44,9 @@ RESTORING(int, auto_humidity_threshold_val, df::AUTO_HUMIDITY_THRESHOLD_PCT);
 RESTORING(int, auto_presence_val, 0);
 RESTORING(int, summer_cooling_threshold, 22);
 RESTORING(int, auto_override_duration_val, 60);
+RESTORING(int, co2_boost_start_val, ventosync::co2_boost::DEFAULT_START_PPM);
+RESTORING(int, co2_boost_target_val, ventosync::co2_boost::DEFAULT_TARGET_PPM);
+RESTORING(int, co2_boost_duration_val, ventosync::co2_boost::DEFAULT_MAX_DURATION_MIN);
 RESTORING(int, hvac_co2_threshold_val, static_cast<int>(hv::DEFAULT_CO2_THRESHOLD_PPM));
 RESTORING(int, hvac_emergency_co2_val, static_cast<int>(hv::DEFAULT_EMERGENCY_CO2_PPM));
 RESTORING(int, hvac_max_fan_level_val, hv::DEFAULT_MAX_FAN_LEVEL);
@@ -79,6 +82,9 @@ ENTITY(tpl::TemplateNumber, auto_co2_threshold);
 ENTITY(tpl::TemplateNumber, auto_humidity_threshold);
 ENTITY(tpl::TemplateNumber, auto_summer_cooling_threshold);
 ENTITY(tpl::TemplateNumber, auto_override_duration);
+ENTITY(tpl::TemplateNumber, co2_boost_start);
+ENTITY(tpl::TemplateNumber, co2_boost_target);
+ENTITY(tpl::TemplateNumber, co2_boost_duration);
 ENTITY(tpl::TemplateNumber, sync_interval_config);
 ENTITY(tpl::TemplateNumber, config_floor_id);
 ENTITY(tpl::TemplateNumber, config_room_id);
@@ -89,6 +95,7 @@ ENTITY(tpl::TemplateNumber, hvac_emergency_co2);
 ENTITY(tpl::TemplateNumber, led_max_brightness_config);
 ENTITY(tpl::TemplateNumber, vacation_intensity_number);
 ENTITY(tpl::TemplateNumber, nox_boost_threshold);
+ENTITY(tpl::TemplateNumber, humidity_alarm_threshold);
 
 using ModeSelect = tpl::TemplateSelectWithSetAction<false, false, false, 0>;
 using PhaseSelect = tpl::TemplateSelectWithSetAction<false, true, true, 0>;
@@ -113,7 +120,7 @@ ENTITY(esphome::sensor::Sensor, scd41_humidity);
 ENTITY(esphome::sensor::Sensor, fan_rpm);
 ENTITY(esphome::sensor::Sensor, temperature);
 ENTITY(esphome::sensor::Sensor, sgp41_nox_index);
-ENTITY(esphome::sensor::Sensor, temp_abluft_raw);
+ENTITY(esphome::sensor::Sensor, ntc_innen_live);
 ENTITY(esphome::ntc::NTC, temp_zuluft);
 ENTITY(esphome::ntc::NTC, temp_abluft);
 ENTITY(esphome::homeassistant::HomeassistantSensor, outdoor_humidity);
@@ -142,6 +149,11 @@ ENTITY(tpl::TemplateSensor, heat_recovery_efficiency);
 ENTITY(tpl::TemplateSensor, temp_zuluft_wrg);
 ENTITY(tpl::TemplateSensor, filter_operating_days_sensor);
 ENTITY(tpl::TemplateBinarySensor, filter_change_alarm);
+ENTITY(tpl::TemplateBinarySensor, fan_fault);
+ENTITY(tpl::TemplateTextSensor, fan_status);
+ENTITY(tpl::TemplateBinarySensor, air_sensor_fault);
+ENTITY(tpl::TemplateBinarySensor, climate_sensor_fault);
+ENTITY(tpl::TemplateBinarySensor, humidity_alarm);
 ENTITY(esphome::button::Button, filter_reset_btn);
 ENTITY(esphome::button::Button, force_restart_button);
 ENTITY(esphome::button::Button, force_discovery_button);
@@ -185,7 +197,6 @@ ENTITY(esphome::VentilationController, ventilation_ctrl);
 #include "system_boot_helpers.h"
 #include "network_sync.h"
 #include "climate.h"
-#include "hrv_efficiency.h"
 #include "auto_mode.h"
 #include "system_lifecycle.h"
 #include "led_feedback.h"
@@ -221,6 +232,9 @@ class SimDevice final : public sim::Device {
     room("auto_summer_cooling_threshold", auto_summer_cooling_threshold, summer_cooling_threshold,
          st::SUMMER_COOLING_THRESHOLD);
     room("auto_override_duration", auto_override_duration, auto_override_duration_val, st::AUTO_OVERRIDE_DURATION);
+    room("co2_boost_start", co2_boost_start, co2_boost_start_val, st::CO2_BOOST_START);
+    room("co2_boost_target", co2_boost_target, co2_boost_target_val, st::CO2_BOOST_TARGET);
+    room("co2_boost_duration", co2_boost_duration, co2_boost_duration_val, st::CO2_BOOST_DURATION);
     room("hvac_co2_threshold", hvac_co2_threshold, hvac_co2_threshold_val, st::HVAC_CO2_THRESHOLD);
     room("hvac_max_fan_level", hvac_max_fan_level, hvac_max_fan_level_val, st::HVAC_MAX_FAN_LEVEL);
     room("hvac_emergency_co2", hvac_emergency_co2, hvac_emergency_co2_val, st::HVAC_EMERGENCY_CO2);
@@ -245,6 +259,9 @@ class SimDevice final : public sim::Device {
     numbers_["nox_boost_threshold"] = {nox_boost_threshold, [](float x) {
       nox_state::threshold = ventosync::nox::clamp_threshold(x);
     }, true, nullptr, 20.0f};
+    numbers_["humidity_alarm_threshold"] = {humidity_alarm_threshold, [this](float x) {
+      humidity_threshold_ = static_cast<int>(ventosync::humidity_alarm::clamp_threshold(x));
+    }, true, nullptr, static_cast<float>(ventosync::humidity_alarm::DEFAULT_THRESHOLD_PCT)};
 
     fan_direction->write = [](bool on) {
       notify_fan_direction_changed();
@@ -316,6 +333,9 @@ class SimDevice final : public sim::Device {
     v->set_hvac_enabled_global(hvac_enabled_val);
     v->set_nox_boost_enabled_global(nox_boost_enabled_val);
     v->set_auto_override_duration_global(auto_override_duration_val);
+    v->set_co2_boost_start_global(co2_boost_start_val);
+    v->set_co2_boost_target_global(co2_boost_target_val);
+    v->set_co2_boost_duration_global(co2_boost_duration_val);
     v->set_device_name_text(device_name);
     setup_dashboard();
   }
@@ -391,12 +411,19 @@ class SimDevice final : public sim::Device {
     every(1000, [] { fan_speed_update->execute(); });
     every(3000, [] { ha_fan_sync_state(); });
     every(1000, [this] { update_display_entities(); });
+    every(1000, [this] {  // hardware_fan.yaml
+      const float rpm = sensors_.tacho_rpm < 0.0f ? -sensors_.tacho_rpm * std::abs(fan_output_speed) * 4200.0f : sensors_.tacho_rpm;
+      const bool fault = update_fan_monitor(rpm);
+      if (fan_fault->has_state() || ventosync::fan::has_tacho(current_fan_type())) fan_fault->publish_state(fault);
+    });
+    every(5000, [] { fan_status->publish_state(fan_status_text()); });
     every(5000, [this] {
       sample_ntcs();
       sample_efficiency();
     });
     every(10000, [this] {
       sample_board();
+      sample_alarms();
       check_board_temperature();
     });
     every(30000, [this] { effective_co2->publish_state(effective_co2_value()); });
@@ -499,6 +526,7 @@ class SimDevice final : public sim::Device {
     s.supply_temp = supply_temp_;
     s.rpm = fan_rpm->state;
     s.nox_active = v->nox_local_active;
+    s.co2_boost = v->co2_boost_local;
     const std::pair<const char *, esphome::light::LightState *> leds[] = {
         {"power", status_led_power}, {"master", status_led_master}, {"wrg", status_led_mode_wrg},
         {"vent", status_led_mode_vent}, {"l1", status_led_l1}, {"l2", status_led_l2}, {"l3", status_led_l3},
@@ -510,11 +538,13 @@ class SimDevice final : public sim::Device {
     s.filter_changed = id(filter_last_change_ts);
     s.config_summary = build_config_summary();
     s.phase = get_phase_short();
-    s.live_efficiency = ventosync::hrv::get_calculator().get_live_efficiency();
+    s.mean_efficiency = mean_efficiency_;
+    s.ntc_lag_s = ventosync::hrv::get_calculator().ntc_lag_s();
     for (const auto &p : v->peers) {
       s.peer_ids.push_back(p.device_id);
       s.peer_names.emplace_back(p.name.data());
     }
+    s.pushes = pushes_;
     return s;
   }
 
@@ -653,6 +683,10 @@ class SimDevice final : public sim::Device {
     d.add_sensor("auto_override_min", auto_override_remaining);
     d.add_sensor("nox_index", sgp41_nox_index);
     d.add_binary_sensor("filter_change_alarm", filter_change_alarm);
+    d.add_binary_sensor("fan_fault", fan_fault);
+    d.add_binary_sensor("air_sensor_fault", air_sensor_fault);
+    d.add_binary_sensor("climate_sensor_fault", climate_sensor_fault);
+    d.add_binary_sensor("humidity_alarm", humidity_alarm);
     d.add_binary_sensor("radar_presence", radar_presence);
     d.add_binary_sensor("room_key_custom", room_key_custom);
     d.add_binary_sensor("room_key_mismatch", room_key_mismatch);
@@ -663,6 +697,7 @@ class SimDevice final : public sim::Device {
     d.add_text_sensor("room_id", dashboard_room_id);
     d.add_text_sensor("phase", dashboard_phase);
     d.add_text_sensor("direction_display", direction_display);
+    d.add_text_sensor("fan_status", fan_status);
     d.add_text_sensor("auto_status", automatik_status);
     d.add_text_sensor("auto_reason", automatik_grund);
     d.add_text_sensor("hvac_status", hvac_status);
@@ -678,6 +713,7 @@ class SimDevice final : public sim::Device {
     }
     number("fan_intensity_display", "fan_intensity_display", {1, 10});
     number("nox_boost_threshold", "nox_boost_threshold", {20, 100});
+    number("humidity_alarm_threshold", "humidity_alarm_threshold", {60, 85});
     number("config_floor_id", "config_floor_id", {0, 9});
     number("config_room_id", "config_room_id", {0, 10});
     number("config_device_id", "config_device_id", {1, 25});
@@ -731,6 +767,7 @@ class SimDevice final : public sim::Device {
              {"automatik_min_luefterstufe", df::AUTO_MIN_FAN_LEVEL}, {"automatik_max_luefterstufe", df::AUTO_MAX_FAN_LEVEL},
              {"auto_co2_threshold", df::AUTO_CO2_THRESHOLD_PPM}, {"auto_humidity_threshold", df::AUTO_HUMIDITY_THRESHOLD_PCT},
              {"auto_summer_cooling_threshold", 22}, {"auto_override_duration", 60},
+             {"co2_boost_start", 1200}, {"co2_boost_target", 800}, {"co2_boost_duration", 60},
              {"vacation_intensity", df::VACATION_LEVEL}, {"vacation_mode", df::VACATION_MODE_INDEX}}) {
       d.add_default(key, static_cast<float>(value));
     }
@@ -747,7 +784,7 @@ class SimDevice final : public sim::Device {
     dashboard_phase->publish_state(get_phase_short());
     room_key_custom->publish_state(espnow_auth_state::custom_room_key);
     room_key_mismatch->publish_state(is_foreign_room_key_heard());
-    heat_recovery_efficiency->publish_state(efficiency_);
+    heat_recovery_efficiency->publish_state(mean_efficiency_);
     temp_zuluft_wrg->publish_state(supply_temp_);
     filter_operating_days_sensor->publish_state(id(filter_operating_hours) / 24.0f);
     const int now = sntp_time->now().timestamp, changed = id(filter_last_change_ts);
@@ -786,7 +823,29 @@ class SimDevice final : public sim::Device {
     invalidate_stale_sensors(&board_, {scd41_co2, scd41_temperature, scd41_humidity}, board_ok_ms_);
     // Only the variants with a sensor board have the failure sensor.
     had_co2_ = had_co2_ || !std::isnan(sensors_.co2);
-    if (had_co2_) update_air_sensor_fault(scd41_co2->state, "CO2-Sensor");
+    if (had_co2_) publish_alarm(air_sensor_fault, update_air_sensor_fault(scd41_co2->state, "CO2-Sensor"), [](bool on) {
+      push(on ? "CO2-Sensor ausgefallen" : "CO2-Sensor wieder in Ordnung", on ? air_sensor_fault_text() : "");
+    });
+  }
+  /// on_press / on_release: only a change after the first state fires.
+  static void publish_alarm(tpl::TemplateBinarySensor *sensor, bool on, const std::function<void(bool)> &changed) {
+    const bool fire = sensor->has_state() && sensor->state != on;
+    sensor->publish_state(on);
+    if (fire) changed(on);
+  }
+  static void push(const std::string &title, const std::string &text) { pushes_.push_back(title + " | " + text); }
+  /// climate_alarms.yaml and the SHT45 part of sensor_SGP41_SHT45.yaml (a board with a NOx sensor).
+  void sample_alarms() {
+    has_sht45_ = has_sht45_ || (!std::isnan(sensors_.nox_index) && !std::isnan(sensors_.humidity));
+    if (has_sht45_) publish_alarm(climate_sensor_fault, update_climate_sensor_fault(scd41_humidity->state), [](bool on) {
+      push(on ? "Temperatur- und Feuchtesensor ausgefallen" : "Temperatur- und Feuchtesensor wieder in Ordnung",
+           on ? climate_sensor_fault_text() : "");
+    });
+    publish_alarm(humidity_alarm, update_humidity_alarm(humidity_threshold_), [](bool on) {
+      auto &alarm = climate_alarm_state::humidity;
+      if (on && alarm.take_start_message(millis())) push("Hohe Luftfeuchtigkeit", humidity_alarm_text());
+      if (!on && alarm.take_end_message()) push("Luftfeuchtigkeit wieder in Ordnung", "");
+    });
   }
   /// on_value_range of logic_safety.yaml: warning from 50 °C, all-clear below 48 °C.
   void check_board_temperature() {
@@ -814,7 +873,11 @@ class SimDevice final : public sim::Device {
     const bool both = !std::isnan(out) && !std::isnan(in);
     const float at_outdoor_ntc = hw.direction_in || !both ? out : in - RECOVERED * (in - out);
     const float at_indoor_ntc = !hw.direction_in || !both ? in : out + RECOVERED * (in - out);
-    temp_abluft_raw->publish_state(at_indoor_ntc);
+    // The live value lags behind the air like the real NTC (first order).
+    const float before = ntc_innen_live->state;
+    ntc_innen_live->publish_state(std::isnan(before) || std::isnan(at_indoor_ntc)
+                                      ? at_indoor_ntc
+                                      : before + (at_indoor_ntc - before) * (1.0f - std::exp(-5.0f / sensors_.ntc_lag_s)));
     filter_ntc(0, at_indoor_ntc, -25.0f, 55.0f, temp_abluft, temp_zuluft);
     filter_ntc(1, at_outdoor_ntc, -30.0f, 50.0f, temp_zuluft, temp_abluft);
   }
@@ -831,24 +894,22 @@ class SimDevice final : public sim::Device {
   /// 5 s interval of sensor_hrv_efficiency.yaml.
   void sample_efficiency() {
     const auto &sm = ventilation_ctrl->state_machine;
-    const bool is_supply = ventilation_ctrl->state_machine.get_target_state(millis()).direction_in;
-    auto &calc = ventosync::hrv::get_calculator();
-    if (last_was_supply_ && !is_supply) {
-      const float flow = ventosync::fan::volume_flow_m3h(ventilation_ctrl->current_fan_intensity, current_fan_type());
-      const auto result = calc.finalize_cycle(flow);
-      const bool wrg_phase = sm.current_mode == MODE_ECO_RECOVERY &&
-                             result.cycle_duration_s * 1000.0f <= static_cast<float>(sm.cycle_duration_ms + 10000);
-      supply_temp_ = wrg_phase ? result.avg_supply_temp : NAN;
-      if (result.valid) {
-        efficiency_ = result.efficiency_pct;
-        energy_wh_ = result.energy_recovered_wh;
-      }
-    } else if (!last_was_supply_ && is_supply) {
-      calc.reset();
-    }
-    last_was_supply_ = is_supply;
-    if (sm.current_mode != MODE_ECO_RECOVERY) supply_temp_ = NAN;
-    if (is_supply) calc.add_sample(temp_abluft_raw->state, temp_abluft->state, temp_zuluft->state, millis());
+    ventosync::hrv::Sample sample;
+    sample.now_ms = millis();
+    sample.supply = ventilation_ctrl->state_machine.get_target_state(sample.now_ms).direction_in;
+    sample.heat_recovery = sm.current_mode == MODE_ECO_RECOVERY;
+    sample.phase_ms = sm.cycle_duration_ms;
+    sample.t_indoor_ntc = ntc_innen_live->state;
+    sample.t_room = temp_abluft->state;
+    sample.t_outside = temp_zuluft->state;
+    sample.flow_m3h = ventosync::fan::volume_flow_m3h(ventilation_ctrl->current_fan_intensity, current_fan_type());
+    auto &calculator = ventosync::hrv::get_calculator();
+    if (!calculator.update(sample)) return;
+    const auto &values = calculator.values();
+    supply_temp_ = values.supply_temp;
+    efficiency_ = values.phase_pct;
+    energy_wh_ = values.energy_wh;
+    mean_efficiency_ = values.mean_pct;
   }
   void every(uint32_t period, std::function<void()> fn) { intervals_.push_back({period, millis(), std::move(fn)}); }
 
@@ -858,9 +919,11 @@ class SimDevice final : public sim::Device {
   sim::Sensors sensors_;
   uint32_t board_ok_ms_ = 0, co2_ok_ms_ = 0;
   bool had_co2_ = false;
+  bool has_sht45_ = false;
+  int humidity_threshold_ = ventosync::humidity_alarm::DEFAULT_THRESHOLD_PCT;
+  static inline std::vector<std::string> pushes_;
   std::array<uint32_t, 2> ntc_ok_ms_{};
-  bool last_was_supply_ = false;
-  float efficiency_ = NAN, energy_wh_ = NAN, supply_temp_ = NAN;
+  float efficiency_ = NAN, energy_wh_ = NAN, supply_temp_ = NAN, mean_efficiency_ = NAN;
   uint32_t ui_timeout_start_ = 0;
   bool ui_timeout_running_ = false;
   bool controller_frozen_ = false;

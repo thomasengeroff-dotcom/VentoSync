@@ -5,6 +5,118 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-27
+
+### Added
+
+- **Fan monitoring for the ebm-papst AxiRev 126.** The device compares the measured with the commanded speed and reports a fan that
+  stands still (blocked, broken or no speed signal) after about 2 to 3 minutes in heat recovery, and one that runs below 60 % of its
+  speed after 3 minutes of judged running time. The message disappears by itself once the fan runs properly for 2 minutes.
+  - Home Assistant: new entities `Lüfter Störung` (problem) and `Lüfter Status` (finding in plain text).
+  - Push message on a fault and on the all-clear via `notify.notify`. The device must be allowed to perform Home Assistant actions
+    (ESPHome integration → device → Configure).
+  - Web dashboard: tag *Lüfter-Störung*, the finding in the *Wartung* card and an entry in the event log. `/state` has the new keys
+    `fan_fault` and `fan_status`.
+- The original VentoMaxx fan has no speed signal and cannot be monitored; `Lüfter Störung` stays *unknown* there.
+- **Push message when a sensor fails** (variants with a sensor board), with an all-clear once it works again. The SHT45 of the SGP41 board
+  is now monitored too: new entity `Temperatur-/Feuchtesensor Störung`. Web dashboard: tag and entry in the event log.
+- **Humidity warning** (variants with a sensor board): `Hohe Luftfeuchtigkeit` turns on after 2 hours at or above the new per-device setting
+  `Feuchte-Warnung ab` (60–85 %, default 70 %), 5 points earlier below 5 °C outdoors. The push message says whether ventilation
+  helps at the moment and comes at most once in 24 hours. Web dashboard: tag, setting and entry in the event log.
+- **Blink code 1×** on the Master LED for a failed sensor or fan of this device: dimmed (10 %), for one hour, then only after a key press.
+
+### Changed
+
+- **The blinking for an open window is now very dim** (3 %). It always used full brightness, because the blink effect ignored the
+  brightness set by the firmware.
+- **Order of the blink codes**: overheating now comes first, then the device's own sensor or fan, the partner device, Wi-Fi and the open
+  window. Until now a missing partner device hid the overheating warning.
+
+### Notes
+
+If the AxiRev is selected but its white tacho wire is not connected, the device now reports a fault. The ESP-NOW protocol is unchanged
+by this release. Checked with unit tests, simulated devices and a browser, not yet on a real device with a blocked fan or a failed
+sensor.
+
+## [1.5.1] - 2026-12-27
+
+### Fixed
+
+- **Heat recovery efficiency was too high.** The device showed 95 to 100 %; the same readings (level 1, 10 °C outdoors) give about
+  90 % with the corrected calculation. `Temp. Zuluft (nach WRG)` and `WRG Energie (Zyklus)` were slightly too high for the same
+  reasons.
+  - The supply air temperature was up to 30 s old, so the warm room air of the exhaust phase was still counted at the start of
+    every supply phase. It is now read every 5 s.
+  - The indoor NTC follows the air with a lag of about 12 s and read the cooling supply air too warm. The device now measures this lag
+    in every exhaust phase and removes the error.
+
+### Changed
+
+- **`WRG Effizienz` (device page and Home Assistant) is the mean of the last 5 supply phases** instead of the running value of the
+  current phase, which started at 100 % every time. It appears after the first complete supply phase and is *unknown* outside heat
+  recovery, as is `WRG Effizienz (Zyklus)`.
+- Only complete supply phases in heat recovery count. Until now, phases of `Durchlüften` and `Stoßlüftung` could also end up in
+  `WRG Effizienz (Zyklus)` and `WRG Energie (Zyklus)`.
+
+The ESP-NOW protocol is unchanged by this release. Checked with recorded readings of one device, unit tests and simulated devices, not
+yet on a real device. The efficiency can still read too high if the housing warms the indoor NTC; this needs a reference measurement.
+
+## [1.5.0] - 2026-12-27
+
+### Added
+
+- **Animated air flow on the device page.** The top card of the web dashboard now shows the room in section: outdoors, the wall with
+  up to six units of the room, and the room itself. The air streams follow the real direction, temperature and fan level of each
+  unit, the fans turn, and a countdown shows when the direction changes. Four key figures follow below: CO2, heat recovery,
+  temperature of the arriving supply air and fan level. The animation runs in the browser and puts no load on the device.
+- **Event log.** The new card *Ereignisprotokoll* shows with the time what happened last: mode changes, reasons of the automatic,
+  window, vacation, filter change, Wi-Fi outages and devices of the room that dropped out or came back. The device keeps the last
+  100 events in RAM only (~1.2 KB, nothing is written to flash); the log starts over after a restart.
+- **Excel download of the readings.** *Excel herunterladen* in *Graphen & Verlauf* saves the history of the device (up to 24 hours,
+  one value per 5 minutes) with statistics, events and device data as an `.xlsx` file, created in the browser without internet.
+- New endpoint `GET /log`; `/state` has the new keys `log_total`, `swap_s` and `swap_left_s`.
+
+### Changed
+
+- **New look of the device page:** calmer dark palette, larger figures, switches instead of check boxes, wider layout on a PC and a
+  layout for phones. All functions and settings are still there. The page takes ~46 KB in flash (was ~31 KB).
+
+The ESP-NOW protocol is unchanged by this release. Tested with unit tests, simulated devices and a browser, not yet on a real device;
+the Excel file was checked with LibreOffice, not with Microsoft Excel.
+
+## [1.4.0] - 2026-12-27
+
+> **Update all devices of a room.** The ESP-NOW protocol changes to v18: devices with 1.4.0 and older devices ignore each other
+> until all of them are updated.
+
+### Added
+
+- **CO2 intensive ventilation (`CO2-Intensivlüftung`) in `Smart-Automatik`.** If the CO2 stays too high although the automatic
+  already ventilates strongly, the room suspends heat recovery for a limited time and ventilates in one direction at the
+  automatic's maximum level: one unit blows in, its partner out.
+  - Starts after **15 minutes** at or above the start value while the fan level is in the upper half of the automatic's range
+    (from level 5 by default).
+  - Ends at the target value, at the latest after the maximum duration. After the maximum duration or a manual abort, at least
+    **30 minutes** of heat recovery follow.
+  - The device with the CO2 sensor decides, all devices of the room follow. If the sensor or its device fails, the room returns to
+    heat recovery.
+  - A mode change or a level override ends it. It does not run while the air conditioner is on (`Klima-Koordination`). Below 2 °C
+    outdoors the units swap their direction as in `Durchlüften` (frost protection).
+- **Three room-wide settings** in Home Assistant, the web dashboard and the setup wizard: `CO2-Intensivlüftung: Startwert`
+  (1000–2000 ppm, default 1200), `CO2-Intensivlüftung: Zielwert` (600–950 ppm, default 800) and `CO2-Intensivlüftung: Höchstdauer`
+  (30–120 min, default 60). There is no switch; a start value of 2000 ppm practically turns it off.
+- **Status.** `Automatik-Status` shows for example `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7`. `Automatik-Grund` and
+  `Lüftung Ereignis` have the new key `co2_intensivlueftung`, and the web dashboard shows a tag.
+
+### Changed
+
+- **ESP-NOW protocol v18** (was v17): the packets carry the three settings and whether the sender's own CO2 sensor requests the
+  intensive ventilation.
+- The roadmap item "CO2 rescue" is implemented and removed from the roadmap.
+
+Tested with unit tests and simulated devices, not yet on real units. Whether the one-way airflow lowers the CO2 faster than heat
+recovery at the same level has not been measured yet.
+
 ## [1.3.0] - 2026-12-27
 
 > **Update all devices of a room.** The ESP-NOW protocol changes to v17: devices with 1.3.0 and older devices ignore each other

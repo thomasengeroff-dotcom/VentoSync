@@ -70,7 +70,7 @@ Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es 
 - 💧 **Holt keine Feuchte ins Haus:** Vor dem Entfeuchten wird geprüft, ob die Außenluft wirklich trockener ist (absolute Feuchte).
 - 🔥 **Gewinnt Wärme zurück:** Der Lüfter wechselt alle 50 bis 70 Sekunden die Richtung, bis zu 85 % Wärmerückgewinnung (Herstellerangabe). Der tatsächliche Wirkungsgrad wird laufend berechnet.
 - 📡 **Geräte finden sich selbst:** Alle Geräte eines Raums laufen per Funk (ESP-NOW) synchron, ohne Steuerleitung, Zentrale oder WLAN-Router dazwischen.
-- 📊 **Eigenes Web-Dashboard:** Live-Werte, 24-h-Verlauf, Einstellungen und Updates im Browser, ohne App und ohne Smart-Home-Server.
+- 📊 **Eigenes Web-Dashboard:** animierter Luftstrom mit Live-Werten, 24-h-Verlauf mit Excel-Download, Ereignisprotokoll, Einstellungen und Updates im Browser, ohne App und ohne Smart-Home-Server.
 - 🏠 **Home Assistant:** wird automatisch erkannt und zeigt an, was die Lüftung gerade macht und warum. Optional gibt es [MQTT](documentation/de/de_mqtt-integration.md) und experimentell einen [Bluetooth-Proxy](documentation/de/de_bluetooth-proxy.md).
 - 🪟 **Denkt mit:** [Fenstersperre](documentation/de/de_window-guard-ha-setup.md), [Abstimmung mit der Klimaanlage](documentation/de/de_smart-climate-control.md), Nachtkühlung im Sommer, [Urlaubsmodus](documentation/de/de_vacation-mode-ha-setup.md), [Filterwechsel-Alarm](documentation/de/de_filter-change-alarm-ha-setup.md) und Kindersicherung.
 - 🌙 **Leise und sparsam:** 10 fein abgestufte Lüfterstufen, sanfte Richtungswechsel, LEDs dimmen nachts von selbst. Gemessen ca. 2,7 bis 6 W je Gerät, im Automatik-Betrieb etwa 7 bis 8,50 € Strom im Jahr (0,30 €/kWh).
@@ -96,12 +96,15 @@ Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es 
 ### So sieht es aus
 
 <p align="center">
-  <img src="documentation/screenshots/wrg-dashboard1.png" alt="Web-Dashboard: Status, Sensoren und Einstellungen" width="32%" />
-  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web-Dashboard: Geräte im Raum, 24-h-Verlauf und Statistik" width="32%" />
+  <img src="documentation/screenshots/dashboard-room-view.png" alt="Web-Dashboard: Schnitt durch den Raum mit zwei Geräten, animiertem Luftstrom und Kennzahlen" width="97%" />
+</p>
+<p align="center">
+  <img src="documentation/screenshots/dashboard-phone.png" alt="Web-Dashboard auf dem Handy" width="22%" />
+  <img src="documentation/screenshots/wrg-dashboard2.png" alt="Web-Dashboard: Geräte im Raum, Ereignisprotokoll und 24-h-Verlauf mit Excel-Download" width="42%" />
   <img src="documentation/screenshots/setup-wizard-1-room.png" alt="Einrichtungs-Assistent: Raum zuordnen" width="32%" />
 </p>
 <p align="center">
-  <em>Das Web-Dashboard jedes Geräts mit Status und Einstellungen (links), Geräten im Raum und 24-h-Verlauf (Mitte) und dem Einrichtungs-Assistenten (rechts).</em>
+  <em>Das Web-Dashboard jedes Geräts zeigt animiert, wie die Luft gerade durch den Raum strömt (oben). Darunter: auf dem Handy (links), Geräte, Ereignisprotokoll und 24-h-Verlauf (Mitte) und der Einrichtungs-Assistent (rechts).</em>
 </p>
 
 Das originale Bedienpanel mit 3 Tasten und 9 LEDs funktioniert weiter:
@@ -145,7 +148,7 @@ VentoSync läuft auch ganz ohne Sensoren. Für die Regelung nach Luftqualität b
 > [!CAUTION]
 > **LEBENSGEFAHR (230 V Netzspannung):** Einbau und elektrischer Anschluss dürfen **ausnahmslos nur von einer qualifizierten Elektrofachkraft** durchgeführt werden. Vor dem Öffnen des Gehäuses den Leitungsschutzschalter ausschalten und die Spannungsfreiheit prüfen.
 
-1. **Platine besorgen.** Bei Interesse schreib mir an **<thomas@engeroff.net>**. Ob die Produktionsdaten der Platine offengelegt werden, ist noch nicht entschieden; Layout-PDF und Stückliste der PCB v1.0 liegen in [`EasyEDA-Pro/`](EasyEDA-Pro/).
+1. **Die Platine.** Meine Platine ist ein privater Prototyp und wird derzeit **nicht verkauft**. Dein **[Interesse an der Platine](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml)** kannst du mir auf GitHub mitteilen (öffentlich, keine Bestellung). Ob die Produktionsdaten der Platine offengelegt werden, ist noch nicht entschieden; Layout-PDF und Stückliste der PCB v1.0 liegen in [`EasyEDA-Pro/`](EasyEDA-Pro/).
 2. **Firmware installieren.** Bei abgeschalteter Netzspannung die Platine per USB-C an den Computer anschließen, den **[VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** in Chrome oder Edge öffnen, Platine und Sensoren auswählen und das WLAN eintragen. Kompilieren ist nicht nötig.
 3. **Einbauen lassen.** Die Elektrofachkraft setzt die Platine in das Originalgehäuse und schließt Lüfter, Bedienpanel und Netz an.
 4. **Einrichten.** Im Browser `http://<geräte-ip>/` öffnen. Der Einrichtungs-Assistent führt durch Raum, Geräte-ID, Richtung und Automatik.
@@ -256,7 +259,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
-| [Smart-Automatik (Auto-Logik)](documentation/de/de_smart-automatic-logic.md) | Regelung, NOx-Stoßlüftung, Automatik-Status |
+| [Smart-Automatik (Auto-Logik)](documentation/de/de_smart-automatic-logic.md) | Regelung, CO2-Intensivlüftung, NOx-Stoßlüftung, Automatik-Status |
 | [CO2-Regelung](documentation/de/de_co2-control.md) · [Feuchtemanagement](documentation/de/de_humidity-management.md) | PID-Regler, absolute Feuchte, Außenluftsensor |
 | [Wärmerückgewinnung & Effizienz](documentation/de/de_heat-recovery-and-efficiency.md) | Physik, Formeln, NTC-Filter |
 | [ESP-NOW Kommunikation](documentation/de/de_esp-now-communication.md) | Funkprotokoll, Raum-Erkennung, Sicherheit |

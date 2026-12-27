@@ -10,7 +10,8 @@
 
 ## Smart-Automatik {: #ba-automatik }
 
-VentoSync wählt die Stufe nach Luftqualität und Feuchte und lüftet mit Wärmerückgewinnung. Eine Mindeststufe läuft immer. Alle
+VentoSync wählt die Stufe nach Luftqualität und Feuchte und lüftet mit Wärmerückgewinnung. Eine Mindeststufe läuft immer. Bei
+anhaltend hohem CO₂-Wert lüftet sie zeitweise nur in eine Richtung, siehe [CO₂-Intensivlüftung](#co2-intensiv). Alle
 Einzelheiten stehen im Kapitel [Smart-Automatik](#smart-automatik).
 
 ## Wärmerückgewinnung {: #ba-wrg }
@@ -33,6 +34,7 @@ von 5 bis 120 Minuten. Der Wert 0 bedeutet: ohne Zeitbegrenzung. {{raumweit}}
 
 Die Geräte lüften **15 Minuten** in eine Richtung und pausieren dann **105 Minuten**. Beim nächsten Mal ist die
 Richtung umgekehrt. Während der Pause steht der Lüfter, das ist keine Störung.
+Bei Kälte greift beim Durchlüften und bei der Stoßlüftung der [Frostschutz](#frostschutz) ein.
 
 ## Aus {: #ba-aus }
 

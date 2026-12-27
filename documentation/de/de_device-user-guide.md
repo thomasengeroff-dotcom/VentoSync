@@ -227,7 +227,7 @@ Gut zu wissen:
 
 - Die **maximale LED-Helligkeit** (5–100 %, ab Werk 80 %) wird in Home Assistant oder im Web-Dashboard
   eingestellt und gilt für den ganzen Raum. Die pulsierende Modus-LED der Smart-Automatik und die Blinkcodes der
-  Master-LED richten sich nicht danach (immer bis zur vollen Helligkeit).
+  Master-LED richten sich nicht danach: 2×, 3× und 4× blinken mit voller Helligkeit, 1× gedimmt (10 %), das Fenster-Signal ganz schwach (3 %).
 - Ändert jemand an einem anderen Gerät des Raums Modus oder Stufe, **leuchten alle Geräte des Raums
   gemeinsam auf** und zeigen den neuen Zustand 30 Sekunden lang.
 
@@ -248,15 +248,16 @@ gerade gedimmt ist.
 
 | Muster | Bedeutung | Ursache | Was tun? |
 | :--- | :--- | :--- | :--- |
+| **1× lang** (0,5 s), dann 5 s Pause, gedimmt | **Sensor oder Lüfter dieses Geräts ausgefallen** (seit 1.6.0) | Der CO2-, VOC- oder Temperatur-/Feuchtesensor liefert seit mindestens 5 Minuten keine Werte, oder der Lüfter (nur AxiRev 126) steht still oder ist zu langsam. Blinkt eine Stunde lang, danach nur noch ca. 30 Sekunden nach einem Tastendruck. | Die genaue Ursache steht im Web-Dashboard und in Home Assistant. Gerät einmal neu starten. Bleibt die Meldung, Lüfter auf Fremdkörper prüfen bzw. Sensorplatine prüfen lassen. |
 | **2× lang** (je 0,5 s), dann 5 s Pause | **Verbindung zu Partnergerät verloren** | Ein Gerät desselben Raums hat sich seit über 3 Minuten nicht gemeldet (z. B. stromlos, defekt, außer Reichweite). Nur aktiv, wenn die „ESP-NOW Peerprüfung“ in Home Assistant eingeschaltet ist (ab Werk an); frühestens 3 Minuten nach dem Start. | Prüfen, ob alle Geräte des Raums Strom haben (Power-LED leuchtet?). Ggf. das betroffene Gerät neu starten (Power > 10 s). Wird ein Gerät dauerhaft nicht mehr betrieben, die Peerprüfung in Home Assistant abschalten. |
 | **3× lang** (je 0,5 s), dann 5 s Pause | **WLAN-Verbindung verloren** | Das Gerät ist seit über 30 Sekunden weder mit dem WLAN noch mit Home Assistant verbunden. | Router / WLAN prüfen. Die Lüftung läuft weiter, auch die Abstimmung der Geräte im Raum funktioniert ohne WLAN. Sobald das WLAN wieder da ist, verbindet sich das Gerät von selbst (Firmware 1.1.5 bis 1.2.1: Neustart etwa alle 5 Minuten, solange das WLAN fehlt). Kommt es gar nicht mehr ins WLAN, öffnet es einen eigenen Hotspot zur Neueinrichtung (siehe [Fehlerbehebung](#️-fehlerbehebung)). |
 | **4× sehr schnell** (je 0,1 s), dann 2 s Pause, **volle Helligkeit** | **Hitzewarnung** | Die Temperatur im Gerät liegt bei **50–60 °C** (Netzteil-Grenzbereich). | Ursache für die Wärme suchen (direkte Sonne auf das Innenteil, Heizung, verdeckte Lüftungsschlitze). Die Warnung erlischt automatisch unter 48 °C. **Ab 60 °C schaltet das Gerät zum Schutz ab** (siehe unten). |
-| **Langsames Pulsieren** (1 s an, 2 s aus) | **Fenster offen – Lüftung pausiert** | Home Assistant meldet ein offenes Fenster im Raum; nach 5 s stoppen alle Lüfter des Raums. Das Pulsieren erscheint nur ca. **30 Sekunden** lang (danach aus, um nachts nicht zu stören) – die Pause bleibt aber bestehen. | Fenster schließen – die Lüftung läuft automatisch im eingestellten Modus weiter. |
+| **Langsames, ganz schwaches Pulsieren** (1 s an, 2 s aus) | **Fenster offen – Lüftung pausiert** | Home Assistant meldet ein offenes Fenster im Raum; nach 5 s stoppen alle Lüfter des Raums. Das Pulsieren erscheint nur ca. **30 Sekunden** lang (danach aus, um nachts nicht zu stören) – die Pause bleibt aber bestehen. | Fenster schließen – die Lüftung läuft automatisch im eingestellten Modus weiter. |
 | **Dauerhaft schwach an** | **Kein Fehler** – dieses Gerät ist der **Master** des Raums | – | – |
 | **Aus** | **Kein Fehler** (Nicht-Master-Gerät) | – | – |
 
 **Rangfolge:** Liegen mehrere Zustände gleichzeitig vor, zeigt die LED nur den wichtigsten:
-Verbindung zu Partnergerät (2×) → WLAN (3×) → Hitze (4×) → Fenster offen.
+Hitze (4×) → Sensor oder Lüfter (1×) → Verbindung zu Partnergerät (2×) → WLAN (3×) → Fenster offen.
 
 ### Not-Abschaltung bei Überhitzung (über 60 °C)
 
@@ -327,6 +328,7 @@ So erkennst du sie am Gerät:
 | **Durchlüften-Timer abgelaufen** | Rechte Modus-LED aus, linke an → Wärmerückgewinnung | Normal, siehe [Durchlüften](#3-durchlüften). |
 | **Frostschutz** (unter 2 °C bzw. −10 °C außen) | Beim Durchlüften wechselt die Richtung alle 15 bzw. 8 Minuten; die Stoßlüftung steht schon nach 5 Minuten (unter −10 °C) | Normal. Home Assistant und das Web-Dashboard zeigen „Frostschutz“. |
 | **Sommerkühlung** in der Smart-Automatik | Konstanter Luftstrom, linke Modus-LED pulsiert weiter | Normal, die Automatik kehrt selbst zur Wärmerückgewinnung zurück. |
+| **CO2-Intensivlüftung** in der Smart-Automatik (seit 1.4.0, nur mit CO2- bzw. VOC-Sensor im Raum) | Konstanter Luftstrom auf der Maximalstufe der Automatik (ab Werk 7), linke Modus-LED pulsiert weiter | Normal: Der CO2-Wert war trotz kräftiger Lüftung zu hoch (ab Werk 1200 ppm). Endet bei gutem CO2-Wert (800 ppm), spätestens nach 60 Minuten. Ein Druck auf die Stufen-Taste oder ein Moduswechsel beendet sie sofort. |
 | **Urlaubsmodus** (über Home Assistant) | Ab Werk Stoßlüftung auf Stufe 1 (rechte Modus-LED, Stufen-LED 1 schwach) | Wird über Home Assistant beendet; danach stellt das Gerät den vorherigen Modus wieder her. |
 | **Klimaanlage aktiv** (Klima-Koordination) | Smart-Automatik lüftet höchstens auf Stufe 3 | Bei sehr hohem CO2 oder hoher Feuchte regelt das Gerät trotzdem hoch. |
 | **NOx-Stoßlüftung** (nur mit SGP41-Sensorplatine, ab Werk aus) | Smart-Automatik regelt bis zu ihrer Maximalstufe hoch (ab Werk 7) | Bei Verbrennungsgasen, z. B. vom Gasherd; endet spätestens nach 60 Minuten von selbst. |

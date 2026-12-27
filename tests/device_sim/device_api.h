@@ -9,7 +9,7 @@
 // Description: Interface between the test process and one simulated VentoSync device.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -88,15 +88,18 @@ struct Snapshot {
   float efficiency = NAN, energy_wh = NAN, supply_temp = NAN;  ///< Last heat recovery cycle
   float rpm = NAN;           ///< Lüfter Drehzahl
   bool nox_active = false;   ///< This unit's own NOx boost
+  bool co2_boost = false;    ///< This unit's own CO2 intensive ventilation
   std::map<std::string, Led> leds;  ///< "power", "master", "wrg", "vent", "l1" ... "l5"
   float pwm_hz = NAN;
   bool external_antenna = false;    ///< PCB v1.0: RF switch on, U.FL selected
   float filter_hours = 0;
   int filter_changed = 0;           ///< Unix time of the last filter change
   std::string config_summary, phase;
-  float live_efficiency = NAN;
+  float mean_efficiency = NAN;      ///< Mean of the last heat recovery phases (WRG Effizienz)
+  float ntc_lag_s = NAN;            ///< Learned lag of the indoor NTC
   std::vector<int> peer_ids;
   std::vector<std::string> peer_names;
+  std::vector<std::string> pushes;  ///< Push messages "title | text" of the climate alarms, since boot
 };
 
 /// The world around a unit (NaN = sensor not fitted). The device samples it at the
@@ -105,11 +108,12 @@ struct Sensors {
   float co2 = NAN, humidity = NAN, room_temp = NAN;  ///< Sensor board at H2
   float outdoor_humidity = NAN;                      ///< From Home Assistant
   float ntc_out = NAN, ntc_in = NAN;                 ///< True outdoor / room air temperature at the unit
+  float ntc_lag_s = 8.0f;                            ///< Thermal lag of the indoor NTC
   float nox_index = NAN;
   bool presence = false;
   bool summer = false;                               ///< From Home Assistant (Sommerbetrieb)
   bool board_error = false;                          ///< I2C read errors of the board at H2
-  float tacho_rpm = 0.0f;
+  float tacho_rpm = 0.0f;                            ///< Fixed reading; negative = this multiple of the commanded speed
   float board_temp = 35.0f;                          ///< BMP390 next to the power supply
   int unix_time = 0;                                 ///< SNTP, 0 = no internet
   std::string latest_firmware;                       ///< Version in the release manifest, "" = GitHub not reachable

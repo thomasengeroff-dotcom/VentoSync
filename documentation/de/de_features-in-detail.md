@@ -79,12 +79,15 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
 - ❄️🔥 **Klima-Koordination (Smart Climate Control)**: Solange die Raumklimaanlage aktiv ist, drosselt die `Smart-Automatik` auf eine reine CO2-Regelung (gelockertes Ziel 1200 ppm, Lüfter-Obergrenze Stufe 3, erzwungene Wärmerückgewinnung), damit die Lüftung keine heiße Außenluft importiert. CO2-Notfall (1500 ppm) und Schimmelschutz (70 % rH) stellen die volle Regelung automatisch wieder her; die Freigabe ist entprellt (120 s).
   > 👉 *Konzept, Zustandsautomat & HA-Template-Sensor: [📄 Intelligente Klimaanlagen-Koordination](de_smart-climate-control.md).*
 - 🔥 **NOx-Stoßlüftung (SGP41 + SHT45 Board)**: In der Smart-Automatik erhöht ein NOx-Ereignis (Gasherd, Kamin) die Lüftung des Raums für begrenzte Zeit auf die Automatik-Maximalstufe (Schwelle 20–100 in HA einstellbar, 10 min Nachlauf, max. 60 min). Sinkt das NOx nicht, während Außenluft hereingeblasen wird, kommt es von draußen, und die Stoßlüftung wird sofort abgebrochen. Raumweiter Schalter `NOx-Stoßlüftung`, standardmäßig aus.
+- 💨 **CO2-Intensivlüftung** *(1.4.0)*: Bleibt der CO2-Wert in der Smart-Automatik trotz hoher Lüfterstufe 15 Minuten über dem Startwert (Standard 1200 ppm), lüftet der ganze Raum ohne Wärmerückgewinnung in eine Richtung, bis der Zielwert (800 ppm) oder die Höchstdauer (60 min) erreicht ist. Alle drei Werte sind in Home Assistant und im Web-Dashboard einstellbar. *→ [Details](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140)*
 - 💬 **Automatik-Status & HA-Ereignis**: `sensor.automatik_status` erklärt, was der Lüfter macht und warum (z. B. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`); `sensor.automatik_grund` liefert den Grund als Schlüssel, und die Ereignis-Entität `Lüftung Ereignis` löst bei jedem (stabilen) Grundwechsel und bei NOx-Abbrüchen aus — bereit für HA-Automationen.
   > 👉 *Details: [📄 Smart-Automatik Logik – Abschnitte 8 und 9](de_smart-automatic-logic.md#8-nox-stoßlüftung-sgp41--sht45-board-seit-01038).*
 
 - 🌟 **Erweiterte Komfort- & Schutzfunktionen**:
   - 📈 **Phasen-Kontinuität & Sanftanlauf**: Proportionalskalierung bei Stufenwechseln und sanfte Geschwindigkeitsübergänge (~10 % der vollen Geschwindigkeit pro Sekunde, Richtungswechsel immer über den Stillstand) für minimalen Verschleiß und leisen Betrieb.
   - 🔄 **Echtzeit-Diagnose**: Klartext-Richtungsanzeige (*Zuluft*, *Abluft*, *Stillstand*) und Drehzahl (Original-Lüfter: berechnet, 4200 RPM @ 100%; AxiRev 126: per Tacho gemessen).
+  - 🚨 **Lüfterüberwachung** *(1.6.0, AxiRev 126)*: meldet einen blockierten, defekten oder viel zu langsamen Lüfter per Push-Nachricht, in Home Assistant und im Web-Dashboard. *→ [Details](de_comfort-and-safety-features.md#-lüfterüberwachung-axirev-126)*
+  - 🔔 **Sensorausfall & Feuchte-Warnung** *(1.6.0, mit Sensorplatine)*: Push-Nachricht mit Tipp, wenn ein Sensor keine Werte mehr liefert oder die Luft länger als 2 Stunden zu feucht ist. *→ [Details](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung)*
   - 🌴 **Urlaubsmodus**: Automatischer Energiesparbetrieb mit konfigurierbarem Modus/Stufe bei längerer Abwesenheit.
   - 🔒 **Kindersicherung**: Sperrung der Gerätetasten über Home Assistant oder per Tastendruck (Modus-Taste 5s halten) mit LED-Feedback.
   > 👉 *Ausführliche Dokumentation, Parameter & Funktionsweise siehe [📄 Komfort- und Sicherheitsfunktionen](de_comfort-and-safety-features.md).*
@@ -137,12 +140,12 @@ Das originale Bedienpanel des VentoMaxx V-WRG-1 (9 LEDs, 3 Taster) bleibt vollst
 
 ## 📊 VentoSync Dashboard - Lokales Web-Dashboard
 
-Für VentoSync ist kein Home Assistant oder Smart-Home-Server zwingend erforderlich: Jedes Lüftungsgerät stellt eine eigene, direkt im Webbrowser (auf Smartphone, Tablet oder PC) aufrufbare Benutzeroberfläche bereit — so kannst du Raumluftwerte live überwachen, Betriebsmodi steuern und Einstellungen vornehmen, ganz ohne App- oder Software-Installation. Seit 0.10.49 speichert das Gerät einen **24-h-Verlauf** (5-Minuten-Mittel von CO2, Raumklima, Lüfterstufe, Bedarf und Wärmerückgewinnung, mit Min / Mittel / Max), schickt Live-Werte per Server-Sent Events, zeigt einen Verbindungsabbruch an, bestätigt jede Änderung und verlinkt die Dashboards der anderen Geräte im Raum. Die Kachel *Einstellungen* ist standardmäßig zugeklappt (seit 1.0.0), damit zuerst der Status zu sehen ist. Seit 1.0.3 hat die Luftqualität zwei Kacheln: was dieses Gerät misst und die Raumwerte, mit denen die Smart-Automatik arbeitet.
+Für VentoSync ist kein Home Assistant oder Smart-Home-Server zwingend erforderlich: Jedes Lüftungsgerät stellt eine eigene, direkt im Webbrowser (auf Smartphone, Tablet oder PC) aufrufbare Benutzeroberfläche bereit — so kannst du Raumluftwerte live überwachen, Betriebsmodi steuern und Einstellungen vornehmen, ganz ohne App- oder Software-Installation. Seit 0.10.49 speichert das Gerät einen **24-h-Verlauf** (5-Minuten-Mittel von CO2, Raumklima, Lüfterstufe, Bedarf und Wärmerückgewinnung, mit Min / Mittel / Max), schickt Live-Werte per Server-Sent Events, zeigt einen Verbindungsabbruch an, bestätigt jede Änderung und verlinkt die Dashboards der anderen Geräte im Raum. Die Kachel *Einstellungen* ist standardmäßig zugeklappt (seit 1.0.0), damit zuerst der Status zu sehen ist. Seit 1.0.3 hat die Luftqualität zwei Kacheln: was dieses Gerät misst und die Raumwerte, mit denen die Smart-Automatik arbeitet. Seit 1.5.0 zeigt die Seite den Raum mit **animiertem Luftstrom**, führt ein **Ereignisprotokoll** und lädt die Messwerte der letzten 24 Stunden als **Excel-Datei** herunter.
 
 <p align="center">
-  <img src="../screenshots/wrg-dashboard1.png" alt="WRG Dashboard: Status, Sensoren und Einstellungen" width="48%" />
+  <img src="../screenshots/wrg-dashboard1.png" alt="WRG Dashboard: Raumansicht mit Luftstrom und Kennzahlen" width="48%" />
   &nbsp;
-  <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: Geräte im Raum, 24-h-Verlauf und Statistik" width="48%" />
+  <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: Geräte im Raum, Ereignisprotokoll und 24-h-Verlauf" width="48%" />
 </p>
 
 > 👉 *Das Dashboard ist die Webseite des Geräts unter `http://<geräte-ip>/` (seit 0.10.55 anstelle der nativen ESPHome-Seite; der „Besuchen“-Link in Home Assistant öffnet es). Die Seite ist auch ohne Internetzugang vollständig gestaltet, z. B. im Fallback-Hotspot (seit 0.10.57); nur die Diagramme brauchen Internet (Chart.js, seit 1.1.6 eine feste Version, per Integritäts-Hash geprüft). Vollständige Funktionsübersicht und ESP-NOW Live-Visualisierung siehe [📄 Lokales Web-Dashboard Guide](de_local-web-dashboard.md).*
@@ -159,7 +162,7 @@ Ich habe mich hier bewusst **gegen die fehleranfällige Kommunikation über die 
   <img src="../../EasyEDA-Pro/PCB%20mounting/PCB-ANT-in-Gehäuse.jpg" alt="Externe Antenne im Gehäuse" width="500" />
 </p>
 
-> 👉 *Ausführliche Details zu Protokoll v17 (authentifizierte Frames), dynamischer Raum-Discovery, Unicast-Architektur und Antennen-Optimierung siehe [📄 ESP-NOW Kommunikation Guide](de_esp-now-communication.md).*
+> 👉 *Ausführliche Details zu Protokoll v18 (authentifizierte Frames), dynamischer Raum-Discovery, Unicast-Architektur und Antennen-Optimierung siehe [📄 ESP-NOW Kommunikation Guide](de_esp-now-communication.md).*
 
 ---
 

@@ -21,7 +21,7 @@
 // Description: Web server component definitions for the dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 #pragma once
@@ -45,6 +45,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/web_server_base/web_server_base.h"
 #include "esphome/components/ventilation_group/ventilation_group.h"
+#include "esphome/components/ventilation_logic/event_log.h"
 #include "esphome/components/ventilation_logic/history.h"
 #include "esphome/core/component.h"
 #ifdef USE_ESP32
@@ -110,6 +111,8 @@ public:
   static constexpr uint32_t STATE_MAX_AGE_MS = 5000;
   /// /stream pushes /state this often (and at once after a /set change).
   static constexpr uint32_t STREAM_PUSH_MS = 2000;
+  /// The event log compares the device's state this often.
+  static constexpr uint32_t EVENT_CHECK_MS = 1000;
   /// Open /stream connections; more get HTTP 503 and the UI polls instead.
   static constexpr uint8_t MAX_STREAMS = 3;
   /// A /stream client that accepts no data for this long is disconnected.
@@ -186,7 +189,7 @@ public:
   /**
    * @brief   Checks if the request can be handled by this component.
    * @param[in] request  The incoming AsyncWebServerRequest.
-   * @return  true for GET /, /ui, /state, /meta, /history, /stream and POST /set.
+   * @return  true for GET /, /ui, /state, /meta, /history, /log, /stream and POST /set.
    */
   bool canHandle(AsyncWebServerRequest *request) const override;
   /**
@@ -205,6 +208,7 @@ protected:
   void handle_cached_json_(AsyncWebServerRequest *request, bool meta);
   void handle_set_(AsyncWebServerRequest *request);
   void handle_history_(AsyncWebServerRequest *request);
+  void handle_log_(AsyncWebServerRequest *request);
   bool is_writable_key_(const std::string &key) const;
   bool is_text_key_(const std::string &key) const;
   void dispatch_set_(const DashboardAction &action);
@@ -215,6 +219,7 @@ protected:
   float room_humidity_() const;
   sensor::Sensor *find_sensor_(const char *key) const;
   void sample_history_(uint32_t now);
+  void watch_events_(uint32_t now);
 #ifdef USE_ESP32
   void handle_stream_(AsyncWebServerRequest *request);
   void service_streams_(uint32_t now, const std::string *state_json);
@@ -238,6 +243,19 @@ protected:
   // request handler — both under mutex_.
   ventosync::history::Recorder history_;       ///< Guarded by mutex_.
   uint32_t last_sample_ms_{0};
+
+  // Event log (GET /log): fed by loop() every EVENT_CHECK_MS.
+  ventosync::events::Log log_;                 ///< Guarded by mutex_.
+  ventosync::events::Watcher watcher_;         ///< Main loop only.
+  uint32_t last_event_check_ms_{0};
+  select::Select *mode_select_{nullptr};       ///< Resolved in setup().
+  text_sensor::TextSensor *reason_sensor_{nullptr};
+  binary_sensor::BinarySensor *filter_alarm_{nullptr};
+  binary_sensor::BinarySensor *fan_fault_{nullptr};
+  binary_sensor::BinarySensor *air_sensor_fault_{nullptr};
+  binary_sensor::BinarySensor *climate_sensor_fault_{nullptr};
+  binary_sensor::BinarySensor *humidity_alarm_{nullptr};
+
   sensor::Sensor *efficiency_sensor_{nullptr};  ///< Resolved from sensors_ in setup().
   sensor::Sensor *t_out_sensor_{nullptr};
   sensor::Sensor *t_in_sensor_{nullptr};

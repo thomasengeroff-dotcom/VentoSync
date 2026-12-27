@@ -21,7 +21,7 @@
 // Description: System-wide mode orchestration and lifecycle hooks.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-09
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 #include <esp_system.h>
@@ -97,6 +97,7 @@ inline void cycle_operating_mode(int mode_index) {
   // A mode change (including re-selecting Smart-Automatik) ends the level
   // override; the following MSG_STATE carries "no override" to the room.
   auto_override_clear("Moduswechsel");
+  co2_boost_abort();
 
   // Mode names for HA select sync — defined centrally in globals.h as MODE_NAMES[].
   // Must match `luefter_modus` select options in ui_controls.yaml EXACTLY.
@@ -300,6 +301,9 @@ inline void publish_room_settings_from_globals() {
   if (hvac_max_fan_level_val != nullptr) show(hvac_max_fan_level, hvac_max_fan_level_val->value());
   if (auto_override_duration_val != nullptr) show(auto_override_duration, auto_override_duration_val->value());
   if (summer_cooling_threshold != nullptr) show(auto_summer_cooling_threshold, summer_cooling_threshold->value());
+  if (co2_boost_start_val != nullptr) show(co2_boost_start, co2_boost_start_val->value());
+  if (co2_boost_target_val != nullptr) show(co2_boost_target, co2_boost_target_val->value());
+  if (co2_boost_duration_val != nullptr) show(co2_boost_duration, co2_boost_duration_val->value());
   if (max_led_brightness != nullptr) show(led_max_brightness_config, max_led_brightness->value() * 100.0f);
 }
 

@@ -13,10 +13,9 @@ This document outlines planned features, architectural concepts, and upcoming ha
 - [🌙 Intelligent Night & Silent Sleep Mode](#-intelligent-night--silent-sleep-mode)
 - [🏠 Reduction in Empty Rooms](#-reduction-in-empty-rooms)
 - [❄️ Frost Protection Automation](#️-frost-protection-automation)
-- [💨 CO2 Rescue: Cross-Ventilation Instead of Maximum Level](#-co2-rescue-cross-ventilation-instead-of-maximum-level)
 - [📅 Self-Sufficient On-Device Weekly Schedules](#-self-sufficient-on-device-weekly-schedules)
-- [🔔 Advanced Alarms](#-advanced-alarms)
-- [🔄 Closed-Loop Speed Control](#-closed-loop-speed-control)
+- [🔔 Filter Cleaning Reminder](#-filter-cleaning-reminder)
+- [🔄 Constant Volume Flow](#-constant-volume-flow)
 - [🌬️ Aerodynamic Reverse Compensation](#️-aerodynamic-reverse-compensation)
 - [🧠 AI-Powered Predictive Ventilation Control](#-ai-powered-predictive-ventilation-control)
 - [🔌 Hardware Expansion & Industrial Smart Home Gateways](#-hardware-expansion--industrial-smart-home-gateways)
@@ -54,24 +53,6 @@ Open additions to the existing [Frost Protection](en_comfort-and-safety-features
 
 ---
 
-## 💨 CO2 Rescue: Cross-Ventilation Instead of Maximum Level
-
-> 💡 **Idea — not implemented yet.**
-
-* **Problem**: In `Smart-Automatik` the CO2 PID raises the fan level step by step. If the CO2 value still does not fall (many people in the room, small room, only one pair of units), the fans end up running loud at the maximum level for a long time without reaching a healthy value.
-* **Idea**: If CO2 regulation in `Smart-Automatik` cannot lower the CO2 value sufficiently, the alternating heat recovery is suspended and the room switches to **cross-ventilation** (`Durchlüften`, continuous one-way airflow: one unit blows in, its partner blows out). Lowering CO2 to a healthy value takes priority over heat recovery — the energy loss is accepted for this limited time, and the fans no longer have to hum at the highest level forever.
-* **Possible trigger**: CO2 above the setpoint while the automatic already runs at its maximum level (`automatik_max_luefterstufe`) for a configurable time (e.g. 15–20 min) **and** the CO2 trend does not fall noticeably.
-* **Possible exit**: back to heat recovery once CO2 has dropped clearly below the setpoint (hysteresis, e.g. the HVAC emergency pattern 1500 → 1200 ppm) or after a maximum duration; the fan level then ramps down again as usual.
-* **Points to clarify**:
-  * Room-wide decision by the Master (like the summer bypass, which already runs `Smart-Automatik` on top of `MODE_VENTILATION`), so push-pull pairs always blow in opposite directions.
-  * Whether cross-ventilation actually achieves a higher air exchange — or the same exchange at a lower, quieter level — than alternating operation (no reversal ramps, no pendulum air in the regenerator); to be verified by measurement.
-  * Cold-weather limit: no or a time-limited rescue at very low outdoor temperatures (cold draught, frost on the incoming side), interplay with the frost protection (since 1.3.0).
-  * Interplay with the HVAC coordination (enforced heat recovery while the AC runs), the summer bypass and the level override.
-  * Its own reason in the Automatik-Status / event entity, so the switch is visible in Home Assistant.
-
-
----
-
 ## 📅 Self-Sufficient On-Device Weekly Schedules
 
 * **Autonomous ESP32 Time Engine**: Native schedule execution running directly on the ESP32 (via SNTP time sync) to maintain time-based profiles even if the central smart home server or Wi-Fi network is offline.
@@ -79,16 +60,15 @@ Open additions to the existing [Frost Protection](en_comfort-and-safety-features
 
 ---
 
-## 🔔 Advanced Alarms
+## 🔔 Filter Cleaning Reminder
 
-* **High humidity**: alert for critical indoor humidity (e.g. > 75 % rH) as a Master LED blink code and a Home Assistant push notification.
-* **Sensor failure**: ready-made push notification and blink code, in addition to the existing [problem sensors](en_home-assistant-entities.md).
+* **Intermediate reminder**: a message based on fan runtime hours that the filter should be cleaned, in addition to the existing [filter change alarm](en_filter-change-alarm-ha-setup.md).
 
 ---
 
-## 🔄 Closed-Loop Speed Control
+## 🔄 Constant Volume Flow
 
-* **Constant Volume Flow**: Automatic compensation when filters become dirty or backpressure increases due to strong outdoor wind gusts, controlled by the measured speed. It requires a fan with a tacho signal (e.g. [AxiRev 126](en_axirev126-adapter.md)).
+* **Back Pressure Compensation**: Automatic adjustment when filters become dirty or backpressure increases due to strong outdoor wind gusts. The measured speed of the AxiRev 126 is not enough for that on its own, because the fan holds it by itself even against back pressure.
 
 ---
 

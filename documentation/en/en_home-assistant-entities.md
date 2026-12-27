@@ -29,6 +29,12 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
   * *Documentation:* With *Lüftertyp* AxiRev always the measured tacho speed (0 while the rotor stands still, unknown for
     readings above 6000 RPM). With the original fan: a plausible tacho reading,
     otherwise estimated as speed fraction × 4200 RPM (also for readings above 6000 RPM, noise on an open tacho input).
+* **`binary_sensor.lufter_storung`** ("Lüfter Störung", YAML ID `fan_fault`, since 1.6.0)
+  * *Type:* Binary sensor (problem)
+  * *Documentation:* On while the AxiRev 126 stands still or runs far too slowly although it is commanded to run; the device also sends a push message. *Unknown* with the original fan. Details: [fan monitoring](en_comfort-and-safety-features.md#-fan-monitoring-axirev-126).
+* **`sensor.lufter_status`** ("Lüfter Status", YAML ID `fan_status`, since 1.6.0)
+  * *Type:* Text sensor (diagnostic)
+  * *Documentation:* Finding of the fan monitoring in plain text (German), e.g. `In Ordnung` (OK) or `Steht still oder kein Drehzahlsignal` (stands still or no speed signal).
 * **`sensor.lufter_pwm`** ("Lüfter PWM", YAML ID `fan_pwm_percent`)
   * *Type:* Sensor (%)
   * *Documentation:* Current PWM duty cycle (50 % = standstill, < 50 % extract, > 50 % supply). The values per level depend
@@ -111,15 +117,21 @@ Room-wide ventilation pause while a window is open. Setup: [📄 Window Guard Se
 ### Combined & Calculated Values
 * **`sensor.effektiver_co2_wert`** ("Effektiver CO2 Wert", YAML ID `effective_co2`) — CO2 used by the regulation: SCD43 (NDIR); in the `sgp41` variants the CO2 equivalent of the SGP41 VOC index.
 * **`sensor.co2_bewertung`** ("CO2 Bewertung", YAML ID `effective_co2_bewertung`) — qualitative rating of the CO2 value.
-* **`sensor.wrg_effizienz`** ("WRG Effizienz", YAML ID `heat_recovery_efficiency`) — measured heat recovery efficiency (%), see [Heat Recovery & Efficiency](en_heat-recovery-and-efficiency.md).
+* **`sensor.wrg_effizienz`** ("WRG Effizienz", YAML ID `heat_recovery_efficiency`) — measured heat recovery efficiency (%), mean of the last 5 supply air phases (since 1.5.1), *unknown* outside heat recovery, see [Heat Recovery & Efficiency](en_heat-recovery-and-efficiency.md).
 * **`sensor.wrg_effizienz_zyklus`** ("WRG Effizienz (Zyklus)") / **`sensor.wrg_energie_zyklus`** ("WRG Energie (Zyklus)") — efficiency and recovered energy (Wh) of the last push-pull cycle.
 * **`sensor.temp_zuluft_nach_wrg`** ("Temp. Zuluft (nach WRG)", YAML ID `temp_zuluft_wrg`, since 0.10.51) — temperature of the air blown into the room after the ceramic exchanger: mean of the indoor NTC over the last intake phase, updated at the end of every intake phase in heat recovery mode (incl. Smart-Automatik), *unknown* in the other modes. Together with the outdoor and extract air it shows what the heat recovery gains, see [Heat Recovery & Efficiency](en_heat-recovery-and-efficiency.md#supply-air-temperature-after-heat-recovery).
 * **`sensor.wrg_referenz_messpunkt`** ("WRG Referenz-Messpunkt", YAML ID `wrg_reference_sensor`) — reference of the efficiency measurement; always reports `NTC Sensoren` (diagnostic, no other source is used).
 
 ### Automatik-Status & Event (since 0.10.38)
-* **`sensor.automatik_status`** ("Automatik-Status", YAML ID `automatik_status`) — what the fan is doing and why, e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). See [Smart Automatic Logic §9](en_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-event-since-01038).
-* **`sensor.automatik_grund`** ("Automatik-Grund", YAML ID `automatik_grund`) — reason as a stable key: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
+* **`sensor.automatik_status`** ("Automatik-Status", YAML ID `automatik_status`) — what the fan is doing and why, e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7` (1.4.0), `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). See [Smart Automatic Logic §9](en_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-event-since-01038).
+* **`sensor.automatik_grund`** ("Automatik-Grund", YAML ID `automatik_grund`) — reason as a stable key: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_intensivlueftung` (1.4.0), `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
 * **`event.luftung_ereignis`** ("Lüftung Ereignis", YAML ID `lueftung_ereignis`) — HA event entity: fires the new reason key once it has persisted 30 s, and `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer` immediately when a NOx boost is aborted.
+
+### CO2 Intensive Ventilation (since 1.4.0)
+Three **room-wide** settings (config, persisted) of Smart-Automatik: if the CO2 stays too high despite a high fan level, the room ventilates in one direction without heat recovery. Sequence and interplay: [Smart Automatic Logic §10](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140).
+* **`number.co2_intensivluftung_startwert`** ("CO2-Intensivlüftung: Startwert", YAML ID `co2_boost_start`) — CO2 value that starts it once it has been exceeded for 15 min despite a high level, 1000–2000 ppm, step 50, default 1200.
+* **`number.co2_intensivluftung_zielwert`** ("CO2-Intensivlüftung: Zielwert", YAML ID `co2_boost_target`) — CO2 value that ends it, 600–950 ppm, step 50, default 800.
+* **`number.co2_intensivluftung_hochstdauer`** ("CO2-Intensivlüftung: Höchstdauer", YAML ID `co2_boost_duration`) — latest end, 30–120 min, step 5, default 60; followed by at least 30 min of heat recovery.
 
 ### NOx Boost (since 0.10.38)
 * **`switch.nox_stossluftung`** ("NOx-Stoßlüftung", YAML ID `nox_boost_switch`) — enables the NOx boost in Smart-Automatik, **room-wide** (config, persisted, default off). All variants carry it so the room's Master follows the boost.
@@ -129,6 +141,9 @@ Room-wide ventilation pause while a window is open. Setup: [📄 Window Guard Se
 * **SCD43** (precision CO2, `ventosync` / `ventosync_scd43_only` / `ventosync_v2_scd43_only`): `sensor.scd41_co2`, `sensor.scd41_temperatur`, `sensor.scd41_luftfeuchtigkeit`
 * **SGP41 + SHT45 board** (`ventosync_sgp41` / `ventosync_v2_sgp41` only): `sensor.sht45_temperatur`, `sensor.sht45_luftfeuchtigkeit` (room temperature / humidity for the regulation), `sensor.sgp41_voc_index`, `sensor.sgp41_nox_index` (Sensirion index 1–500, 100 / 1 = normal; the VOC index feeds the CO2 equivalent, the NOx index the [NOx boost](#nox-boost-since-01038)), `sensor.sgp41_voc_co2_aquivalent` ("SGP41 VOC CO2-Äquivalent", VOC index mapped to 400–2200 ppm, feeds `Effektiver CO2 Wert`)
 * **`binary_sensor.co2_sensor_storung`** ("CO2-Sensor Störung", SCD43 variants) / **`binary_sensor.voc_sensor_storung`** ("VOC-Sensor Störung", `sgp41` variants), YAML ID `air_sensor_fault`, since 1.1.9 — on when this device's sensor delivers no valid value for 5 minutes (about 7 minutes after a failure in operation). Variants without a sensor board do not have the entity. A sensor variant running without a board attached keeps it on permanently.
+* **`binary_sensor.temperatur_feuchtesensor_storung`** ("Temperatur-/Feuchtesensor Störung", YAML ID `climate_sensor_fault`, `sgp41` variants only, since 1.6.0) — the same for the SHT45. Since 1.6.0 the device also sends a [push message](en_comfort-and-safety-features.md#-sensor-failure--humidity-warning) for every sensor failure.
+* **`binary_sensor.hohe_luftfeuchtigkeit`** ("Hohe Luftfeuchtigkeit", YAML ID `humidity_alarm`, variants with a sensor board, since 1.6.0) — [humidity warning](en_comfort-and-safety-features.md#-sensor-failure--humidity-warning): on when the room humidity has been too high for 2 hours.
+* **`number.feuchte_warnung_ab`** ("Feuchte-Warnung ab", YAML ID `humidity_alarm_threshold`, since 1.6.0) — its threshold, 60–85 %, default 70 % (config, per device). Below 5 °C outdoors it applies 5 points lower.
 * **BMP390** (precision pressure): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur` (board temperature next to the power supply, well above the room temperature — not a room sensor)
 * **NTC thermistors** (air in the tube): `sensor.temp_abluft_innen` ("Temp. Abluft (Innen)"), `sensor.temp_zuluft_aussen` ("Temp. Zuluft (Außen)"), plus the diagnostic `…_raw` values
 

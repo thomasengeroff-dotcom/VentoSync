@@ -119,7 +119,7 @@ Um eine 24/7-Zuverlässigkeit und Premium-Performance auf dem ESP32-C6 zu gewäh
     └─ Normalbetrieb
   ```
 
-- **Protocol v4 & Stability (März 2026)** — historischer Stand, aktuell ist [Protokoll v17](de_esp-now-communication.md):
+- **Protocol v4 & Stability (März 2026)** — historischer Stand, aktuell ist [Protokoll v18](de_esp-now-communication.md):
   - ✅ **ESP-NOW v4 Upgrade**: Einführung von Magic Header (`0x42`) und Protokoll-Versionierung zur Vermeidung von Inkompatibilitäten.
   - ✅ **Echtzeit-Settings-Sync**: Vollständiges Mirroring aller Benutzer-Konfigurationen (CO2-Grenzwerte, Fan-Levels, Timer) via Unicast.
   - ✅ **Millis-Refactoring**: 64-Bit Arithmetik zur Vermeidung des 49-Tage Rollover Bugs in der `VentilationStateMachine`.

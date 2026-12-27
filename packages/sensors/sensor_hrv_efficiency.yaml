@@ -1,14 +1,28 @@
 # ==========================================================================
 # VentoSync HRV – Heat Recovery Efficiency Sensor
 # File: sensor_hrv_efficiency.yaml
-# Modified: 2026-12-04
+# Modified: 2026-12-27
 # ==========================================================================
 
 
 sensor:
   # ---------------------------------------------------------
-  # WRG-Effizienz: Energiebasierte Zykluseffizienz
-  # Updated at end of each Zuluft cycle via finalize_cycle()
+  # Indoor NTC without filters: a fresh value every 5 s. The efficiency needs
+  # the course of the temperature within a phase; "Temp. Abluft (Innen) RAW"
+  # is only updated every 30 s (heartbeat) to spare the HA database.
+  # ---------------------------------------------------------
+  - platform: ntc
+    sensor: ntc_innen_resistance
+    id: ntc_innen_live
+    internal: true
+    calibration:
+      b_constant: 3976
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+
+  # ---------------------------------------------------------
+  # Efficiency of the last supply air phase
+  # All sensors below are published by the interval at the end of this file.
   # ---------------------------------------------------------
   - platform: template
     name: "WRG Effizienz (Zyklus)"
@@ -19,10 +33,10 @@ sensor:
     icon: "mdi:heat-wave"
     device_class: power_factor
     state_class: measurement
-    update_interval: never  # Updated programmatically
+    update_interval: never
 
   # ---------------------------------------------------------
-  # WRG-Effizienz: Live-Schätzung während laufender Phase
+  # Mean efficiency of the last 5 supply air phases (web dashboard)
   # ---------------------------------------------------------
   - platform: template
     name: "WRG Effizienz"
@@ -32,14 +46,10 @@ sensor:
     accuracy_decimals: 1
     icon: "mdi:heat-wave"
     state_class: measurement
-    update_interval: 10s
-    lambda: |-
-      float eta = ventosync::hrv::get_calculator().get_live_efficiency();
-      if (std::isnan(eta)) return {};
-      return eta;
+    update_interval: never
 
   # ---------------------------------------------------------
-  # Rückgewonnene Energie pro Zyklus
+  # Heat recovered in the last supply air phase
   # ---------------------------------------------------------
   - platform: template
     name: "WRG Energie (Zyklus)"
@@ -53,9 +63,7 @@ sensor:
 
   # ---------------------------------------------------------
   # Zuluft nach WRG: mean temperature of the air blown into the
-  # room (indoor NTC during the intake phase), averaged over each
-  # intake phase. Published at the end of every intake phase in
-  # heat recovery mode, NaN outside heat recovery.
+  # room (indoor NTC during the supply phase, corrected for its lag)
   # ---------------------------------------------------------
   - platform: template
     name: "Temp. Zuluft (nach WRG)"
@@ -70,70 +78,35 @@ sensor:
 
 interval:
   # ---------------------------------------------------------
-  # Sample-Collector: Speist NTC-Daten in den Integrator
-  # Läuft synchron zum NTC update_interval (5s)
+  # Feeds the calculator (ventilation_logic/hrv_efficiency.h) in step with the
+  # NTC update_interval (5 s) and publishes after every supply air phase.
+  # Outside heat recovery all values are NaN.
   # ---------------------------------------------------------
   - interval: 5s
     then:
       - lambda: |-
           if (id(ventilation_ctrl) == nullptr) return;
-          
-          auto hw = id(ventilation_ctrl)->state_machine.get_target_state(millis());
-          bool is_supply = hw.direction_in;
-          
-          // Phase tracking: Detect transition from Supply -> Exhaust
-          static bool last_was_supply = false;
-          
-          if (last_was_supply && !is_supply) {
-            // Zuluft-Phase ist gerade beendet → Zyklus finalisieren
-            // Estimated volume flow of the current level for the installed fan
-            // (fan_profile.h: VentoMaxx data 17–43 m³/h, AxiRev estimate 17–80 m³/h)
-            const float flow_m3h = ventosync::fan::volume_flow_m3h(
-                id(ventilation_ctrl)->current_fan_intensity, current_fan_type());
-            auto result = ventosync::hrv::get_calculator().finalize_cycle(flow_m3h);
+          auto &sm = id(ventilation_ctrl)->state_machine;
 
-            // Supply air after the exchanger: only a heat recovery half-cycle
-            // counts — samples left over from Off / Durchlüften / Stoßlüftung
-            // (continuous intake) make the phase longer than one half-cycle.
-            const auto &sm = id(ventilation_ctrl)->state_machine;
-            const bool wrg_phase = sm.current_mode == MODE_ECO_RECOVERY &&
-                result.cycle_duration_s * 1000.0f <= static_cast<float>(sm.cycle_duration_ms + 10000);
-            const float t_supply_avg = wrg_phase ? result.avg_supply_temp : NAN;
-            if (!(std::isnan(t_supply_avg) && std::isnan(id(temp_zuluft_wrg).state))) {
-              id(temp_zuluft_wrg).publish_state(t_supply_avg);
-            }
+          ventosync::hrv::Sample sample;
+          sample.now_ms = millis();
+          sample.supply = sm.get_target_state(sample.now_ms).direction_in;
+          sample.heat_recovery = sm.current_mode == MODE_ECO_RECOVERY;
+          sample.phase_ms = sm.cycle_duration_ms;
+          sample.t_indoor_ntc = id(ntc_innen_live).state;
+          sample.t_room = id(temp_abluft).state;
+          sample.t_outside = id(temp_zuluft).state;
+          // Estimated volume flow of the current level for the installed fan
+          sample.flow_m3h = ventosync::fan::volume_flow_m3h(
+              id(ventilation_ctrl)->current_fan_intensity, current_fan_type());
 
-            if (result.valid) {
-              id(hrv_efficiency_cycle).publish_state(result.efficiency_pct);
-              id(hrv_energy_cycle).publish_state(result.energy_recovered_wh);
-              
-              ESP_LOGI("hrv", "Cycle efficiency: %.1f%% | Duration: %.0fs | Samples: %lu",
-                       result.efficiency_pct, result.cycle_duration_s,
-                       (unsigned long)result.sample_count);
-            } else {
-              ESP_LOGD("hrv", "Cycle result invalid (samples=%lu, duration=%.0fs)",
-                       (unsigned long)result.sample_count, result.cycle_duration_s);
-            }
-          } else if (!last_was_supply && is_supply) {
-            // Abluft -> Zuluft (New cycle starting)
-            ventosync::hrv::get_calculator().reset();
-          }
-          last_was_supply = is_supply;
+          auto &calculator = ventosync::hrv::get_calculator();
+          if (!calculator.update(sample)) return;
 
-          // Outside heat recovery there is no supply air after the exchanger
-          if (id(ventilation_ctrl)->state_machine.current_mode != MODE_ECO_RECOVERY &&
-              !std::isnan(id(temp_zuluft_wrg).state)) {
-            id(temp_zuluft_wrg).publish_state(NAN);
-          }
-          
-          // Nur während der Zuluft-Phase (Luft wird von außen reingeblasen) integrieren
-          if (!is_supply) return;
-          
-          float t_supply  = id(temp_abluft_raw).state; // Luft nach Keramik (was im Raum ankommt, RAW weil ungefiltert in dieser Phase)
-          float t_extract = id(temp_abluft).state;     // Raumluft (Referenz, gefiltert und gehalten)
-          float t_outside = id(temp_zuluft).state;     // Außentemperatur (Referenz, gefiltert)
-          
-          ventosync::hrv::get_calculator().add_sample(
-            t_supply, t_extract, t_outside,
-            millis()
-          );
+          const auto &values = calculator.values();
+          id(temp_zuluft_wrg).publish_state(values.supply_temp);
+          id(hrv_efficiency_cycle).publish_state(values.phase_pct);
+          id(hrv_energy_cycle).publish_state(values.energy_wh);
+          id(heat_recovery_efficiency).publish_state(values.mean_pct);
+          ESP_LOGI("hrv", "Supply phase: %.1f %%, mean %.1f %%, supply air %.1f °C (NTC lag %.1f s)",
+                   values.phase_pct, values.mean_pct, values.supply_temp, calculator.ntc_lag_s());

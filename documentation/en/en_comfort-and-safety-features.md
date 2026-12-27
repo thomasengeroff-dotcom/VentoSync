@@ -12,6 +12,8 @@ This document describes the advanced control, comfort, and protection features o
 - [📈 Phase Position Continuity & Dynamic Cycle Adaptation](#-phase-position-continuity--dynamic-cycle-adaptation)
 - [🌊 Soft Start (Slew-Rate Limiter)](#-soft-start-slew-rate-limiter)
 - [⚙️ Virtual RPM Calculation & Tachometer](#️-virtual-rpm-calculation--tachometer)
+- [🚨 Fan Monitoring (AxiRev 126)](#-fan-monitoring-axirev-126)
+- [🔔 Sensor Failure & Humidity Warning](#-sensor-failure--humidity-warning)
 - [🔄 Plain Text Direction Display](#-plain-text-direction-display)
 - [❄️ Frost Protection](#️-frost-protection)
 - [🌴 Vacation Mode](#-vacation-mode)
@@ -52,6 +54,51 @@ Not all installed fans include a physical tachometer output (e.g., the 3-PIN ebm
 
 ---
 
+## 🚨 Fan Monitoring (AxiRev 126)
+
+*Since 1.6.0, always active as soon as the fan type `ebm-papst AxiRev 126` is selected.* Every second the device compares the measured speed with the commanded one and reports a fan that is blocked, broken or far too slow.
+
+| Finding | Condition | Reported after |
+| :--- | :--- | :--- |
+| **Stands still or no speed signal** | below 150 rpm although the fan should run | 60 s of judged running time, in heat recovery about 2 to 3 minutes |
+| **Too slow** | below 60 % of the commanded speed | 3 min of judged running time |
+| **Working again** | at least 60 % of the commanded speed | 2 min without a bad reading |
+
+* **Judged running time**: ramps, the first 8 s after every change and times with a standing fan (`Aus`, pauses of `Stoßlüftung`, window guard) do not count. A fan that fails in only one direction is detected as well.
+* **Home Assistant**: `binary_sensor.lufter_storung` ("Lüfter Störung", *problem*) and `sensor.lufter_status` ("Lüfter Status") with the finding in plain text, e.g. `Zu langsam: 420 statt 893 U/min`.
+* **Push message**: the device itself reports fault and all-clear through `notify.notify`, with its *Gerätename* in the text. Home Assistant must allow it to perform actions: *Settings → Devices & services → ESPHome → device → Configure → "Allow the device to perform Home Assistant actions"*. To reach one particular phone, use [your own automation](../ha-docs/docs/beispiele/automationen.md#lüfterstörung-melden) (German).
+* **Web dashboard**: red tag *Lüfter-Störung* at the very top, the finding in the *Wartung* card and an entry in the event log. This also works without Home Assistant.
+* **Master LED**: blinks [1x](en_control-panel-operation.md#-diagnostic-blink-codes-master-led) for one hour, then only after a key press.
+* **What the device does**: it keeps driving the fan. The AxiRev protects itself when its rotor is blocked and keeps trying to start again. Once the obstacle is gone, the message disappears by itself.
+* **What to do?** Switch the device off, remove the inner cover and look for an object in the impeller. If the fan turns although it is reported as standing still, the speed signal is missing: check the white wire at **TACH**.
+* **Original fan**: it has no speed signal and cannot be monitored. `Lüfter Störung` stays *unknown*, `Lüfter Status` shows `Nicht überwacht (Lüfter ohne Drehzahlsignal)`.
+* **Wind**: the AxiRev controls its speed itself. Wind can therefore reduce the air flow considerably without lowering the speed, and the monitoring does not notice that. It reports wind only if the wind really slows the fan down.
+
+> The thresholds are derived from the data sheet and the simulation and have not been checked with a blocked fan yet. They are in `components/ventilation_logic/fan_monitor.h`.
+
+---
+
+## 🔔 Sensor Failure & Humidity Warning
+
+*Since 1.6.0, only in variants with a sensor board (SCD43 or SGP41 + SHT45).* Both messages are per device. They do not change the ventilation.
+
+| Message | Condition | End |
+| :--- | :--- | :--- |
+| **CO2 or VOC sensor failed** | no valid value for 5 min (about 7 min after a failure in operation) | as soon as a value arrives |
+| **Temperature and humidity sensor failed** | as above, for the SHT45 of the SGP41 board | as soon as a value arrives |
+| **High humidity** (*Hohe Luftfeuchtigkeit*) | 2 hours at or above the threshold (default 70 %), 5 points earlier below 5 °C outdoors | more than 3 points below the threshold |
+
+* **Push message**: the device sends it itself through `notify.notify`, with its *Gerätename* and a tip, and reports again when everything is fine. Home Assistant needs the same permission as for the [fan monitoring](#-fan-monitoring-axirev-126). The humidity warning is sent at most once in 24 hours.
+* **Humidity tip**: if the outdoor air is drier, the message suggests Smart-Automatik or, if it already runs, a higher maximum level. If it is more humid, it suggests a dehumidifier. Without `sensor.outdoor_humidity` or an outdoor temperature it only states the reading.
+* **Setting**: `number.feuchte_warnung_ab` ("Feuchte-Warnung ab"), 60–85 %, per device, also on the web dashboard under *Smart-Automatik*.
+* **Home Assistant**: `binary_sensor.hohe_luftfeuchtigkeit`, `binary_sensor.co2_sensor_storung` or `binary_sensor.voc_sensor_storung`, and `binary_sensor.temperatur_feuchtesensor_storung`.
+* **Web dashboard**: tag at the very top and an entry in the event log, also without Home Assistant.
+* **Master LED**: a sensor failure blinks [1x](en_control-panel-operation.md#-diagnostic-blink-codes-master-led). High humidity does not blink, it is not a defect.
+* **Why 2 hours?** Showers and cooking should not trigger a message.
+* **Limits**: the threshold is a compromise. In cold weather, mold can form on poorly insulated walls at a lower room humidity already.
+
+---
+
 ## 🔄 Plain Text Direction Display
 
 To simplify diagnostics and live monitoring of ESP-NOW multi-device synchronization, VentoSync provides a plain-text status sensor in Home Assistant:
@@ -78,8 +125,8 @@ To simplify diagnostics and live monitoring of ESP-NOW multi-device synchronizat
 * **End**: a stage ends 1 °C above its threshold (3 °C and −9 °C). The units then return to their configured direction once and stay there. A newly selected `Durchlüften` always starts in the configured direction, too.
 * **Single unit or partner out of reach**: the unit alternates between supply and extract air on its own. A single unit that only extracts (Phase B) keeps its direction, because room air warms its core anyway.
 * **Temperature**: the lowest outdoor temperature measured by the outer NTC of any unit in the room. Only a unit that is currently drawing in outdoor air can measure it; the last value is valid for at most 30 min. **Without NTCs (`nosensor` variants) there is no frost protection.**
-* **Who decides**: the unit with the lowest ID in the room, normally the Master. The others take over its schedule over ESP-NOW (protocol v17) and keep to it even if single packets are lost.
-* **Smart-Automatik**: summer cooling is ended or not started below 2 °C. Otherwise the automatic runs in heat recovery anyway.
+* **Who decides**: the unit with the lowest ID in the room, normally the Master. The others take over its schedule over ESP-NOW (since protocol v17) and keep to it even if single packets are lost.
+* **Smart-Automatik**: summer cooling is ended or not started below 2 °C. The [CO2 intensive ventilation](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140) *(1.4.0)* keeps running, and the units swap their direction as in `Durchlüften`; `Automatik-Status` then shows `CO2-Intensivlüftung … · Frostschutz: Richtungswechsel alle 15 min`. Otherwise the automatic runs in heat recovery anyway.
 * **Notice**: `Automatik-Status` shows e.g. `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` or `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1`, in Home Assistant and at the top of the web dashboard (plus the tag *Frostschutz aktiv* there). `Automatik-Grund` changes to `frostschutz`, and `Lüftung Ereignis` fires once with this type after 30 s.
 
 > [!NOTE]

@@ -12,6 +12,8 @@ Filterüberwachung, Bedienfeld-Einstellungen, Neustart und der optionale Bluetoo
 | [Filterwechsel Alarm](#filterwechsel-alarm) | `binary_sensor.…_filterwechsel_alarm` | Binary Sensor (`problem`) | Gerät | – |
 | [Filter Betriebstage](#filter-betriebstage) | `sensor.…_filter_betriebstage` | Sensor (Tage) | Gerät | diagnostic |
 | [Filterwechsel (Reset)](#filterwechsel-reset) | `button.…_filterwechsel_reset` | Button | Gerät | config |
+| [Lüfter Störung](#lüfter-störung) | `binary_sensor.…_lufter_storung` | Binary Sensor (`problem`) | Gerät | – |
+| [Lüfter Status](#lüfter-status) | `sensor.…_lufter_status` | Textsensor | Gerät | diagnostic |
 | [Maximale LED Helligkeit](#maximale-led-helligkeit) | `number.…_maximale_led_helligkeit` | Number | Raum | – |
 | [Kindersicherung](#kindersicherung) | `switch.…_kindersicherung` | Switch | Gerät | config |
 | [ESP Neustart erzwingen](#esp-neustart-erzwingen) | `button.…_esp_neustart_erzwingen` | Button | Gerät | config |
@@ -43,6 +45,23 @@ target:
 ```
 
 Benachrichtigungs-Beispiel: [Filterwechsel melden](../beispiele/automationen.md#filterwechsel-melden).
+
+---
+
+## Lüfter Störung
+
+`binary_sensor.…_lufter_storung` (seit 1.6.0) wird `on` (= Problem), wenn der Lüfter **ebm-papst AxiRev 126** trotz Vorgabe
+
+- **steht** oder kein Drehzahlsignal liefert (unter 150 U/min), nach 60 s bewerteter Laufzeit, **oder**
+- **viel zu langsam** dreht (unter 60 % der Vorgabe), nach 3 min bewerteter Laufzeit.
+
+Nach 2 min mit guter Drehzahl geht der Sensor von allein auf `off`. Mit dem Original-Lüfter bleibt er `unknown`, weil dieser kein Drehzahlsignal hat. Das Gerät sendet bei Störung und Entwarnung selbst eine [Benachrichtigung](../integration/actions.md#vom-gerät-ausgelöste-benachrichtigungen).
+
+Beispiel für eine eigene Automation: [Lüfterstörung melden](../beispiele/automationen.md#lüfterstörung-melden).
+
+## Lüfter Status
+
+`sensor.…_lufter_status` (seit 1.6.0) zeigt den Befund im Klartext: `In Ordnung`, `Steht still oder kein Drehzahlsignal`, `Zu langsam: 420 statt 893 U/min` oder `Nicht überwacht (Lüfter ohne Drehzahlsignal)`.
 
 ---
 

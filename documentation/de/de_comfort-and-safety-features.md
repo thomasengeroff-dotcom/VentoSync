@@ -12,6 +12,8 @@ Dieses Dokument beschreibt die erweiterten Steuerungs-, Komfort- und Schutzfunkt
 - [📈 Phasen-Kontinuität & Dynamische Zyklusanpassung](#-phasen-kontinuität--dynamische-zyklusanpassung)
 - [🌊 Sanftanlauf (Slew-Rate Limiter)](#-sanftanlauf-slew-rate-limiter)
 - [⚙️ Virtuelle Drehzahlberechnung & Tachometer](#️-virtuelle-drehzahlberechnung--tachometer)
+- [🚨 Lüfterüberwachung (AxiRev 126)](#-lüfterüberwachung-axirev-126)
+- [🔔 Sensorausfall & Feuchte-Warnung](#-sensorausfall--feuchte-warnung)
 - [🔄 Klartext-Richtungsanzeige](#-klartext-richtungsanzeige)
 - [❄️ Frostschutz](#️-frostschutz)
 - [🌴 Urlaubsmodus (Vacation Mode)](#-urlaubsmodus-vacation-mode)
@@ -52,6 +54,51 @@ Nicht alle verbauten Lüfter verfügen über ein physisches Tachosignal (z. B. d
 
 ---
 
+## 🚨 Lüfterüberwachung (AxiRev 126)
+
+*Seit 1.6.0, immer aktiv, sobald als Lüftertyp `ebm-papst AxiRev 126` gewählt ist.* Das Gerät vergleicht jede Sekunde die gemessene Drehzahl mit der Vorgabe und meldet einen Lüfter, der blockiert, defekt oder viel zu langsam ist.
+
+| Befund | Bedingung | Meldung nach |
+| :--- | :--- | :--- |
+| **Steht still oder kein Drehzahlsignal** | unter 150 U/min, obwohl der Lüfter laufen soll | 60 s bewerteter Laufzeit, in der Wärmerückgewinnung also nach etwa 2 bis 3 Minuten |
+| **Zu langsam** | unter 60 % der Vorgabe | 3 min bewerteter Laufzeit |
+| **Wieder in Ordnung** | mindestens 60 % der Vorgabe | 2 min ohne schlechten Messwert |
+
+* **Bewertete Laufzeit**: Rampen, die ersten 8 s nach jeder Änderung und Zeiten mit stehendem Lüfter (`Aus`, Pausen der `Stoßlüftung`, Fenstersperre) zählen nicht. Ein Lüfter, der nur in einer Richtung ausfällt, wird ebenfalls erkannt.
+* **Home Assistant**: `binary_sensor.lufter_storung` („Lüfter Störung“, *Problem*) und `sensor.lufter_status` („Lüfter Status“) mit dem Befund im Klartext, z. B. `Zu langsam: 420 statt 893 U/min`.
+* **Push-Nachricht**: Das Gerät meldet Störung und Entwarnung selbst über `notify.notify`, mit seinem *Gerätenamen* im Text. Dafür muss es in Home Assistant Aktionen ausführen dürfen: *Einstellungen → Geräte & Dienste → ESPHome → Gerät → Konfigurieren → „Erlaube dem Gerät, Home Assistant-Aktionen auszuführen“*. Für ein bestimmtes Handy eignet sich eine [eigene Automation](../ha-docs/docs/beispiele/automationen.md#lüfterstörung-melden).
+* **Web-Dashboard**: roter Hinweis *Lüfter-Störung* ganz oben, der Befund in der Karte *Wartung* und ein Eintrag im *Ereignisprotokoll*. Das funktioniert auch ohne Home Assistant.
+* **Master-LED**: blinkt [1x](de_control-panel-operation.md#-diagnose-blinkcodes-master-led), eine Stunde lang, danach nur noch nach einem Tastendruck.
+* **Was das Gerät tut**: Es steuert den Lüfter weiter an. Der AxiRev schützt sich bei blockiertem Rotor selbst und versucht laufend, wieder anzulaufen. Ist das Hindernis weg, verschwindet die Meldung von allein.
+* **Was tun?** Gerät ausschalten, Innenblende abnehmen, nach einem Gegenstand im Lüfterrad sehen. Dreht der Lüfter, obwohl er als stehend gemeldet wird, fehlt das Drehzahlsignal: weiße Ader an **TACH** prüfen.
+* **Original-Lüfter**: Er hat kein Drehzahlsignal und kann nicht überwacht werden. `Lüfter Störung` bleibt *unbekannt*, `Lüfter Status` zeigt `Nicht überwacht (Lüfter ohne Drehzahlsignal)`.
+* **Wind**: Der AxiRev regelt seine Drehzahl selbst. Wind kann den Luftstrom deshalb stark verringern, ohne dass die Drehzahl sinkt; die Überwachung erkennt das nicht. Sie meldet Wind nur, wenn er den Lüfter wirklich abbremst.
+
+> Die Schwellen sind aus Datenblatt und Simulation abgeleitet und noch nicht an einem blockierten Lüfter geprüft. Sie stehen in `components/ventilation_logic/fan_monitor.h`.
+
+---
+
+## 🔔 Sensorausfall & Feuchte-Warnung
+
+*Seit 1.6.0, nur in Varianten mit Sensorplatine (SCD43 oder SGP41 + SHT45).* Beide Meldungen gelten je Gerät. Sie ändern nichts an der Lüftung.
+
+| Meldung | Bedingung | Ende |
+| :--- | :--- | :--- |
+| **CO2- bzw. VOC-Sensor ausgefallen** | seit 5 min kein gültiger Wert (im Betrieb etwa 7 min nach dem Ausfall) | sobald wieder ein Wert kommt |
+| **Temperatur- und Feuchtesensor ausgefallen** | wie oben, für den SHT45 der SGP41-Platine | sobald wieder ein Wert kommt |
+| **Hohe Luftfeuchtigkeit** | 2 Stunden lang ab der eingestellten Schwelle (ab Werk 70 %), unter 5 °C außen schon 5 Punkte früher | mehr als 3 Punkte unter der Schwelle |
+
+* **Push-Nachricht**: Das Gerät schickt sie selbst über `notify.notify`, mit seinem *Gerätenamen* und einem Tipp, und meldet sich noch einmal, wenn alles wieder in Ordnung ist. Die nötige Freigabe in Home Assistant ist dieselbe wie bei der [Lüfterüberwachung](#-lüfterüberwachung-axirev-126). Die Feuchte-Warnung kommt höchstens einmal in 24 Stunden.
+* **Tipp zur Feuchte**: Ist die Außenluft trockener, rät die Nachricht zur Smart-Automatik oder, wenn sie schon läuft, zu einer höheren Max. Stufe. Ist sie feuchter, rät sie zum Entfeuchter. Ohne `sensor.outdoor_humidity` oder Außentemperatur nennt sie nur den Messwert.
+* **Einstellung**: `number.feuchte_warnung_ab` („Feuchte-Warnung ab“), 60–85 %, je Gerät, auch im Web-Dashboard unter *Smart-Automatik*.
+* **Home Assistant**: `binary_sensor.hohe_luftfeuchtigkeit`, `binary_sensor.co2_sensor_storung` bzw. `binary_sensor.voc_sensor_storung` und `binary_sensor.temperatur_feuchtesensor_storung`.
+* **Web-Dashboard**: Hinweis ganz oben und Eintrag im *Ereignisprotokoll*, auch ohne Home Assistant.
+* **Master-LED**: Ein Sensorausfall blinkt [1x](de_control-panel-operation.md#-diagnose-blinkcodes-master-led). Hohe Feuchte blinkt nicht, sie ist kein Defekt.
+* **Warum 2 Stunden?** Duschen und Kochen sollen keine Nachricht auslösen.
+* **Grenzen**: Die Schwelle ist ein Kompromiss. Bei Kälte kann an schlecht gedämmten Wandstellen schon bei niedrigerer Raumfeuchte Schimmel entstehen.
+
+---
+
 ## 🔄 Klartext-Richtungsanzeige
 
 Für eine einfache Diagnose und Überwachung der ESP-NOW-Gruppensynchronisation stellt VentoSync eine Klartext-Sensor-Entität in Home Assistant bereit:
@@ -78,8 +125,8 @@ Für eine einfache Diagnose und Überwachung der ESP-NOW-Gruppensynchronisation 
 * **Ende**: Eine Stufe endet 1 °C über ihrer Schwelle (3 °C bzw. −9 °C). Danach kehren die Geräte einmal in ihre eingestellte Richtung zurück und bleiben dort. Auch ein neu gewähltes `Durchlüften` beginnt immer in der eingestellten Richtung.
 * **Einzelnes Gerät oder Partner nicht erreichbar**: Das Gerät tauscht allein zwischen Zuluft und Abluft. Ein einzelnes Gerät, das nur absaugt (Phase B), bleibt bei seiner Richtung, sein Speicher wird ohnehin von der Raumluft gewärmt.
 * **Temperatur**: Es gilt die niedrigste Außentemperatur, die ein Gerät des Raums mit seinem äußeren NTC misst. Messen kann nur ein Gerät, das gerade Außenluft ansaugt; der letzte Wert gilt höchstens 30 min. **Ohne NTC (Varianten `nosensor`) gibt es keinen Frostschutz.**
-* **Wer entscheidet**: das Gerät mit der niedrigsten ID im Raum, normalerweise der Master. Die anderen übernehmen seinen Zeitplan per ESP-NOW (Protokoll v17) und halten ihn auch ein, wenn einzelne Pakete verloren gehen.
-* **Smart-Automatik**: Die Sommerkühlung wird unter 2 °C beendet bzw. nicht gestartet. Sonst läuft die Automatik ohnehin in der Wärmerückgewinnung.
+* **Wer entscheidet**: das Gerät mit der niedrigsten ID im Raum, normalerweise der Master. Die anderen übernehmen seinen Zeitplan per ESP-NOW (seit Protokoll v17) und halten ihn auch ein, wenn einzelne Pakete verloren gehen.
+* **Smart-Automatik**: Die Sommerkühlung wird unter 2 °C beendet bzw. nicht gestartet. Die [CO2-Intensivlüftung](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140) *(1.4.0)* läuft weiter, die Geräte tauschen dabei die Richtung wie beim `Durchlüften`; `Automatik-Status` zeigt dann `CO2-Intensivlüftung … · Frostschutz: Richtungswechsel alle 15 min`. Sonst läuft die Automatik ohnehin in der Wärmerückgewinnung.
 * **Meldung**: `Automatik-Status` zeigt z. B. `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` oder `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1`, in Home Assistant und oben im Web-Dashboard (dort zusätzlich der Hinweis *Frostschutz aktiv*). `Automatik-Grund` wechselt auf `frostschutz`, und `Lüftung Ereignis` löst nach 30 s einmal mit diesem Typ aus.
 
 > [!NOTE]

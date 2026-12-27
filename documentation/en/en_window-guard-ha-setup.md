@@ -11,7 +11,7 @@ The **Window Guard** feature automatically pauses all ventilation units in a roo
 
 - ⏱️ **Smart Pause (5s Delay)**: The guard engages after 5 seconds of continuous "open" state to prevent accidental triggers when briefly checking a window. All VentoSync units in the room immediately stop their fans to prevent energy waste.
 - 🔄 **Automatic Resume**: The system preserves its current operating mode (e.g., Automatic, Heat Recovery, etc.) and resumes operation seamlessly as soon as all windows are closed.
-- 🔆 **Visual Feedback (35s Limit)**: A distinct pulsing pattern on the Master LED (1s ON, 2s OFF) indicates the "Paused by Window" state. To avoid light pollution at night, the pulsing starts 5 seconds after the lock engages and stops 30 seconds later, while the fan remains safely stopped.
+- 🔆 **Visual Feedback (35s Limit)**: A very dim pulsing pattern on the Master LED (3 % brightness since 1.6.0, for dark rooms) (1s ON, 2s OFF) indicates the "Paused by Window" state. To avoid light pollution at night, the pulsing starts 5 seconds after the lock engages and stops 30 seconds later, while the fan remains safely stopped.
 - 📊 **HA Status Entity**: A dedicated text sensor (`sensor.fenstersperre_aktiv`, `Ja` / `Nein`) provides real-time visibility of the lock status in Home Assistant.
 - 🎛️ **Per-Device Bypass Switch**: Includes an **"Fenstersperre ignorieren" (ignore window guard) switch** (`switch.fenstersperre_ignorieren`) to bypass the lock for specific individual units if needed.
 

@@ -46,6 +46,7 @@ enum class Reason : uint8_t {
   FROST,              ///< Frost protection swaps the Durchlüften direction or shortens the Stoßlüftung.
   MANUAL,             ///< Manual mode (Wärmerückgewinnung / Durchlüften / Stoßlüftung).
   NOX,                ///< NOx boost (gas hob, fireplace).
+  CO2_BOOST,          ///< CO2 intensive ventilation (one-way instead of heat recovery).
   EMERGENCY_CO2,      ///< CO2 emergency (Smart Climate Control or override guard).
   EMERGENCY_HUMIDITY, ///< Mold guard (Smart Climate Control).
   OVERRIDE,           ///< User level override (Level button, HA slider).
@@ -65,6 +66,7 @@ inline const char *reason_key(Reason r) {
     case Reason::FROST:              return "frostschutz";
     case Reason::MANUAL:             return "manuell";
     case Reason::NOX:                return "nox";
+    case Reason::CO2_BOOST:          return "co2_intensivlueftung";
     case Reason::EMERGENCY_CO2:      return "co2_notfall";
     case Reason::EMERGENCY_HUMIDITY: return "schimmelschutz";
     case Reason::OVERRIDE:           return "uebersteuerung";
@@ -97,6 +99,9 @@ struct Inputs {
   float nox_index = NAN;         ///< Own NOx index (NaN on devices without SGP41).
   bool nox_from_peer = false;    ///< Boost reported by another device of the room.
   bool nox_strong = false;       ///< Strong event — lifts the AC cap.
+
+  bool co2_boost = false;        ///< Room-wide CO2 intensive ventilation.
+  int co2_boost_target = 0;      ///< Its target value (ppm).
 
   bool emergency_co2 = false;
   bool emergency_humidity = false;
@@ -139,6 +144,7 @@ inline Reason select_reason(const Inputs &in) {
   if (in.window_paused) return Reason::WINDOW;
   if (!in.auto_mode) return frost ? Reason::FROST : Reason::MANUAL;
   if (in.nox_active) return Reason::NOX;
+  if (in.co2_boost) return Reason::CO2_BOOST;
   if (in.emergency_co2) return Reason::EMERGENCY_CO2;
   if (in.emergency_humidity) return Reason::EMERGENCY_HUMIDITY;
   if (in.override_active) return Reason::OVERRIDE;
@@ -199,6 +205,14 @@ inline Status describe(const Inputs &in) {
       }
       if (in.nox_strong) text += ", stark";
       text += level;
+      break;
+    case Reason::CO2_BOOST:
+      text = std::isnan(in.room_co2)
+                 ? "CO2-Intensivlüftung (Ziel " + std::to_string(in.co2_boost_target) + ")"
+                 : detail::fmt("CO2-Intensivlüftung: %.0f ppm (Ziel %.0f)", in.room_co2, in.co2_boost_target);
+      text += level;
+      if (in.frost_vent_swap_min > 0)
+        text += " · Frostschutz: Richtungswechsel alle " + std::to_string(in.frost_vent_swap_min) + " min";
       break;
     case Reason::EMERGENCY_CO2:
       text = std::isnan(in.room_co2) ? std::string("CO2-Notfall")
