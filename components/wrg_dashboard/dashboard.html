@@ -402,7 +402,7 @@
           const badge = ` <span data-rw="${k}" class="hidden text-[10px] font-semibold text-accent/80">RAUMWEIT</span>`;
           let ctl;
           if (t === 'n') {
-            ctl = `<span class="flex items-center gap-2 shrink-0"><input type="number" id="${k}" data-num="${k}" onchange="sendSet('${k}', this.value, this)" class="${INPUT_CLS} w-20 text-center"><span class="text-xs text-gray-500">${unit}</span></span>`;
+            ctl = `<span class="flex items-center gap-2"><input type="number" id="${k}" data-num="${k}" onchange="sendSet('${k}', this.value, this)" class="${INPUT_CLS} w-20 shrink-0 text-center"><span class="text-xs text-gray-500">${unit}</span></span>`;
           } else if (t === 't') {
             ctl = `<input type="checkbox" id="${k}" data-sw="${k}" onchange="sendSet('${k}', this.checked ? 1 : 0, this)" class="cursor-pointer shrink-0">`;
           } else if (t === 'x') {

@@ -487,7 +487,11 @@ test('room view: phone, many units, reduced motion', async () => {
   await open({peers: [2, 3, 4, 5, 6, 7, 8].map(id => ({...peer, device_id: id, name: ''}))});
   assert.equal((await lanes()).length, 6);
   assert.match(await text('flow_lanes'), /Gerät 6/);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  await page.locator('details').evaluateAll(all => all.forEach(d => { d.open = true; }));
+  for (const spacing of ['normal', '0.8px']) {  // system fonts differ in width
+    await page.evaluate(v => { document.body.style.letterSpacing = v; }, spacing);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, spacing);
+  }
   const [before] = await lanes();
   await page.waitForTimeout(300);
   assert.equal((await lanes())[0].angle, before.angle);  // a still picture between two states
