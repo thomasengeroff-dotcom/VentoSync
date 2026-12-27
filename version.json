@@ -1,5 +1,5 @@
 {
-    "project_version": "1.5.0",
+    "project_version": "1.5.1",
     "project_date": "2026-12-27",
-    "project_description": "Device page: animated air flow in the room, event log and Excel download of the readings."
+    "project_description": "Corrected heat recovery efficiency: fresh readings, sensor lag removed, mean of the last phases."
 }
