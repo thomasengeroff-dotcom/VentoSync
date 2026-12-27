@@ -21,7 +21,7 @@
 // Description: Pure room-wide sensor/demand fusion helpers (ESP-NOW peers).
 // Author:      Thomas Engeroff
 // Created:     2026-09-23
-// Modified:    2026-11-02
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -211,6 +211,17 @@ inline bool any_fresh_peer(const Peers &peers, uint32_t now_ms, Pred pred,
     if (is_fresh(now_ms, peer.last_seen_ms, max_age_ms) && pred(peer)) return true;
   }
   return false;
+}
+
+/// @brief Lowest device ID among this device and all fresh peers.
+template <typename Peers>
+inline int lowest_fresh_device_id(int own_id, const Peers &peers, uint32_t now_ms,
+                                  uint32_t max_age_ms = PEER_DATA_MAX_AGE_MS) {
+  int lowest = own_id;
+  for (const auto &peer : peers) {
+    if (is_fresh(now_ms, peer.last_seen_ms, max_age_ms) && peer.device_id < lowest) lowest = peer.device_id;
+  }
+  return lowest;
 }
 
 /// @brief True if any fresh peer reports its own HA AC state as active.

@@ -51,9 +51,10 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## ❄️ Frostschutz-Automatik
 
-> 💡 **Noch nicht umgesetzt** — die Firmware reagiert derzeit nicht auf Frost. In der Wärmerückgewinnung schützt wie beim Original der ständige Richtungswechsel; im Betrieb in einer Richtung (`Durchlüften`, `Stoßlüftung`) fehlt dieser Schutz.
+> 🔶 **Teilweise umgesetzt (1.3.0):** Der [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz) schützt den Betrieb in einer Richtung: Beim `Durchlüften` tauschen die Geräte unter 2 °C paarweise die Richtung, die `Stoßlüftung` wird unter −10 °C verkürzt. Home Assistant und das Web-Dashboard zeigen eine Meldung.
 
-* **Regenerator-Schutz bei Minusgraden**: Bei extremen Außentemperaturen kann Feuchtigkeit im Keramikspeicher gefrieren. Durch kontinuierliche Überwachung des äußeren NTC-Temperatursensors passt VentoSync die Zykluszeiten künftig an oder deaktiviert kurzzeitig die Zuluft, um den Wärmetauscher aufzutauen.
+* **Noch offen – Wärmerückgewinnung bei strengem Frost**: Dort schützt wie beim Original der ständige Richtungswechsel. Ob bei sehr niedrigen Temperaturen längere Abluftphasen nötig sind, muss eine Messung bei echtem Frost zeigen.
+* **Noch offen – Geräte ohne NTC** (Varianten `nosensor`): Sie kennen die Außentemperatur nur, wenn Home Assistant sie liefert.
 
 ---
 
@@ -68,7 +69,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 * **Offene Punkte**:
   * Raumweite Entscheidung durch den Master (wie beim Sommer-Bypass, der die `Smart-Automatik` bereits auf `MODE_VENTILATION` laufen lässt), damit Push-Pull-Paare immer gegenläufig blasen.
   * Ob Durchlüften tatsächlich einen höheren Luftwechsel erreicht — oder denselben Luftwechsel auf einer niedrigeren, leiseren Stufe — als der Wechselbetrieb (keine Umkehr-Rampen, keine Pendelluft im Regenerator); per Messung zu prüfen.
-  * Grenze bei Kälte: keine oder nur zeitlich begrenzte Rettung bei sehr niedrigen Außentemperaturen (Zugluft, Frost auf der Zuluftseite), Zusammenspiel mit dem geplanten Frostschutz.
+  * Grenze bei Kälte: keine oder nur zeitlich begrenzte Rettung bei sehr niedrigen Außentemperaturen (Zugluft, Frost auf der Zuluftseite), Zusammenspiel mit dem Frostschutz (seit 1.3.0).
   * Zusammenspiel mit der Klima-Koordination (erzwungene Wärmerückgewinnung bei laufender Klimaanlage), dem Sommer-Bypass und der Stufen-Übersteuerung.
   * Eigener Grund im Automatik-Status / in der Event-Entität, damit der Wechsel in Home Assistant sichtbar ist.
 
@@ -84,7 +85,7 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🔔 Erweiterte Alarm- & Filterüberwachung
 
-> 🔶 **Teilweise umgesetzt:** der Filteralarm (> 365 Betriebstage oder > 3 Jahre, [Push-Nachricht über HA](de_filter-change-alarm-ha-setup.md)), die Übertemperatur-Meldung und Blinkcodes der Master-LED für Peer-Ausfall, WLAN-Ausfall, Übertemperatur und Fenstersperre. Einen Sensorausfall zeigen seit 1.1.9 der Automatik-Status und die Störungssensoren `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; eine fertige Push-Nachricht oder ein Blinkcode dafür fehlt noch. Meldungen zu Luftfeuchtigkeit und Frost sind noch offen.
+> 🔶 **Teilweise umgesetzt:** der Filteralarm (> 365 Betriebstage oder > 3 Jahre, [Push-Nachricht über HA](de_filter-change-alarm-ha-setup.md)), die Übertemperatur-Meldung und Blinkcodes der Master-LED für Peer-Ausfall, WLAN-Ausfall, Übertemperatur und Fenstersperre. Einen Sensorausfall zeigen seit 1.1.9 der Automatik-Status und die Störungssensoren `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; eine fertige Push-Nachricht oder ein Blinkcode dafür fehlt noch. Den Frostschutz melden seit 1.3.0 der Automatik-Status und `event.luftung_ereignis` (`frostschutz`). Eine Meldung zu hoher Luftfeuchtigkeit ist noch offen.
 
 * **Multi-Kanal-Benachrichtigung**: Optische Blinkcodes auf der Master-LED kombiniert mit Home Assistant Push-Nachrichten bei kritischen Zuständen (z. B. extreme Luftfeuchtigkeit >75% rH, Frostgefahr, Sensorausfall oder filterbetriebsstundenbasierte Reinigungserinnerungen).
 

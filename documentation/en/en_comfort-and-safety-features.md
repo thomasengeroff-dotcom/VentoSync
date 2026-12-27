@@ -13,6 +13,7 @@ This document describes the advanced control, comfort, and protection features o
 - [🌊 Soft Start (Slew-Rate Limiter)](#-soft-start-slew-rate-limiter)
 - [⚙️ Virtual RPM Calculation & Tachometer](#️-virtual-rpm-calculation--tachometer)
 - [🔄 Plain Text Direction Display](#-plain-text-direction-display)
+- [❄️ Frost Protection](#️-frost-protection)
 - [🌴 Vacation Mode](#-vacation-mode)
 - [🔒 Child Protection Mode](#-child-protection-mode)
 
@@ -59,6 +60,30 @@ To simplify diagnostics and live monitoring of ESP-NOW multi-device synchronizat
   * 🟢 **"Zuluft (Rein)"** — supply air (in)
   * 🔵 **"Abluft (Raus)"** — exhaust air (out)
   * ⚫ **"Stillstand"** — standstill
+
+---
+
+## ❄️ Frost Protection
+
+*Since 1.3.0, always active, no switch.* In heat recovery the constant reversal keeps warming the ceramic core. If a unit runs in one direction all the time, the core on the supply side only cools down, and moisture can freeze in it. The firmware therefore steps in in the two one-way modes:
+
+| Outdoor temperature | `Durchlüften` (Cross-Ventilation) | `Stoßlüftung` (Boost Ventilation) |
+| :--- | :--- | :--- |
+| 2 °C and above | one direction, as configured | 15 min burst / 105 min pause |
+| **below 2 °C** | keeps running, the units swap their direction **every 15 min** | unchanged (15 min) |
+| **below −10 °C** | swap **every 8 min** | burst shortened to **5 min**, the 2-hour schedule stays |
+
+* **In pairs**: all units of a room swap at the same time. Where outdoor air came in, room air now flows out and warms the core, while the partner unit takes over the supply air. Supply and extract air stay balanced. The swap uses the normal soft start.
+* **Timing**: the time counts from the last change of direction. If it gets cold during a long `Durchlüften`, the units swap at once if that time has already passed. The `Durchlüften` timer keeps running unchanged.
+* **End**: a stage ends 1 °C above its threshold (3 °C and −9 °C). The units then return to their configured direction once and stay there. A newly selected `Durchlüften` always starts in the configured direction, too.
+* **Single unit or partner out of reach**: the unit alternates between supply and extract air on its own. A single unit that only extracts (Phase B) keeps its direction, because room air warms its core anyway.
+* **Temperature**: the lowest outdoor temperature measured by the outer NTC of any unit in the room. Only a unit that is currently drawing in outdoor air can measure it; the last value is valid for at most 30 min. **Without NTCs (`nosensor` variants) there is no frost protection.**
+* **Who decides**: the unit with the lowest ID in the room, normally the Master. The others take over its schedule over ESP-NOW (protocol v17) and keep to it even if single packets are lost.
+* **Smart-Automatik**: summer cooling is ended or not started below 2 °C. Otherwise the automatic runs in heat recovery anyway.
+* **Notice**: `Automatik-Status` shows e.g. `Frostschutz (-3,2 °C außen): Durchlüften wechselt alle 15 min die Richtung → Stufe 4` or `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1`, in Home Assistant and at the top of the web dashboard (plus the tag *Frostschutz aktiv* there). `Automatik-Grund` changes to `frostschutz`, and `Lüftung Ereignis` fires once with this type after 30 s.
+
+> [!NOTE]
+> The frost protection is verified with unit tests and simulated units, but not yet in real frost.
 
 ---
 

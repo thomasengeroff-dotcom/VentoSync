@@ -165,11 +165,14 @@ For "more / less air right now" (cooking, visitors, a quiet night) simply press 
   **Wärmerückgewinnung** automatically (the right mode LED goes off). The duration (0–120 min, 0 = unlimited)
   is set in Home Assistant or the web dashboard.
 - No heat recovery – use only briefly in winter.
+- **In the cold** (below 2 °C outdoors) the units swap their direction every 15 minutes, below −10 °C every
+  8 minutes, so that the heat store does not freeze (since 1.3.0, not on units without temperature probes).
 
 ### 4. Stoßlüftung (boost ventilation)
 
 - Every 2 hours: **15 minutes of ventilation** in one direction at the set level, then a **105-minute pause**
   (fans stopped). Every second run blows in the opposite direction.
+- Below −10 °C outdoors a run lasts only 5 minutes (frost protection, since 1.3.0).
 - **Standstill is normal here:** most of the time the fans are stopped although the mode LED is lit.
 - The strength of each run is set with the **Level button**. Choose a high level for a strong boost.
 - Runs until another mode is selected.
@@ -322,6 +325,7 @@ on the unit:
 | :--- | :--- | :--- |
 | **Window open** (window guard) | Fans stopped, Master LED pulses for about 30 s | Resumes automatically once the window is closed. Individual units may be excluded from the lock in Home Assistant. |
 | **Durchlüften timer expired** | Right mode LED off, left on → Wärmerückgewinnung | Normal, see [Durchlüften](#3-durchlüften-cross-ventilation). |
+| **Frost protection** (below 2 °C / −10 °C outdoors) | During Durchlüften the direction changes every 15 / 8 minutes; Stoßlüftung stops after only 5 minutes (below −10 °C) | Normal. Home Assistant and the web dashboard show "Frostschutz". |
 | **Summer cooling** in Smart-Automatik | Constant airflow, left mode LED keeps pulsing | Normal, the automatic returns to heat recovery by itself. |
 | **Vacation mode** (via Home Assistant) | By default Stoßlüftung at level 1 (right mode LED, level LED 1 dim) | Ended via Home Assistant; the unit then restores the previous mode. |
 | **Air conditioning active** (climate coordination) | Smart-Automatik ventilates at most at level 3 | With very high CO2 or humidity the unit still ramps up. |

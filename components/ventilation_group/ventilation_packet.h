@@ -22,7 +22,7 @@
 //              pure packet validation. No ESPHome dependencies — unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-18
-// Modified:    2026-11-03
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -61,7 +61,7 @@ enum MessageType {
 
 /// Ensure breaking packet schema changes are detected across nodes.
 /// Bump this whenever the VentilationPacket layout or semantics change.
-static constexpr uint8_t PROTOCOL_VERSION = 16; // Bumped: device name
+static constexpr uint8_t PROTOCOL_VERSION = 17; // Bumped: Durchlüften direction swap
 
 /// @name VentilationPacket::room_flags bits (protocol v10)
 /// @{
@@ -166,6 +166,12 @@ struct __attribute__((packed)) VentilationPacket {
   // Device name (v16) — the sender's own "Gerätename" (UTF-8, NUL-padded,
   // empty = none), shown on the peers' dashboards. Display only.
   char device_name[ventosync::packet::DEVICE_NAME_SIZE];
+
+  // Durchlüften direction swap (v17, frost protection) — the sender's
+  // schedule; receivers mirror only the one of the leading device.
+  uint8_t vent_swapped;             ///< 1 = Phase A out / Phase B in.
+  uint16_t vent_direction_elapsed_s; ///< Time since the last direction change (max 3600).
+  uint8_t vent_swap_interval_min;   ///< Time per direction, 0 = no swap.
 };
 
 static_assert(sizeof(VentilationPacket) + ventosync::espnow_auth::TRAILER_SIZE <= 250,
@@ -286,6 +292,10 @@ inline std::optional<esphome::VentilationPacket> parse(const uint8_t *data, size
   if (pkt.summer_cooling_threshold < ventosync::summer::THRESHOLD_MIN_C ||
       pkt.summer_cooling_threshold > ventosync::summer::THRESHOLD_MAX_C)
     return out_of_range("summer_cooling_threshold", pkt.summer_cooling_threshold);
+  if (pkt.vent_swapped > 1) return out_of_range("vent_swapped", pkt.vent_swapped);
+  if (pkt.vent_direction_elapsed_s > 3600)
+    return out_of_range("vent_direction_elapsed_s", pkt.vent_direction_elapsed_s);
+  if (pkt.vent_swap_interval_min > 60) return out_of_range("vent_swap_interval_min", pkt.vent_swap_interval_min);
   // Display-only text: terminate instead of rejecting the packet
   pkt.device_name[DEVICE_NAME_SIZE - 1] = '\0';
   return pkt;

@@ -22,7 +22,7 @@
 //              Final refactored version addressing all safety and maintainability concerns.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -923,6 +923,12 @@ inline void evaluate_auto_mode(bool force) {
     target_mode = auto_mode::guard_summer_bypass(current_mode, target_mode, eff_in, eff_out, now);
   }
 
+  // Frost protection: never cool with frosty outdoor air (one-way operation).
+  if (target_mode == esphome::MODE_VENTILATION && !master_mode.has_value() && frost_state::guard.cold()) {
+    if (current_mode == target_mode) ESP_LOGI("auto_mode", "Sommer-Kühlung beendet: Frostschutz");
+    target_mode = esphome::MODE_ECO_RECOVERY;
+  }
+
   if (current_mode != target_mode) {
     v->set_mode(target_mode);
     current_mode = target_mode; // Update local snapshot for correct demand mapping
@@ -1090,6 +1096,10 @@ inline std::string update_auto_status() {
   in.mode_label = (luefter_modus != nullptr) ? luefter_modus->current_option().c_str() : "";
   in.level = (fan_intensity_level != nullptr) ? static_cast<int>(fan_intensity_level->value()) : 0;
   in.summer_cooling = in.auto_mode && v != nullptr && v->state_machine.current_mode == esphome::MODE_VENTILATION;
+  if (!in.auto_mode && v != nullptr && v->state_machine.current_mode == esphome::MODE_VENTILATION)
+    in.frost_vent_swap_min = static_cast<int>(v->state_machine.vent_swap_interval_ms / 60000u);
+  in.frost_stoss_shortened = frost_state::stoss_notice;
+  in.frost_t_out = frost_state::guard.t_out();
   in.nox_index = nox_state::detector.last_index;
   in.failed_sensor = auto_status_state::failed_sensor;
   in.override_active = in.auto_mode && v != nullptr && v->level_override.active(now);

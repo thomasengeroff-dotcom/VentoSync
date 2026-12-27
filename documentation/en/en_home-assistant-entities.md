@@ -117,8 +117,8 @@ Room-wide ventilation pause while a window is open. Setup: [📄 Window Guard Se
 * **`sensor.wrg_referenz_messpunkt`** ("WRG Referenz-Messpunkt", YAML ID `wrg_reference_sensor`) — reference of the efficiency measurement; always reports `NTC Sensoren` (diagnostic, no other source is used).
 
 ### Automatik-Status & Event (since 0.10.38)
-* **`sensor.automatik_status`** ("Automatik-Status", YAML ID `automatik_status`) — what the fan is doing and why, e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`. See [Smart Automatic Logic §9](en_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-event-since-01038).
-* **`sensor.automatik_grund`** ("Automatik-Grund", YAML ID `automatik_grund`) — reason as a stable key: `aus`, `urlaub`, `fenster`, `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
+* **`sensor.automatik_status`** ("Automatik-Status", YAML ID `automatik_status`) — what the fan is doing and why, e.g. `CO2 erhöht: 1150 ppm (Soll 1000) → Stufe 5`, `NOx-Stoßlüftung: Index 85 → Stufe 7`, `Pausiert: Fenster offen`, `Manuell: Wärmerückgewinnung → Stufe 5`, `Frostschutz (-12,0 °C außen): Stoßlüftung auf 5 min verkürzt → Stufe 1` (1.3.0). See [Smart Automatic Logic §9](en_smart-automatic-logic.md#9-automatik-status-automatik-grund--ha-event-since-01038).
+* **`sensor.automatik_grund`** ("Automatik-Grund", YAML ID `automatik_grund`) — reason as a stable key: `aus`, `urlaub`, `fenster`, `frostschutz` (1.3.0), `manuell`, `nox`, `co2_notfall`, `schimmelschutz`, `uebersteuerung`, `keine_daten`, `co2`, `feuchte`, `grundlueftung`.
 * **`event.luftung_ereignis`** ("Lüftung Ereignis", YAML ID `lueftung_ereignis`) — HA event entity: fires the new reason key once it has persisted 30 s, and `nox_abbruch_aussenluft` / `nox_abbruch_max_dauer` immediately when a NOx boost is aborted.
 
 ### NOx Boost (since 0.10.38)

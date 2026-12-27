@@ -15,7 +15,7 @@ and replaces the proprietary VentoMaxx control unit entirely.
   **Naming:** the SCD43 is driven by the ESPHome `scd4x` platform; all IDs, files and globals are
   historically named `scd41_*` (`sensor_SCD41.yaml`, `mock_scd41.yaml`, `VENTOSYNC_NO_SCD41`). Keep that
   naming — do not rename to `scd43_*`.
-- Communication: ESP-NOW (protocol v16, HMAC-authenticated) for multi-device sync (no Wi-Fi router required between units),
+- Communication: ESP-NOW (protocol v17, HMAC-authenticated) for multi-device sync (no Wi-Fi router required between units),
   ESPHome Native API to Home Assistant (optional MQTT variant)
 - Language policy: **Code comments and all internal developer documentation in English.** HA entity names,
   UI labels, and user-facing strings remain in **German**.
@@ -214,8 +214,8 @@ Fixing a `SIM_KNOWN_BUG` makes the run fail until the macro is changed to `SIM_T
 |---|---|---|---|
 | Smart automatic | `Smart-Automatik` | `auto_mode_active` flag on top of `MODE_ECO_RECOVERY` / `MODE_VENTILATION` | Sensor-driven PID demand (CO2, humidity/enthalpy), summer bypass |
 | Heat recovery | `Wärmerückgewinnung` | `MODE_ECO_RECOVERY` | Alternating push-pull cycles (70 s at level 1 → 50 s at level 10) |
-| Cross-ventilation | `Durchlüften` | `MODE_VENTILATION` | Continuous one-directional ventilation with optional timer |
-| Boost ventilation | `Stoßlüftung` | `MODE_STOSSLUEFTUNG` | 2 h cycle: 15 min one-way burst (A in / B out) / 105 min pause, direction inverted every 2nd burst |
+| Cross-ventilation | `Durchlüften` | `MODE_VENTILATION` | Continuous one-directional ventilation with optional timer; below 2 °C outdoors the room swaps the direction (frost protection) |
+| Boost ventilation | `Stoßlüftung` | `MODE_STOSSLUEFTUNG` | 2 h cycle: 15 min one-way burst (A in / B out) / 105 min pause, direction inverted every 2nd burst; 5 min burst below −10 °C |
 | Off | `Aus` | `MODE_OFF` | Fan stopped, room-wide like every mode; Wi-Fi/sensors stay on (no sleep state) |
 
 The German strings are the values of the HA select **and** the HA fan preset modes.
@@ -225,7 +225,7 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 
 ## ESP-NOW Protocol & Cluster Synchronization
 
-- **Protocol version:** `v16` (`PACKET_MAGIC = 0x42`, `PROTOCOL_VERSION = 16` in `ventilation_packet.h`;
+- **Protocol version:** `v17` (`PACKET_MAGIC = 0x42`, `PROTOCOL_VERSION = 17` in `ventilation_packet.h`;
   v8 added `room_co2` and the room-wide Smart Climate Control thresholds, v9 added `room_humidity`,
   v10 added `room_flags`: bit 0 room-wide HVAC switch, bit 1 the sender's own HA AC state, bit 2 its own HA
   window state, bit 3 its own radar presence — bit 3 added in 0.10.23 without a bump, layout unchanged;
@@ -239,7 +239,8 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   v14 added `vacation_preset_mode_index` / `vacation_preset_level`, the room-wide vacation preset;
   v15 added `summer_cooling_threshold`, the room-wide summer cooling threshold;
   v16 added `device_name`, the sender's own `Gerätename` (32 bytes, display only — `parse()` terminates it,
-  `copy_device_name()` cuts on a UTF-8 boundary; YAML `max_length: 31` = `DEVICE_NAME_SIZE - 1`)).
+  `copy_device_name()` cuts on a UTF-8 boundary; YAML `max_length: 31` = `DEVICE_NAME_SIZE - 1`);
+  v17 added `vent_swapped` / `vent_direction_elapsed_s` / `vent_swap_interval_min`, the direction swap of the frost protection).
 - **Changing `VentilationPacket`** (`components/ventilation_group/ventilation_packet.h`, with `PeerState`, the room
   flags and `update_peer_state()`): bump `PROTOCOL_VERSION`, keep the `static_assert(sizeof + trailer ≤ 250)`,
   extend the range checks in `ventosync::packet::parse()` and the unit tests T-8a/T-8b,
@@ -330,6 +331,12 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   cap 60 min. **Outdoor-air test:** every intake window of the SGP41 device must lower the index, otherwise immediate
   abort + lockout (event `nox_abbruch_aussenluft`). While the room boosts, `evaluate_auto_mode()` sets the demand to
   1.0; a strong event (≥ 150) lifts the HVAC cap; any boost is a health emergency for the level override.
+- **Frost protection** (1.3.0, `frost_guard.h`, `frost_helpers.h`, always on, needs the outdoor NTC): in manual Durchlüften the
+  room swaps all directions every 15 min below 2 °C and every 8 min below −10 °C; a Stoßlüftung burst lasts 5 min below −10 °C.
+  Temperature = minimum of the devices' own `t_out` (a device measures only while it blows in; never use the NTC with a standing
+  fan). The schedule is `vent_swapped` / `vent_direction_start` / `vent_swap_interval_ms` in `VentilationStateMachine`: only the
+  device with the lowest ID (`is_vent_swap_leader()`) sets the interval, the others mirror it (`sync_vent_swap()`) and swap on
+  their own clock. Every direction rule must go through `direction_in_for()`. The summer bypass ends below 2 °C.
 - **Automatik-Status** (`auto_status.h`, `update_auto_status()` in `auto_mode.h`): text sensor `automatik_status`
   (reason + level, every 10 s), `automatik_grund` (stable key) and event entity `lueftung_ereignis` (reason key after
   30 s debounce, NOx aborts). `evaluate_auto_mode()` stores a snapshot in `auto_status_state::last`; keep the
@@ -353,7 +360,8 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::config`, `ventosync::espnow`, `ventosync::ha_fan`, `ventosync::health`, `ventosync::hrv`,
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
-`ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`.
+`ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
+`ventosync::frost`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -366,11 +374,12 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`climate.h`** — Phase-locked NTC stabilization filter, sensor mapping, and human-readable AQI formatting
 - **`config_helpers.h`** — Dynamic runtime configuration (Room, Floor, Device ID, Phase) and NVS persistence
 - **`espnow_helpers.h`** — Unified incoming packet validation, source tagging (`RxSource`), and dispatch routing
+- **`frost_helpers.h`** — Frost protection glue: room outdoor temperature, direction swap interval, short Stoßlüftung burst
 - **`ha_fan_helpers.h`** — HA Fan platform bridge, bidirectional state sync, and loopback suppression
 - **`health_helpers.h`** — System watchdog, loop freeze detection, boot diagnostics (reset reason, free heap)
 - **`hrv_efficiency.h`** — Real-time heat recovery calculation per cycle, sensible heat only (DIN EN 13141-8)
 - **`led_feedback.h`** — Original VentoMaxx panel LED control (PCA9685), dimming, diagnostic blinks
-- **`network_sync.h`** — ESP-NOW v16 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
+- **`network_sync.h`** — ESP-NOW v17 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
 - **`system_boot_helpers.h`** — Low-level GPIO configuration, RF-switch antenna path activation, boot discovery
 - **`system_lifecycle.h`** — Multi-stage boot orchestration, filter operating hours tracking, reboot hooks
 - **`user_input.h`** — Button debouncing, click/long-press handlers, timed boost countdowns, Child Lock
@@ -406,6 +415,8 @@ Complex YAML lambda logic is extracted into focused header files:
     range), see *Room-wide settings* in the ESP-NOW section.
   - `summer_bypass.h` (`ventosync::summer`): summer bypass `decide()` (thresholds, hysteresis, AC lock) and
     `RemeasureGuard`; owns the `SUMMER_*` constants.
+  - `frost_guard.h` (`ventosync::frost`): frost stages `Guard` (2 °C / −10 °C, hysteresis, 30 min hold) and
+    `vent_swap_interval_ms()`, see *Frost protection* in the ESP-NOW section.
   - `history.h` (`ventosync::history`): dashboard 24 h history `Recorder` (5-min averages, RAM ring buffer, `GET /history`).
   - `defaults.h` (`ventosync::defaults`): factory defaults of the Smart-Automatik settings (see *Factory defaults*).
   - `fan_profile.h` (`ventosync::fan`): fan types — `FanType` (0 = VentoMaxx original, 1 = ebm-papst AxiRev 126 = option

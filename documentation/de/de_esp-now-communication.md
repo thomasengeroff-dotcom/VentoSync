@@ -63,7 +63,7 @@ sequenceDiagram
 
 ---
 
-## 🔒 Protokoll-Architektur & Paketvalidierung (v16)
+## 🔒 Protokoll-Architektur & Paketvalidierung (v17)
 
 * **Frame-Authentifizierung (v13)**: Jeder Frame — Statuspakete, Heartbeats und die Discovery-Strings, Unicast wie Broadcast — trägt einen 16-Byte-Trailer mit Frame-Zähler und HMAC-SHA256-Tag (siehe *Sicherheit* unten). Frames ohne gültigen Tag oder mit veraltetem Zähler werden verworfen, bevor irgendetwas ausgewertet wird. Firmware ≥ 0.10.43 verwirft v12-Frames — **alle Geräte eines Raums flashen** und ihnen denselben `espnow_key` geben.
 * **Magic Header**: Jedes Statuspaket (`VentilationPacket`) beginnt mit einem festen Prüfbyte (`0x42`), um fremde oder fehlerhafte 2,4-GHz-Pakete sofort zu verwerfen.
@@ -75,6 +75,7 @@ sequenceDiagram
 * **Urlaubs-Voreinstellung (v14)**: Jedes Paket trägt die raumweite Urlaubs-Voreinstellung (`vacation_preset_mode_index`, `vacation_preset_level`), übernommen wie die Slider aus `MSG_STATE` und dem Master-Heartbeat. Firmware ≥ 0.10.52 verwirft v13-Pakete — **alle Geräte eines Raums flashen**.
 * **Sommerkühlung-Schwelle (v15)**: Jedes Paket trägt die raumweite `Smart-Automatik: Sommerkühlung Schwelle` (`summer_cooling_threshold`, 18–30 °C), übernommen wie die Slider aus `MSG_STATE` und dem Master-Heartbeat. Firmware ≥ 0.10.54 verwirft v14-Pakete — **alle Geräte eines Raums flashen**.
 * **Gerätename (v16)**: Jedes Paket trägt den eigenen `Gerätename` des Senders (`device_name`, 32 Byte UTF-8, mit NUL aufgefüllt, leer = keiner), angezeigt auf den Peer-Karten der Dashboards der anderen Geräte. Nur zur Anzeige — nie übernommen oder weitergesendet; `parse()` terminiert das Feld, statt das Paket zu verwerfen. Firmware ≥ 0.10.60 verwirft v15-Pakete — **alle Geräte eines Raums flashen**.
+* **Richtungstausch beim Durchlüften (v17)**: Für den [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz) trägt jedes Paket den Zeitplan des Senders (`vent_swapped`, `vent_direction_elapsed_s`, `vent_swap_interval_min`). Übernommen wird nur der des Geräts mit der niedrigsten ID im Raum, normalerweise des Masters. Jedes Gerät tauscht danach nach eigener Uhr, ein verlorenes Paket bringt das Paar also nicht aus dem Takt. Firmware ≥ 1.3.0 verwirft v16-Pakete — **alle Geräte eines Raums flashen**.
 
 ---
 

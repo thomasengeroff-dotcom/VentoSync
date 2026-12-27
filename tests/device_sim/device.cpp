@@ -9,7 +9,7 @@
 // Description: One simulated VentoSync device: the real helpers wired like the YAML packages.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 /// Stands in for the ESPHome-generated main.cpp: entity objects, include order
@@ -190,6 +190,7 @@ ENTITY(esphome::VentilationController, ventilation_ctrl);
 #include "system_lifecycle.h"
 #include "led_feedback.h"
 #include "user_input.h"
+#include "frost_helpers.h"
 #include "wrg_dashboard/wrg_dashboard.h"
 
 namespace {
@@ -402,6 +403,7 @@ class SimDevice final : public sim::Device {
     every(5000, [this] { fan_rpm->publish_state(calculate_virtual_fan_rpm(sensors_.tacho_rpm)); });
     every(10000, [] {
       guard_config_sync();
+      frost_protection_tick();
       evaluate_auto_mode();
       vacation_adopt_leader_snapshot();
       automatik_status->publish_state(update_auto_status());

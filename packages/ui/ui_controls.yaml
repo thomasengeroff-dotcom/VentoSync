@@ -21,7 +21,7 @@
 # Description: Web UI and physical control entities for ventilation.
 # Author:      Thomas Engeroff
 # Created:     2026-03-07
-# Modified:    2026-12-20
+# Modified:    2026-12-27
 # ==========================================================================
 
 
@@ -374,7 +374,7 @@ text_sensor:
       last_state = current_state;
       return {current_state};
 
-  # Stable reason key for HA automations (aus, urlaub, fenster, manuell, nox,
+  # Stable reason key for HA automations (aus, urlaub, fenster, frostschutz, manuell, nox,
   # co2_notfall, schimmelschutz, uebersteuerung, keine_daten, co2, feuchte,
   # grundlueftung). Published by update_auto_status().
   - platform: template
@@ -604,6 +604,7 @@ event:
       - "aus"
       - "urlaub"
       - "fenster"
+      - "frostschutz"
       - "manuell"
       - "nox"
       - "co2_notfall"

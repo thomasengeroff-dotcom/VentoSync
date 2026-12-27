@@ -21,7 +21,7 @@
 // Description: State machine for ventilation modes and timing.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-25
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -106,6 +106,14 @@ public:
   int32_t time_offset_ms =
       0; ///< Offset applied via sync_time() for peer alignment.
 
+  // --- Durchlüften direction swap (frost protection, frost_guard.h) ---
+  // One device of the room sets the interval; the others mirror these three
+  // values (sync_vent_swap()), so all swap at the same time and pairs stay
+  // balanced even if a packet is lost.
+  bool vent_swapped = false;          ///< true = Phase A out / Phase B in.
+  uint32_t vent_direction_start = 0;  ///< millis() of the last direction change.
+  uint32_t vent_swap_interval_ms = 0; ///< Time per direction (0 = no swap).
+
   // --- Stoßlüftung Timing ---
   // The burst schedule is a 4 h super-cycle of two 2 h cycles (15 min burst +
   // 105 min pause). During a burst the fan runs in ONE direction (Phase A in,
@@ -118,11 +126,16 @@ public:
   bool stoss_active_phase = true; ///< true = burst (fan running), false = pause.
   bool stoss_direction_flip =
       false; ///< false = first burst (A in / B out), true = second burst (inverted).
+  /// Frost protection: this burst ends after STOSS_ACTIVE_FROST_MS. Kept through
+  /// the pause; set only by limit_stoss_burst().
+  bool stoss_shortened = false;
 
   /// Stoßlüftung constants (15 min active, 105 min pause = 2 h total cycle).
   // FIXED K-2: Use u suffix + static_assert for compile-time overflow verification
   static constexpr uint32_t STOSS_ACTIVE_MS = 15u * 60u * 1000u;
   static constexpr uint32_t STOSS_PAUSE_MS  = 105u * 60u * 1000u;
+  /// Burst below ventosync::frost::SEVERE_C; the 2 h cycle stays the same.
+  static constexpr uint32_t STOSS_ACTIVE_FROST_MS = 5u * 60u * 1000u;
 
   static_assert(STOSS_ACTIVE_MS == 900000u,
       "STOSS_ACTIVE_MS unexpected value — check for multiplication overflow");
@@ -136,6 +149,9 @@ public:
   static constexpr uint32_t STOSS_SUPER_CYCLE_MS = 2u * STOSS_CYCLE_MS;
   static_assert(STOSS_SUPER_CYCLE_MS == 14400000u,
       "STOSS_SUPER_CYCLE_MS unexpected value — check for multiplication overflow");
+
+  /// Saturation of vent_direction_elapsed(), above every swap interval.
+  static constexpr uint32_t VENT_DIRECTION_MAX_MS = 60u * 60u * 1000u;
 
   /**
    * @brief   Milliseconds elapsed since @p since (wrap-safe).
@@ -197,6 +213,38 @@ public:
    *                          (1 … STOSS_SUPER_CYCLE_MS); 0 or out of range is ignored.
    */
   void sync_stoss(uint32_t now, uint32_t remaining_ms);
+
+  /**
+   * @brief   Shorten the running burst in severe frost (frost_guard.h).
+   * @details Can start at any time of the burst; it is only taken back before
+   *          the short burst has ended, so a burst never resumes. The schedule
+   *          and the direction change of the room are not affected.
+   * @param[in] now     Current system time in milliseconds.
+   * @param[in] severe  Severe frost outdoors.
+   */
+  void limit_stoss_burst(uint32_t now, bool severe);
+
+  /**
+   * @brief   Time per direction in MODE_VENTILATION, counted from the last
+   *          direction change (or the start of the mode).
+   * @param[in] ms  Interval, 0 = the direction stays as it is.
+   * @return  true if the interval changed.
+   */
+  bool set_vent_swap_interval(uint32_t ms);
+  /// Time since the last direction change in MODE_VENTILATION (saturates at 1 h).
+  uint32_t vent_direction_elapsed(uint32_t now) const;
+  /**
+   * @brief   Mirror the direction swap of the device that leads it.
+   * @param[in] now          Current system time in milliseconds.
+   * @param[in] swapped      Peer's vent_swapped.
+   * @param[in] elapsed      Peer's vent_direction_elapsed().
+   * @param[in] interval_ms  Peer's vent_swap_interval_ms.
+   * @return  true if the direction changed.
+   */
+  bool sync_vent_swap(uint32_t now, bool swapped, uint32_t elapsed, uint32_t interval_ms);
+
+  /// Length of the current burst.
+  uint32_t stoss_active_ms() const { return stoss_shortened ? STOSS_ACTIVE_FROST_MS : STOSS_ACTIVE_MS; }
 
   /**
    * @brief   Join a running MODE_VENTILATION timer of the room.

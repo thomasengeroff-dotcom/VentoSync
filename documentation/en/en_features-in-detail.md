@@ -41,6 +41,7 @@ All devices in a room find each other automatically upon startup or room change 
 - 🔄 **Efficient Heat Recovery**: Cyclic, bidirectional operation (push-pull) to maximize energy efficiency. While automatic CO2 and humidity control are inactive in manual mode, radar presence detected anywhere in the room can shift the fan level of all devices by a configurable offset (-5 … +5).
 - 💨 **Cross-Ventilation (Summer Mode)**: Constant airflow without changing direction (Phase-A units blow in, Phase-B units blow out simultaneously to create an effective cross-draft for passive night cooling). Flexibly configurable via timer or as continuous operation.
 - 🚀 **Boost Ventilation**: Burst ventilation for quick air exchange. The device ventilates for 15 minutes **in one direction** (Phase A in, Phase B out) with the **manually selected intensity** and then pauses for 105 minutes to effectively remove moisture and regenerate the ceramic heat exchanger. The cycle then repeats; every second burst inverts the direction. All devices of a room follow the Master's schedule.
+- ❄️ **Frost protection** *(1.3.0)*: below 2 °C outdoors the units swap their direction in pairs every 15 minutes during cross-ventilation (every 8 minutes below −10 °C), so that the ceramic core does not freeze; boost ventilation is shortened to 5 minutes below −10 °C. Home Assistant and the web dashboard show a notice. *→ [Details](en_comfort-and-safety-features.md#️-frost-protection)*
 - 🌡️ **Off (Monitoring Mode)**: The fans of the whole room are switched off (0 RPM) but all sensors (CO2 / VOC / NOx, temperature, humidity, radar), Wi-Fi and the web dashboard remain fully active to ensure gap-less measurement data in Home Assistant. Switching on again on any device (Power button, HA, dashboard) restores the last active mode for the whole room.
 
 ---
@@ -160,7 +161,7 @@ I deliberately chose **not** to use powerline communication (PLC / data transmis
   <img src="../../EasyEDA-Pro/PCB%20mounting/PCB-ANT-in-Gehäuse.jpg" alt="External Antenna in Housing" width="500" />
 </p>
 
-> 👉 *For complete protocol details (v16, authenticated frames), dynamic room discovery, unicast architecture, and antenna optimization, see [📄 ESP-NOW Communication Guide](en_esp-now-communication.md).*
+> 👉 *For complete protocol details (v17, authenticated frames), dynamic room discovery, unicast architecture, and antenna optimization, see [📄 ESP-NOW Communication Guide](en_esp-now-communication.md).*
 
 ---
 

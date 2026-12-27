@@ -9,7 +9,7 @@
 // Description: Smart-Automatik tests: demand, limits, AC, summer, NOx, override, whole days.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 #include "room.h"
@@ -1216,6 +1216,209 @@ SIM_TEST(day_living_room_from_night_to_night) {
   for (; r.level() > 2 && t < 12 * HOUR; t += 10 * MINUTE) r.live(10 * MINUTE);
   CHECK_MSG(t <= 6 * HOUR, "base ventilation after " + show(t / MINUTE) + " min");
   CHECK_MSG(changes(r.trace[0]) <= 30, show(changes(r.trace[0])) + " level changes");
+}
+
+// === Frost protection of the one-way modes ===================================
+
+namespace {
+struct Frost : Auto {
+  explicit Frost(int devices, float outdoor, uint32_t seed = 1) : Auto(devices, seed) { cold(outdoor); }
+  void cold(float t) {
+    sense_all([t](Sensors &s) { s.ntc_out = t; s.ntc_in = 21; });
+  }
+  bool in(int i = 0) { return nodes[static_cast<size_t>(i)]->state().direction_in; }
+  /// Runs and returns the seconds between the direction changes of a unit; neighbours must blow
+  /// against each other all the time (`overlap` = samples of 1 s blowing the same way).
+  std::vector<int> swaps(uint64_t ms, int unit = 0) {
+    std::vector<int> times;
+    bool last = in(unit);
+    int since = 0;
+    for (uint64_t t = 0; t < ms; t += SECOND) {
+      run(SECOND);
+      since++;
+      if (in(unit) != last) {
+        times.push_back(since);
+        since = 0;
+        last = in(unit);
+      }
+      for (size_t i = 1; i < nodes.size(); i++)
+        if (nodes[i]->powered() && nodes[i - 1]->powered()) overlap += in(static_cast<int>(i)) == in(static_cast<int>(i) - 1);
+    }
+    return times;
+  }
+  int overlap = 0;
+};
+void check_interval(const std::vector<int> &times, size_t count, int seconds) {
+  CHECK_MSG(times.size() == count, show(times.size()) + " swaps");
+  for (size_t i = 0; i < times.size(); i++) CHECK_MSG(std::abs(times[i] - seconds) <= 12, show(times[i]) + " s");
+}
+}  // namespace
+
+SIM_TEST(frost_cross_ventilation_swaps_the_pair) {
+  for (const auto &[outdoor, minutes] : {std::pair{-3.0f, 15}, {-15.0f, 8}}) {
+    Frost r(4, outdoor);
+    r.slave()->set_number("vent_timer", 0);
+    r.slave()->select_mode(MODES[VENT]);
+    r.run(5 * SECOND);
+    check_interval(r.swaps(4 * static_cast<uint64_t>(minutes) * MINUTE + MINUTE), 4, minutes * 60);
+    CHECK_MSG(r.overlap <= 8 * 3, show(r.overlap) + " s same direction");
+    CHECK_MODE(r, VENT);
+    for (auto &n : r.nodes) {
+      CHECK_REASON(*n, "frostschutz");
+      CHECK(contains(n->state().auto_status, ("wechselt alle " + show(minutes) + " min").c_str()));
+      const auto events = n->state().events;
+      CHECK_EQ(events.back(), std::string("frostschutz"));
+      CHECK_EQ(std::count(events.begin(), events.end(), "frostschutz"), 1);
+    }
+  }
+}
+
+SIM_TEST(frost_mild_weather_changes_nothing) {
+  Frost r(2, 5);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  CHECK_EQ(r.swaps(2 * HOUR).size(), size_t{0});
+  CHECK_REASON(r.master(), "manuell");
+  r.master()->select_mode(MODES[STOSS]);
+  r.run(14 * MINUTE);
+  CHECK(r.master().state().fan_on);
+  CHECK_REASON(r.master(), "manuell");
+}
+
+SIM_TEST(frost_without_ntc_changes_nothing) {
+  Auto r(2);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(HOUR);
+  CHECK(r.master().state().direction_in);
+  CHECK_REASON(r.master(), "manuell");
+}
+
+SIM_TEST(frost_exhausting_master_learns_the_temperature_from_its_slave) {
+  Frost r(2, -15);
+  r.master()->set_phase(false);
+  r.slave()->set_phase(true);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(5 * SECOND);
+  CHECK(!r.in(0) && r.in(1));
+  check_interval(r.swaps(33 * MINUTE), 4, 8 * 60);
+  CHECK_MSG(r.overlap <= 8, show(r.overlap));
+}
+
+SIM_TEST(frost_starts_and_ends_while_ventilating) {
+  Frost r(2, 6);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(HOUR);
+  CHECK(r.in());
+  r.cold(0);
+  r.run(3 * MINUTE);  // the block has been cooling for an hour: swapped as soon as it is known
+  CHECK(!r.in(0) && r.in(1));
+  r.cold(8);
+  r.run(16 * MINUTE);  // warm again: back to the configured direction, then it stays
+  CHECK(r.in(0) && !r.in(1));
+  CHECK_EQ(r.swaps(HOUR).size(), size_t{0});
+  CHECK_REASON(r.master(), "manuell");
+  CHECK_REASON(r.slave(), "manuell");
+}
+
+SIM_TEST(frost_single_unit_changes_between_supply_and_exhaust) {
+  Frost r(1, -4);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  check_interval(r.swaps(76 * MINUTE), 5, 15 * 60);
+  r.master()->select_mode(MODES[WRG]);
+  r.master()->set_phase(false);  // exhaust only: its block stays warm
+  r.master()->select_mode(MODES[VENT]);
+  CHECK(!r.in());
+  CHECK_EQ(r.swaps(HOUR).size(), size_t{0});
+}
+
+SIM_TEST(frost_swap_survives_reboots_and_bad_radio) {
+  Frost r(2, -4);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(20 * MINUTE);
+  CHECK(!r.in(0) && r.in(1));
+  r.slave().reboot();
+  r.run(MINUTE);
+  CHECK(!r.in(0) && r.in(1));
+  r.master().reboot();
+  r.run(MINUTE);
+  CHECK(!r.in(0) && r.in(1));
+  r.overlap = 0;
+  r.loss = 0.5;
+  CHECK_EQ(r.swaps(HOUR).size(), size_t{4});
+  CHECK_MSG(r.overlap <= 40, show(r.overlap));
+}
+
+SIM_TEST(frost_remaining_units_keep_swapping_without_the_master) {
+  Frost r(3, -15);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(10 * MINUTE);
+  r.master().power_off();
+  r.overlap = 0;
+  CHECK_EQ(r.swaps(80 * MINUTE, 1).size(), size_t{10});
+  CHECK_MSG(r.overlap <= 20, show(r.overlap));
+}
+
+SIM_TEST(frost_starting_the_mode_again_uses_the_normal_direction) {
+  Frost r(2, -4);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(20 * MINUTE);
+  r.slave()->select_mode(MODES[WRG]);
+  r.run(MINUTE);
+  CHECK_REASON(r.slave(), "manuell");
+  r.slave()->select_mode(MODES[VENT]);
+  r.run(MINUTE);
+  CHECK(r.in(0) && !r.in(1));
+}
+
+SIM_TEST(frost_boost_burst_is_shorter_below_minus_ten) {
+  for (const auto &[outdoor, minutes] : {std::pair{-5.0f, 15}, {-15.0f, 5}}) {
+    Frost r(3, outdoor);
+    r.slave()->select_mode(MODES[STOSS]);
+    for (int burst = 0; burst < 3; burst++) {
+      int on[3] = {};
+      for (uint64_t t = 0; t < 2 * HOUR; t += 10 * SECOND) {
+        r.run(10 * SECOND);
+        for (int i = 0; i < 3; i++) on[i] += r.nodes[static_cast<size_t>(i)]->state().fan_on * 10;
+      }
+      for (int s : on) CHECK_MSG(std::abs(s - minutes * 60) <= 20, show(s) + " s");
+    }
+    for (auto &n : r.nodes) {
+      CHECK_REASON(*n, minutes == 5 ? "frostschutz" : "manuell");
+      const auto events = n->state().events;
+      CHECK_EQ(std::count(events.begin(), events.end(), "frostschutz"), minutes == 5 ? 1 : 0);
+    }
+  }
+}
+
+SIM_TEST(frost_open_window_does_not_fake_a_warm_reading) {
+  Frost r(2, -15);
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.go(4 * MINUTE);
+  r.set_window(true);
+  r.go(5 * MINUTE);
+  CHECK_REASON(r.master(), "fenster");
+  r.set_window(false);
+  r.go(2 * MINUTE);
+  CHECK(!r.in(0) && r.in(1));
+  CHECK_REASON(r.master(), "frostschutz");
+}
+
+SIM_TEST(frost_ends_the_summer_cooling_of_the_automatic) {
+  Auto r(2);
+  r.sense_all(warm_day);
+  r.go(5 * MINUTE);
+  CHECK_EQ(r.master().state().mode, static_cast<int>(esphome::MODE_VENTILATION));
+  r.sense_all([](Sensors &s) { s.ntc_out = 0; });  // an outdoor sensor that cannot be right, or a cold night
+  r.go(5 * MINUTE);
+  for (auto &n : r.nodes) CHECK_EQ(n->state().mode, static_cast<int>(esphome::MODE_ECO_RECOVERY));
 }
 
 // === Random operation ========================================================

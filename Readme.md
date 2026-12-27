@@ -66,7 +66,7 @@ VentoSync replaces the control unit of VentoMaxx V-WRG heat recovery ventilation
 | Setup | DIP switches on the board | setup wizard in the browser |
 | Smart home and dashboard | ❌ | ✅ |
 | Updates | unit must be sent in | over Wi-Fi (OTA) |
-| Frost protection | by reversing the airflow, down to −20 °C according to the manufacturer | same principle, [extra protection planned](documentation/en/en_roadmap-and-future-enhancements.md) |
+| Frost protection | by reversing the airflow, down to −20 °C according to the manufacturer | same principle, plus [frost protection](documentation/en/en_comfort-and-safety-features.md#️-frost-protection) for cross and boost ventilation |
 | License | proprietary | open source (GPL v3) |
 
 👉 Point by point: **[Feature comparison with VentoMaxx](documentation/en/en_ventomaxx-comparison.md)**

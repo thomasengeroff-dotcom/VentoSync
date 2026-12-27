@@ -39,6 +39,7 @@ Alle Geräte in einem Raum finden sich beim Start oder Raumwechsel vollautomatis
 - 🔄 **Effiziente Wärmerückgewinnung**: Zyklischer, bidirektionaler Betrieb (Push-Pull) zur Maximierung der Energieeffizienz. Während die automatische CO2- und Feuchteregelung inaktiv ist, kann eine irgendwo im Raum erkannte Radar-Anwesenheit die Lüfterstufe aller Geräte um einen einstellbaren Versatz (-5 … +5) verschieben.
 - 💨 **Querlüftung (Sommerbetrieb)**: Konstanter Luftstrom ohne Richtungswechsel (Phase-A-Geräte saugen an, Phase-B-Geräte blasen gleichzeitig ab für einen spürbaren Durchzug zur passiven Nachtkühlung). Flexibel konfigurierbar via Timer oder als Dauerbetrieb.
 - 🚀 **Stoßlüftung**: Intervalllüftung für schnellen Luftaustausch. Das Gerät lüftet für 15 Minuten **in eine Richtung** (Phase A rein, Phase B raus) mit der **manuell gewählten Intensität** und pausiert anschließend für 105 Minuten, um Feuchtigkeit effektiv abzuführen und den Keramikspeicher zu regenerieren. Danach wiederholt sich der Zyklus; jeder zweite Durchgang tauscht die Richtung. Alle Geräte eines Raums folgen dem Ablauf des Masters.
+- ❄️ **Frostschutz** *(1.3.0)*: Unter 2 °C Außentemperatur tauschen die Geräte beim Durchlüften alle 15 Minuten paarweise die Richtung (unter −10 °C alle 8 Minuten), damit der Keramikspeicher nicht einfriert; die Stoßlüftung verkürzt sich unter −10 °C auf 5 Minuten. Home Assistant und das Web-Dashboard zeigen eine Meldung. *→ [Details](de_comfort-and-safety-features.md#️-frostschutz)*
 - 🌡️ **Aus (Monitoring-Modus)**: Die Lüfter des ganzen Raums werden gestoppt (0 RPM), aber alle Sensoren (CO2 / VOC / NOx, Temperatur, Feuchte, Radar), WLAN und das Web-Dashboard bleiben für lückenlose Messdaten in Home Assistant aktiv. Einschalten an einem beliebigen Gerät (Power-Taste, HA, Dashboard) stellt für den ganzen Raum den zuletzt aktiven Modus wieder her.
 
 ---
@@ -158,7 +159,7 @@ Ich habe mich hier bewusst **gegen die fehleranfällige Kommunikation über die 
   <img src="../../EasyEDA-Pro/PCB%20mounting/PCB-ANT-in-Gehäuse.jpg" alt="Externe Antenne im Gehäuse" width="500" />
 </p>
 
-> 👉 *Ausführliche Details zu Protokoll v16 (authentifizierte Frames), dynamischer Raum-Discovery, Unicast-Architektur und Antennen-Optimierung siehe [📄 ESP-NOW Kommunikation Guide](de_esp-now-communication.md).*
+> 👉 *Ausführliche Details zu Protokoll v17 (authentifizierte Frames), dynamischer Raum-Discovery, Unicast-Architektur und Antennen-Optimierung siehe [📄 ESP-NOW Kommunikation Guide](de_esp-now-communication.md).*
 
 ---
 

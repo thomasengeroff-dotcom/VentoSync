@@ -39,8 +39,8 @@ Wählt den Betriebsmodus des Raums.
 | --- | --- |
 | `Smart-Automatik` | Sensorgeführte Regelung nach CO2 und Luftfeuchte (PID), mit Sommer-Bypass, Klima-Koordination und NOx-Stoßlüftung. Stufe zwischen `Smart-Automatik Min Lüfterstufe` und `Smart-Automatik Max Lüfterstufe`. Siehe [Smart-Automatik](smart-automatik.md). |
 | `Wärmerückgewinnung` | Pendelbetrieb: Die Geräte wechseln zyklisch zwischen Zu- und Abluft (70 s bei Stufe 1 bis 50 s bei Stufe 10); der Keramikspeicher hält die Wärme im Raum. Manuelle Stufe. |
-| `Durchlüften` | Dauerhafter Luftstrom in eine Richtung (Phase A rein, Phase B raus) — Querlüftung ohne Wärmerückgewinnung, z. B. zur Nachtkühlung. Endet nach `Durchlüften Dauer (min)` und wechselt dann in `Wärmerückgewinnung`. |
-| `Stoßlüftung` | 2-Stunden-Zyklus: 15 min Lüften in eine Richtung, 105 min Pause; jeder zweite Durchgang läuft in Gegenrichtung. Läuft auf der manuellen Stufe. |
+| `Durchlüften` | Dauerhafter Luftstrom in eine Richtung (Phase A rein, Phase B raus) — Querlüftung ohne Wärmerückgewinnung, z. B. zur Nachtkühlung. Endet nach `Durchlüften Dauer (min)` und wechselt dann in `Wärmerückgewinnung`. Unter 2 °C außen tauschen die Geräte paarweise alle 15 min die Richtung, unter −10 °C alle 8 min (Frostschutz, seit 1.3.0). |
+| `Stoßlüftung` | 2-Stunden-Zyklus: 15 min Lüften in eine Richtung, 105 min Pause; jeder zweite Durchgang läuft in Gegenrichtung. Läuft auf der manuellen Stufe. Unter −10 °C außen dauert ein Durchgang nur 5 min (Frostschutz, seit 1.3.0). |
 | `Aus` | Lüfter steht. WLAN, Sensoren, Home-Assistant-Verbindung und ESP-NOW bleiben aktiv. Auch `Aus` gilt raumweit. |
 
 :::warning Exakte Schreibweise
