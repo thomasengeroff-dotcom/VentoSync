@@ -10,7 +10,7 @@
 # Description: Single source for the firmware variant list (.github/variants.json)
 #              and consistency checks between YAML and C++ defaults.
 # Created:     2026-10-18
-# Modified:    2026-12-26
+# Modified:    2026-12-27
 # ==========================================================================
 """CI configuration helper (dependency-free, Python >= 3.8).
 

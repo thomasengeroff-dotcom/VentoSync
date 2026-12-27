@@ -5,7 +5,7 @@
 // File:        page.test.mjs
 // Description: Tests of the web dashboard page (dashboard.html) in a real browser.
 // Created:     2026-12-26
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
