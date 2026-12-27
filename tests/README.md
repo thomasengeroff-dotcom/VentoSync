@@ -56,6 +56,7 @@ Currently, the following scenarios are automatically verified:
 11. **Frost protection**: T-8n — temperature stages with hysteresis and hold time, direction swap in `Durchlüften` and its synchronization, shortened Stoßlüftung burst, Automatik-Status text.
 12. **CO2 intensive ventilation**: T-8o — start delay and level condition, target, maximum duration, pause, manual abort, air conditioner, sensor loss, window, second sensor in the room, `millis()` wrap, packet fields and Automatik-Status text.
 13. **Fan speed monitoring**: T-8r — standstill, too slow, failure in one direction, settling and ramps, all-clear, unusable readings, `millis()` overflow.
+14. **Humidity warning**: T-8s — two-hour delay, noise and gaps, release, earlier threshold in the cold, one message per day, advice texts, `millis()` overflow.
 
 ## Adding New Tests
 

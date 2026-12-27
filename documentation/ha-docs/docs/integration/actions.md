@@ -92,7 +92,7 @@ Alle anderen Steuerungen laufen über die normalen Home-Assistant-Actions der je
 
 ## Vom Gerät ausgelöste Benachrichtigungen
 
-In zwei Fällen ruft die Firmware selbst eine Home-Assistant-Action auf. Die **Übertemperatur-Überwachung** des Netzteils (gemessen mit `BMP390 Temperatur` auf der Platine) sendet Meldungen über `notify.notify`.
+In diesen Fällen ruft die Firmware selbst eine Home-Assistant-Action auf. Die **Übertemperatur-Überwachung** des Netzteils (gemessen mit `BMP390 Temperatur` auf der Platine) sendet Meldungen über `notify.notify`.
 
 | Temperatur | Meldung | Reaktion des Geräts |
 | --- | --- | --- |
@@ -108,6 +108,15 @@ Die **Lüfterüberwachung** (seit 1.6.0, nur mit dem Lüfter AxiRev 126, siehe [
 | --- | --- | --- |
 | Lüfter steht oder ist viel zu langsam | `Lüfter-Störung` | `Schlafzimmer: Steht still oder kein Drehzahlsignal. Bitte prüfen, ob der Lüfter blockiert oder defekt ist.` |
 | Lüfter läuft wieder | `Lüfter läuft wieder` | `Schlafzimmer: Der Lüfter ist wieder in Ordnung.` |
+
+**Sensorausfall und Feuchte-Warnung** (seit 1.6.0, Varianten mit Sensorplatine, siehe [Sensoren](../entitaeten/sensoren.md#störungsanzeige)):
+
+| Auslöser | Titel | Meldung (Beispiel) |
+| --- | --- | --- |
+| Sensor ohne Werte | `CO2-Sensor ausgefallen`, `VOC-Sensor ausgefallen` oder `Temperatur- und Feuchtesensor ausgefallen` | `Schlafzimmer: Seit mindestens 5 Minuten keine Werte. Die Automatik lüftet ohne CO2-Wert nur auf Mindeststufe. Tipp: Gerät einmal neu starten.` |
+| Sensor wieder da | `… wieder in Ordnung` | `Schlafzimmer: Der Sensor liefert wieder Werte.` |
+| 2 Stunden zu feucht | `Hohe Luftfeuchtigkeit` | `Bad: seit 2 Stunden über 70 % (jetzt 74 %). Draußen ist es trockener, Lüften hilft. Tipp: Smart-Automatik einschalten.` |
+| Feuchte gesunken | `Luftfeuchtigkeit wieder in Ordnung` | `Bad: Die Luftfeuchtigkeit ist wieder gesunken.` |
 
 :::caution Freigabe in der ESPHome-Integration
 Damit diese Meldungen ankommen, muss das Gerät Home-Assistant-Aktionen ausführen dürfen: *Einstellungen → Geräte & Dienste → ESPHome → Gerät → Konfigurieren →* „Erlaube dem Gerät, Home Assistant-Aktionen auszuführen“. Ohne Freigabe schützt sich das Gerät trotzdem, nur die Benachrichtigung fehlt. `notify.notify` muss in Home Assistant auf einen Benachrichtigungsdienst zeigen (z. B. die Companion-App).

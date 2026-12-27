@@ -38,6 +38,7 @@
 #include "../components/ventilation_logic/summer_bypass.h"
 #include "../components/ventilation_logic/event_log.h"
 #include "../components/ventilation_logic/fan_monitor.h"
+#include "../components/ventilation_logic/humidity_alarm.h"
 #include "../components/ventilation_logic/history.h"
 #include "../components/ventilation_logic/hrv_efficiency.h"
 #include "../components/ventilation_logic/fan_profile.h"
@@ -2718,6 +2719,61 @@ bool test_event_log() {
 }
 
 // ============================================================
+// T-8s: Humidity warning (humidity_alarm.h)
+// ---------------------------------------------------------
+bool test_humidity_alarm() {
+  using namespace ventosync::humidity_alarm;
+  constexpr uint32_t STEP = 10000u;
+  // Starts close to the millis() wrap
+  uint32_t now = 0xFFFFFFFFu - 30u * 60u * 1000u;
+  Detector d;
+  auto run = [&](float rh, float t_out, uint32_t minutes) {
+    for (uint32_t i = 0; i < minutes * 6u; i++) d.update(rh, t_out, 70.0f, now += STEP);
+    return d.active();
+  };
+  TEST_ASSERT(!run(90.0f, 15.0f, 119));   // shorter than two hours
+  TEST_ASSERT(!run(60.0f, 15.0f, 1));     // starts over
+  TEST_ASSERT(!run(71.0f, 15.0f, 60));
+  TEST_ASSERT(!run(69.5f, 15.0f, 5));     // noise does not start over
+  TEST_ASSERT(!run(NAN, 15.0f, 4));       // nor a short gap
+  TEST_ASSERT(run(71.0f, 15.0f, 53));
+  TEST_ASSERT(std::abs(d.limit() - 70.0f) < 0.01f);
+  TEST_ASSERT(d.take_start_message(now));
+  TEST_ASSERT(run(67.5f, 15.0f, 60));
+  TEST_ASSERT(run(NAN, NAN, 60));         // failed sensor: no all-clear
+  TEST_ASSERT(!run(67.0f, 15.0f, 1));
+  TEST_ASSERT(d.take_end_message());
+  // A long gap starts over
+  TEST_ASSERT(!run(75.0f, 15.0f, 100));
+  TEST_ASSERT(!run(NAN, 15.0f, 10));
+  TEST_ASSERT(!run(75.0f, 15.0f, 100));
+  TEST_ASSERT(run(75.0f, 15.0f, 21));
+  TEST_ASSERT(!d.take_start_message(now));  // one message per day
+  TEST_ASSERT(!run(50.0f, 15.0f, 1));
+  TEST_ASSERT(!d.take_end_message());       // and no all-clear for a silent one
+  // Cold: 5 points earlier, with hysteresis, kept while the temperature is unknown
+  TEST_ASSERT(!run(66.0f, 5.5f, 150));
+  TEST_ASSERT(run(66.0f, 4.0f, 121));
+  TEST_ASSERT(std::abs(d.limit() - 65.0f) < 0.01f);
+  TEST_ASSERT(run(66.0f, 5.5f, 1));
+  TEST_ASSERT(run(66.0f, NAN, 60));
+  TEST_ASSERT(!run(66.0f, 7.0f, 1));        // milder: 70 % again
+  run(50.0f, 7.0f, 24u * 60u);
+  TEST_ASSERT(run(80.0f, 7.0f, 121));
+  TEST_ASSERT(d.take_start_message(now));   // the next day
+
+  auto has = [](const std::string &t, const char *part) { return t.find(part) != std::string::npos; };
+  TEST_ASSERT(compare_outdoor(10.0f, 6.0f) == Outdoor::DRIER && compare_outdoor(10.0f, 11.0f) == Outdoor::WETTER);
+  TEST_ASSERT(compare_outdoor(10.0f, NAN) == Outdoor::UNKNOWN && compare_outdoor(NAN, 6.0f) == Outdoor::UNKNOWN);
+  TEST_ASSERT(message(74.0f, 70.0f, Outdoor::UNKNOWN, true) == "seit 2 Stunden über 70 % (jetzt 74 %).");
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::DRIER, false), "Smart-Automatik einschalten"));
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::DRIER, true), "Max. Stufe"));
+  TEST_ASSERT(has(message(74.0f, 70.0f, Outdoor::WETTER, false), "Entfeuchter"));
+  TEST_ASSERT(clamp_threshold(10.0f) == 60.0f && clamp_threshold(99.0f) == 85.0f && clamp_threshold(NAN) == 70.0f);
+  return true;
+}
+
+// ============================================================
 // T-8r: Fan speed monitoring (fan_monitor.h)
 // ============================================================
 bool test_fan_monitor() {
@@ -3540,6 +3596,12 @@ int main() {
     std::cout << "[PASS] Fan Speed Monitoring" << std::endl;
   } else {
     std::cout << "[FAIL] Fan Speed Monitoring" << std::endl;
+    all_passed = false;
+  }
+  if (test_humidity_alarm()) {
+    std::cout << "[PASS] Humidity Warning" << std::endl;
+  } else {
+    std::cout << "[FAIL] Humidity Warning" << std::endl;
     all_passed = false;
   }
 

@@ -80,6 +80,9 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | SGP41 NOx Index | `sensor.…_sgp41_nox_index` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | SGP41 VOC CO2-Äquivalent | `sensor.…_sgp41_voc_co2_aquivalent` | sensor | – | SGP41 | [Sensoren](sensoren.md#sgp41--sht45-voc-nox-temperatur-feuchte) |
 | VOC-Sensor Störung | `binary_sensor.…_voc_sensor_storung` | binary_sensor | diagnostic | SGP41 | [Sensoren](sensoren.md#störungsanzeige) |
+| Temperatur-/Feuchtesensor Störung | `binary_sensor.…_temperatur_feuchtesensor_storung` | binary_sensor | diagnostic | SGP41 | [Sensoren](sensoren.md#störungsanzeige) |
+| Hohe Luftfeuchtigkeit | `binary_sensor.…_hohe_luftfeuchtigkeit` | binary_sensor | – | mit Klimasensor | [Sensoren](sensoren.md#feuchte-warnung) |
+| Feuchte-Warnung ab | `number.…_feuchte_warnung_ab` | number | config | mit Klimasensor | [Sensoren](sensoren.md#feuchte-warnung) |
 | BMP390 Luftdruck | `sensor.…_bmp390_luftdruck` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | BMP390 Temperatur | `sensor.…_bmp390_temperatur` | sensor | – | alle | [Sensoren](sensoren.md#bmp390-luftdruck) |
 | Radar Anwesenheit | `binary_sensor.…_radar_anwesenheit` | binary_sensor | – | Radar | [Radar](radar.md) |

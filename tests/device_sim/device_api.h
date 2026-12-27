@@ -99,6 +99,7 @@ struct Snapshot {
   float ntc_lag_s = NAN;            ///< Learned lag of the indoor NTC
   std::vector<int> peer_ids;
   std::vector<std::string> peer_names;
+  std::vector<std::string> pushes;  ///< Push messages "title | text" of the climate alarms, since boot
 };
 
 /// The world around a unit (NaN = sensor not fitted). The device samples it at the

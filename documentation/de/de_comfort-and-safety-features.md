@@ -13,6 +13,7 @@ Dieses Dokument beschreibt die erweiterten Steuerungs-, Komfort- und Schutzfunkt
 - [🌊 Sanftanlauf (Slew-Rate Limiter)](#-sanftanlauf-slew-rate-limiter)
 - [⚙️ Virtuelle Drehzahlberechnung & Tachometer](#️-virtuelle-drehzahlberechnung--tachometer)
 - [🚨 Lüfterüberwachung (AxiRev 126)](#-lüfterüberwachung-axirev-126)
+- [🔔 Sensorausfall & Feuchte-Warnung](#-sensorausfall--feuchte-warnung)
 - [🔄 Klartext-Richtungsanzeige](#-klartext-richtungsanzeige)
 - [❄️ Frostschutz](#️-frostschutz)
 - [🌴 Urlaubsmodus (Vacation Mode)](#-urlaubsmodus-vacation-mode)
@@ -67,12 +68,34 @@ Nicht alle verbauten Lüfter verfügen über ein physisches Tachosignal (z. B. d
 * **Home Assistant**: `binary_sensor.lufter_storung` („Lüfter Störung“, *Problem*) und `sensor.lufter_status` („Lüfter Status“) mit dem Befund im Klartext, z. B. `Zu langsam: 420 statt 893 U/min`.
 * **Push-Nachricht**: Das Gerät meldet Störung und Entwarnung selbst über `notify.notify`, mit seinem *Gerätenamen* im Text. Dafür muss es in Home Assistant Aktionen ausführen dürfen: *Einstellungen → Geräte & Dienste → ESPHome → Gerät → Konfigurieren → „Erlaube dem Gerät, Home Assistant-Aktionen auszuführen“*. Für ein bestimmtes Handy eignet sich eine [eigene Automation](../ha-docs/docs/beispiele/automationen.md#lüfterstörung-melden).
 * **Web-Dashboard**: roter Hinweis *Lüfter-Störung* ganz oben, der Befund in der Karte *Wartung* und ein Eintrag im *Ereignisprotokoll*. Das funktioniert auch ohne Home Assistant.
+* **Master-LED**: blinkt [1x](de_control-panel-operation.md#-diagnose-blinkcodes-master-led), eine Stunde lang, danach nur noch nach einem Tastendruck.
 * **Was das Gerät tut**: Es steuert den Lüfter weiter an. Der AxiRev schützt sich bei blockiertem Rotor selbst und versucht laufend, wieder anzulaufen. Ist das Hindernis weg, verschwindet die Meldung von allein.
 * **Was tun?** Gerät ausschalten, Innenblende abnehmen, nach einem Gegenstand im Lüfterrad sehen. Dreht der Lüfter, obwohl er als stehend gemeldet wird, fehlt das Drehzahlsignal: weiße Ader an **TACH** prüfen.
 * **Original-Lüfter**: Er hat kein Drehzahlsignal und kann nicht überwacht werden. `Lüfter Störung` bleibt *unbekannt*, `Lüfter Status` zeigt `Nicht überwacht (Lüfter ohne Drehzahlsignal)`.
 * **Wind**: Der AxiRev regelt seine Drehzahl selbst. Wind kann den Luftstrom deshalb stark verringern, ohne dass die Drehzahl sinkt; die Überwachung erkennt das nicht. Sie meldet Wind nur, wenn er den Lüfter wirklich abbremst.
 
 > Die Schwellen sind aus Datenblatt und Simulation abgeleitet und noch nicht an einem blockierten Lüfter geprüft. Sie stehen in `components/ventilation_logic/fan_monitor.h`.
+
+---
+
+## 🔔 Sensorausfall & Feuchte-Warnung
+
+*Seit 1.6.0, nur in Varianten mit Sensorplatine (SCD43 oder SGP41 + SHT45).* Beide Meldungen gelten je Gerät. Sie ändern nichts an der Lüftung.
+
+| Meldung | Bedingung | Ende |
+| :--- | :--- | :--- |
+| **CO2- bzw. VOC-Sensor ausgefallen** | seit 5 min kein gültiger Wert (im Betrieb etwa 7 min nach dem Ausfall) | sobald wieder ein Wert kommt |
+| **Temperatur- und Feuchtesensor ausgefallen** | wie oben, für den SHT45 der SGP41-Platine | sobald wieder ein Wert kommt |
+| **Hohe Luftfeuchtigkeit** | 2 Stunden lang ab der eingestellten Schwelle (ab Werk 70 %), unter 5 °C außen schon 5 Punkte früher | mehr als 3 Punkte unter der Schwelle |
+
+* **Push-Nachricht**: Das Gerät schickt sie selbst über `notify.notify`, mit seinem *Gerätenamen* und einem Tipp, und meldet sich noch einmal, wenn alles wieder in Ordnung ist. Die nötige Freigabe in Home Assistant ist dieselbe wie bei der [Lüfterüberwachung](#-lüfterüberwachung-axirev-126). Die Feuchte-Warnung kommt höchstens einmal in 24 Stunden.
+* **Tipp zur Feuchte**: Ist die Außenluft trockener, rät die Nachricht zur Smart-Automatik oder, wenn sie schon läuft, zu einer höheren Max. Stufe. Ist sie feuchter, rät sie zum Entfeuchter. Ohne `sensor.outdoor_humidity` oder Außentemperatur nennt sie nur den Messwert.
+* **Einstellung**: `number.feuchte_warnung_ab` („Feuchte-Warnung ab“), 60–85 %, je Gerät, auch im Web-Dashboard unter *Smart-Automatik*.
+* **Home Assistant**: `binary_sensor.hohe_luftfeuchtigkeit`, `binary_sensor.co2_sensor_storung` bzw. `binary_sensor.voc_sensor_storung` und `binary_sensor.temperatur_feuchtesensor_storung`.
+* **Web-Dashboard**: Hinweis ganz oben und Eintrag im *Ereignisprotokoll*, auch ohne Home Assistant.
+* **Master-LED**: Ein Sensorausfall blinkt [1x](de_control-panel-operation.md#-diagnose-blinkcodes-master-led). Hohe Feuchte blinkt nicht, sie ist kein Defekt.
+* **Warum 2 Stunden?** Duschen und Kochen sollen keine Nachricht auslösen.
+* **Grenzen**: Die Schwelle ist ein Kompromiss. Bei Kälte kann an schlecht gedämmten Wandstellen schon bei niedrigerer Raumfeuchte Schimmel entstehen.
 
 ---
 

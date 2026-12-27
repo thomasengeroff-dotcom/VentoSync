@@ -66,9 +66,9 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🔔 Erweiterte Alarm- & Filterüberwachung
 
-> 🔶 **Teilweise umgesetzt:** der Filteralarm (> 365 Betriebstage oder > 3 Jahre, [Push-Nachricht über HA](de_filter-change-alarm-ha-setup.md)), die Übertemperatur-Meldung und Blinkcodes der Master-LED für Peer-Ausfall, WLAN-Ausfall, Übertemperatur und Fenstersperre. Einen Sensorausfall zeigen seit 1.1.9 der Automatik-Status und die Störungssensoren `binary_sensor.co2_sensor_storung` / `binary_sensor.voc_sensor_storung` in HA; eine fertige Push-Nachricht oder ein Blinkcode dafür fehlt noch. Den Frostschutz melden seit 1.3.0 der Automatik-Status und `event.luftung_ereignis` (`frostschutz`). Eine Meldung zu hoher Luftfeuchtigkeit ist noch offen.
+> 🔶 **Größtenteils umgesetzt:** Filter, Übertemperatur, [Lüfter, Sensorausfall und hohe Luftfeuchtigkeit](de_comfort-and-safety-features.md#-sensorausfall--feuchte-warnung) melden sich per Push-Nachricht, Störungen am Gerät zusätzlich per [Blinkcode](de_control-panel-operation.md#-diagnose-blinkcodes-master-led).
 
-* **Multi-Kanal-Benachrichtigung**: Optische Blinkcodes auf der Master-LED kombiniert mit Home Assistant Push-Nachrichten bei kritischen Zuständen (z. B. extreme Luftfeuchtigkeit >75% rH, Frostgefahr, Sensorausfall oder filterbetriebsstundenbasierte Reinigungserinnerungen).
+* **Erinnerung an die Filterreinigung**: Zwischenerinnerung nach Betriebsstunden, zusätzlich zum Filterwechsel-Alarm.
 
 ---
 

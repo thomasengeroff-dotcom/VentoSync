@@ -1,0 +1,94 @@
+# ==========================================================================
+# VentoSync HRV – ESPHome Configuration for SCD41 SENSOR
+# https://github.com/thomasengeroff-dotcom/VentoSync
+#
+# Copyright (c) 2026 Thomas Engeroff
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
+#
+# File:        climate_alarms.yaml
+# Description: Push message of a failed air sensor and the humidity warning.
+#              Included by the sensor board packages (sensor_SCD41.yaml,
+#              sensor_SGP41_SHT45.yaml), so variants without a board have none.
+#              Logic: humidity_alarm.h, glue: climate.h / auto_mode.h.
+# Author:      Thomas Engeroff
+# Created:     2026-12-27
+# Modified:    2026-12-27
+# ==========================================================================
+
+globals:
+  # Humidity warning threshold (HA number below, per device).
+  - id: humidity_alarm_threshold_val
+    type: int
+    initial_value: "${default_humidity_alarm}"
+    restore_value: true
+
+number:
+  - platform: template
+    name: "Feuchte-Warnung ab"
+    id: humidity_alarm_threshold
+    icon: "mdi:water-alert"
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 60
+    max_value: 85
+    step: 1
+    mode: slider
+    lambda: "return id(humidity_alarm_threshold_val);"
+    set_action:
+      - lambda: |-
+          id(humidity_alarm_threshold_val) = static_cast<int>(ventosync::humidity_alarm::clamp_threshold(x));
+          id(humidity_alarm_threshold).publish_state(id(humidity_alarm_threshold_val));
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          id(humidity_alarm).publish_state(update_humidity_alarm(id(humidity_alarm_threshold_val)));
+
+binary_sensor:
+  - platform: template
+    name: "Hohe Luftfeuchtigkeit"
+    id: humidity_alarm
+    icon: "mdi:water-alert"
+    device_class: problem
+    on_press:
+      then:
+        - if:
+            condition:
+              lambda: "return climate_alarm_state::humidity.take_start_message(millis());"
+            then:
+              - homeassistant.service:
+                  service: notify.notify
+                  data:
+                    title: "Hohe Luftfeuchtigkeit"
+                    message: !lambda |-
+                      return id(device_name).state + ": " + humidity_alarm_text();
+    on_release:
+      then:
+        - if:
+            condition:
+              lambda: "return climate_alarm_state::humidity.take_end_message();"
+            then:
+              - homeassistant.service:
+                  service: notify.notify
+                  data:
+                    title: "Luftfeuchtigkeit wieder in Ordnung"
+                    message: !lambda |-
+                      return id(device_name).state + ": Die Luftfeuchtigkeit ist wieder gesunken.";
+
+wrg_dashboard:
+  air_sensor_fault_id: air_sensor_fault
+  humidity_alarm_id: humidity_alarm
+  humidity_alarm_threshold_id: humidity_alarm_threshold

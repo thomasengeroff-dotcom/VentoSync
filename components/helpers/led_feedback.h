@@ -21,7 +21,7 @@
 // Description: Visual system status feedback via physical LEDs.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-10-16
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -86,13 +86,44 @@ namespace led_guard {
 
 } // namespace led_guard
 
+/// Brightness of the "Window Lock" and "Error Device" effects (ui_lights.yaml).
+/// Repeated here so that starting an effect does not flash brighter.
+constexpr float WINDOW_LED_BRIGHTNESS = 0.03f;
+constexpr float DEVICE_LED_BRIGHTNESS = 0.10f;
+/// A failed sensor or fan blinks by itself for this long (it may be a bedroom).
+constexpr uint32_t DEVICE_ERROR_BLINK_MS = 60u * 60u * 1000u;
+
+/// Sensor or fan of this device failed.
+inline bool is_device_hardware_failed() {
+  return auto_status_state::failed_sensor != nullptr || climate_alarm_state::climate_sensor_failed ||
+         fan_monitor_detector.fault() != ventosync::fan_monitor::Fault::NONE;
+}
+
+/// @return true while the failure is shown on the Master LED.
+inline bool is_device_error_shown(uint32_t now) {
+  auto &since = led_state::device_error_since_ms;
+  auto &hour_over = led_state::device_error_hour_over;
+  if (!is_device_hardware_failed()) {
+    since = now;
+    hour_over = false;
+    return false;
+  }
+  if (now - since >= DEVICE_ERROR_BLINK_MS) hour_over = true;  // latched (millis() wrap)
+  return !hour_over || (ui_active != nullptr && ui_active->value());
+}
+
 /**
  * @brief   Checks for system error conditions and signals them via the Master LED.
  *
  * @details Implements a priority ladder for visual alerts:
- *          1. Peer Sync Error (2 Pulses) - Highest priority.
- *          2. WiFi/API Disconnected (3 Pulses).
- *          3. Thermal Warning (4 Pulses).
+ *          1. Thermal Warning (4 Pulses) - Highest priority.
+ *          2. Own hardware: air sensor or fan failed (1 Pulse), for one hour,
+ *             then only while the panel is awake after a key press.
+ *          3. Peer Sync Error (2 Pulses).
+ *          4. WiFi/API Disconnected (3 Pulses).
+ *          5. Window open (slow and very dim, for 30 s).
+ *
+ *          The blink effects (ui_lights.yaml) set their own brightness.
  *
  *          To prevent "ghost" alerts during brief network drops (roaming),
  *          a 30s hysteresis is applied before the WiFi error is triggered.
@@ -142,35 +173,40 @@ inline void check_master_led_error() {
 
   bool thermal_warning = (thermal_warning_active != nullptr) && thermal_warning_active->value();
 
+  const bool device_error = is_device_error_shown(now);
+
   std::string target_effect = "None";
   float target_brightness = 0.0f;
   float max_b = (max_led_brightness != nullptr) ? max_led_brightness->value() : 1.0f;
 
-  if (peer_sync_error) {
+  if (thermal_warning) {
+    target_effect = "Warning Safety";
+    target_brightness = 0.3f;
+  } else if (device_error) {
+    target_effect = "Error Device";
+    target_brightness = DEVICE_LED_BRIGHTNESS;
+  } else if (peer_sync_error) {
     target_effect = "Error Peer";
-    target_brightness = max_b;      // blink with user configured brightness of LED
+    target_brightness = 0.3f * max_b;
   } else if (wifi_error_triggered) {
     target_effect = "Error WiFi";
-    target_brightness = max_b;      // blink with user configured brightness of LED
-  } else if (thermal_warning) {
-    target_effect = "Warning Safety";
-    target_brightness = 1.0f;       // blink with full brightness of LED
+    target_brightness = 0.3f * max_b;
   } else if (ventilation_ctrl != nullptr && ventilation_ctrl->is_window_guard_pausing()) {
     // K2: Pulse the LED starting after 5s and until 35s to avoid disturbance at night.
     uint32_t lock_age = now - ventilation_ctrl->get_window_lock_activation_ms();
     if (lock_age >= 5000 && lock_age < 35000) {
         target_effect = "Window Lock";
-        target_brightness = max_b;  // blink with user configured brightness of LED
+        target_brightness = WINDOW_LED_BRIGHTNESS;
     }
   }
 
-  if (target_effect != led_state::last_master_effect || std::abs(target_brightness - led_state::last_master_brightness) > 0.1f) {
+  if (target_effect != led_state::last_master_effect || std::abs(target_brightness - led_state::last_master_brightness) > 0.03f) {
     auto call = status_led_master->make_call();
     
     if (target_brightness > 0) {
       call.set_state(true);
       call.set_effect(target_effect);
-      call.set_brightness(0.3f * target_brightness);
+      call.set_brightness(target_brightness);
     } else if (is_master()) {
       // Master Device: LED always solid ON (dimmed) when no error is active
       call.set_state(true);

@@ -67,6 +67,7 @@ substitutions:
   default_vacation_level: "1"            # 1-10, vacation preset fan level
   default_summer_cooling_threshold: "22" # °C (18-30), indoor threshold of the summer bypass
   default_auto_override_duration: "60"   # min (30-300), level override of the Level button
+  default_humidity_alarm: "70"           # % (60-85), humidity warning, per device (humidity_alarm.h)
   default_co2_boost_start: "1200"        # ppm (1000-2000), CO2 intensive ventilation: start value
   default_co2_boost_target: "800"        # ppm (600-950), CO2 intensive ventilation: target value
   default_co2_boost_duration: "60"       # min (30-120), CO2 intensive ventilation: maximum duration

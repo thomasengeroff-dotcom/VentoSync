@@ -370,7 +370,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
 `ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
-`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`, `ventosync::fan_monitor`.
+`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`, `ventosync::fan_monitor`, `ventosync::humidity_alarm`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -437,6 +437,9 @@ Complex YAML lambda logic is extracted into focused header files:
   - `fan_monitor.h` (`ventosync::fan_monitor`, 1.6.0): `Detector` for a blocked / broken / too slow fan, only for `has_tacho()` types. Fed every
     second by `update_fan_monitor()` (`automation_helpers.h`) with `fan_output_speed` and the raw pulse counter; entities `fan_fault` /
     `fan_status` and the push message (`notify.notify`) in `hardware_fan.yaml`. Report only: it never stops or drives the fan, and it is not sent to peers.
+  - `humidity_alarm.h` (`ventosync::humidity_alarm`, 1.6.0): humidity warning `Detector` (2 h, 5 points earlier in the cold, one message per
+    24 h) and the message text. Entities and all climate push messages live in the sensor board packages (`climate_alarms.yaml`, included by
+    `sensor_SCD41.yaml` / `sensor_SGP41_SHT45.yaml`), glue in `climate.h` / `auto_mode.h`. Per device, message only.
   - `defaults.h` (`ventosync::defaults`): factory defaults of the Smart-Automatik settings (see *Factory defaults*).
   - `fan_profile.h` (`ventosync::fan`): fan types — `FanType` (0 = VentoMaxx original, 1 = ebm-papst AxiRev 126 = option
     index of the per-device HA select `config_fan_type` "Lüftertyp", global `fan_type_val`, NVS, **not** room-wide), the AxiRev
@@ -517,6 +520,8 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
 - **`"Smart-Automatik"`** must match exactly in the YAML select/preset options and all C++ code
   (`globals.h`, `network_sync.h`, `user_input.h`, `dashboard.html`). A mismatch silently breaks mode
   switching (CHANGELOG 0.8.169).
+- **Strobe effects ignore the brightness of the call:** every step of an ESPHome `strobe` sets its own `brightness` (default 100 %). Set it in
+  `ui_lights.yaml` (until 1.6.0 the window blinking ran at full brightness) and keep `WINDOW_LED_BRIGHTNESS` / `DEVICE_LED_BRIGHTNESS` equal.
 - **PID output without sensor is `0.0`, not NaN.** The ESPHome PID writes 0 when its input is NaN, and
   `co2_pid_result` starts at `0.0`. To detect "no local sensor", check the sensor value
   (`effective_co2->state`), not the PID output.

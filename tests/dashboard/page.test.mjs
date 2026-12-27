@@ -176,6 +176,16 @@ test('fan monitoring: chip and maintenance card', async () => {
   assert.match(await page.locator('#val_fan_status').getAttribute('class'), /text-accent/);
 });
 
+test('failed sensor and humidity warning: chips and setting', async () => {
+  await open({air_sensor_fault: false, climate_sensor_fault: false, humidity_alarm: false, humidity_alarm_threshold: 70});
+  assert.doesNotMatch(await text('status_chips'), /ausgefallen|Hohe Luft/);
+  assert.equal(await page.locator('#humidity_alarm_threshold').inputValue(), '70');
+  device.update({air_sensor_fault: true, climate_sensor_fault: true, humidity_alarm: true});
+  await eventually(async () => (await text('status_chips')).includes('Hohe Luftfeuchtigkeit'), true);
+  const chips = await text('status_chips');
+  for (const part of ['CO2-Sensor ausgefallen', 'Temperatur-/Feuchtesensor ausgefallen']) assert.ok(chips.includes(part), part);
+});
+
 test('cards of the other devices; names cannot inject HTML', async () => {
   const [peer] = fixture('state').peers;
   await open({device_name: '<img src=x onerror="window.HACKED=1">', peers: [peer,
@@ -534,24 +544,25 @@ test('key figures', async () => {
 const EVENTS = [{t: 0, k: 'boot', v: 0}, {t: 5, k: 'peer', v: 2}, {t: 100, k: 'peer', v: -3}, {t: 200, k: 'reason', v: 'feuchte', l: 4, m: 64},
                 {t: 300, k: 'reason', v: 'neu<b>', l: 3}, {t: 86500, k: 'window', v: 1}, {t: 86600, k: 'window', v: 0}, {t: 86700, k: 'vacation', v: 1},
                 {t: 86800, k: 'vacation', v: 0}, {t: 86900, k: 'filter', v: 1}, {t: 87000, k: 'filter', v: 0}, {t: 87100, k: 'wifi', v: 0},
-                {t: 87200, k: 'wifi', v: 1}, {t: 87210, k: 'fan', v: 1}, {t: 87220, k: 'fan', v: 0}, {t: 87300, k: 'mode', v: 1}, {t: 260000, k: 'reason', v: 'co2', l: 5, m: 1150}];
+                {t: 87200, k: 'wifi', v: 1}, {t: 87210, k: 'fan', v: 1}, {t: 87220, k: 'fan', v: 0}, {t: 87230, k: 'sensor', v: 1}, {t: 87240, k: 'sensor', v: -2}, {t: 87250, k: 'humid', v: 1}, {t: 87260, k: 'humid', v: 0}, {t: 87300, k: 'mode', v: 1}, {t: 260000, k: 'reason', v: 'co2', l: 5, m: 1150}];
 
 test('event log: newest first, grouped by day, refreshed on new events', async () => {
-  device.log = {now_s: 260060, total: 17, events: EVENTS};
-  await open({log_total: 17});
+  device.log = {now_s: 260060, total: 21, events: EVENTS};
+  await open({log_total: 21});
   await eventually(async () => /CO2 erhöht/.test(await text('log_list')), true);
   let rows = await page.locator('#log_list li:has(time)').allInnerTexts();
   assert.equal(rows.length, 8);
   assert.match(rows[0], /CO2 erhöht 1150 ppm, Stufe 5/);
   assert.match(rows[1], /Modus Wärmerückgewinnung/);
-  assert.equal(await text('log_more'), 'Alle 17 anzeigen');
+  assert.equal(await text('log_more'), 'Alle 21 anzeigen');
   await page.locator('#log_more').click();
   rows = await page.locator('#log_list li:has(time)').allInnerTexts();
-  assert.equal(rows.length, 17);
+  assert.equal(rows.length, 21);
   const all = rows.join('|');
   for (const part of ['Gerät gestartet Einschalten', '<b>Bad</b> & "Süd" verbunden', 'Gerät 3 nicht mehr erreichbar', 'Feuchte erhöht 64 %, Stufe 4', 'neu<b> Stufe 3',
                       'Fenster geöffnet', 'Fenster geschlossen', 'Urlaubsmodus gestartet', 'Urlaubsmodus beendet', 'Filterwechsel fällig',
-                      'Filterwechsel bestätigt', 'WLAN getrennt', 'WLAN wieder verbunden', 'Lüfter-Störung', 'Lüfter läuft wieder']) assert.ok(all.includes(part), part);
+                      'Filterwechsel bestätigt', 'WLAN getrennt', 'WLAN wieder verbunden', 'Lüfter-Störung', 'Lüfter läuft wieder', 'CO2-Sensor ausgefallen',
+                      'Temperatur-/Feuchtesensor liefert wieder Werte', 'Hohe Luftfeuchtigkeit', 'Luftfeuchtigkeit wieder in Ordnung']) assert.ok(all.includes(part), part);
   assert.ok(await page.locator('#log_list li:not(:has(time))').count() >= 3);  // day headings
   await page.locator('#log_more').click();
   assert.equal(await page.locator('#log_list li:has(time)').count(), 8);
@@ -560,8 +571,8 @@ test('event log: newest first, grouped by day, refreshed on new events', async (
   device.update({room_co2: 1});
   await eventually(() => text('val_room_co2'), '1');
   assert.equal(asked(), before);  // only when something happened
-  device.log = {now_s: 260100, total: 18, events: [...EVENTS, {t: 260100 - 86400, k: 'mode', v: 9}]};
-  device.update({log_total: 18});
+  device.log = {now_s: 260100, total: 22, events: [...EVENTS, {t: 260100 - 86400, k: 'mode', v: 9}]};
+  device.update({log_total: 22});
   await eventually(async () => /Modus 9/.test(await text('log_list')), true);
   assert.match(await text('log_list'), /Gestern/);
 });

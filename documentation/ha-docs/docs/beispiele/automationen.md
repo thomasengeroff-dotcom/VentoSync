@@ -348,7 +348,7 @@ Meldet, wenn der CO2-Wert 15 Minuten über 1400 ppm bleibt — etwa weil die Kli
 
 ### Sensorausfall
 
-Seit 1.1.9. Bei den `sgp41`-Varianten heißt die Entität `binary_sensor.…_voc_sensor_storung`.
+Seit 1.6.0 meldet das Gerät einen Sensorausfall schon selbst über `notify.notify`. Diese Automation brauchst du nur für ein bestimmtes Telefon oder ältere Firmware. Bei den `sgp41`-Varianten heißt die Entität `binary_sensor.…_voc_sensor_storung`.
 
 ```yaml
 - alias: "VentoSync: CO2-Sensor ausgefallen"

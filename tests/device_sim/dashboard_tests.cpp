@@ -720,6 +720,98 @@ SIM_TEST(web_fan_fault_with_a_tacho) {
   }
 }
 
+SIM_TEST(web_failed_sensor_is_reported) {
+  Room r(2);
+  Node &n = r.master();
+  auto set = [&](Node &d, auto change) { change(d.sensors); d->set_sensors(d.sensors); };
+  auto last_events = [&] {
+    const Json l(get(n, "/log").body);
+    std::string all;
+    for (const auto &i : l.keys("events")) all += l.at("events." + i + ".k") + " " + l.at("events." + i + ".v") + ", ";
+    return all;
+  };
+  auto has = [](const std::string &text, const char *part) { return text.find(part) != std::string::npos; };
+  n->select_mode(MODES[AUTO]);
+  set(n, [](Sensors &s) { s.co2 = 700; s.humidity = 50; s.room_temp = 21; s.nox_index = 1; });
+  r.run(10 * MINUTE);
+  CHECK(state(r, n).at("air_sensor_fault") == "false");
+  CHECK(state(r, n).at("climate_sensor_fault") == "false");
+  CHECK(n.state().pushes.empty());
+  set(n, [](Sensors &s) { s.board_error = true; });
+  r.run(9 * MINUTE);
+  CHECK(state(r, n).at("air_sensor_fault") == "true");
+  CHECK(state(r, n).at("climate_sensor_fault") == "true");
+  CHECK_MSG(has(last_events(), "sensor 1") && has(last_events(), "sensor 2"), last_events());
+  CHECK_EQ(n.state().pushes.size(), 2u);
+  CHECK_MSG(has(n.state().pushes[0], "CO2-Sensor ausgefallen") && has(n.state().pushes[0], "nur auf Mindeststufe"), n.state().pushes[0]);
+  CHECK_MSG(has(n.state().pushes[1], "Temperatur- und Feuchtesensor ausgefallen"), n.state().pushes[1]);
+  set(n, [](Sensors &s) { s.board_error = false; });
+  r.run(MINUTE);
+  CHECK(state(r, n).at("air_sensor_fault") == "false");
+  CHECK_EQ(n.state().pushes.size(), 4u);
+  CHECK_MSG(has(last_events(), "sensor -1"), last_events());
+  // Another device of the room still measures; in the manual modes nothing about the automatic
+  set(r.slave(), [](Sensors &s) { s.co2 = 800; });
+  r.run(5 * MINUTE);
+  set(n, [](Sensors &s) { s.board_error = true; });
+  r.run(9 * MINUTE);
+  CHECK_MSG(has(n.state().pushes.at(4), "eines anderen Geräts"), n.state().pushes.at(4));
+  CHECK(r.slave().state().pushes.empty());
+  // A room without a sensor board never reports a failure
+  CHECK(state(r, r.slave()).at("climate_sensor_fault") != "true");
+}
+
+SIM_TEST(web_humidity_warning) {
+  Room r(1);
+  Node &n = r.master();
+  auto climate = [&](float rh, float t_out, float rh_out) {
+    n.sensors.humidity = rh;
+    n.sensors.room_temp = 21;
+    n.sensors.ntc_in = 21;
+    n.sensors.ntc_out = t_out;
+    n.sensors.outdoor_humidity = rh_out;
+    n->set_sensors(n.sensors);
+  };
+  auto on = [&] { return state(r, n).at("humidity_alarm") == "true"; };
+  auto pushes = [&] { return n.state().pushes; };
+  n->select_mode(MODES[WRG]);
+  climate(80, 12, 70);
+  r.run(HOUR);  // shower
+  climate(55, 12, 70);
+  r.run(HOUR);
+  climate(74, 12, 70);
+  r.run(110 * MINUTE);
+  CHECK(!on() && pushes().empty());
+  r.run(15 * MINUTE);
+  CHECK(on());
+  CHECK_EQ(pushes().size(), 1u);
+  CHECK_MSG(pushes()[0].find("über 70 % (jetzt 74 %)") != std::string::npos, pushes()[0]);
+  CHECK_MSG(pushes()[0].find("Tipp: Smart-Automatik einschalten") != std::string::npos, pushes()[0]);
+  CHECK(Json(get(n, "/log").body).at("events." + std::to_string(Json(get(n, "/log").body).keys("events").size() - 1) + ".k") == "humid");
+  climate(68, 12, 70);
+  r.run(10 * MINUTE);
+  CHECK(on());
+  climate(66, 12, 70);
+  r.run(MINUTE);
+  CHECK(!on());
+  CHECK_EQ(pushes().size(), 2u);  // all-clear
+  // The same day again: shown, but no second message
+  climate(75, 12, 70);
+  r.run(130 * MINUTE);
+  CHECK(on());
+  climate(50, 12, 70);
+  r.run(MINUTE);
+  CHECK(!on());
+  CHECK_EQ(pushes().size(), 2u);
+  // Frost: from 65 %, and the setting is moved in the dashboard
+  climate(66, 0, 80);
+  r.run(130 * MINUTE);
+  CHECK(on());
+  n->set_number("humidity_alarm_threshold", 80);
+  r.run(MINUTE);
+  CHECK(!on());
+}
+
 SIM_TEST(web_state_counts_down_to_the_change_of_direction) {
   Room r(1);
   Node &n = r.master();

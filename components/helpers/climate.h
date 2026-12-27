@@ -119,6 +119,19 @@ inline bool update_air_sensor_fault(float value, const char *name) {
   return fault;
 }
 
+/**
+ * @brief   Tracks a failure of the SHT45 on the SGP41 board (temperature / humidity).
+ * @param[in] humidity  Room humidity of this device (NaN = none).
+ * @return  true while the sensor counts as failed (5 min without a value).
+ */
+inline bool update_climate_sensor_fault(float humidity) {
+  bool &failed = climate_alarm_state::climate_sensor_failed;
+  const bool fault = climate_alarm_state::climate_sensor.update(!std::isnan(humidity), millis());
+  if (fault != failed) ESP_LOGW("climate", "Temperature / humidity sensor %s", fault ? "failed" : "delivers values again");
+  failed = fault;
+  return fault;
+}
+
 // =====================================================================
 // NTC Stabilization Constants
 // =====================================================================

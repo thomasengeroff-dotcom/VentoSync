@@ -170,6 +170,9 @@ void WrgDashboard::setup() {
   this->reason_sensor_ = find_entity(this->text_sensors_, "auto_reason");
   this->filter_alarm_ = find_entity(this->binary_sensors_, "filter_change_alarm");
   this->fan_fault_ = find_entity(this->binary_sensors_, "fan_fault");
+  this->air_sensor_fault_ = find_entity(this->binary_sensors_, "air_sensor_fault");
+  this->climate_sensor_fault_ = find_entity(this->binary_sensors_, "climate_sensor_fault");
+  this->humidity_alarm_ = find_entity(this->binary_sensors_, "humidity_alarm");
 
   // mDNS names: with name_add_mac_suffix every device is "<name>-<MAC[3..5]>",
   // so a peer's host follows from the MAC of its ESP-NOW packets.
@@ -298,8 +301,12 @@ void WrgDashboard::watch_events_(uint32_t now) {
   if (this->reason_sensor_ != nullptr && this->reason_sensor_->has_state()) {
     in.reason = ventosync::events::reason_from_key(this->reason_sensor_->state);
   }
-  if (this->filter_alarm_ != nullptr && this->filter_alarm_->has_state()) in.filter = this->filter_alarm_->state ? 1 : 0;
-  if (this->fan_fault_ != nullptr && this->fan_fault_->has_state()) in.fan = this->fan_fault_->state ? 1 : 0;
+  const auto flag = [](const binary_sensor::BinarySensor *b) { return b != nullptr && b->has_state() ? (b->state ? 1 : 0) : -1; };
+  in.filter = flag(this->filter_alarm_);
+  in.fan = flag(this->fan_fault_);
+  in.air_sensor = flag(this->air_sensor_fault_);
+  in.climate_sensor = flag(this->climate_sensor_fault_);
+  in.humid = flag(this->humidity_alarm_);
   if (const auto *c = this->ventilation_ctrl_) {
     in.window = c->is_window_guard_active() ? 1 : 0;
     in.vacation = c->is_vacation_active() ? 1 : 0;

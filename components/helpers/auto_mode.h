@@ -1257,3 +1257,48 @@ inline void window_on_ha_state(bool open) {
   }
   auto_mode::refresh_local_room_flags(now);
 }
+
+/// Text of the push message of a failed CO2 / VOC sensor, without the device name.
+inline std::string air_sensor_fault_text() {
+  std::string text = "Seit mindestens 5 Minuten keine Werte.";
+  if (ventilation_ctrl != nullptr && auto_mode_active != nullptr && auto_mode_active->value()) {
+    const float peers = ventosync::room::room_max_co2(NAN, ventilation_ctrl->peers, millis(), auto_mode::fusion_max_age_ms());
+    text += std::isnan(peers) ? " Die Automatik lüftet ohne CO2-Wert nur auf Mindeststufe."
+                              : " Die Automatik nutzt den CO2-Wert eines anderen Geräts im Raum.";
+  }
+  return text + " Tipp: Gerät einmal neu starten.";
+}
+
+/// Same for the temperature / humidity sensor of the SGP41 board.
+inline std::string climate_sensor_fault_text() {
+  return "Seit mindestens 5 Minuten keine Werte. Das Gerät misst keine Luftfeuchtigkeit, die Feuchte-Warnung pausiert. "
+         "Tipp: Gerät einmal neu starten.";
+}
+
+/**
+ * @brief   Humidity warning of this device, every 10 s in every mode.
+ * @param[in] threshold  Setting "Feuchte-Warnung ab" in %.
+ * @return  true while the warning is on.
+ */
+inline bool update_humidity_alarm(int threshold) {
+  auto &alarm = climate_alarm_state::humidity;
+  const float rh = scd41_humidity != nullptr ? scd41_humidity->state : NAN;
+  const bool before = alarm.active();
+  const bool active = alarm.update(rh, frost_state::guard.t_out(), static_cast<float>(threshold), millis());
+  if (active != before) {
+    ESP_LOGW("climate", "Humidity warning %s: %.0f %% (threshold %.0f %%)", active ? "on" : "off", rh, alarm.limit());
+  }
+  return active;
+}
+
+/// Text of the push message of the humidity warning, without the device name.
+inline std::string humidity_alarm_text() {
+  using namespace ventosync::humidity_alarm;
+  const float rh = scd41_humidity != nullptr ? scd41_humidity->state : NAN;
+  const float t_in = scd41_temperature != nullptr ? scd41_temperature->state : NAN;
+  const float rh_out = outdoor_humidity != nullptr ? outdoor_humidity->state : NAN;
+  const Outdoor outdoor = compare_outdoor(calculate_absolute_humidity(rh, t_in),
+                                          calculate_absolute_humidity(rh_out, frost_state::guard.t_out()));
+  return message(rh, climate_alarm_state::humidity.limit(), outdoor,
+                 auto_mode_active != nullptr && auto_mode_active->value());
+}
