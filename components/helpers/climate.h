@@ -21,7 +21,7 @@
 // Description: Helper functions for climate monitoring and NTC filtering.
 // Author:      Thomas Engeroff
 // Created:     2025-03-29
-// Modified:    2026-12-25
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -158,88 +158,6 @@ inline uint32_t calc_ntc_wait_ms(uint32_t cycle_ms) {
         NTC_MIN_WAIT_MS,
         cycle_ms > 5000 ? cycle_ms - 5000 : cycle_ms / 2
     );
-}
-
-
-// =====================================================================
-// Heat Recovery Efficiency Calculation
-// =====================================================================
-
-/**
- * @brief   Calculates the heat recovery efficiency fraction (0.0 – 100.0).
- *
- * @details Only samples data during stable "Zuluft" (intake) phases in
- *          WRG mode. This is necessary because the NTC sensors require
- *          time to stabilize as the ceramic heat exchanger reaches its
- *          thermal equilibrium after a direction flip.
- *
- * @param[in] t_raum        Indoor room temperature (from SCD41).
- * @param[in] t_zuluft_live Fresh air temperature after the exchanger (NTC).
- * @param[in] t_aussen      Outside ambient air temperature (NTC).
- * @param[in] current_eff   The last calculated efficiency (held during flips).
- * @return    Efficiency percentage [0.0, 100.0] or current_eff if not measurable.
- */
-inline float calculate_heat_recovery_efficiency(float t_raum, float t_zuluft_live,
-                                                float t_aussen,
-                                                float current_eff) {
-  if (ventilation_ctrl == nullptr)
-    return NAN;
-
-  const uint32_t now = millis();
-  const auto mode = ventilation_ctrl->state_machine.current_mode;
-  const auto hw = ventilation_ctrl->state_machine.get_target_state(now);
-
-  const bool is_wrg = (mode == esphome::MODE_ECO_RECOVERY);
-  const bool is_intake = hw.direction_in;
-
-  // Abort if any sensor is disconnected or invalid
-  if (std::isnan(t_zuluft_live) || std::isnan(t_aussen) || std::isnan(t_raum)) {
-    return current_eff;
-  }
-
-  // Boot-Guard: No measurement in the first 60s to let sensors stabilize
-  static bool boot_complete = false;
-  if (!boot_complete) {
-    if (now < 60000) return current_eff;
-    boot_complete = true;
-  }
-
-  const uint32_t time_since_flip = now - last_direction_change_time;
-  const bool had_real_flip = (last_direction_change_time > 0);
-
-  // Dynamic wait time (shared formula via calc_ntc_wait_ms)
-  const uint32_t cycle_ms = ventilation_ctrl->state_machine.cycle_duration_ms;
-  const uint32_t wait_ms = calc_ntc_wait_ms(cycle_ms);
-
-  const bool is_stable = had_real_flip && (time_since_flip > wait_ms);
-
-  // Only measure during intake phase, AFTER thermal stabilization
-  if (is_wrg && is_intake && is_stable) {
-    float eff = VentilationLogic::calculate_heat_recovery_efficiency(
-        t_raum, t_zuluft_live, t_aussen);
-
-    if (std::isnan(eff) || std::isinf(eff)) {
-        return current_eff;
-    }
-
-    // Plausible physical range: 0% to 110% (>100% possible with enthalpy effects)
-    if (eff < 0.0f || eff > 110.0f) {
-        ESP_LOGW("climate",
-            "WRG efficiency out of plausible range: %.1f%% "
-            "(T_raum=%.1f, T_zuluft_live=%.1f, T_aussen=%.1f)",
-            eff, t_raum, t_zuluft_live, t_aussen);
-        return current_eff;
-    }
-
-    // Soft-clamp for display purposes
-    eff = std::clamp(eff, 0.0f, 100.0f);
-
-    ESP_LOGD("climate", "WRG Efficiency update: %.1f%% (Room:%.1f Zuluft_Live:%.1f Out:%.1f)",
-             eff, t_raum, t_zuluft_live, t_aussen);
-    return eff;
-  }
-
-  return current_eff;
 }
 
 

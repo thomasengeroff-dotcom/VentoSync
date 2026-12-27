@@ -21,7 +21,7 @@
 // Description: Core ventilation math and logic utilities.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 #pragma once
 
@@ -45,18 +45,6 @@
 /// tests.
 class VentilationLogic {
 public:
-  /**
-   * @brief   Calculates heat-recovery efficiency (WRG) as a percentage.
-   * @details Formula: (T_supply − T_outside) / (T_indoor − T_outside) × 100.
-   *          Returns 0 if ΔT < 2 °C (avoids division by zero and noise).
-   * @param[in] t_raum    Indoor room temperature.
-   * @param[in] t_zuluft  Supply air temperature (after the exchanger).
-   * @param[in] t_aussen  Outside ambient air temperature.
-   * @return  Efficiency in percent (0.0 to 100.0).
-   */
-  static float calculate_heat_recovery_efficiency(float t_raum, float t_zuluft,
-                                                  float t_aussen);
-
   /**
    * @brief   Checks if the manual fan slider is in the "Off" position.
    * @param[in] value  Slider intensity (1 to 10).

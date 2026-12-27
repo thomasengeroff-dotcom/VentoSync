@@ -81,6 +81,25 @@ $$
 \eta_{WRG} = \frac{\int (\text{T}_{Zuluft} - \text{T}_{Außen}) dt}{\int (\text{T}_{Raum} - \text{T}_{Außen}) dt}
 $$
 
+**So wird gemessen (seit 1.5.1):**
+
+- **Zulufttemperatur:** Innen-NTC, ungefiltert alle 5 s ab dem Beginn der Zuluft-Phase. Bis 1.5.0 war dieser Wert bis zu 30 s
+  alt. Am Phasenanfang zählte deshalb noch die warme Raumluft der Abluft-Phase mit und der Wirkungsgrad war zu hoch.
+- **Außen- und Raumtemperatur:** die gefilterten NTC-Werte, also mit der Wartezeit von 40 % der Phase nach dem Richtungswechsel.
+- **Trägheit des Fühlers:** Der NTC folgt der Luft verzögert und zeigt die abkühlende Zuluft zu warm an. Das Gerät rechnet das
+  heraus: $\int T_{Luft}\,dt = \int T_{NTC}\,dt + \tau \cdot (T_{NTC,Ende} - T_{NTC,Anfang})$. Die Zeitkonstante $\tau$ misst es
+  in jeder Abluft-Phase selbst, weil dort gleichmäßig warme Raumluft am Fühler vorbeiströmt (Startwert 12,5 s, erlaubt 3–30 s).
+  Eine Wartezeit für die Zuluft gibt es bewusst nicht: Am Phasenanfang ist sie tatsächlich am wärmsten.
+- **Nur vollständige Zuluft-Phasen** im WRG-Betrieb zählen, mit mindestens 2 K Unterschied zwischen innen und außen.
+- **Anzeige:** `WRG Effizienz` ist der Mittelwert der letzten 5 Zuluft-Phasen (gut 10 Minuten, auch auf der Geräte-Webseite),
+  `WRG Effizienz (Zyklus)` der Wert der letzten Phase. Außerhalb des WRG-Betriebs sind beide *unbekannt*.
+
+Beispiel aus einer Messung (V-WRG, Stufe 1, 10 °C außen): 1.5.0 zeigte 95–97 % pro Zyklus und zeitweise 100 %, dieselben
+Messwerte ergeben mit der neuen Rechnung rund 90 %.
+
+**Grenze der Messung:** Erwärmen Gehäuse und Keramik den Innen-NTC zusätzlich, ist der Wert weiterhin zu hoch. Das lässt sich nur mit
+einem Vergleichsthermometer im Luftstrom prüfen. Der Wert taugt gut zum Vergleichen, er ersetzt keine Prüfstandsmessung.
+
 **Warum das mathematisch überlegen ist:**
 Würde man die Effizienz als simplen Durchschnitt der momentanen Effizienzwerte berechnen, würde der Wert bei sehr kleinen Temperaturunterschieden ($\Delta T$) extrem ungenau und numerisch instabil werden (explodierende Werte) – etwa in der Übergangszeit. Durch die Integration der Temperaturdifferenzen über die Zeit bleibt die Berechnung physikalisch korrekt, stabil und liefert ein echtes Abbild der während des Zyklus zurückgewonnenen Wärmeenergie.
 
@@ -100,7 +119,7 @@ z. B. im Winter:
 |---|---|---|---|
 | 2,0 °C | 18,4 °C | 21,0 °C | ≈ 86 % |
 
-Der Mittelwert umfasst die ganze Phase — zu Beginn ist die Keramik noch warm, gegen Ende wird die Zuluft kühler — und
+Der Mittelwert ist seit 1.5.1 um die Trägheit des Fühlers korrigiert und umfasst die ganze Phase — zu Beginn ist die Keramik noch warm, gegen Ende wird die Zuluft kühler — und
 passt damit zum energiebasierten Wirkungsgrad ($\eta \approx (T_{Zuluft} - T_{Außen}) / (T_{Raum} - T_{Außen})$).
 Er wird nur im WRG-Betrieb (auch Smart-Automatik) veröffentlicht; in *Durchlüften*, *Stoßlüftung* und *Aus* gibt es keine
 Rückgewinnung, der Sensor ist dann *unbekannt*. Eine Phase, die länger als ein Halbzyklus ist (z. B. Rest eines

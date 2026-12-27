@@ -151,7 +151,6 @@ esphome:
     - components/helpers/system_boot_helpers.h
     - components/helpers/network_sync.h
     - components/helpers/climate.h
-    - components/helpers/hrv_efficiency.h
     - components/helpers/auto_mode.h
     - components/helpers/system_lifecycle.h
     - components/helpers/led_feedback.h

@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-27
+
+### Fixed
+
+- **Heat recovery efficiency was too high.** The device showed 95 to 100 %; the same readings (level 1, 10 °C outdoors) give about
+  90 % with the corrected calculation. `Temp. Zuluft (nach WRG)` and `WRG Energie (Zyklus)` were slightly too high for the same
+  reasons.
+  - The supply air temperature was up to 30 s old, so the warm room air of the exhaust phase was still counted at the start of
+    every supply phase. It is now read every 5 s.
+  - The indoor NTC follows the air with a lag of about 12 s and read the cooling supply air too warm. The device now measures this lag
+    in every exhaust phase and removes the error.
+
+### Changed
+
+- **`WRG Effizienz` (device page and Home Assistant) is the mean of the last 5 supply phases** instead of the running value of the
+  current phase, which started at 100 % every time. It appears after the first complete supply phase and is *unknown* outside heat
+  recovery, as is `WRG Effizienz (Zyklus)`.
+- Only complete supply phases in heat recovery count. Until now, phases of `Durchlüften` and `Stoßlüftung` could also end up in
+  `WRG Effizienz (Zyklus)` and `WRG Energie (Zyklus)`.
+
+The ESP-NOW protocol is unchanged by this release. Checked with recorded readings of one device, unit tests and simulated devices, not
+yet on a real device. The efficiency can still read too high if the housing warms the indoor NTC; this needs a reference measurement.
+
 ## [1.5.0] - 2026-12-27
 
 ### Added

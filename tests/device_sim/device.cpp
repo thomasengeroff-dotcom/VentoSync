@@ -119,7 +119,7 @@ ENTITY(esphome::sensor::Sensor, scd41_humidity);
 ENTITY(esphome::sensor::Sensor, fan_rpm);
 ENTITY(esphome::sensor::Sensor, temperature);
 ENTITY(esphome::sensor::Sensor, sgp41_nox_index);
-ENTITY(esphome::sensor::Sensor, temp_abluft_raw);
+ENTITY(esphome::sensor::Sensor, ntc_innen_live);
 ENTITY(esphome::ntc::NTC, temp_zuluft);
 ENTITY(esphome::ntc::NTC, temp_abluft);
 ENTITY(esphome::homeassistant::HomeassistantSensor, outdoor_humidity);
@@ -191,7 +191,6 @@ ENTITY(esphome::VentilationController, ventilation_ctrl);
 #include "system_boot_helpers.h"
 #include "network_sync.h"
 #include "climate.h"
-#include "hrv_efficiency.h"
 #include "auto_mode.h"
 #include "system_lifecycle.h"
 #include "led_feedback.h"
@@ -523,7 +522,8 @@ class SimDevice final : public sim::Device {
     s.filter_changed = id(filter_last_change_ts);
     s.config_summary = build_config_summary();
     s.phase = get_phase_short();
-    s.live_efficiency = ventosync::hrv::get_calculator().get_live_efficiency();
+    s.mean_efficiency = mean_efficiency_;
+    s.ntc_lag_s = ventosync::hrv::get_calculator().ntc_lag_s();
     for (const auto &p : v->peers) {
       s.peer_ids.push_back(p.device_id);
       s.peer_names.emplace_back(p.name.data());
@@ -761,7 +761,7 @@ class SimDevice final : public sim::Device {
     dashboard_phase->publish_state(get_phase_short());
     room_key_custom->publish_state(espnow_auth_state::custom_room_key);
     room_key_mismatch->publish_state(is_foreign_room_key_heard());
-    heat_recovery_efficiency->publish_state(efficiency_);
+    heat_recovery_efficiency->publish_state(mean_efficiency_);
     temp_zuluft_wrg->publish_state(supply_temp_);
     filter_operating_days_sensor->publish_state(id(filter_operating_hours) / 24.0f);
     const int now = sntp_time->now().timestamp, changed = id(filter_last_change_ts);
@@ -828,7 +828,11 @@ class SimDevice final : public sim::Device {
     const bool both = !std::isnan(out) && !std::isnan(in);
     const float at_outdoor_ntc = hw.direction_in || !both ? out : in - RECOVERED * (in - out);
     const float at_indoor_ntc = !hw.direction_in || !both ? in : out + RECOVERED * (in - out);
-    temp_abluft_raw->publish_state(at_indoor_ntc);
+    // The live value lags behind the air like the real NTC (first order).
+    const float before = ntc_innen_live->state;
+    ntc_innen_live->publish_state(std::isnan(before) || std::isnan(at_indoor_ntc)
+                                      ? at_indoor_ntc
+                                      : before + (at_indoor_ntc - before) * (1.0f - std::exp(-5.0f / sensors_.ntc_lag_s)));
     filter_ntc(0, at_indoor_ntc, -25.0f, 55.0f, temp_abluft, temp_zuluft);
     filter_ntc(1, at_outdoor_ntc, -30.0f, 50.0f, temp_zuluft, temp_abluft);
   }
@@ -845,24 +849,22 @@ class SimDevice final : public sim::Device {
   /// 5 s interval of sensor_hrv_efficiency.yaml.
   void sample_efficiency() {
     const auto &sm = ventilation_ctrl->state_machine;
-    const bool is_supply = ventilation_ctrl->state_machine.get_target_state(millis()).direction_in;
-    auto &calc = ventosync::hrv::get_calculator();
-    if (last_was_supply_ && !is_supply) {
-      const float flow = ventosync::fan::volume_flow_m3h(ventilation_ctrl->current_fan_intensity, current_fan_type());
-      const auto result = calc.finalize_cycle(flow);
-      const bool wrg_phase = sm.current_mode == MODE_ECO_RECOVERY &&
-                             result.cycle_duration_s * 1000.0f <= static_cast<float>(sm.cycle_duration_ms + 10000);
-      supply_temp_ = wrg_phase ? result.avg_supply_temp : NAN;
-      if (result.valid) {
-        efficiency_ = result.efficiency_pct;
-        energy_wh_ = result.energy_recovered_wh;
-      }
-    } else if (!last_was_supply_ && is_supply) {
-      calc.reset();
-    }
-    last_was_supply_ = is_supply;
-    if (sm.current_mode != MODE_ECO_RECOVERY) supply_temp_ = NAN;
-    if (is_supply) calc.add_sample(temp_abluft_raw->state, temp_abluft->state, temp_zuluft->state, millis());
+    ventosync::hrv::Sample sample;
+    sample.now_ms = millis();
+    sample.supply = ventilation_ctrl->state_machine.get_target_state(sample.now_ms).direction_in;
+    sample.heat_recovery = sm.current_mode == MODE_ECO_RECOVERY;
+    sample.phase_ms = sm.cycle_duration_ms;
+    sample.t_indoor_ntc = ntc_innen_live->state;
+    sample.t_room = temp_abluft->state;
+    sample.t_outside = temp_zuluft->state;
+    sample.flow_m3h = ventosync::fan::volume_flow_m3h(ventilation_ctrl->current_fan_intensity, current_fan_type());
+    auto &calculator = ventosync::hrv::get_calculator();
+    if (!calculator.update(sample)) return;
+    const auto &values = calculator.values();
+    supply_temp_ = values.supply_temp;
+    efficiency_ = values.phase_pct;
+    energy_wh_ = values.energy_wh;
+    mean_efficiency_ = values.mean_pct;
   }
   void every(uint32_t period, std::function<void()> fn) { intervals_.push_back({period, millis(), std::move(fn)}); }
 
@@ -873,8 +875,7 @@ class SimDevice final : public sim::Device {
   uint32_t board_ok_ms_ = 0, co2_ok_ms_ = 0;
   bool had_co2_ = false;
   std::array<uint32_t, 2> ntc_ok_ms_{};
-  bool last_was_supply_ = false;
-  float efficiency_ = NAN, energy_wh_ = NAN, supply_temp_ = NAN;
+  float efficiency_ = NAN, energy_wh_ = NAN, supply_temp_ = NAN, mean_efficiency_ = NAN;
   uint32_t ui_timeout_start_ = 0;
   bool ui_timeout_running_ = false;
   bool controller_frozen_ = false;

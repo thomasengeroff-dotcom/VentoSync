@@ -9,7 +9,7 @@
 // Description: Tests of one unit: fan, temperature filter, heat recovery, LEDs, buttons, setup, health.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-27
 // ==========================================================================
 
 #include "room.h"
@@ -328,14 +328,29 @@ SIM_TEST(recovery_efficiency_and_energy_in_winter_and_summer) {
     sense(r.master(), [&](Sensors &s) { s.ntc_out = out; s.ntc_in = in; });
     r.master()->select_mode(MODES[WRG]);
     r.master()->set_number("fan_intensity_display", 10);
-    r.run(6 * MINUTE);
+    r.run(20 * MINUTE);  // the unit first learns the lag of its NTC
     const auto s = r.master().state();
     CHECK_MSG(close(s.efficiency, 80, 1), show(s.efficiency));
     CHECK_MSG(close(s.supply_temp, out + 0.8f * (in - out), 0.3f), show(s.supply_temp));
     const float wh = 1.2f * 43 / 3600 * 1005 * 0.8f * (in - out) * 50 / 3600;
     CHECK_MSG(close(s.energy_wh, wh, std::abs(wh) * 0.15f), show(s.energy_wh) + " / " + show(wh));
-    middle_of_phase(r, true);
-    CHECK(close(r.master().state().live_efficiency, 80, 1));
+    // The mean of the last phases does not depend on the point in the phase.
+    for (const bool supply : {true, false}) {
+      middle_of_phase(r, supply);
+      CHECK_MSG(close(r.master().state().mean_efficiency, 80, 1), show(r.master().state().mean_efficiency));
+    }
+  }
+}
+
+SIM_TEST(recovery_learns_the_lag_of_the_ntc) {
+  for (const float lag : {5.0f, 12.0f, 18.0f}) {
+    Room r(1);
+    sense(r.master(), [&](Sensors &s) { s.ntc_out = 0; s.ntc_in = 21; s.ntc_lag_s = lag; });
+    r.master()->select_mode(MODES[WRG]);
+    r.run(40 * MINUTE);
+    const auto s = r.master().state();
+    CHECK_MSG(close(s.ntc_lag_s, lag, 1), show(lag) + " / " + show(s.ntc_lag_s));
+    CHECK_MSG(close(s.mean_efficiency, 80, 1.5f), show(lag) + " / " + show(s.mean_efficiency));
   }
 }
 
@@ -348,7 +363,7 @@ SIM_TEST(recovery_is_not_calculated_without_a_temperature_difference) {
   sense(r.master(), [](Sensors &s) { s.ntc_in = 20.8f; });
   r.run(6 * MINUTE);
   middle_of_phase(r, true);
-  CHECK(std::isnan(r.master().state().live_efficiency));
+  CHECK(std::isnan(r.master().state().mean_efficiency));
 }
 
 SIM_TEST(recovery_supply_temperature_only_in_heat_recovery) {
@@ -357,10 +372,12 @@ SIM_TEST(recovery_supply_temperature_only_in_heat_recovery) {
   r.master()->select_mode(MODES[WRG]);
   r.run(6 * MINUTE);
   CHECK(!std::isnan(r.master().state().supply_temp));
+  CHECK(!std::isnan(r.master().state().mean_efficiency));
   for (const int mode : {VENT, STOSS, AUS}) {
     r.master()->select_mode(MODES[mode]);
     r.run(20 * MINUTE);
     CHECK_MSG(std::isnan(r.master().state().supply_temp), std::string(MODES[mode]));
+    CHECK_MSG(std::isnan(r.master().state().mean_efficiency), std::string(MODES[mode]));
   }
 }
 

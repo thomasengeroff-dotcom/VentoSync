@@ -47,8 +47,8 @@ Berechnet aus den NTC-Fühlern (nach DIN EN 13141-8). In `nosensor`-Varianten au
 
 | Entität | Entitäts-ID | Einheit | Beschreibung |
 | --- | --- | --- | --- |
-| WRG Effizienz | `sensor.…_wrg_effizienz` | % | Laufende Schätzung des Wärmebereitstellungsgrads (alle 10 s, nur während des Pendelbetriebs). |
-| WRG Effizienz (Zyklus) | `sensor.…_wrg_effizienz_zyklus` | % | Energiebasierter Wirkungsgrad des letzten abgeschlossenen Zu-/Abluft-Zyklus. |
+| WRG Effizienz | `sensor.…_wrg_effizienz` | % | Gemessener Wirkungsgrad, Mittelwert der letzten 5 Zuluft-Phasen (nur im WRG-Betrieb, sonst *unbekannt*). |
+| WRG Effizienz (Zyklus) | `sensor.…_wrg_effizienz_zyklus` | % | Energiebasierter Wirkungsgrad der letzten vollständigen Zuluft-Phase. |
 | WRG Energie (Zyklus) | `sensor.…_wrg_energie_zyklus` | Wh | Im letzten Zyklus zurückgewonnene Energie. |
 | Temp. Zuluft (nach WRG) | `sensor.…_temp_zuluft_nach_wrg` | °C | Temperatur der Luft, die nach dem Keramikspeicher in den Raum strömt: Mittelwert des Innen-NTC über die letzte Zuluft-Phase (am Ende jeder Zuluft-Phase, nur im WRG-Betrieb, sonst *unbekannt*). |
 | WRG Referenz-Messpunkt | `sensor.…_wrg_referenz_messpunkt` | Text | Quelle der Referenztemperaturen. |

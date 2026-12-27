@@ -95,7 +95,8 @@ struct Snapshot {
   float filter_hours = 0;
   int filter_changed = 0;           ///< Unix time of the last filter change
   std::string config_summary, phase;
-  float live_efficiency = NAN;
+  float mean_efficiency = NAN;      ///< Mean of the last heat recovery phases (WRG Effizienz)
+  float ntc_lag_s = NAN;            ///< Learned lag of the indoor NTC
   std::vector<int> peer_ids;
   std::vector<std::string> peer_names;
 };
@@ -106,6 +107,7 @@ struct Sensors {
   float co2 = NAN, humidity = NAN, room_temp = NAN;  ///< Sensor board at H2
   float outdoor_humidity = NAN;                      ///< From Home Assistant
   float ntc_out = NAN, ntc_in = NAN;                 ///< True outdoor / room air temperature at the unit
+  float ntc_lag_s = 8.0f;                            ///< Thermal lag of the indoor NTC
   float nox_index = NAN;
   bool presence = false;
   bool summer = false;                               ///< From Home Assistant (Sommerbetrieb)
