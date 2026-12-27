@@ -53,17 +53,18 @@ Schließe das Lüfterkabel an die dedizierte **FAN**-Buchse auf dem PCB an. Das 
 ### Adapter für den AxiRev 126 (3D-Druck)
 
 Der runde **ebm-papst AxiRev 126** (Ø 126 mm) passt nicht auf die Schraublöcher des Original-Lüfters (119 mm). Ein
-3D-gedruckter Adapter hält ihn an den vier Original-Schraublöchern auf der Schale des Keramikkerns: Grundteil (125 × 125 mm)
-und Klemmring klemmen den Lüfter um 0,2 mm, Flachwände und zwei Nasen in seinen seitlichen Kerben verhindern, dass er sich
-beim Richtungswechsel verdreht, und zwei Kabelschlitze passen zu seinen Kabelaustritten. Der Adapter sitzt zur
-Schwingungsentkopplung auf Schaumgummi. Die Original-Lüfterschrauben sind zu kurz — vier **M4 × 75 mm Zylinderschrauben
-mit Innensechskant** verwenden. Noch offen: ein professionelles 4-adriges Kabel mit Steckverbinder zur **FAN**-Buchse (der
+3D-gedruckter Adapter hält ihn an den vier Original-Schraublöchern auf der Schale des Keramikkerns. Er besteht aus einem
+Grundteil (125 × 125 mm) und einem Klemmring (126 × 126 mm), der den Lüfter über acht federnde Druckpunkte hält.
+Flachwände und zwei Nasen in den seitlichen Kerben verhindern, dass er sich beim Richtungswechsel verdreht. Der Lüfter passt
+in beiden Lagen, die Kabelschlitze sind dafür gespiegelt vorhanden. Der Adapter sitzt zur Schwingungsentkopplung auf
+Schaumgummi. Die Original-Lüfterschrauben sind zu kurz — vier **M4 × 75 mm Zylinderschrauben mit Innensechskant** und
+Unterlegscheiben verwenden. Noch offen: ein professionelles 4-adriges Kabel mit Steckverbinder zur **FAN**-Buchse (der
 Lüfter hat lose Einzellitzen), damit sich der Einschub mit dem Keramikkern zur Reinigung aus dem Wandgehäuse ziehen lässt.
 
-![AxiRev 126 im 3D-gedruckten Adapter](../../3D-Print/AxiRev126-Adapter/AxiRev126-Adapter-montiert.jpg)
-*AxiRev 126 im 3D-gedruckten Adapter auf dem Keramikkern (Prototyp-Druck).*
+![AxiRev 126, Klemmring und Grundteil auseinandergezogen](../../3D-Print/AxiRev126-Adapter/views/explosion.png)
+*Klemmring, AxiRev 126 und Grundteil auf der Schale des Keramikkerns (Adapter Version 6, CAD-Darstellung).*
 
-OpenSCAD-Quelle und STLs: [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/) — Maße, Lüfterdaten, Einbaulage
+STLs und STEP-Datei: [`3D-Print/AxiRev126-Adapter/`](../../3D-Print/AxiRev126-Adapter/) — Maße, Lüfterdaten, Einbaulage
 und Montage: [Adapter AxiRev 126](de_axirev126-adapter.md).
 
 ---

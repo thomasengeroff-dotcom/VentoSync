@@ -42,6 +42,21 @@ VentoSync replaces the control unit of VentoMaxx V-WRG heat recovery ventilation
 
 **You need:** one VentoSync board per ventilation unit, Wi-Fi for the setup, the dashboard and Home Assistant, and a **qualified electrician** for the installation (230 V). A sensor board, a radar sensor and Home Assistant are optional. The user interface (dashboard, Home Assistant entities) is in German for now.
 
+### Alternative fan: ebm-papst AxiRev 126
+
+The original fan can stay. If you want to replace it, you can install the **ebm-papst AxiRev 126**, which reports its speed through a tacho signal. It is round and does not fit the existing screw holes, so there is a 3D-printed adapter for it.
+
+<p align="center">
+  <img src="3D-Print/AxiRev126-Adapter/views/montiert.png" width="24%" alt="AxiRev 126 in the 3D-printed adapter on the shell of the ceramic core" />
+  <img src="3D-Print/AxiRev126-Adapter/views/explosion.png" width="40%" alt="Retainer with four screws, AxiRev 126 and base pulled apart" />
+  <img src="3D-Print/AxiRev126-Adapter/views/zusammenbau.png" width="34%" alt="CAD view of the assembled adapter" />
+</p>
+<p align="center">
+  <em>Version 6 of the adapter as a CAD rendering: assembled (left), exploded (middle) and as a CAD view (right).</em>
+</p>
+
+👉 Print files, dimensions and assembly: **[AxiRev 126 adapter](documentation/en/en_axirev126-adapter.md)**
+
 ## What can VentoSync do?
 
 - 🤖 **Ventilates on demand:** the smart automatic mode (`Smart-Automatik`) follows CO2 or VOC and humidity. The whole room follows the highest demand, including units without a sensor of their own.
