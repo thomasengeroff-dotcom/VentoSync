@@ -129,6 +129,15 @@ VentoSync läuft auch ganz ohne Sensoren. Für die Regelung nach Luftqualität b
 4. **Einrichten.** Im Browser `http://<geräte-ip>/` öffnen. Der Einrichtungs-Assistent führt durch Raum, Geräte-ID, Richtung und Automatik.
 5. **Optional: Home Assistant.** Das Gerät wird automatisch erkannt, einen Schlüssel musst du nicht eintippen.
 
+<p align="center">
+  <img src="documentation/screenshots/web-installer-page-de.png" alt="Web-Installer: Platine und Sensoren auswählen" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-4-wifi.png" alt="Installationsdialog: WLAN auswählen und Passwort eingeben" width="32%" />
+  <img src="documentation/screenshots/web-installer-dialog-5-connected.png" alt="Installationsdialog: Gerät ist mit dem WLAN verbunden" width="32%" />
+</p>
+<p align="center">
+  <em>Firmware im Browser installieren: Platine und Sensoren wählen, WLAN eintragen, mit „Visit Device“ das Dashboard öffnen. <a href="documentation/de/de_installation-and-setup.md#im-browser-installieren-empfohlen">Alle Schritte mit Bildern</a></em>
+</p>
+
 👉 Schritt für Schritt, mit Verdrahtung, Updates und Sicherheit: **[Installation & Einrichtung](documentation/de/de_installation-and-setup.md)**
 
 ## Häufige Fragen

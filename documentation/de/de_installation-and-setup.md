@@ -70,9 +70,53 @@ und Montage: [Adapter AxiRev 126](de_axirev126-adapter.md).
 
 ## ⚡ Erstmaliges Flashen & Inbetriebnahme
 
-**Der einfache Weg, im Browser und ohne Kompilieren:** Öffne den [VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/) in Chrome oder Edge am Computer, **schalte die Netzspannung ab**, verbinde die Platine per USB-C-Kabel, wähle Platine und Sensoren, *Verbinden und installieren*, und trage im selben Dialog dein WLAN ein. *Visit Device* öffnet das Web-Dashboard mit dem Einrichtungs-Assistenten. Bestehende Geräte brauchen diese Seite nicht (sie löscht deren Einstellungen).
+### Im Browser installieren (empfohlen)
 
-**Mit eigenem Build:**
+Der **[VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** spielt die fertige Firmware per USB auf, ohne Kompilieren und ohne Zusatzprogramm.
+
+> [!CAUTION]
+> **Netzspannung abschalten.** Die Platine darf nicht am 230-V-Netz hängen, während sie mit dem Computer verbunden ist. Der Strom aus dem USB-Anschluss reicht zum Installieren.
+
+**Du brauchst:** einen Computer mit Chrome oder Edge, ein USB-C-Kabel, das auch Daten überträgt, und dein WLAN-Passwort.
+
+**Läuft auf dem Gerät schon VentoSync?** Dann nimm das [Update](#-ota-updates--home-assistant-integration) über Home Assistant oder das Web-Dashboard. Der Web-Installer ist für die Erstinstallation gedacht, dabei gehen alle Einstellungen des Geräts verloren.
+
+1. Verbinde die Platine per USB-C mit dem Computer und öffne den [Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/).
+2. Wähle deine Platine und die angeschlossenen Sensoren und klicke auf *Verbinden und installieren*.
+
+<p align="center">
+  <img src="../screenshots/web-installer-page-de.png" alt="Web-Installer: Platine und Sensoren auswählen, dann installieren" width="55%" />
+</p>
+
+3. Wähle im Fenster des Browsers den Anschluss *USB JTAG/serial debug unit* und bestätige. Ab hier ist der Dialog englisch.
+4. Klicke auf *Install VentoSync*, setze bei der Erstinstallation den Haken bei *Erase device*, dann *Next* und *Install*. Das Aufspielen dauert etwa zwei Minuten. Lass die Seite dabei sichtbar und das Kabel eingesteckt.
+
+<p align="center">
+  <img src="../screenshots/web-installer-dialog-1-install.png" alt="Installationsdialog: Install VentoSync" width="32%" />
+  <img src="../screenshots/web-installer-dialog-2-erase.png" alt="Installationsdialog: Haken bei Erase device" width="32%" />
+  <img src="../screenshots/web-installer-dialog-3-progress.png" alt="Installationsdialog: Fortschritt beim Aufspielen" width="32%" />
+</p>
+
+5. Klicke nach *Installation complete!* auf *Next*, wähle dein WLAN, gib das Passwort ein und klicke auf *Connect*. Erscheint stattdessen das Menü, wähle dort *Connect to Wi-Fi*.
+6. *Visit Device* öffnet das Web-Dashboard. Dort führt dich der [Einrichtungs-Assistent](de_local-web-dashboard.md) durch Raum, Geräte-ID, Richtung und Automatik. *Add to Home Assistant* ist optional, Home Assistant findet das Gerät auch von selbst.
+
+<p align="center">
+  <img src="../screenshots/web-installer-dialog-4-wifi.png" alt="Installationsdialog: WLAN auswählen und Passwort eingeben" width="40%" />
+  <img src="../screenshots/web-installer-dialog-5-connected.png" alt="Installationsdialog: Gerät verbunden, Visit Device öffnet das Dashboard" width="40%" />
+</p>
+
+*Die Bilder zeigen die Bedienoberfläche mit Beispieldaten.*
+
+**Wenn etwas nicht klappt:**
+
+| Problem | Lösung |
+| :--- | :--- |
+| Es wird kein Anschluss angezeigt | Anderes USB-C-Kabel probieren, viele Kabel laden nur. Bei PCB v1.0 hilft auch: Taste **BOOT** auf dem XIAO-Modul gedrückt halten, Kabel einstecken, loslassen. |
+| „Dieser Browser kann nicht auf USB-Geräte zugreifen“ | Die Seite am Computer in Chrome oder Edge öffnen. |
+| Fehlermeldung, dass der Anschluss nicht bereit ist | Andere Programme schließen, die den Anschluss benutzen (z. B. ESPHome-Logs oder ein serielles Terminal), und neu verbinden. |
+| Das WLAN ließ sich im Dialog nicht eintragen | Das Gerät öffnet einen eigenen Hotspot „ventosync Hotspot“ (Passwort `ventosync`), siehe *Initiale Einrichtung (Captive Portal)* unten. |
+
+### Mit eigenem Build
 
 1. **Firmware vorbereiten**: Kompiliere die Firmware mit deinen eigenen WLAN-Zugangsdaten (via `secrets.yaml`, Vorlage `secrets_example.yaml`). Seit 0.10.43 braucht sie außerdem `espnow_key` — denselben Raum-Schlüssel auf allen Geräten eines Raums (siehe *ESP-NOW-Sicherheit* unten).
 2. **Initiales Flashen**: Flashe den ESP32-C6 initial per USB mit der VentoSync Firmware über das ESPHome Dashboard oder per ESPHome CLI-Befehl (Beispiel: Vollversion für PCB v1.0 — nimm die YAML-Datei, die zu deiner Platine und deinen Sensoren passt):
