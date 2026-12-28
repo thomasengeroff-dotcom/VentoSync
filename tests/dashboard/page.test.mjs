@@ -5,7 +5,7 @@
 // File:        page.test.mjs
 // Description: Tests of the web dashboard page (dashboard.html) in a real browser.
 // Created:     2026-12-26
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -184,6 +184,15 @@ test('failed sensor and humidity warning: chips and setting', async () => {
   await eventually(async () => (await text('status_chips')).includes('Hohe Luftfeuchtigkeit'), true);
   const chips = await text('status_chips');
   for (const part of ['CO2-Sensor ausgefallen', 'Temperatur-/Feuchtesensor ausgefallen']) assert.ok(chips.includes(part), part);
+});
+
+test('outdoor temperature: corrected value, measured value and setting', async () => {
+  await open({outdoor_temp: 5.1, outdoor_temp_source: 'Home Assistant', temp_zuluft: 9.6, temp_zuluft_wrg: 20.1, outdoor_sensor_share: 28});
+  assert.equal(await text('val_outdoor_temp'), '5.1');
+  assert.equal(await text('val_outdoor_temp_source'), 'Home Assistant');
+  assert.equal(await text('val_temp_zuluft'), '9.6');
+  assert.match(await text('val_wrg_gain'), /\+15\.0/);
+  assert.equal(await page.locator('#outdoor_sensor_share').inputValue(), '28');
 });
 
 test('cards of the other devices; names cannot inject HTML', async () => {
@@ -501,7 +510,7 @@ test('room view: air flows as the units report', async () => {
   assert.equal(await text('flow_swap_s'), '14 min');
   // Off, alone, no sensors
   delete device.state.swap_s;
-  device.update({luefter_modus: 'Aus', direction_display: 'Stillstand', peers: [], temp_zuluft: null, room_temperature: null, temp_abluft: null,
+  device.update({luefter_modus: 'Aus', direction_display: 'Stillstand', peers: [], outdoor_temp: null, temp_zuluft: null, room_temperature: null, temp_abluft: null,
                  outdoor_humidity: null, room_humidity: null, auto_room_rh: null, room_co2: null, auto_room_co2: null,
                  heat_recovery_efficiency: null, temp_zuluft_wrg: null});
   await eventually(async () => /Süd\s+Stillstand$/.test(await text('flow_lanes')), true);

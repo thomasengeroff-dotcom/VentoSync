@@ -49,7 +49,6 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 Offene Ergänzungen zum vorhandenen [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz):
 
 * **Wärmerückgewinnung bei strengem Frost**: Dort schützt wie beim Original der ständige Richtungswechsel. Ob bei sehr niedrigen Temperaturen längere Abluftphasen nötig sind, muss eine Messung bei echtem Frost zeigen.
-* **Geräte ohne NTC** (Varianten `nosensor`): Sie kennen die Außentemperatur nur, wenn Home Assistant sie liefert.
 
 ---
 

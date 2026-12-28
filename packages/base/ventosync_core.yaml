@@ -26,7 +26,7 @@
 #                ventosync_base_v2.yaml  → PCB v2.0 (ESP32-C6-MINI-1U-H4, native GPIO)
 # Author:      Thomas Engeroff
 # Created:     2026-01-27
-# Modified:    2026-12-27
+# Modified:    2026-12-28
 # ==========================================================================
 substitutions:
   device_name: ventosync
@@ -118,6 +118,7 @@ packages:
   fan_hardware: !include ../io/hardware_fan.yaml
   bmp390: !include ../sensors/sensor_BMP390.yaml
   ntc: !include ../sensors/sensor_NTC.yaml
+  outdoor_temp_pkg: !include ../sensors/sensor_outdoor_temp.yaml
   hrv_efficiency: !include ../sensors/sensor_hrv_efficiency.yaml
 
   # --- User Interface ---

@@ -63,13 +63,60 @@ To avoid incorrect intermediate values in Home Assistant and to accurately captu
 - **Median Fallback:** If the reference sensor is temporarily unavailable, the system uses the median of the last 3 values as a safe compromise.
 - **120s Failsafe Timeout:** A generous watchdog ensures the sensors stay "online" in Home Assistant while the Phase-Lock legitimately blocks values during the opposite phase. Without a direction change (e.g. *Durchlüften*) the NTC outside its own air stream turns *unknown* after about 2–3 minutes.
 
-*Note on redundancy:* `temp_zuluft` (Outdoor NTC) provides the actual outside temperature when the airflow is directed inward. `temp_abluft` (Indoor NTC) provides the room temperature when the airflow is directed outward and serves as redundancy for the more precise sensor board. Smart-Automatik takes the indoor temperature from the sensor board at H2 (SCD43 or SHT45), then from the indoor NTC; the BMP390 on the main board measures the board / power supply (10–15 K above the room) and is never used as room temperature.
+*Note on redundancy:* `temp_zuluft` (Outdoor NTC) measures the outdoor air when the airflow is directed inward, but reads too warm in heat recovery (see [Outdoor Temperature](#outdoor-temperature-since-170)). `temp_abluft` (Indoor NTC) provides the room temperature when the airflow is directed outward and serves as redundancy for the more precise sensor board. Smart-Automatik takes the indoor temperature from the sensor board at H2 (SCD43 or SHT45), then from the indoor NTC; the BMP390 on the main board measures the board / power supply (10–15 K above the room) and is never used as room temperature.
 
 Specifically, the following sensor is used:
 
 | Manufacturer | Part Number | Source | Accuracy | Data Sheet |
 | :--- | :--- | :--- | :--- | :--- |
 | **VARIOHM** | `ENTC-EI-10K9777-02` | [Reichelt Elektronik](https://www.reichelt.de/de/de/shop/produkt/thermistor_NTC_-40_bis_125_c-350474) | ± 0.2 °C | [PDF](../datasheets/ENTC_EI-10K9777-02E.pdf) |
+
+### Outdoor Temperature (since 1.7.0)
+
+In heat recovery the outdoor NTC reads **too warm**: every exhaust phase heats the ceramic, the housing and the air in front of the wall, and the
+70 s of supply air that follow are too short to cool them. The error is not a fixed value, it grows with the difference to the room temperature.
+Measured on a V-WRG over 41 days against the outdoor sensor of a heat pump:
+
+| Outdoors (heat pump) | Error of the NTC |
+| :--- | :--- |
+| around 0 °C | about +8 K |
+| around 6 °C | about +4.5 K |
+| around 12 °C | about +1 K |
+
+The frost protection (2 °C) could never have triggered in heat recovery: it was colder than 3 °C for about 250 hours, but the lowest hourly
+mean of the NTC was 4.9 °C. There is now a separate value **`Außentemperatur`**:
+
+1. **With a reference from Home Assistant** (`sensor.outdoor_temperature`): the device uses the reference. At the same time it learns how much of
+   the room heat is in its own reading and stores it as `Außenfühler Wärmeeinfluss`, averaged over about 24 hours of operation.
+2. **Without a reference** (Home Assistant gone for more than 15 min or not used): the device removes this share from the NTC reading:
+   $T_{outdoor} = (T_{NTC} - a \cdot T_{room}) / (1 - a)$. In the same data this reduced the typical error from a good 5 K to about 2 K.
+3. **By hand**: without Home Assistant, move `Außenfühler Wärmeeinfluss` in the device configuration until `Außentemperatur` matches a
+   thermometer, best on a cold day. 0 % (default) switches the correction off; 10–45 % were typical.
+
+Setting up the reference, e.g. with the outdoor sensor of the heating (`configuration.yaml` or *Settings → Helpers → Template*):
+
+```yaml
+template:
+  - sensor:
+      - name: "Outdoor Temperature"
+        unique_id: outdoor_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('sensor.heating_outdoor_temperature') }}"
+        availability: "{{ has_value('sensor.heating_outdoor_temperature') }}"
+```
+
+- **Plausibility check**: the NTC always lies between outdoor air and room. A reference warmer than the NTC (in winter) is therefore limited to the
+  NTC reading. This cuts peaks, e.g. when a heat pump defrosts next to its sensor.
+- **Durchlüften and Stoßlüftung**: without exhaust phases the unit cools down. The correction fades out with a time constant of about 10 min (an
+  estimate) and returns in heat recovery.
+- **Used by**: frost protection, summer cooling, dehumidification, humidity warning, device page and history. As before, the device shares the value
+  with the room.
+- **Efficiency**: it still uses the reading `Temp. Zuluft (Außen)`. The unit warms the indoor NTC as well; correcting only the outdoor side would
+  raise the calculated efficiency although nothing has improved.
+- `Außentemperatur Quelle` shows where the value comes from: `Home Assistant`, `Außenfühler, korrigiert` (corrected NTC), `Außenfühler` (NTC) or
+  `Kein Messwert` (none).
 
 ### Efficiency Calculation (Energy-Based)
 

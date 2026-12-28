@@ -21,7 +21,7 @@
 // Description: Web server component for the room ventilation dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 
 #include "wrg_dashboard.h"
@@ -163,7 +163,7 @@ void WrgDashboard::setup() {
   this->reset_reason_ = reset_reason_label();
 #endif
   this->efficiency_sensor_ = this->find_sensor_("heat_recovery_efficiency");
-  this->t_out_sensor_ = this->find_sensor_("temp_zuluft");
+  this->t_out_sensor_ = this->find_sensor_("outdoor_temp");
   this->t_in_sensor_ = this->find_sensor_("temp_abluft");
   this->t_supply_sensor_ = this->find_sensor_("temp_zuluft_wrg");
   this->mode_select_ = find_entity(this->selects_, "luefter_modus");

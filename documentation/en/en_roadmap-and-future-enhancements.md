@@ -49,7 +49,6 @@ This document outlines planned features, architectural concepts, and upcoming ha
 Open additions to the existing [Frost Protection](en_comfort-and-safety-features.md#️-frost-protection):
 
 * **Heat recovery in severe frost**: there the constant reversal protects the unit, as in the original. Whether very low temperatures need longer extract phases has to be measured in real frost.
-* **Units without NTCs** (`nosensor` variants): they would only know the outdoor temperature if Home Assistant provided it.
 
 ---
 

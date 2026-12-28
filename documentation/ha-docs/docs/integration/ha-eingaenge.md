@@ -8,6 +8,7 @@ Drei Werte **liest** die Firmware aus Home Assistant. Sie müssen in Home Assist
 | Entitäts-ID | Typ | Zweck | Ohne den Eingang |
 | --- | --- | --- | --- |
 | [`sensor.outdoor_humidity`](#sensoroutdoor_humidity) | Sensor (% rF) | Enthalpie-Schutz der Entfeuchtung, Schimmelschutz | keine Feuchte-Regelung und kein Schimmelschutz (CO2-Regelung läuft weiter) |
+| [`sensor.outdoor_temperature`](#sensoroutdoor_temperature) | Sensor (°C), seit 1.7.0 | Referenz für die Außentemperatur, u. a. für den Frostschutz | das Gerät nimmt seinen Außenfühler |
 | [`binary_sensor.sommerbetrieb`](#binary_sensorsommerbetrieb) | Binary Sensor | Freigabe des Sommer-Bypasses | kein Sommer-Bypass |
 | [`input_boolean.ventosync_vacation_mode`](#input_booleanventosync_vacation_mode) | Schalter-Helfer | Urlaubsmodus für alle Geräte | kein Urlaubsmodus |
 
@@ -17,7 +18,7 @@ Die Eingänge gelten für alle VentoSync-Geräte gemeinsam (eine Entität für d
 
 ## sensor.outdoor_humidity
 
-Relative Außenluftfeuchte in %. Mit der Außentemperatur der NTC-Fühler berechnet die Firmware daraus die absolute Außenfeuchte und entfeuchtet nur, wenn die Außenluft trockener ist als die Raumluft.
+Relative Außenluftfeuchte in %. Mit der Außentemperatur berechnet die Firmware daraus die absolute Außenfeuchte und entfeuchtet nur, wenn die Außenluft trockener ist als die Raumluft.
 
 **Aus einer Wetter-Integration** (z. B. Met.no):
 
@@ -50,6 +51,26 @@ template:
 :::note Entitäts-ID prüfen
 Der Name „Outdoor Humidity“ ergibt die ID `sensor.outdoor_humidity`. Heißt der Sensor anders, die ID unter *Einstellungen → Entitäten* anpassen — oder in der Firmware `entity_id:` in `packages/integration/homeassistant.yaml` ändern.
 :::
+
+---
+
+## sensor.outdoor_temperature
+
+Außentemperatur in °C, optional (seit 1.7.0). Der Außenfühler im Gerät liest in der Wärmerückgewinnung mehrere Grad zu warm. Mit dieser Referenz arbeitet das Gerät mit der richtigen Temperatur und gleicht seinen Fühler ab, für Zeiten ohne Home Assistant. Geeignet sind der Außenfühler der Heizung oder ein Wetterdienst (`state_attr('weather.forecast_home', 'temperature')`).
+
+```yaml
+template:
+  - sensor:
+      - name: "Outdoor Temperature"
+        unique_id: outdoor_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('sensor.heizung_aussentemperatur') }}"
+        availability: "{{ has_value('sensor.heizung_aussentemperatur') }}"
+```
+
+Hintergrund und Abgleich ohne Home Assistant: [Außentemperatur](https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_heat-recovery-and-efficiency.md#außentemperatur-seit-170).
 
 ---
 

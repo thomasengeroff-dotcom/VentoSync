@@ -21,7 +21,7 @@
 // Description: Global component pointers and constants.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 #pragma once
 
@@ -77,6 +77,7 @@
 #include "esphome/components/ventilation_logic/auto_level.h"
 #include "esphome/components/ventilation_logic/summer_bypass.h"
 #include "esphome/components/ventilation_logic/frost_guard.h"
+#include "esphome/components/ventilation_logic/outdoor_temp.h"
 #include "esphome/components/ventilation_logic/hrv_efficiency.h"
 
 // --- Constants ---------------------------------------------------------
@@ -337,6 +338,10 @@ extern esphome::ntc::NTC *const temp_zuluft; ///< Outside Air Temperature (NTC O
 extern esphome::ntc::NTC *const temp_abluft; ///< Inside Air Temperature (NTC Inside)
 extern esphome::homeassistant::HomeassistantSensor
     *const outdoor_humidity; ///< Outdoor Humidity (HA)
+extern esphome::homeassistant::HomeassistantSensor
+    *const outdoor_temp_reference; ///< Outdoor temperature reference (HA, optional)
+extern esphome::globals::RestoringGlobalsComponent<int>
+    *const outdoor_sensor_share_val; ///< Room heat in the outdoor NTC reading (%, per device, outdoor_temp.h).
 extern esphome::homeassistant::HomeassistantBinarySensor
     *const sommerbetrieb; ///< Summer mode gate (HA: season + outdoor temp > 18°C)
 extern esphome::homeassistant::HomeassistantBinarySensor
@@ -383,6 +388,11 @@ namespace window_state {
   /// Window state pushed by Home Assistant (API action `set_window_open`), runtime only.
   inline ventosync::room::HaPushedFlag pushed;
 }
+
+namespace outdoor_state {
+/// Outdoor temperature of this device (outdoor_temp.h), updated every 10 s.
+inline ventosync::outdoor::Estimator estimator;
+}  // namespace outdoor_state
 
 namespace frost_state {
   /// Frost protection of the one-way modes, runtime only (frost_helpers.h).

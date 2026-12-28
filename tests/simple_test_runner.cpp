@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -32,6 +32,7 @@
 #include "../components/ventilation_logic/co2_boost.h"
 #include "../components/ventilation_logic/auto_status.h"
 #include "../components/ventilation_logic/frost_guard.h"
+#include "../components/ventilation_logic/outdoor_temp.h"
 #include "../components/ventilation_logic/espnow_auth.h"
 #include "../components/ventilation_logic/room_key.h"
 #include "../components/ventilation_logic/auto_level.h"
@@ -3101,6 +3102,108 @@ bool test_room_settings() {
 // ============================================================
 // T-8l: Smart-Automatik level decision chain (auto_level.h decide())
 // ============================================================
+// [1.7.0] T-8r: Outdoor temperature (outdoor_temp.h)
+// ============================================================
+bool test_outdoor_temp() {
+  namespace od = ventosync::outdoor;
+  constexpr uint32_t STEP = 10000, MIN = 60000, HOUR = 60 * MIN;
+  const auto near = [](float a, float b, float tolerance = 0.15f) { return std::fabs(a - b) <= tolerance; };
+  // What the NTC shows in heat recovery with 35 % room heat in its reading
+  const auto ntc = [](float out, float room = 21.0f) { return out + 0.35f * (room - out); };
+  uint32_t now = 0xFFFFFFFFu - 30 * MIN;  // millis() wraps during the test
+  const auto run = [&](od::Estimator &e, uint32_t ms, od::Inputs in) {
+    for (uint32_t t = 0; t < ms; t += STEP) {
+      in.now_ms = now += STEP;
+      e.update(in);
+    }
+  };
+  const auto air = [](bool heat_recovery, float t_ntc, float room, float reference) {
+    od::Inputs in;
+    in.heat_recovery = heat_recovery;
+    in.one_way = !heat_recovery;
+    in.ntc = t_ntc;
+    in.room = room;
+    in.reference = reference;
+    return in;
+  };
+  const auto recovery = [&](float out, float reference) {
+    return air(true, ntc(out), 21.0f, reference);
+  };
+
+  // 1. Without setting and reference nothing changes
+  od::Estimator plain;
+  TEST_ASSERT(std::isnan(plain.value()) && plain.source() == od::Source::NONE);
+  run(plain, HOUR, recovery(5, NAN));
+  TEST_ASSERT(plain.value() == ntc(5) && plain.source() == od::Source::NTC && plain.share_pct() == 0);
+
+  // 2. Setting by hand: the correction grows with the difference to the room, also in summer
+  od::Estimator manual;
+  manual.set_share_pct(35);
+  for (const float out : {-12.0f, 0.0f, 5.0f, 14.0f, 30.0f}) {
+    run(manual, STEP, recovery(out, NAN));
+    TEST_ASSERT(near(manual.value(), out) && manual.source() == od::Source::NTC_CORRECTED);
+  }
+  // Without a room temperature there is nothing to correct with
+  od::Estimator no_room;
+  no_room.set_share_pct(35);
+  run(no_room, STEP, air(true, 9.0f, NAN, NAN));
+  TEST_ASSERT(no_room.value() == 9.0f && no_room.source() == od::Source::NTC);
+
+  // 3. One-way airflow: the unit cools down, the correction fades out and comes back
+  run(manual, STEP, air(false, ntc(-12), 21.0f, NAN));
+  TEST_ASSERT(near(manual.value(), -12, 0.6f));
+  run(manual, HOUR, air(false, -12.0f, 21.0f, NAN));
+  TEST_ASSERT(near(manual.value(), -12));
+  run(manual, STEP, air(false, NAN, 21.0f, NAN));  // blows out: cannot measure
+  TEST_ASSERT(std::isnan(manual.value()) && manual.source() == od::Source::NONE);
+  run(manual, HOUR, recovery(-12, NAN));
+  TEST_ASSERT(near(manual.value(), -12));
+
+  // 4. The reference is used at once and teaches the share; without it the corrected NTC takes over
+  od::Estimator learned;
+  run(learned, 2 * STEP, recovery(5, 5));
+  TEST_ASSERT(learned.value() == 5.0f && learned.source() == od::Source::REFERENCE && learned.share_pct() == 35);
+  run(learned, 14 * MIN, recovery(0, NAN));
+  TEST_ASSERT(learned.source() == od::Source::REFERENCE);  // bridges a restart of Home Assistant
+  run(learned, 2 * MIN, recovery(0, NAN));
+  TEST_ASSERT(near(learned.value(), 0, 0.3f) && learned.source() == od::Source::NTC_CORRECTED);
+  // A stored share changes slowly: 6 h with a sensor that now sees no room heat
+  od::Estimator stored;
+  stored.set_share_pct(35);
+  run(stored, 6 * HOUR, air(true, 5.0f, 21.0f, 5.0f));
+  TEST_ASSERT(stored.share_pct() > 25 && stored.share_pct() < 29);
+  stored.set_share_pct(stored.share_pct());  // the glue hands the own value back every time
+  run(stored, 72 * HOUR, air(true, 5.0f, 21.0f, 5.0f));
+  TEST_ASSERT(stored.share_pct() <= 2);
+  // Nothing is learned in one-way operation or with a small difference to the room
+  od::Estimator idle;
+  run(idle, HOUR, air(false, 9.0f, 21.0f, 5.0f));
+  run(idle, 10 * MIN, air(true, 9.0f, 21.0f, 5.0f));  // not settled yet
+  run(idle, 2 * HOUR, air(true, 20.0f, 21.0f, 17.0f));
+  TEST_ASSERT(idle.share_pct() == 0);
+
+  // 5. Plausibility: the NTC lies between outdoors and the room
+  od::Estimator peak;
+  run(peak, STEP, recovery(5, 14));  // heat pump defrosting next to its sensor
+  TEST_ASSERT(near(peak.value(), ntc(5) + od::NTC_TOLERANCE_K, 0.01f));
+  run(peak, STEP, recovery(5, -30));  // broken reference
+  TEST_ASSERT(peak.value() > -10.0f && peak.value() < 5.0f);
+  run(peak, STEP, recovery(5, 200));  // not a temperature: the last good one stays for 15 min
+  TEST_ASSERT(peak.value() < 5.0f);
+  // A device without NTC (or one that blows out) takes the reference as it is
+  od::Estimator bare;
+  run(bare, STEP, air(false, NAN, NAN, -8.0f));
+  TEST_ASSERT(bare.value() == -8.0f && bare.source() == od::Source::REFERENCE);
+
+  // 6. Limits and labels
+  bare.set_share_pct(90);
+  TEST_ASSERT(bare.share_pct() == od::SHARE_MAX_PCT);
+  TEST_ASSERT(std::string(od::source_label(od::Source::REFERENCE)) == "Home Assistant");
+  TEST_ASSERT(std::string(od::source_label(od::Source::NONE)) == "Kein Messwert");
+  return true;
+}
+
+// ============================================================
 // T-8n: Frost protection — stages, direction swap, short burst
 //       (frost_guard.h, VentilationStateMachine)
 // ============================================================
@@ -3725,6 +3828,7 @@ int main() {
     {"T-8n: Frost protection (stages, direction swap, short burst)", test_frost_protection},
     {"T-8o: CO2 intensive ventilation (start, ends, pause, status)", test_co2_boost},
     {"T-8q: Dashboard event log (debounce, values, ring buffer)", test_event_log},
+    {"T-8r: Outdoor temperature (reference, learned share, fallback)", test_outdoor_temp},
   };
   for (const auto &tc : hvac_cases) {
     if (tc.fn()) {

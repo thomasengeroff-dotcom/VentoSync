@@ -21,7 +21,7 @@
 # Description: External data points imported from Home Assistant.
 # Author:      Thomas Engeroff
 # Created:     2026-04-21
-# Modified:    2026-12-25
+# Modified:    2026-12-28
 # ==========================================================================
 
 sensor:
@@ -32,6 +32,16 @@ sensor:
     name: "Außenluftfeuchtigkeit"
     id: outdoor_humidity
     entity_id: sensor.outdoor_humidity
+    internal: true
+
+  # Optional outdoor temperature reference (°C), e.g. the outdoor sensor of a heat
+  # pump or a weather service. Replaces the outdoor NTC, which reads too warm in
+  # heat recovery, and calibrates it for times without Home Assistant
+  # (components/ventilation_logic/outdoor_temp.h).
+  - platform: homeassistant
+    name: "Außentemperatur Referenz"
+    id: outdoor_temp_reference
+    entity_id: sensor.outdoor_temperature
     internal: true
 
 binary_sensor:

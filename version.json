@@ -1,5 +1,5 @@
 {
-    "project_version": "1.6.0",
-    "project_date": "2026-12-27",
-    "project_description": "Fan monitoring for the AxiRev 126: reports a blocked, broken or too slow fan."
+    "project_version": "1.7.0",
+    "project_date": "2026-12-28",
+    "project_description": "Outdoor temperature: reference from Home Assistant and correction of the outdoor sensor."
 }

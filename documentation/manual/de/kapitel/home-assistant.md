@@ -42,6 +42,7 @@ Diese Entitäten liest VentoSync. Sie müssen genau so heißen und gelten für a
 | Entitäts-ID | Zweck, sonst nicht verfügbar |
 |---|---|
 | `sensor.outdoor_humidity` | Außenfeuchte in %, für die Regelung nach Feuchte |
+| `sensor.outdoor_temperature` | Außentemperatur in °C, ab 1.7.0. Ohne sie nimmt das Gerät seinen Außenfühler |
 | `binary_sensor.sommerbetrieb` | Freigabe der Sommerkühlung |
 | `input_boolean.ventosync_vacation_mode` | Urlaubsmodus |
 

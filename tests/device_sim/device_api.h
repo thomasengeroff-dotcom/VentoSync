@@ -9,7 +9,7 @@
 // Description: Interface between the test process and one simulated VentoSync device.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 #pragma once
 
@@ -96,6 +96,9 @@ struct Snapshot {
   int filter_changed = 0;           ///< Unix time of the last filter change
   std::string config_summary, phase;
   float mean_efficiency = NAN;      ///< Mean of the last heat recovery phases (WRG Effizienz)
+  float outdoor_temp = NAN;         ///< Außentemperatur (reference or corrected NTC)
+  std::string outdoor_source;
+  int outdoor_share = 0;            ///< Außenfühler Wärmeeinfluss in %
   float ntc_lag_s = NAN;            ///< Learned lag of the indoor NTC
   std::vector<int> peer_ids;
   std::vector<std::string> peer_names;
@@ -107,6 +110,8 @@ struct Snapshot {
 struct Sensors {
   float co2 = NAN, humidity = NAN, room_temp = NAN;  ///< Sensor board at H2
   float outdoor_humidity = NAN;                      ///< From Home Assistant
+  float outdoor_reference = NAN;                     ///< sensor.outdoor_temperature from Home Assistant
+  float ntc_out_room_share = 0.0f;                   ///< Room heat seen by the outdoor NTC in heat recovery (0..1)
   float ntc_out = NAN, ntc_in = NAN;                 ///< True outdoor / room air temperature at the unit
   float ntc_lag_s = 8.0f;                            ///< Thermal lag of the indoor NTC
   float nox_index = NAN;
