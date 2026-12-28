@@ -12,10 +12,11 @@
 [Does it fit?](#does-it-fit-my-ventilation) · [Features](#what-can-ventosync-do) · [Sensors](#which-sensor-for-which-room) · [Get started](#getting-started) · [FAQ](#frequently-asked-questions) · [All guides](#all-guides)
 
 <p align="center">
-  <a href="documentation/video/VentoSync-Erklaervideo.mp4"><img src="documentation/video/VentoSync-Erklaervideo.jpg" width="80%" alt="Play the explainer video: VentoSync in just over two minutes" /></a>
+  <a href="documentation/video/VentoSync-Erklaervideo.mp4"><img src="documentation/video/VentoSync-Erklaervideo.jpg" width="48%" alt="Play the explainer video: VentoSync in just over two minutes" /></a>
+  <a href="documentation/video/VentoSync-Erklaervideo-Erweitert.mp4"><img src="documentation/video/VentoSync-Erklaervideo-Erweitert.jpg" width="48%" alt="Play the extended explainer video: all main features and the sensor boards in just over four minutes" /></a>
 </p>
 <p align="center">
-  <em>▶️ <a href="documentation/video/VentoSync-Erklaervideo.mp4">Watch the explainer video</a>: VentoSync in just over two minutes (spoken in German).</em>
+  <em>▶️ <a href="documentation/video/VentoSync-Erklaervideo.mp4">Explainer video</a>: VentoSync in just over two minutes (left) · <a href="documentation/video/VentoSync-Erklaervideo-Erweitert.mp4">Extended explainer video</a>: all main features and the two sensor boards in just over four minutes (right). Both are spoken in German.</em>
 </p>
 
 <p align="center">
