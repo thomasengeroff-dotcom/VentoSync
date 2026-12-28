@@ -10,7 +10,7 @@
                edit this file directly, then run tailwind/build_css.sh.
   Author:      Thomas Engeroff
   Created:     2026-03-09
-  Modified:    2026-12-27
+  Modified:    2026-12-28
 -->
 <html lang="de" class="dark">
 <head>
@@ -156,7 +156,9 @@
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Board-Temperatur:</span> <span class="font-medium text-lg"><span id="val_temperature">--</span> °C</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Luftdruck:</span> <span class="font-medium text-lg"><span id="val_pressure">--</span> hPa</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Feuchtigkeit (Außen):</span> <span class="font-medium text-lg"><span id="val_outdoor_humidity">--</span> %</span></div>
-        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Temperatur Außenluft:</span> <span class="font-medium text-lg"><span id="val_temp_zuluft">--</span> °C</span></div>
+        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Außentemperatur:</span> <span class="font-medium text-lg whitespace-nowrap shrink-0"><span id="val_outdoor_temp">--</span> °C</span></div>
+        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Quelle Außentemperatur:</span> <span class="font-medium text-sm" id="val_outdoor_temp_source">--</span></div>
+        <div class="flex justify-between items-center"><span class="text-gray-400 text-sm" title="Unkorrigierter Messwert. Im WRG-Betrieb liest der Fühler zu warm, weil die Abluft das Gerät aufwärmt.">Messwert Außenfühler:</span> <span class="font-medium text-lg"><span id="val_temp_zuluft">--</span> °C</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm" title="Mittelwert der letzten Zuluft-Phase im WRG-Betrieb, um die Trägheit des Fühlers korrigiert; in Klammern die Erwärmung gegenüber der Außenluft">Temperatur Zuluft (nach WRG):</span> <span class="font-medium text-lg whitespace-nowrap shrink-0"><span id="val_temp_zuluft_wrg">--</span> °C<span id="val_wrg_gain" class="text-sm text-accent ml-1"></span></span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm">Temperatur Abluft (innen):</span> <span class="font-medium text-lg"><span id="val_temp_abluft">--</span> °C</span></div>
         <div class="flex justify-between items-center"><span class="text-gray-400 text-sm" title="Mittelwert der letzten 5 Zuluft-Phasen (gut 10 Minuten)">Effizienz WRG:</span> <span class="font-medium text-accent text-lg"><span id="val_heat_recovery_efficiency">--</span> %</span></div>
@@ -387,6 +389,7 @@
                    ['n', 'config_device_id', 'Geräte-ID', ''],
                    ['s', 'config_phase', 'Geräte-Phase', ''],
                    ['s', 'fan_type', 'Lüftertyp', ''],
+                   ['n', 'outdoor_sensor_share', 'Außenfühler Wärmeeinfluss (0 = keine Korrektur)', '%'],
                    ['t', 'ignore_window_guard', 'Fenstersperre ignorieren', '']],
     };
     // Device action buttons, shown when /meta lists the key: [key, label, confirmation]
@@ -492,7 +495,7 @@
       return {ts: Date.now(), co2: num(data.room_co2), t: num(data.room_temperature), rh: num(data.room_humidity),
               level: data.luefter_modus === 'Aus' ? 0 : num(data.fan_intensity_display),
               demand: num(data.pid_demand), eff: num(data.heat_recovery_efficiency),
-              t_out: num(data.temp_zuluft), t_in: num(data.temp_abluft), t_sup: num(data.temp_zuluft_wrg)};
+              t_out: num(data.outdoor_temp), t_in: num(data.temp_abluft), t_sup: num(data.temp_zuluft_wrg)};
     }
     // /history: fixed-point series, the newest bucket ended age_s ago
     function parseHistory(h) {
@@ -725,7 +728,7 @@
                    dir: off ? 0 : dir.includes('Zuluft') ? 1 : dir.includes('Abluft') ? -1 : 0};
       const units = [own, ...(data.peers || []).filter(p => p.fresh).map(p => ({id: p.device_id, name: deviceName(p.name),
         level: p.speed, dir: p.dir === 'in' ? 1 : p.dir === 'out' ? -1 : 0}))].sort((a, b) => a.id - b.id);
-      const tOut = num(data.temp_zuluft), rhOut = num(data.outdoor_humidity);
+      const tOut = num(data.outdoor_temp), rhOut = num(data.outdoor_humidity);
       const tIn = num(data.room_temperature) ?? num(data.temp_abluft), rhIn = num(data.room_humidity) ?? num(data.auto_room_rh);
       const eff = num(data.heat_recovery_efficiency);
       FLOW.tOut = tOut ?? COLD;
@@ -1008,7 +1011,7 @@
       const eff = num(data.heat_recovery_efficiency);
       show('m_eff', eff, 0);
       el('m_eff_bar').style.width = Math.min(100, Math.max(0, eff || 0)) + '%';
-      const tSup = num(data.temp_zuluft_wrg), tOut = num(data.temp_zuluft);
+      const tSup = num(data.temp_zuluft_wrg), tOut = num(data.outdoor_temp);
       show('m_sup', tSup, 1);
       el('m_sup_note').textContent = tOut === null || tSup === null ? '' : `draußen ${tOut.toFixed(1)}\u00a0°C`;
       const level = data.luefter_modus === 'Aus' ? 0 : num(data.fan_intensity_display), rpm = num(data.fan_rpm);
@@ -1451,7 +1454,7 @@
 
         // Update direct text elements
         const ids = ["device_id", "floor_id", "room_id", "phase",
-                     "temperature", "pressure", "outdoor_humidity", "temp_zuluft", "temp_abluft",
+                     "temperature", "pressure", "outdoor_humidity", "outdoor_temp", "outdoor_temp_source", "temp_zuluft", "temp_abluft",
                      "heat_recovery_efficiency", "fan_rpm", "filter_operating_days"];
 
         ids.forEach(id => {
@@ -1466,7 +1469,7 @@
         document.getElementById("val_direction_display").textContent = data.direction_display || "--";
 
         // Supply air after the exchanger: NaN (null) outside heat recovery, gain vs. outdoor air
-        const tSup = num(data.temp_zuluft_wrg), tOut = num(data.temp_zuluft);
+        const tSup = num(data.temp_zuluft_wrg), tOut = num(data.outdoor_temp);
         document.getElementById("val_temp_zuluft_wrg").textContent = tSup === null ? "--" : tSup.toFixed(1);
         const gain = tSup === null || tOut === null ? null : tSup - tOut;
         document.getElementById("val_wrg_gain").textContent =

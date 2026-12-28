@@ -19,7 +19,7 @@ Das **VentoSync Lokale Web-Dashboard** ist eine eigenständige, browserbasierte 
 * **Graphen & Verlauf** *(0.10.49)*: drei **Chart.js**-Diagramme, umschaltbar zwischen **Live** (letzte 10 Minuten, alle 2 s, nur im Browser), **6 h** und **24 h**:
   * *Luftqualität & Regelung*: CO2, Lüfterstufe (0 = Aus) und PID-Bedarf (lokaler Sensorbedarf, nur in der Smart-Automatik) — zeigt, wie die Regelung arbeitet (Hysterese, Stufensprünge).
   * *Raumklima*: Raumtemperatur, relative und **absolute Feuchte** (g/m³, Magnus-Formel wie beim Enthalpie-Schutz).
-  * *Wärmerückgewinnung*: Außenluft (NTC Zuluft), Zuluft nach WRG (Innen-NTC in der Zuluft-Phase, *0.10.51*), Abluft (NTC Abluft) und WRG-Wirkungsgrad. Die Wirkungsgrad-Achse zeigt 60–100 % und reicht nur bei niedrigeren Werten weiter nach unten (*0.11.2*).
+  * *Wärmerückgewinnung*: Außenluft (`Außentemperatur`, bis 1.6.0 der NTC Zuluft), Zuluft nach WRG (Innen-NTC in der Zuluft-Phase, *0.10.51*), Abluft (NTC Abluft) und WRG-Wirkungsgrad. Die Wirkungsgrad-Achse zeigt 60–100 % und reicht nur bei niedrigeren Werten weiter nach unten (*0.11.2*).
 
   Jede Kurve mit eigener Einheit hat eine eigene Achse, deren Titel und Beschriftung die Farbe der Kurve tragen (*0.11.2*); nur die drei Temperaturen der Wärmerückgewinnung teilen sich die neutrale °C-Achse.
 
@@ -37,7 +37,7 @@ Das **VentoSync Lokale Web-Dashboard** ist eine eigenständige, browserbasierte 
   * *NOx-Stoßlüftung*: raumweiter Schalter; die Schwelle nur bei den SGP41-Varianten.
   * *Urlaubsmodus*: Betriebsmodus und Stufe, beide raumweit (*0.10.52*).
   * *Netzwerk*: ESP-NOW-Sync-Intervall, ESP-NOW-Peerprüfung (Master-LED blinkt ohne Peers; je Gerät — bis 1.1.5 fälschlich als RAUMWEIT markiert).
-  * *Gerätekonfiguration* *(0.10.55)*, seit 0.10.58 standardmäßig zugeklappt (nur beim Einrichten oder Umziehen eines Geräts nötig — ein Klick auf die Überschrift öffnet sie): Gerätename (*0.10.60*), Stockwerk-ID, Raum-ID, Geräte-ID, Phase A/B, *Lüftertyp* (eingebauter Lüfter, *1.1.0*) und „Fenstersperre ignorieren“ (alle pro Gerät) sowie die Buttons **„ESP-NOW Discovery starten“** und **„Gerät neu starten“** (mit Rückfrage). Eine Änderung von Stockwerk oder Raum startet wie bei den HA-Entitäten eine neue Peer-Suche.
+  * *Gerätekonfiguration* *(0.10.55)*, seit 0.10.58 standardmäßig zugeklappt (nur beim Einrichten oder Umziehen eines Geräts nötig — ein Klick auf die Überschrift öffnet sie): Gerätename (*0.10.60*), Stockwerk-ID, Raum-ID, Geräte-ID, Phase A/B, *Lüftertyp* (eingebauter Lüfter, *1.1.0*), *Außenfühler Wärmeeinfluss* ([Außentemperatur](de_heat-recovery-and-efficiency.md#außentemperatur-seit-170), *1.7.0*) und „Fenstersperre ignorieren“ (alle pro Gerät) sowie die Buttons **„ESP-NOW Discovery starten“** und **„Gerät neu starten“** (mit Rückfrage). Eine Änderung von Stockwerk oder Raum startet wie bei den HA-Entitäten eine neue Peer-Suche.
 
   Zahlenfelder übernehmen ihre Grenzen vom Gerät (`/meta`); ein Wert außerhalb des HA-Slider-Bereichs wird nicht gesendet. Das Bedienelement wird kurz türkis (übernommen) oder rot (abgelehnt) umrandet.
 * **Firmware-Updates** *(1.2.0)*: Die Kachel *Gerät & System* zeigt, ob es ein neueres Release gibt (das Gerät sucht selbst, *Nach Updates suchen* sucht sofort), mit Link zu den Änderungen. *Update installieren* installiert es nach einer Rückfrage, auch ohne Home Assistant; ein bis zwei Minuten lang regelt das Gerät nicht, dann startet es neu, alle Einstellungen bleiben, und die Seite lädt sich mit der neuen Version selbst neu. Von allein wird nie etwas installiert.

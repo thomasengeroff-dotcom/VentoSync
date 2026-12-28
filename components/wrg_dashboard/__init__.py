@@ -53,6 +53,7 @@ SENSORS = {
     "temperature_id": "temperature",
     "pressure_id": "pressure",
     "outdoor_humidity_id": "outdoor_humidity",
+    "outdoor_temp_id": "outdoor_temp",
     "temp_zuluft_id": "temp_zuluft",
     "temp_abluft_id": "temp_abluft",
     "temp_zuluft_wrg_id": "temp_zuluft_wrg",
@@ -84,6 +85,7 @@ TEXT_SENSORS = {
     "phase_id": "phase",
     "direction_display_id": "direction_display",
     "fan_status_id": "fan_status",
+    "outdoor_temp_source_id": "outdoor_temp_source",
     "auto_status_id": "auto_status",
     "auto_reason_id": "auto_reason",
     "hvac_status_id": "hvac_status",
@@ -108,6 +110,8 @@ NUMBERS = {
     "vacation_intensity_id": "vacation_intensity",
     # Only set by packages/sensors/sensor_SGP41_SHT45.yaml
     "nox_boost_threshold_id": "nox_boost_threshold",
+    # Room heat in the outdoor NTC reading, per device (sensor_outdoor_temp.yaml)
+    "outdoor_sensor_share_id": "outdoor_sensor_share",
     # Only set by packages/sensors/climate_alarms.yaml
     "humidity_alarm_threshold_id": "humidity_alarm_threshold",
     # Device configuration (packages/base/device_config.yaml)

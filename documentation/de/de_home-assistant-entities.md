@@ -73,7 +73,7 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Typ:* Number (-5 … +5, `0` = aus), Konfiguration, raumweit
   * *Dokumentation:* Stufen, die in den **manuellen** Modi zur Grundstufe addiert werden, solange irgendwo im Raum Radar-Anwesenheit erkannt wird (LD2450 eines beliebigen Geräts, per ESP-NOW geteilt). Ohne Anwesenheit keine Anpassung, in der Smart-Automatik nie.
 
-**Eingänge aus Home Assistant** (müssen in HA existieren; die Firmware liest sie, legt sie aber nicht an): `sensor.outdoor_humidity` (relative Außenfeuchte für den Enthalpie-Schutz) und `binary_sensor.sommerbetrieb` (Sommerbetrieb-Schalter für den Sommer-Bypass; muss seit 1.1.10 beim Master des Raums ankommen).
+**Eingänge aus Home Assistant** (müssen in HA existieren; die Firmware liest sie, legt sie aber nicht an): `sensor.outdoor_humidity` (relative Außenfeuchte für den Enthalpie-Schutz), optional `sensor.outdoor_temperature` (Referenz für die [Außentemperatur](de_heat-recovery-and-efficiency.md#außentemperatur-seit-170), seit 1.7.0) und `binary_sensor.sommerbetrieb` (Sommerbetrieb-Schalter für den Sommer-Bypass; muss seit 1.1.10 beim Master des Raums ankommen).
 
 ### Klima-Koordination (Smart Climate Control)
 
@@ -146,6 +146,9 @@ Drei **raumweite** Einstellungen (Konfiguration, gespeichert) der Smart-Automati
 * **`number.feuchte_warnung_ab`** („Feuchte-Warnung ab“, YAML-ID `humidity_alarm_threshold`, seit 1.6.0) — Schwelle dafür, 60–85 %, Standard 70 % (Konfiguration, pro Gerät). Unter 5 °C außen gilt sie 5 Punkte niedriger.
 * **BMP390** (Präzisions-Luftdruck): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur` (Platinentemperatur neben dem Netzteil, deutlich über der Raumtemperatur — kein Raumsensor)
 * **NTC-Thermistoren** (Luft im Rohr): `sensor.temp_abluft_innen` („Temp. Abluft (Innen)“), `sensor.temp_zuluft_aussen` („Temp. Zuluft (Außen)“), dazu die Diagnosewerte `…_raw`
+* **`sensor.aussentemperatur`** („Außentemperatur“, YAML-ID `outdoor_temp`, seit 1.7.0) — Referenz aus Home Assistant oder der um die Raumwärme korrigierte Außen-NTC, siehe [Außentemperatur](de_heat-recovery-and-efficiency.md#außentemperatur-seit-170). `sensor.temp_zuluft_aussen` bleibt der unkorrigierte Messwert. In `nosensor`-Varianten ausgeblendet.
+* **`sensor.aussentemperatur_quelle`** („Außentemperatur Quelle“, YAML-ID `outdoor_temp_source`, seit 1.7.0, Diagnose) — `Home Assistant`, `Außenfühler, korrigiert`, `Außenfühler` oder `Kein Messwert`.
+* **`number.aussenfuhler_warmeeinfluss`** („Außenfühler Wärmeeinfluss“, YAML-ID `outdoor_sensor_share`, seit 1.7.0) — Anteil der Raumwärme im Messwert des Außen-NTC, 0–60 %, Standard 0 = keine Korrektur (Konfiguration, pro Gerät). Mit Referenz lernt das Gerät den Wert selbst.
 
 ## 4. Radar / Anwesenheit (HLK-LD2450)
 

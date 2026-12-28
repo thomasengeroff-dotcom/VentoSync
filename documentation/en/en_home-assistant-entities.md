@@ -73,7 +73,7 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
   * *Type:* Number (-5 … +5, `0` = off), config, room-wide
   * *Documentation:* Levels added to the base level in the **manual** modes while radar presence is detected anywhere in the room (any device's LD2450, shared via ESP-NOW). Not applied without presence and never in Smart-Automatik.
 
-**Inputs from Home Assistant** (must exist in HA; read by the firmware, not created by it): `sensor.outdoor_humidity` (outdoor relative humidity for the enthalpy guard) and `binary_sensor.sommerbetrieb` (summer mode switch for the summer bypass; since 1.1.10 it must reach the Master of the room).
+**Inputs from Home Assistant** (must exist in HA; read by the firmware, not created by it): `sensor.outdoor_humidity` (outdoor relative humidity for the enthalpy guard), optionally `sensor.outdoor_temperature` (reference for the [outdoor temperature](en_heat-recovery-and-efficiency.md#outdoor-temperature-since-170), since 1.7.0) and `binary_sensor.sommerbetrieb` (summer mode switch for the summer bypass; since 1.1.10 it must reach the Master of the room).
 
 ### Smart Climate Control (HVAC Coordination)
 
@@ -146,6 +146,9 @@ Three **room-wide** settings (config, persisted) of Smart-Automatik: if the CO2 
 * **`number.feuchte_warnung_ab`** ("Feuchte-Warnung ab", YAML ID `humidity_alarm_threshold`, since 1.6.0) — its threshold, 60–85 %, default 70 % (config, per device). Below 5 °C outdoors it applies 5 points lower.
 * **BMP390** (precision pressure): `sensor.bmp390_luftdruck`, `sensor.bmp390_temperatur` (board temperature next to the power supply, well above the room temperature — not a room sensor)
 * **NTC thermistors** (air in the tube): `sensor.temp_abluft_innen` ("Temp. Abluft (Innen)"), `sensor.temp_zuluft_aussen` ("Temp. Zuluft (Außen)"), plus the diagnostic `…_raw` values
+* **`sensor.aussentemperatur`** ("Außentemperatur", YAML ID `outdoor_temp`, since 1.7.0) — reference from Home Assistant or the outdoor NTC corrected for the room heat, see [Outdoor Temperature](en_heat-recovery-and-efficiency.md#outdoor-temperature-since-170). `sensor.temp_zuluft_aussen` stays the uncorrected reading. Hidden in the `nosensor` variants.
+* **`sensor.aussentemperatur_quelle`** ("Außentemperatur Quelle", YAML ID `outdoor_temp_source`, since 1.7.0, diagnostic) — `Home Assistant`, `Außenfühler, korrigiert`, `Außenfühler` or `Kein Messwert`.
+* **`number.aussenfuhler_warmeeinfluss`** ("Außenfühler Wärmeeinfluss", YAML ID `outdoor_sensor_share`, since 1.7.0) — share of the room heat in the reading of the outdoor NTC, 0–60 %, default 0 = no correction (config, per device). With a reference the device learns the value itself.
 
 ## 4. Radar / Presence (HLK-LD2450)
 

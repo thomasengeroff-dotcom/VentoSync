@@ -22,7 +22,7 @@
 //              outdoor temperature and applies ventosync::frost::Guard.
 // Author:      Thomas Engeroff
 // Created:     2026-12-27
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 //
 // Dependencies: globals.h, auto_mode.h (fusion_max_age_ms)
 // ==========================================================================
@@ -30,7 +30,7 @@
 #include "globals.h"
 
 /**
- * @brief   Own outdoor temperature in the manual modes.
+ * @brief   Reading of the outdoor NTC while it can measure outdoor air (else NaN).
  *
  * @details The outdoor NTC measures only while this device blows outdoor air
  *          in. With a standing fan it reads the warm housing, so the pause of
@@ -38,7 +38,7 @@
  *          In heat recovery the filter holds the value between two intake
  *          phases (sensor_NTC.yaml).
  */
-inline float frost_local_outdoor_temp(uint32_t now) {
+inline float measurable_outdoor_ntc(uint32_t now) {
   auto *v = ventilation_ctrl;
   const esphome::HardwareState hw = v->state_machine.get_target_state(now);
   if (temp_zuluft == nullptr || !hw.fan_enabled || v->is_window_guard_pausing()) return NAN;
@@ -46,6 +46,41 @@ inline float frost_local_outdoor_temp(uint32_t now) {
   if (one_way && !hw.direction_in) return NAN;
   const float t = temp_zuluft->state;
   return (t > -50.0f && t < 100.0f) ? t : NAN;
+}
+
+/**
+ * @brief   Updates the outdoor temperature of this device (outdoor_temp.h).
+ *
+ * @details Reference from Home Assistant, else the outdoor NTC without the heat
+ *          it picks up in the unit. The learned share is written back to the
+ *          setting "Außenfühler Wärmeeinfluss" (NVS).
+ */
+inline void update_outdoor_temperature(uint32_t now) {
+  auto *v = ventilation_ctrl;
+  auto &estimator = outdoor_state::estimator;
+  const esphome::HardwareState hw = v->state_machine.get_target_state(now);
+  const bool blowing = hw.fan_enabled && !v->is_window_guard_pausing();
+  auto read = [](const esphome::sensor::Sensor *s) { return s != nullptr ? s->state : NAN; };
+
+  ventosync::outdoor::Inputs in;
+  in.now_ms = now;
+  in.heat_recovery = blowing && v->state_machine.current_mode == esphome::MODE_ECO_RECOVERY;
+  in.one_way = blowing && !in.heat_recovery;
+  in.ntc = measurable_outdoor_ntc(now);
+  in.room = read(scd41_temperature);
+  if (std::isnan(in.room)) in.room = read(temp_abluft);
+  // The homeassistant platform keeps its last value while the connection is down.
+  if (esphome::api::global_api_server != nullptr && esphome::api::global_api_server->is_connected())
+    in.reference = read(outdoor_temp_reference);
+
+  estimator.set_share_pct(outdoor_sensor_share_val->value());
+  const auto source = estimator.source();
+  estimator.update(in);
+  if (estimator.share_pct() != outdoor_sensor_share_val->value()) outdoor_sensor_share_val->value() = estimator.share_pct();
+  if (estimator.source() != source) {
+    ESP_LOGD("outdoor", "Outdoor temperature %.1f °C (%s), NTC %.1f °C, share %d %%", estimator.value(),
+             ventosync::outdoor::source_label(estimator.source()), in.ntc, estimator.share_pct());
+  }
 }
 
 /**
@@ -66,9 +101,11 @@ inline void frost_protection_tick() {
   const uint32_t now = millis();
   const bool automatic = auto_mode_active != nullptr && auto_mode_active->value();
 
-  // Smart-Automatik measures and shares its temperatures itself (auto_mode.h).
+  update_outdoor_temperature(now);
+
+  // Smart-Automatik shares its temperatures itself (auto_mode.h).
   if (!automatic) {
-    const float measured = frost_local_outdoor_temp(now);
+    const float measured = outdoor_state::estimator.value();
     // After a shortened burst keep sharing the value that ended it: a device
     // that missed the broadcast must not blow alone for the rest of the burst.
     const bool burst_cut = sm.stoss_shortened && !sm.stoss_active_phase;

@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-28
+
+### Added
+
+- **Correct outdoor temperature.** In heat recovery the outdoor sensor of the unit reads too warm, because every exhaust phase heats the
+  unit: about 8 K at 0 °C, 4.5 K at 6 °C and 1 K at 12 °C (one V-WRG, 41 days, compared with the outdoor sensor of a heat pump). The new
+  entity `Außentemperatur` corrects this:
+  - **Reference from Home Assistant** (optional): create `sensor.outdoor_temperature`, e.g. from the heating or a weather service. The
+    device uses it and learns meanwhile how much its own sensor is off.
+  - **Without Home Assistant** the device keeps correcting its sensor with the learned value. It can also be set by hand with
+    `Außenfühler Wärmeeinfluss` (0–60 %, per device). The default 0 % means no correction, so nothing changes without a calibration.
+  - `Außentemperatur Quelle` shows where the value comes from.
+- Frost protection for units without NTCs (`nosensor` variants), if Home Assistant provides the reference.
+
+### Changed
+
+- Frost protection, summer cooling, dehumidification, the humidity warning, the device page and its 24 h history use `Außentemperatur`.
+  `Temp. Zuluft (Außen)` stays the uncorrected reading.
+- The heat recovery efficiency still uses the measured temperatures and does not change.
+
+### Fixed
+
+- **The frost protection could miss frost.** During the 41 days measured, the hourly mean of the outdoor sensor never fell below 4.9 °C,
+  although it was colder than 3 °C for about 250 hours. With a reference or a calibrated sensor the thresholds of 2 °C and −10 °C apply to
+  the real outdoor temperature.
+
 ## [1.6.0] - 2026-12-27
 
 ### Added

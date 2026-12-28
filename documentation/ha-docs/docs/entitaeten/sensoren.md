@@ -65,6 +65,9 @@ Zwei Thermistoren im Luftkanal, vor und hinter dem Keramikspeicher.
 | Temp. Zuluft (Außen) | `sensor.…_temp_zuluft_aussen` | °C | – | Außenseitige Lufttemperatur (gefiltert). |
 | Temp. Abluft (Innen) RAW | `sensor.…_temp_abluft_innen_raw` | °C | diagnostic | Ungefilterter Rohwert. |
 | Temp. Zuluft (Außen) RAW | `sensor.…_temp_zuluft_aussen_raw` | °C | diagnostic | Ungefilterter Rohwert. |
+| Außentemperatur | `sensor.…_aussentemperatur` | °C | – | Seit 1.7.0: [Referenz aus Home Assistant](../integration/ha-eingaenge.md#sensoroutdoor_temperature) oder korrigierter Außenfühler. |
+| Außentemperatur Quelle | `sensor.…_aussentemperatur_quelle` | Text | diagnostic | `Home Assistant`, `Außenfühler, korrigiert`, `Außenfühler` oder `Kein Messwert`. |
+| Außenfühler Wärmeeinfluss | `number.…_aussenfuhler_warmeeinfluss` | % | config | Raumwärme im Messwert des Außenfühlers, 0–60 %, Standard 0 = keine Korrektur. Das Gerät lernt den Wert, solange es die Referenz hat. |
 
 :::caution Phasengekoppelt
 Ein NTC misst nur dann die „richtige“ Luft, wenn sein eigener Luftstrom durch ihn strömt: der Innenfühler bei Abluft, der Außenfühler bei Zuluft. Die gefilterten Werte werden deshalb nur in der passenden Phase aktualisiert. Bei `Durchlüften` (Luft nur in eine Richtung) bleibt einer der beiden Werte stehen — für Automationen ist er dann nicht aussagekräftig.

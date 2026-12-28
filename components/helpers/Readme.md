@@ -12,7 +12,7 @@ This folder contains the modular C++ helper headers for the VentoSync firmware. 
 | **`climate.h`** | **Thermal & Environmental Processing**: Phase-locked NTC thermal stabilization filter, sensor fallbacks, and human-readable AQI formatting. |
 | **`config_helpers.h`** | **Dynamic Device Configuration**: Runtime device provisioning (Device ID, Room, Floor, Phase) with validation and NVS persistence. |
 | **`espnow_helpers.h`** | **ESP-NOW Dispatcher**: Unified incoming packet validation, source tagging, and dispatch routing. |
-| **`frost_helpers.h`** | **Frost Protection Glue (1.3.0)**: Collects the lowest outdoor temperature of the room every 10 s, sets the direction swap interval in `Durchlüften` (device with the lowest ID) and shortens the `Stoßlüftung` burst. Decision logic: `frost_guard.h`. |
+| **`frost_helpers.h`** | **Frost Protection Glue (1.3.0)**: Updates the outdoor temperature of this device (`update_outdoor_temperature()`, 1.7.0, logic in `outdoor_temp.h`), collects the lowest outdoor temperature of the room every 10 s, sets the direction swap interval in `Durchlüften` (device with the lowest ID) and shortens the `Stoßlüftung` burst. Decision logic: `frost_guard.h`. |
 | **`ha_fan_helpers.h`** | **Home Assistant Fan Bridge**: Bidirectional state translation and loopback-suppression between ESPHome and the HA Fan entity. |
 | **`health_helpers.h`** | **System Watchdog & Health**: Controller loop liveness monitoring, freeze detection, and boot diagnostics (reset reason, free heap). |
 | **`led_feedback.h`** | **LED & Panel UI**: Controls the original VentoMaxx panel LEDs (PCA9685) with 10-level bar visualization, dimming, and Master LED diagnostic codes. |

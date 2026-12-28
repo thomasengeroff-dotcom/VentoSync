@@ -9,7 +9,7 @@
 // Description: Smart-Automatik tests: demand, limits, AC, summer, NOx, override, whole days.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 
 #include "room.h"
@@ -1421,6 +1421,60 @@ SIM_TEST(frost_ends_the_summer_cooling_of_the_automatic) {
   r.sense_all([](Sensors &s) { s.ntc_out = 0; });  // an outdoor sensor that cannot be right, or a cold night
   r.go(5 * MINUTE);
   for (auto &n : r.nodes) CHECK_EQ(n->state().mode, static_cast<int>(esphome::MODE_ECO_RECOVERY));
+}
+
+// === Outdoor temperature: reference and corrected NTC (outdoor_temp.h) =======
+
+#define CHECK_CLOSE(a, b, tolerance) CHECK_MSG(std::abs((a) - (b)) <= (tolerance), show(a))
+
+SIM_TEST(outdoor_reference_teaches_the_ntc_and_the_ntc_takes_over) {
+  Frost r(2, 5);
+  Node &n = r.master();
+  r.sense_all([](Sensors &s) { s.ntc_out_room_share = 0.35f; });
+  r.go(10 * MINUTE);
+  CHECK_CLOSE(n.state().outdoor_temp, 10.6, 0.3);  // 5 °C outdoors
+  CHECK_EQ(n.state().outdoor_source, std::string("Außenfühler"));
+
+  r.sense(n, [](Sensors &s) { s.outdoor_reference = 5; });
+  r.go(HOUR);
+  CHECK_CLOSE(n.state().outdoor_temp, 5, 0.05);
+  CHECK_EQ(n.state().outdoor_source, std::string("Home Assistant"));
+  CHECK_CLOSE(n.state().temp_out, 10.6, 0.3);  // the measured value stays visible
+  CHECK_CLOSE(n.state().outdoor_share, 35, 2);
+
+  n->set_api(false);  // Home Assistant gone, it gets colder
+  r.cold(-6);
+  r.go(30 * MINUTE);
+  CHECK_CLOSE(n.state().outdoor_temp, -6, 0.8);
+  CHECK_EQ(n.state().outdoor_source, std::string("Außenfühler, korrigiert"));
+  n.reboot();  // the learned share is stored
+  n->set_api(false);
+  r.go(10 * MINUTE);
+  CHECK_CLOSE(n.state().outdoor_temp, -6, 0.8);
+}
+
+SIM_TEST(outdoor_correction_shows_severe_frost_in_heat_recovery) {
+  // At -12 °C the warm NTC reads about -0.5 °C: not severe, although a burst must then end after 5 min.
+  for (const int share : {0, 35}) {
+    Frost r(2, -12);
+    r.sense_all([](Sensors &s) { s.ntc_out_room_share = 0.35f; });
+    for (auto &n : r.nodes) (*n)->set_number("outdoor_sensor_share", static_cast<float>(share));
+    r.go(10 * MINUTE);
+    for (auto &n : r.nodes) {
+      CHECK_CLOSE(n->state().outdoor_temp, share == 0 ? -0.5 : -12, 0.3);
+      CHECK_EQ(n->state().outdoor_source, std::string(share == 0 ? "Außenfühler" : "Außenfühler, korrigiert"));
+    }
+  }
+}
+
+SIM_TEST(outdoor_reference_protects_devices_without_ntc) {
+  Auto r(2);
+  r.sense_all([](Sensors &s) { s.outdoor_reference = -5; });
+  r.master()->set_number("vent_timer", 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(20 * MINUTE);
+  CHECK_REASON(r.master(), "frostschutz");
+  CHECK_EQ(r.master().state().direction_in, false);  // swapped after 15 min
 }
 
 // === CO2 intensive ventilation ===============================================

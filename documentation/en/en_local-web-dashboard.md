@@ -19,7 +19,7 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
 * **Charts & history** *(0.10.49)*: three **Chart.js** charts, switchable between **Live** (last 10 minutes, every 2 s, kept in the browser), **6 h** and **24 h**:
   * *Luftqualität & Regelung*: CO2, fan level (0 = Aus) and PID demand (local sensor demand, Smart-Automatik only) — shows how the control works (hysteresis, level steps).
   * *Raumklima*: room temperature, relative and **absolute humidity** (g/m³, Magnus formula as in the enthalpy guard).
-  * *Wärmerückgewinnung*: outdoor air (NTC Zuluft), supply air after heat recovery (indoor NTC during the supply phase, *0.10.51*), extract air (NTC Abluft) and the heat recovery efficiency. The efficiency axis shows 60–100 % and extends further down only for lower values (*0.11.2*).
+  * *Wärmerückgewinnung*: outdoor air (`Außentemperatur`, the NTC Zuluft up to 1.6.0), supply air after heat recovery (indoor NTC during the supply phase, *0.10.51*), extract air (NTC Abluft) and the heat recovery efficiency. The efficiency axis shows 60–100 % and extends further down only for lower values (*0.11.2*).
 
   Every series with its own unit has its own axis, whose title and labels share the series' colour (*0.11.2*); only the three heat recovery temperatures share the neutral °C axis.
 
@@ -37,7 +37,7 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
   * *NOx-Stoßlüftung*: room-wide switch; the threshold only on the SGP41 variants.
   * *Urlaubsmodus*: operating mode and level, both room-wide (*0.10.52*).
   * *Netzwerk*: ESP-NOW sync interval, ESP-NOW peer check (Master LED blinks without peers; per device — tagged RAUMWEIT by mistake up to 1.1.5).
-  * *Gerätekonfiguration* *(0.10.55)*, collapsed by default since 0.10.58 (only needed when setting up or moving a device — click the heading to open it): device name (*0.10.60*), floor ID, room ID, device ID, phase A/B, *Lüftertyp* (installed fan, *1.1.0*) and "Fenstersperre ignorieren" (all per device), plus the buttons **"ESP-NOW Discovery starten"** and **"Gerät neu starten"** (with confirmation). Changing floor or room starts a new peer discovery, like the HA entities.
+  * *Gerätekonfiguration* *(0.10.55)*, collapsed by default since 0.10.58 (only needed when setting up or moving a device — click the heading to open it): device name (*0.10.60*), floor ID, room ID, device ID, phase A/B, *Lüftertyp* (installed fan, *1.1.0*), *Außenfühler Wärmeeinfluss* ([outdoor temperature](en_heat-recovery-and-efficiency.md#outdoor-temperature-since-170), *1.7.0*) and "Fenstersperre ignorieren" (all per device), plus the buttons **"ESP-NOW Discovery starten"** and **"Gerät neu starten"** (with confirmation). Changing floor or room starts a new peer discovery, like the HA entities.
 
   Number fields take their limits from the device (`/meta`), so a value outside the HA slider range is not sent; the control briefly outlines teal (applied) or red (rejected).
 * **Firmware updates** *(1.2.0)*: the tile *Gerät & System* shows whether a newer release exists (the device checks by itself, *Nach Updates suchen* checks at once), with a link to the release notes. *Update installieren* installs it after a confirmation, without Home Assistant; for one to two minutes the device does not control the fan, then it restarts; all settings are kept and the page reloads itself with the new version. Nothing is ever installed automatically.

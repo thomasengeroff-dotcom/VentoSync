@@ -68,6 +68,9 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | WRG Referenz-Messpunkt | `sensor.…_wrg_referenz_messpunkt` | sensor (Text) | – | NTC | [Sensoren](sensoren.md#wärmerückgewinnung) |
 | Temp. Abluft (Innen) | `sensor.…_temp_abluft_innen` | sensor | – | NTC | [Sensoren](sensoren.md#ntc-temperaturfühler) |
 | Temp. Zuluft (Außen) | `sensor.…_temp_zuluft_aussen` | sensor | – | NTC | [Sensoren](sensoren.md#ntc-temperaturfühler) |
+| Außentemperatur | `sensor.…_aussentemperatur` | sensor | – | NTC | [Sensoren](sensoren.md#ntc-temperaturfühler) |
+| Außentemperatur Quelle | `sensor.…_aussentemperatur_quelle` | sensor (Text) | diagnostic | NTC | [Sensoren](sensoren.md#ntc-temperaturfühler) |
+| Außenfühler Wärmeeinfluss | `number.…_aussenfuhler_warmeeinfluss` | number | config | NTC | [Sensoren](sensoren.md#ntc-temperaturfühler) |
 | Temp. Abluft (Innen) RAW | `sensor.…_temp_abluft_innen_raw` | sensor | diagnostic | NTC | [Sensoren](sensoren.md#ntc-temperaturfühler) |
 | Temp. Zuluft (Außen) RAW | `sensor.…_temp_zuluft_aussen_raw` | sensor | diagnostic | NTC | [Sensoren](sensoren.md#ntc-temperaturfühler) |
 | SCD41 CO2 | `sensor.…_scd41_co2` | sensor | – | SCD43 | [Sensoren](sensoren.md#scd43-co2-temperatur-feuchte) |
@@ -139,4 +142,4 @@ Alle Sensoren gelten pro Gerät.
 
 ## Nicht als Entität vorhanden
 
-Die Firmware verwendet einige Entitäten nur intern; sie erscheinen nicht in Home Assistant: die Tasten und LEDs des Bedienfelds, die PID-Regler, Platzhalter fehlender Sensoren sowie die aus Home Assistant **gelesenen** Eingänge `sensor.outdoor_humidity`, `binary_sensor.sommerbetrieb` und `input_boolean.ventosync_vacation_mode` ([Eingänge aus Home Assistant](../integration/ha-eingaenge.md)). Klima- und Fensterstatus kommen über [API-Actions](../integration/actions.md).
+Die Firmware verwendet einige Entitäten nur intern; sie erscheinen nicht in Home Assistant: die Tasten und LEDs des Bedienfelds, die PID-Regler, Platzhalter fehlender Sensoren sowie die aus Home Assistant **gelesenen** Eingänge `sensor.outdoor_humidity`, `sensor.outdoor_temperature`, `binary_sensor.sommerbetrieb` und `input_boolean.ventosync_vacation_mode` ([Eingänge aus Home Assistant](../integration/ha-eingaenge.md)). Klima- und Fensterstatus kommen über [API-Actions](../integration/actions.md).

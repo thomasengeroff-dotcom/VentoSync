@@ -22,7 +22,7 @@
 //              Final refactored version addressing all safety and maintainability concerns.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -169,15 +169,14 @@ inline void get_effective_temperatures(uint32_t now, float &eff_in, float &eff_o
     // other one freezes at its last value. Use only the measurable one:
     // intake device -> outdoor NTC, exhaust device -> indoor NTC. The frozen
     // value is neither used nor broadcast; peers / the held reading fill in.
-    if (is_intake) {
-        local_out = read_sensor(temp_zuluft);
-    } else if (std::isnan(local_in)) {
-        local_in = read_sensor(temp_abluft);
-    }
+    if (!is_intake && std::isnan(local_in)) local_in = read_sensor(temp_abluft);
   } else if (internal_mode == esphome::MODE_ECO_RECOVERY) {
-    local_out = read_sensor(temp_zuluft);
     if (std::isnan(local_in)) local_in = read_sensor(temp_abluft);
   }
+
+  // Outdoor: HA reference or the corrected outdoor NTC, NaN while this device
+  // cannot measure (update_outdoor_temperature(), frost_helpers.h)
+  local_out = outdoor_state::estimator.value();
 
   // Update controller state for networking (only currently measurable values)
   v->local_t_in = local_in;

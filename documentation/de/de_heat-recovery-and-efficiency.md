@@ -63,13 +63,58 @@ Um fehlerhafte Zwischenwerte in Home Assistant zu vermeiden und die wahren therm
 - **Median-Fallback:** Sollte ein Referenzsensor temporär ausfallen, nutzt das System den Median der letzten 3 Werte als sicheren Kompromiss.
 - **120s Failsafe-Timeout:** Ein großzügiger Watchdog hält die Sensoren in Home Assistant "online", auch wenn der Phase-Lock während der Gegenphase keine Werte liefert. Ohne Richtungswechsel (z. B. *Durchlüften*) wird der NTC außerhalb seines eigenen Luftstroms nach etwa 2–3 Minuten *unbekannt*.
 
-*Hinweis zur Redundanz:* `temp_zuluft` (Außen-NTC) liefert bei nach innen gerichtetem Luftstrom die tatsächliche Außentemperatur. `temp_abluft` (Innen-NTC) liefert bei nach außen gerichtetem Luftstrom die Raumtemperatur und dient als Redundanz zum präziseren Sensorboard. Die Smart-Automatik nimmt die Innentemperatur vom Sensorboard an H2 (SCD43 oder SHT45), danach vom Innen-NTC; der BMP390 auf der Hauptplatine misst die Platine bzw. das Netzteil (10–15 K über dem Raum) und wird nie als Raumtemperatur verwendet.
+*Hinweis zur Redundanz:* `temp_zuluft` (Außen-NTC) misst bei nach innen gerichtetem Luftstrom die Außenluft, im WRG-Betrieb aber zu warm (siehe [Außentemperatur](#außentemperatur-seit-170)). `temp_abluft` (Innen-NTC) liefert bei nach außen gerichtetem Luftstrom die Raumtemperatur und dient als Redundanz zum präziseren Sensorboard. Die Smart-Automatik nimmt die Innentemperatur vom Sensorboard an H2 (SCD43 oder SHT45), danach vom Innen-NTC; der BMP390 auf der Hauptplatine misst die Platine bzw. das Netzteil (10–15 K über dem Raum) und wird nie als Raumtemperatur verwendet.
 
 Konkret wird der folgende Sensor verwendet:
 
 | Hersteller | Artikelnummer | Bezugsquelle | Genauigkeit | Datenblatt |
 | :--- | :--- | :--- | :--- | :--- |
 | **VARIOHM** | `ENTC-EI-10K9777-02` | [Reichelt Elektronik](https://www.reichelt.de/de/de/shop/produkt/thermistor_ntc_-40_bis_125_c-350474) | ± 0,2 °C | [PDF](../datasheets/ENTC_EI-10K9777-02E.pdf) |
+
+### Außentemperatur (seit 1.7.0)
+
+Im WRG-Betrieb zeigt der Außen-NTC **zu warm** an: Jede Abluft-Phase heizt Keramik, Gehäuse und die Luft vor der Wand auf, und die 70 s
+Zuluft danach reichen nicht zum Abkühlen. Der Fehler ist kein fester Wert, er wächst mit dem Unterschied zur Raumtemperatur. Gemessen an
+einem V-WRG über 41 Tage, verglichen mit dem Außenfühler einer Wärmepumpe:
+
+| Außen (Wärmepumpe) | Abweichung des NTC |
+| :--- | :--- |
+| um 0 °C | etwa +8 K |
+| um 6 °C | etwa +4,5 K |
+| um 12 °C | etwa +1 K |
+
+Der Frostschutz (2 °C) hätte in der Wärmerückgewinnung nie ausgelöst: Obwohl es rund 250 Stunden lang kälter als 3 °C war, lag der niedrigste
+Stundenmittelwert des NTC bei 4,9 °C. Deshalb gibt es jetzt den eigenen Wert **`Außentemperatur`**:
+
+1. **Mit Referenz aus Home Assistant** (`sensor.outdoor_temperature`): Das Gerät verwendet die Referenz. Nebenbei lernt es, welcher Anteil der
+   Raumwärme im Messwert steckt, und speichert ihn als `Außenfühler Wärmeeinfluss`. Der Mittelwert läuft über etwa 24 Stunden Betrieb.
+2. **Ohne Referenz** (Home Assistant länger als 15 min weg oder nicht vorhanden): Das Gerät rechnet diesen Anteil aus dem NTC-Wert heraus:
+   $T_{außen} = (T_{NTC} - a \cdot T_{Raum}) / (1 - a)$. In derselben Messreihe sank der typische Fehler damit von gut 5 K auf rund 2 K.
+3. **Von Hand**: Ohne Home Assistant `Außenfühler Wärmeeinfluss` in der Gerätekonfiguration verstellen, bis `Außentemperatur` zu einem
+   Thermometer passt, am besten an einem kalten Tag. 0 % (Standard) schaltet die Korrektur ab, typisch waren 10–45 %.
+
+Referenz einrichten, z. B. mit dem Außenfühler der Heizung (`configuration.yaml` oder *Einstellungen → Helfer → Template*):
+
+```yaml
+template:
+  - sensor:
+      - name: "Outdoor Temperature"
+        unique_id: outdoor_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('sensor.heizung_aussentemperatur') }}"
+        availability: "{{ has_value('sensor.heizung_aussentemperatur') }}"
+```
+
+- **Plausibilitätsprüfung**: Der NTC liegt immer zwischen Außenluft und Raum. Eine Referenz, die wärmer als der NTC ist (im Winter), wird deshalb
+  auf dessen Wert begrenzt. Das kappt z. B. Spitzen, wenn eine Wärmepumpe neben ihrem Fühler abtaut.
+- **Durchlüften und Stoßlüftung**: Ohne Abluft-Phasen kühlt das Gerät aus. Die Korrektur klingt dort mit etwa 10 min Zeitkonstante ab (Schätzwert)
+  und kommt in der Wärmerückgewinnung zurück.
+- **Verwendung**: Frostschutz, Sommerkühlung, Entfeuchtung, Feuchte-Warnung, Geräte-Webseite und Verlauf. Das Gerät teilt den Wert wie bisher mit dem Raum.
+- **Wirkungsgrad**: Er rechnet weiter mit dem Messwert `Temp. Zuluft (Außen)`. Auch der Innen-NTC wird vom Gerät miterwärmt; würde nur die
+  Außenseite korrigiert, stiege der Wirkungsgrad rechnerisch, ohne dass sich etwas verbessert hat.
+- `Außentemperatur Quelle` zeigt, woher der Wert kommt: `Home Assistant`, `Außenfühler, korrigiert`, `Außenfühler` oder `Kein Messwert`.
 
 ### Effizienzberechnung (Energiebasiert)
 

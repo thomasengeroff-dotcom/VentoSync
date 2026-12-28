@@ -333,10 +333,10 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   cap 60 min. **Outdoor-air test:** every intake window of the SGP41 device must lower the index, otherwise immediate
   abort + lockout (event `nox_abbruch_aussenluft`). While the room boosts, `evaluate_auto_mode()` sets the demand to
   1.0; a strong event (≥ 150) lifts the HVAC cap; any boost is a health emergency for the level override.
-- **Frost protection** (1.3.0, `frost_guard.h`, `frost_helpers.h`, always on, needs the outdoor NTC): in manual Durchlüften the
+- **Frost protection** (1.3.0, `frost_guard.h`, `frost_helpers.h`, always on, needs the outdoor NTC or the HA reference): in manual Durchlüften the
   room swaps all directions every 15 min below 2 °C and every 8 min below −10 °C; a Stoßlüftung burst lasts 5 min below −10 °C.
-  Temperature = minimum of the devices' own `t_out` (a device measures only while it blows in; never use the NTC with a standing
-  fan). The schedule is `vent_swapped` / `vent_direction_start` / `vent_swap_interval_ms` in `VentilationStateMachine`: only the
+  Temperature = minimum of the devices' own `t_out` (`ventosync::outdoor`; without a reference a device measures only while it blows in;
+  never use the NTC with a standing fan). The schedule is `vent_swapped` / `vent_direction_start` / `vent_swap_interval_ms` in `VentilationStateMachine`: only the
   device with the lowest ID (`is_vent_swap_leader()`) sets the interval, the others mirror it (`sync_vent_swap()`) and swap on
   their own clock. Every direction rule must go through `direction_in_for()`. The summer bypass ends below 2 °C.
 - **CO2 intensive ventilation** (1.4.0, `co2_boost.h`, `co2_boost_state` in `globals.h`, `update_co2_boost_detector()` in `auto_mode.h`):
@@ -370,7 +370,8 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::hvac`, `ventosync::hw`, `ventosync::room`, `ventosync::vacation`, `ventosync::auto_override`,
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
 `ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
-`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`, `ventosync::fan_monitor`, `ventosync::humidity_alarm`.
+`ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`, `ventosync::fan_monitor`, `ventosync::humidity_alarm`,
+`ventosync::outdoor`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -427,6 +428,9 @@ Complex YAML lambda logic is extracted into focused header files:
     `RemeasureGuard`; owns the `SUMMER_*` constants.
   - `frost_guard.h` (`ventosync::frost`): frost stages `Guard` (2 °C / −10 °C, hysteresis, 30 min hold) and
     `vent_swap_interval_ms()`, see *Frost protection* in the ESP-NOW section.
+  - `outdoor_temp.h` (`ventosync::outdoor`, 1.7.0): outdoor temperature `Estimator` (HA reference `sensor.outdoor_temperature` → NTC minus
+    the learned share of the room heat → NTC), state in `outdoor_state::estimator`, updated every 10 s by `update_outdoor_temperature()`
+    (`frost_helpers.h`). Entity `outdoor_temp`; per-device setting `outdoor_sensor_share_val` (0 = no correction), learned while the reference is there.
   - `hrv_efficiency.h` (`ventosync::hrv`): heat recovery efficiency `Calculator` (per supply phase + mean of 5, sensible heat only). Fed
     every 5 s with the **unfiltered** `ntc_innen_live` — never `temp_abluft_raw`, its `heartbeat: 30s` delays it by up to 30 s (read too
     high until 1.5.0). The lag of the NTC is learned in the exhaust phase and removed instead of waiting.
@@ -537,6 +541,9 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   publishes (intake: outdoor, exhaust: indoor); the other one freezes at its last value. Never use it —
   `get_effective_temperatures()` falls back to peers / `HeldReading` (≤ 30 min) and `guard_summer_bypass()`
   returns to heat recovery to re-measure.
+- **The outdoor NTC (`temp_zuluft`) reads too warm in heat recovery** (about +8 K at 0 °C, measured over 41 days): never use it as the
+  outdoor temperature, use `outdoor_state::estimator.value()` / `outdoor_temp`. Exception: the heat recovery efficiency stays on both
+  measured NTCs, because correcting only the outdoor side would raise it.
 - **The BMP390 (`id: temperature`) is not the room temperature:** it sits on the board near the Traco power supply
   and reads 10–15 K above the room (power supply guard and `board_temp` only). The indoor temperature `eff_in`
   (summer bypass, absolute humidity) comes from the sensor board (`scd41_temperature`: SCD43 / SHT45) → indoor NTC →

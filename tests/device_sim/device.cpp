@@ -9,7 +9,7 @@
 // Description: One simulated VentoSync device: the real helpers wired like the YAML packages.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 
 /// Stands in for the ESPHome-generated main.cpp: entity objects, include order
@@ -43,6 +43,7 @@ RESTORING(int, auto_co2_threshold_val, df::AUTO_CO2_THRESHOLD_PPM);
 RESTORING(int, auto_humidity_threshold_val, df::AUTO_HUMIDITY_THRESHOLD_PCT);
 RESTORING(int, auto_presence_val, 0);
 RESTORING(int, summer_cooling_threshold, 22);
+RESTORING(int, outdoor_sensor_share_val, 0);
 RESTORING(int, auto_override_duration_val, 60);
 RESTORING(int, co2_boost_start_val, ventosync::co2_boost::DEFAULT_START_PPM);
 RESTORING(int, co2_boost_target_val, ventosync::co2_boost::DEFAULT_TARGET_PPM);
@@ -96,6 +97,7 @@ ENTITY(tpl::TemplateNumber, led_max_brightness_config);
 ENTITY(tpl::TemplateNumber, vacation_intensity_number);
 ENTITY(tpl::TemplateNumber, nox_boost_threshold);
 ENTITY(tpl::TemplateNumber, humidity_alarm_threshold);
+ENTITY(tpl::TemplateNumber, outdoor_sensor_share);
 
 using ModeSelect = tpl::TemplateSelectWithSetAction<false, false, false, 0>;
 using PhaseSelect = tpl::TemplateSelectWithSetAction<false, true, true, 0>;
@@ -124,6 +126,9 @@ ENTITY(esphome::sensor::Sensor, ntc_innen_live);
 ENTITY(esphome::ntc::NTC, temp_zuluft);
 ENTITY(esphome::ntc::NTC, temp_abluft);
 ENTITY(esphome::homeassistant::HomeassistantSensor, outdoor_humidity);
+ENTITY(esphome::homeassistant::HomeassistantSensor, outdoor_temp_reference);
+ENTITY(tpl::TemplateSensor, outdoor_temp);
+ENTITY(tpl::TemplateTextSensor, outdoor_temp_source);
 ENTITY(esphome::homeassistant::HomeassistantBinarySensor, sommerbetrieb);
 ENTITY(esphome::homeassistant::HomeassistantBinarySensor, vacation_mode_ha);
 ENTITY(esphome::binary_sensor::BinarySensor, radar_presence);
@@ -262,6 +267,10 @@ class SimDevice final : public sim::Device {
     numbers_["humidity_alarm_threshold"] = {humidity_alarm_threshold, [this](float x) {
       humidity_threshold_ = static_cast<int>(ventosync::humidity_alarm::clamp_threshold(x));
     }, true, nullptr, static_cast<float>(ventosync::humidity_alarm::DEFAULT_THRESHOLD_PCT)};
+    numbers_["outdoor_sensor_share"] = {outdoor_sensor_share, [](float x) {
+      id(outdoor_sensor_share_val) = static_cast<int>(std::lround(x));
+      id(outdoor_sensor_share).publish_state(id(outdoor_sensor_share_val));
+    }, false, outdoor_sensor_share_val};
 
     fan_direction->write = [](bool on) {
       notify_fan_direction_changed();
@@ -431,6 +440,9 @@ class SimDevice final : public sim::Device {
     every(10000, [] {
       guard_config_sync();
       frost_protection_tick();
+      outdoor_temp->publish_state(std::round(outdoor_state::estimator.value() * 10.0f) / 10.0f);  // sensor_outdoor_temp.yaml
+      outdoor_temp_source->publish_state(ventosync::outdoor::source_label(outdoor_state::estimator.source()));
+      outdoor_sensor_share->publish_state(id(outdoor_sensor_share_val));
       evaluate_auto_mode();
       vacation_adopt_leader_snapshot();
       automatik_status->publish_state(update_auto_status());
@@ -520,6 +532,9 @@ class SimDevice final : public sim::Device {
     s.co2_setpoint = pid_co2->target_temperature;
     s.effective_co2 = effective_co2->state;
     s.temp_out = temp_zuluft->state;
+    s.outdoor_temp = outdoor_temp->state;
+    s.outdoor_source = outdoor_temp_source->state;
+    s.outdoor_share = id(outdoor_sensor_share_val);
     s.temp_in = temp_abluft->state;
     s.efficiency = efficiency_;
     s.energy_wh = energy_wh_;
@@ -674,6 +689,7 @@ class SimDevice final : public sim::Device {
     d.set_scd41_humidity(scd41_humidity);
     d.add_sensor("temperature", temperature);
     d.add_sensor("outdoor_humidity", outdoor_humidity);
+    d.add_sensor("outdoor_temp", outdoor_temp);
     d.add_sensor("temp_zuluft", temp_zuluft);
     d.add_sensor("temp_abluft", temp_abluft);
     d.add_sensor("temp_zuluft_wrg", temp_zuluft_wrg);
@@ -698,6 +714,7 @@ class SimDevice final : public sim::Device {
     d.add_text_sensor("phase", dashboard_phase);
     d.add_text_sensor("direction_display", direction_display);
     d.add_text_sensor("fan_status", fan_status);
+    d.add_text_sensor("outdoor_temp_source", outdoor_temp_source);
     d.add_text_sensor("auto_status", automatik_status);
     d.add_text_sensor("auto_reason", automatik_grund);
     d.add_text_sensor("hvac_status", hvac_status);
@@ -714,6 +731,7 @@ class SimDevice final : public sim::Device {
     number("fan_intensity_display", "fan_intensity_display", {1, 10});
     number("nox_boost_threshold", "nox_boost_threshold", {20, 100});
     number("humidity_alarm_threshold", "humidity_alarm_threshold", {60, 85});
+    number("outdoor_sensor_share", "outdoor_sensor_share", {ventosync::outdoor::SHARE_MIN_PCT, ventosync::outdoor::SHARE_MAX_PCT});
     number("config_floor_id", "config_floor_id", {0, 9});
     number("config_room_id", "config_room_id", {0, 10});
     number("config_device_id", "config_device_id", {1, 25});
@@ -806,6 +824,10 @@ class SimDevice final : public sim::Device {
     if (!esphome::api::api_instance.connected) return;
     const float rh = sensors_.outdoor_humidity;
     if (!std::isnan(rh) && outdoor_humidity->state != rh) outdoor_humidity->publish_state(rh);
+    const float reference = sensors_.outdoor_reference;  // "unavailable" arrives as NaN
+    if (std::isnan(reference) != std::isnan(outdoor_temp_reference->state) ||
+        (!std::isnan(reference) && outdoor_temp_reference->state != reference))
+      outdoor_temp_reference->publish_state(reference);
     if (!sommerbetrieb->has_state() || sommerbetrieb->state != sensors_.summer) sommerbetrieb->publish_state(sensors_.summer);
     radar_presence->publish_state(sensors_.presence);
   }
@@ -871,7 +893,10 @@ class SimDevice final : public sim::Device {
     const float out = sensors_.ntc_out, in = sensors_.ntc_in;
     constexpr float RECOVERED = 0.8f;
     const bool both = !std::isnan(out) && !std::isnan(in);
-    const float at_outdoor_ntc = hw.direction_in || !both ? out : in - RECOVERED * (in - out);
+    // In heat recovery the outdoor NTC also sees a share of the room heat (outdoor_temp.h).
+    const bool warmed = both && ventilation_ctrl->state_machine.current_mode == MODE_ECO_RECOVERY;
+    const float intake = warmed ? out + sensors_.ntc_out_room_share * (in - out) : out;
+    const float at_outdoor_ntc = hw.direction_in || !both ? intake : in - RECOVERED * (in - out);
     const float at_indoor_ntc = !hw.direction_in || !both ? in : out + RECOVERED * (in - out);
     // The live value lags behind the air like the real NTC (first order).
     const float before = ntc_innen_live->state;
