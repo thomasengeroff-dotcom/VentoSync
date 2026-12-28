@@ -24,10 +24,10 @@ Mitte die Wand mit bis zu sechs Geräten, rechts das Zimmer.
 
 | Bereich | Inhalt |
 |---|---|
-| Automatik-Status | was die Lüftung gerade tut und warum; darunter Hinweise wie Fenster offen, Urlaub, Restzeit |
+| Automatik-Status | was die Lüftung gerade tut und warum; darunter Hinweise wie Fenster offen, Urlaub oder [Alarme](#alarme) |
 | [Raumansicht](#raumansicht) | animierter Luftstrom der Geräte im Raum und die wichtigsten Kennzahlen |
 | Gerät & System | Name, Raum, Phase, Firmware und Updates, WLAN-Signal, letzter Neustart, Filter |
-| Aktuelle Sensordaten | Temperaturen, Drehzahl, Luftrichtung, Wirkungsgrad |
+| Aktuelle Sensordaten | Außentemperatur und ihre Quelle, weitere Temperaturen, Drehzahl, Luftrichtung, Wirkungsgrad |
 | Luftqualität | *Dieses Gerät*: eigene Messung. *Raum*: Werte, mit denen die Automatik rechnet |
 | Verbundene Geräte | alle anderen Geräte des Raums, mit Link auf deren Dashboard |
 | [Ereignisprotokoll](#ereignisprotokoll) | was zuletzt passiert ist, mit Uhrzeit |
@@ -52,7 +52,7 @@ Nur für die Diagramme braucht der Browser Internetzugang.
 ## Ereignisprotokoll {: #ereignisprotokoll }
 
 Das Protokoll zeigt die letzten **100 Ereignisse**: Gerätestart, Wechsel der Betriebsart, Grund der Automatik, Fenster, Urlaubsmodus,
-Filterwechsel, WLAN-Ausfall und Geräte des Raums, die ausfallen oder zurückkommen. Nach einem Neustart beginnt es neu.
+Filterwechsel, Alarme, WLAN-Ausfall und Geräte des Raums, die ausfallen oder zurückkommen. Nach einem Neustart beginnt es neu.
 
 ## Messwerte für Excel herunterladen {: #excel }
 

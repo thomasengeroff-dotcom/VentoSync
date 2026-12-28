@@ -16,6 +16,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Richtung wechselt beim Durchlüften, oder Stoßlüftung endet nach 5 Minuten | Frostschutz | normal bei Kälte, siehe [Frostschutz](#frostschutz) |
 | Luft strömt in der Smart-Automatik lange in eine Richtung | CO₂-Intensivlüftung oder Sommerkühlung | normal, den Grund zeigt der *Automatik-Status*; siehe [CO₂-Intensivlüftung](#co2-intensiv) |
 | Beide Geräte eines Paars blasen in dieselbe Richtung | gleiche Phase | ein Gerät auf A, eines auf B stellen |
+| *Lüfter-Störung*, Master-LED blinkt 1× | Lüfter blockiert, defekt oder ohne Drehzahlsignal | siehe [Alarme und Meldungen](#alarme) |
 | Tasten reagieren nicht, LEDs blinken 3× | Kindersicherung | Modus-Taste 5 Sekunden halten |
 | Bedienfeld ganz ohne Funktion | Flachbandkabel nicht richtig in U8 | von einer Elektrofachkraft prüfen lassen |
 
@@ -52,9 +53,12 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Automatik bleibt auf der Mindeststufe | Luft ist gut, oder es gibt im Raum keinen Sensorwert. Kachel *Luftqualität* prüfen. |
 | Entfeuchtung startet nicht | `sensor.outdoor_humidity` fehlt in Home Assistant, oder die Außenluft ist feuchter. |
 | Sommerkühlung startet nicht | Bedingungen unter [Sommerkühlung](#sommerkuehlung) prüfen. Ist der Master mit Home Assistant verbunden? |
-| „CO2-Sensor ausgefallen“ oder „VOC-Sensor ausgefallen“ | Gerät neu starten. Bleibt die Meldung, die Sensorplatine von einer Elektrofachkraft prüfen lassen. Ohne Sensorplatine passt die Firmware-Variante nicht. |
+| „CO2-Sensor ausgefallen“ oder „VOC-Sensor ausgefallen“, Master-LED blinkt 1× | Gerät neu starten. Bleibt die Meldung, die Sensorplatine von einer Elektrofachkraft prüfen lassen. Ohne Sensorplatine passt die Firmware-Variante nicht. |
 | CO₂-Wert zeigt `--` | Falsche Firmware-Variante, oder die Sensorplatine hat keinen Kontakt. |
-| Wirkungsgrad unplausibel | Fühler innen und außen vertauscht. Werte gibt es nur in Betrieb mit Wärmerückgewinnung. |
+| Wirkungsgrad fehlt | Er erscheint nach der ersten vollständigen Zuluftphase und nur in Betrieb mit Wärmerückgewinnung. |
+| Wirkungsgrad unplausibel | Fühler innen und außen vertauscht. Angezeigt wird der Mittelwert der letzten 5 Zuluftphasen, er kann etwas zu hoch sein. |
+| Außentemperatur zu hoch | Der Fühler wird vom Gerät erwärmt, siehe [Außentemperatur abgleichen](#aussentemperatur). |
+| Keine Push-Nachricht | Freigabe in Home Assistant fehlt, siehe [Push-Nachrichten einrichten](#ha-push). |
 | Platinentemperatur viel höher als im Raum | normal, der Sensor sitzt neben dem Netzteil |
 
 ## Zurücksetzen {: #zuruecksetzen }

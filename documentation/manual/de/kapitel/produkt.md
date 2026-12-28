@@ -20,7 +20,9 @@ durch den warmen Speicher in den Raum. Zwei Geräte arbeiten im Gegentakt, damit
 | Sommerkühlung | Temperaturwerte und Freigabe aus Home Assistant |
 | Abstimmung mehrerer Geräte per Funk | gleiche Stockwerk-ID und Raum-ID |
 | Web-Dashboard im Browser mit Excel-Download, Updates ohne Ausbau | WLAN |
-| Messung der Wärmerückgewinnung, Frostschutz | zwei Temperaturfühler |
+| Messung der Wärmerückgewinnung | zwei Temperaturfühler |
+| Frostschutz | Temperaturfühler oder Home Assistant |
+| Alarme für Lüfter, Sensoren und Feuchte | Lüfter AxiRev 126, Sensorplatine |
 | NOx-Stoßlüftung | Sensorplatine SGP41 + SHT45 |
 | Fenstersperre, Klima-Koordination, Urlaubsmodus | Home Assistant |
 

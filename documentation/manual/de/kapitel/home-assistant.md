@@ -18,7 +18,7 @@ und nur dieses Home Assistant hat Zugriff.
     Nach dem Update bittet Home Assistant **einmal je Gerät** um die Bestätigung, dass die Verschlüsselung entfernt wurde. Bis
     dahin ist das Gerät dort nicht verfügbar. Die Lüftung läuft weiter, Entitäten und Automationen bleiben erhalten.
 
-## Bedienung {: #ha-bedienung }
+## Bedienung {: #ha-bedienung .neue-seite }
 
 | Entität | Funktion |
 |---|---|
@@ -27,7 +27,11 @@ und nur dieses Home Assistant hat Zugriff.
 | *Lüfter Intensität* | Lüfterstufe |
 | *Automatik-Status* | Grund für die aktuelle Stufe |
 | *Filterwechsel Alarm* | Filter wechseln |
+| *Lüfter Störung*, *Lüfter Status* | AxiRev 126 steht oder läuft zu langsam, mit Befund im Klartext |
 | *CO2-Sensor Störung* oder *VOC-Sensor Störung* | Sensorplatine liefert seit mindestens 5 Minuten keine Werte |
+| *Temperatur-/Feuchtesensor Störung* | wie oben, nur bei der Sensorplatine SGP41 + SHT45 |
+| *Hohe Luftfeuchtigkeit* | Luft seit 2 Stunden zu feucht |
+| *Außentemperatur*, *Außentemperatur Quelle* | [abgeglichene Außentemperatur](#aussentemperatur) und ihre Herkunft |
 | *Firmware Update* | neue Firmware verfügbar |
 
 Eine vollständige Liste der Einstellungen steht im [Anhang](#anhang).
@@ -42,7 +46,7 @@ Diese Entitäten liest VentoSync. Sie müssen genau so heißen und gelten für a
 | Entitäts-ID | Zweck, sonst nicht verfügbar |
 |---|---|
 | `sensor.outdoor_humidity` | Außenfeuchte in %, für die Regelung nach Feuchte |
-| `sensor.outdoor_temperature` | Außentemperatur in °C, ab 1.7.0. Ohne sie nimmt das Gerät seinen Außenfühler |
+| `sensor.outdoor_temperature` | Außentemperatur in °C, empfohlen. Ohne sie nimmt das Gerät seinen Außenfühler, siehe [Außentemperatur abgleichen](#aussentemperatur) |
 | `binary_sensor.sommerbetrieb` | Freigabe der Sommerkühlung |
 | `input_boolean.ventosync_vacation_mode` | Urlaubsmodus |
 
@@ -56,12 +60,18 @@ template:
         unit_of_measurement: "%"
         device_class: humidity
         state: "{{ state_attr('weather.forecast_home', 'humidity') }}"
+      - name: "Outdoor Temperature"
+        unique_id: outdoor_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: "{{ states('sensor.heizung_aussentemperatur') }}"
+        availability: "{{ has_value('sensor.heizung_aussentemperatur') }}"
   - binary_sensor:
       - name: "Sommerbetrieb"
         unique_id: sommerbetrieb
         state: >
           {{ now().month in [4, 5, 6, 7, 8, 9, 10]
-             and states('sensor.aussentemperatur') | float(0) > 18 }}
+             and states('sensor.outdoor_temperature') | float(0) > 18 }}
         delay_off:
           minutes: 30
 
@@ -71,7 +81,7 @@ input_boolean:
     icon: mdi:palm-tree
 ```
 
-## Fenster melden {: #ha-fenster }
+## Fenster melden {: #ha-fenster .neue-seite }
 
 Home Assistant sendet den Fensterstatus an mindestens ein Gerät des Raums. Weil die Meldung nach 15 Minuten abläuft, wird
 sie alle 5 Minuten wiederholt. Der Name der Aktion enthält die letzten sechs Stellen der MAC-Adresse und ist unter
@@ -94,7 +104,7 @@ automation:
           window_open: "{{ is_state('binary_sensor.fenster_wohnzimmer', 'on') }}"
 ```
 
-## Klimaanlage melden {: #ha-klima .neue-seite }
+## Klimaanlage melden {: #ha-klima }
 
 Zusätzlich im Web-Dashboard die *Klima-Koordination* einschalten.
 
@@ -115,6 +125,12 @@ automation:
           active: "{{ states('climate.wohnzimmer') in
                       ['cool', 'heat', 'heat_cool', 'dry', 'auto'] }}"
 ```
+
+## Push-Nachrichten einrichten {: #ha-push .neue-seite }
+
+Bei [Alarmen](#alarme) schickt das Gerät selbst eine Nachricht über `notify.notify`. Dafür braucht es **je Gerät einmal** eine Freigabe:
+*Einstellungen → Geräte & Dienste → ESPHome → Gerät → Konfigurieren* und dort *Erlaube dem Gerät, Home Assistant-Aktionen
+auszuführen* einschalten. Auf dem Smartphone muss die App von Home Assistant eingerichtet sein.
 
 ## Benachrichtigung zum Filterwechsel {: #ha-filter }
 
