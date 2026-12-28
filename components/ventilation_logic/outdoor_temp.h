@@ -41,6 +41,13 @@
 /// With one-way airflow no exhaust air heats the unit, so the correction fades
 /// out (WEIGHT_TAU_MS) and comes back in heat recovery.
 ///
+/// The indoor NTC has the same problem in the supply phase (supply_air()): over
+/// three hours it claimed 1.1 to 1.7 K more warming of the supply air than the
+/// extract air had lost in the same ceramic, which is impossible with equal air
+/// flows. The share of the outdoor NTC removes 0.4 to 0.8 K of it. In the
+/// exhaust phase it needs no correction: it reads the room temperature, however
+/// cold it is outdoors.
+///
 /// A reference from Home Assistant replaces the NTC and teaches the share, so
 /// the corrected NTC can stand in whenever the reference is missing.
 
@@ -135,6 +142,13 @@ class Estimator {
 
   float value() const { return value_; }  ///< Outdoor temperature [°C], NaN = unknown
   Source source() const { return source_; }
+
+  /// Supply air behind the ceramic: reading of the indoor NTC without the same
+  /// share of the room heat. The efficiency needs no correction, because the
+  /// share cancels out when it is removed from both temperatures.
+  float supply_air(float t_ntc, float t_room) const {
+    return std::isnan(t_room) ? t_ntc : remove_room_heat(t_ntc, t_room, share_ * weight_);
+  }
 
   /// Takes over the stored setting. A change by the user also restarts the
   /// average; at 0 the first readings then count fully.

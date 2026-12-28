@@ -542,8 +542,9 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   `get_effective_temperatures()` falls back to peers / `HeldReading` (≤ 30 min) and `guard_summer_bypass()`
   returns to heat recovery to re-measure.
 - **The outdoor NTC (`temp_zuluft`) reads too warm in heat recovery** (about +8 K at 0 °C, measured over 41 days): never use it as the
-  outdoor temperature, use `outdoor_state::estimator.value()` / `outdoor_temp`. Exception: the heat recovery efficiency stays on both
-  measured NTCs, because correcting only the outdoor side would raise it.
+  outdoor temperature, use `outdoor_state::estimator.value()` / `outdoor_temp`. `Temp. Zuluft (nach WRG)` loses the same share
+  (`Estimator::supply_air()`, 1.7.1). Exception: the heat recovery efficiency stays on both measured NTCs (the same share on both sides cancels
+  out; correcting only one side would change it), and so does the energy. The indoor NTC in the exhaust phase (`temp_abluft`) is right.
 - **The BMP390 (`id: temperature`) is not the room temperature:** it sits on the board near the Traco power supply
   and reads 10–15 K above the room (power supply guard and `board_temp` only). The indoor temperature `eff_in`
   (summer bypass, absolute humidity) comes from the sensor board (`scd41_temperature`: SCD43 / SHT45) → indoor NTC →

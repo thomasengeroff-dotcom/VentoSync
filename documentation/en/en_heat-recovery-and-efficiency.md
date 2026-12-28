@@ -113,8 +113,11 @@ template:
   estimate) and returns in heat recovery.
 - **Used by**: frost protection, summer cooling, dehumidification, humidity warning, device page and history. As before, the device shares the value
   with the room.
-- **Efficiency**: it still uses the reading `Temp. Zuluft (Außen)`. The unit warms the indoor NTC as well; correcting only the outdoor side would
-  raise the calculated efficiency although nothing has improved.
+- **Supply air after heat recovery** (since 1.7.1): the indoor NTC reads too warm in the supply phase as well. The same share is removed from
+  `Temp. Zuluft (nach WRG)`, see [Supply Air Temperature after Heat Recovery](#supply-air-temperature-after-heat-recovery).
+- **Extract air (room)**: needs no correction. Over 1000 hours the indoor NTC always read about 22 °C in the exhaust phase, at −2 to 12 °C
+  outdoors.
+- **Efficiency**: it still uses the readings. Removing the same share from the supply and the outdoor air cancels out, so the result is the same.
 - `Außentemperatur Quelle` shows where the value comes from: `Home Assistant`, `Außenfühler, korrigiert` (corrected NTC), `Außenfühler` (NTC) or
   `Kein Messwert` (none).
 
@@ -171,6 +174,17 @@ It is only published in heat recovery mode (incl. Smart-Automatik); in *Durchlü
 no recovery and the sensor is *unknown*. A phase longer than one half-cycle (e.g. left over from a mode change) is
 discarded. The value needs all three NTC readings (supply, extract and outdoor air) — without NTCs (`nosensor`) the
 entity stays hidden.
+
+**Room heat at the sensor (since 1.7.1):** the indoor NTC sits in the warm housing and reads the supply air a little too warm. The heat balance of a
+V-WRG shows this (level 1, three hours, about 9 °C outdoors): the supply air would have warmed up by 1.1 to 1.7 K more than the extract air
+cooled down in the same ceramic, which is impossible with equal air flows. The share `Außenfühler Wärmeeinfluss` is therefore removed here too:
+$T_{Supply} = (T_{NTC} - a \cdot T_{Room}) / (1 - a)$. With 19 to 31 % the value drops by 0.4 to 0.8 K in this example. At 0 % nothing changes.
+
+- `WRG Effizienz` does not change, because the share cancels out.
+- `WRG Energie (Zyklus)` still uses the readings. With the corrected temperatures it would be higher, but the heat balance does not suggest that
+  more heat is recovered.
+- From the extract air side the same balance gives an efficiency of only 67 to 75 % instead of 80 to 88 %. The true value is probably in between;
+  unequal air flows (wind) can explain part of the difference.
 
 **Interpretation:**
 
