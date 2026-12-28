@@ -1,16 +1,23 @@
-name: Interest in the PCB / Interesse an der Platine
-description: The PCB is not for sale. Tell me here if you are interested. / Die Platine wird nicht verkauft. Hier kannst du dein Interesse mitteilen.
+name: Join in & interest in the PCB / Mitmachen & Interesse an der Platine
+description: VentoMaxx users wanted who help develop and test VentoSync. The PCB is not for sale. / VentoMaxx-Nutzer gesucht, die VentoSync mitentwickeln und testen. Die Platine wird nicht verkauft.
 title: "[PCB] "
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        **The PCB is a private prototype and is currently not for sale.** This form only shows me how much interest there is. It is not an order, and I do not make an offer here.
-        **Die Platine ist ein privater Prototyp und wird derzeit nicht verkauft.** Dieses Formular zeigt mir nur, wie groß das Interesse ist. Es ist keine Bestellung, und ich mache hier kein Angebot.
+        ### 🤝 Allies wanted / Verbündete gesucht
+        I am looking for VentoMaxx users who would like to help me develop and test the system further, including the hardware. If that is you, tell me here what you would like to do.
+        Ich suche interessierte VentoMaxx-Nutzer als Verbündete, die mich bei der Weiterentwicklung und beim Test des Systems unterstützen, auch bei der Hardware. Wenn du Lust hast, schreib mir hier, was du beitragen möchtest.
+
+        **The PCB is a private prototype and is currently not for sale.** This form is for joining in and for showing your interest. It is not an order, and I do not make an offer here.
+        **Die Platine ist ein privater Prototyp und wird derzeit nicht verkauft.** Dieses Formular ist zum Mitmachen und für dein Interesse da. Es ist keine Bestellung, und ich mache hier kein Angebot.
 
         > 🔓 **This issue is public.** Please do not post private data (postal address, e-mail, phone number).
         > **Dieses Issue ist öffentlich.** Bitte keine privaten Daten eintragen (Anschrift, E-Mail, Telefonnummer).
+
+        > ⚠️ The unit runs on **230 V mains**. Installation and work on the open unit must only be done by a qualified electrician.
+        > Das Gerät hängt am **230-V-Netz**. Einbau und Arbeiten am offenen Gerät nur durch eine Elektrofachkraft.
   - type: input
     id: unit
     attributes:
@@ -18,10 +25,22 @@ body:
       placeholder: "VentoMaxx V-WRG …"
     validations:
       required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to help? / Möchtest du mitmachen?
+      description: Several answers are possible. / Mehrere Antworten sind möglich.
+      multiple: true
+      options:
+        - Testing the system / System testen
+        - Hardware (PCB, sensors, fans) / Hardware (Platine, Sensoren, Lüfter)
+        - Firmware development / Firmware-Entwicklung
+        - Documentation / Dokumentation
+        - Just interested / Nur Interesse
   - type: textarea
     id: message
     attributes:
-      label: What interests you about it? / Was interessiert dich daran?
-      description: For example which sensors or functions matter to you. / Zum Beispiel, welche Sensoren oder Funktionen dir wichtig sind.
+      label: Your message / Deine Nachricht
+      description: What interests you, and what experience or equipment do you have? / Was interessiert dich, und welche Erfahrung oder Ausstattung hast du?
     validations:
       required: true
