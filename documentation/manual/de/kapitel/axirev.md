@@ -24,7 +24,7 @@ Er wurde für dezentrale Lüftungsgeräte mit wechselnder Luftrichtung entwickel
 - **Angenehmer im Raum:** Zuluft und Abluft sind gleichmäßiger, der Richtungswechsel fällt weniger auf. Laut Hersteller ist er bis zu
   5 dB(A) leiser als das Vorgängermodell der Baureihe 4412 F.
 - **Mehr Luftleistung:** Er hat mehr Reserven als der Vorgänger. Wind auf der Fassade bremst ihn weniger.
-- **Gemessene Drehzahl:** Er meldet seine Drehzahl zurück, das Dashboard zeigt sie an.
+- **Überwachte Drehzahl:** Er meldet seine Drehzahl zurück. Steht er oder läuft er zu langsam, gibt es einen [Alarm](#alarme).
 
 VentoSync nutzt die Reserve bewusst nicht aus und begrenzt ihn auf etwa 2300 von 4200 Umdrehungen pro Minute. Die Luftmenge in
 Stufe 10 entspricht damit etwa der des Original-Lüfters. Schneller wäre er deutlich lauter.
@@ -122,6 +122,6 @@ Kabelschlitzen bleiben.
 |---|---|
 | Luft strömt in die falsche Richtung | Lüfter im Adapter umdrehen. Nicht die Phase ändern. |
 | Drehzahl weicht stark ab | *Lüftertyp* prüfen. Etwas weniger ist bei Wind normal. |
-| Drehzahl bleibt 0, Lüfter läuft | Weiße Ader am Anschluss TACHO prüfen lassen. |
-| Lüfter steht | Über USB läuft er nicht, er braucht den Netzanschluss. Sonst rote, blaue und violette Ader prüfen lassen. |
+| *Lüfter-Störung*, Lüfter läuft aber | Weiße Ader am Anschluss TACHO prüfen lassen. |
+| *Lüfter-Störung*, Lüfter steht | Nachsehen lassen, ob etwas im Lüfter steckt. Über USB läuft er nicht, er braucht den Netzanschluss. Sonst rote, blaue und violette Ader prüfen lassen. |
 | Schleifen oder Brummen | Strom ausschalten. Prüfen lassen, ob das Laufrad frei läuft und die Schrauben gleichmäßig angezogen sind. |

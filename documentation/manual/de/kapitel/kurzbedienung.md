@@ -22,6 +22,7 @@
 
 | Anzeige oder Problem | Bedeutung und Abhilfe |
 |---|---|
+| Master-LED blinkt **1× lang**, gedimmt | Sensor oder Lüfter dieses Geräts ausgefallen. Die Ursache steht im Web-Dashboard. |
 | Master-LED blinkt **2× lang** | Ein Gerät des Raums meldet sich nicht. Stromversorgung und Raumzuordnung prüfen. |
 | Master-LED blinkt **3× lang** | Kein WLAN. Router prüfen. Die Lüftung läuft weiter. |
 | Master-LED blinkt **4× schnell** | Gerät zu warm. Luftwege und Umgebung prüfen. |
