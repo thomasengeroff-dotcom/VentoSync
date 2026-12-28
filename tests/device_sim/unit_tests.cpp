@@ -9,7 +9,7 @@
 // Description: Tests of one unit: fan, temperature filter, heat recovery, LEDs, buttons, setup, health.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-27
+// Modified:    2026-12-28
 // ==========================================================================
 
 #include "room.h"
@@ -379,6 +379,22 @@ SIM_TEST(recovery_supply_temperature_only_in_heat_recovery) {
     CHECK_MSG(std::isnan(r.master().state().supply_temp), std::string(MODES[mode]));
     CHECK_MSG(std::isnan(r.master().state().mean_efficiency), std::string(MODES[mode]));
   }
+}
+
+SIM_TEST(recovery_supply_temperature_loses_the_share_of_the_outdoor_ntc) {
+  Room r(1);
+  Node &n = r.master();
+  sense(n, winter);
+  n->select_mode(MODES[WRG]);
+  r.run(20 * MINUTE);
+  const auto before = n.state();
+  n->set_number("outdoor_sensor_share", 30);
+  r.run(10 * MINUTE);
+  const auto after = n.state();
+  const float expected = (before.supply_temp - 0.3f * before.temp_in) / 0.7f;
+  CHECK_MSG(before.supply_temp - expected > 0.3f && close(after.supply_temp, expected, 0.2f), show(after.supply_temp));
+  CHECK_MSG(close(after.efficiency, before.efficiency, 0.5f), show(after.efficiency));
+  CHECK_MSG(close(after.energy_wh, before.energy_wh, 0.05f), show(after.energy_wh));
 }
 
 // === LEDs ====================================================================

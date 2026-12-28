@@ -1,7 +1,7 @@
 # ==========================================================================
 # VentoSync HRV – Heat Recovery Efficiency Sensor
 # File: sensor_hrv_efficiency.yaml
-# Modified: 2026-12-27
+# Modified: 2026-12-28
 # ==========================================================================
 
 
@@ -63,7 +63,7 @@ sensor:
 
   # ---------------------------------------------------------
   # Zuluft nach WRG: mean temperature of the air blown into the
-  # room (indoor NTC during the supply phase, corrected for its lag)
+  # room (indoor NTC during the supply phase, corrected for its lag and the room heat)
   # ---------------------------------------------------------
   - platform: template
     name: "Temp. Zuluft (nach WRG)"
@@ -104,9 +104,12 @@ interval:
           if (!calculator.update(sample)) return;
 
           const auto &values = calculator.values();
-          id(temp_zuluft_wrg).publish_state(values.supply_temp);
+          // The NTC also picks up room heat: same share as the outdoor NTC (outdoor_temp.h).
+          // The efficiency stays the same, the share cancels out there.
+          const float supply_air = outdoor_state::estimator.supply_air(values.supply_temp, id(temp_abluft).state);
+          id(temp_zuluft_wrg).publish_state(supply_air);
           id(hrv_efficiency_cycle).publish_state(values.phase_pct);
           id(hrv_energy_cycle).publish_state(values.energy_wh);
           id(heat_recovery_efficiency).publish_state(values.mean_pct);
-          ESP_LOGI("hrv", "Supply phase: %.1f %%, mean %.1f %%, supply air %.1f °C (NTC lag %.1f s)",
-                   values.phase_pct, values.mean_pct, values.supply_temp, calculator.ntc_lag_s());
+          ESP_LOGI("hrv", "Supply phase: %.1f %%, mean %.1f %%, supply air %.1f °C, measured %.1f °C (NTC lag %.1f s)",
+                   values.phase_pct, values.mean_pct, supply_air, values.supply_temp, calculator.ntc_lag_s());

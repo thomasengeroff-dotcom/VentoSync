@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-12-28
+
+### Fixed
+
+- **`Temp. Zuluft (nach WRG)` read too warm.** The indoor sensor also picks up room heat while the supply air passes it: over three hours it
+  showed 1.1 to 1.7 K more warming than the extract air had lost in the same ceramic. The share `Außenfühler Wärmeeinfluss` of 1.7.0 is now
+  removed from this value too. With a share of 19 to 31 % it drops by 0.4 to 0.8 K at 9 °C outdoors. With 0 % nothing changes.
+- The efficiency does not change (the same share on both temperatures cancels out), nor does the recovered energy. `Temp. Abluft (Innen)`
+  needs no correction.
+
 ## [1.7.0] - 2026-12-28
 
 ### Added

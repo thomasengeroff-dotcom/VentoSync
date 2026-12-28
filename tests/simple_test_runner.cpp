@@ -3143,6 +3143,12 @@ bool test_outdoor_temp() {
     run(manual, STEP, recovery(out, NAN));
     TEST_ASSERT(near(manual.value(), out) && manual.source() == od::Source::NTC_CORRECTED);
   }
+  // The supply air loses the same share; the efficiency does not depend on it
+  const float supply = manual.supply_air(ntc(17.0f), 21.0f), outdoor = 5.0f;
+  TEST_ASSERT(near(supply, 17.0f));
+  TEST_ASSERT(near((supply - outdoor) / (21.0f - outdoor), (ntc(17.0f) - ntc(outdoor)) / (21.0f - ntc(outdoor)), 0.001f));
+  TEST_ASSERT(manual.supply_air(19.0f, NAN) == 19.0f && std::isnan(manual.supply_air(NAN, 21.0f)));
+  TEST_ASSERT(plain.supply_air(19.0f, 21.0f) == 19.0f);
   // Without a room temperature there is nothing to correct with
   od::Estimator no_room;
   no_room.set_share_pct(35);

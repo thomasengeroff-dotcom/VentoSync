@@ -931,7 +931,7 @@ class SimDevice final : public sim::Device {
     auto &calculator = ventosync::hrv::get_calculator();
     if (!calculator.update(sample)) return;
     const auto &values = calculator.values();
-    supply_temp_ = values.supply_temp;
+    supply_temp_ = outdoor_state::estimator.supply_air(values.supply_temp, temp_abluft->state);
     efficiency_ = values.phase_pct;
     energy_wh_ = values.energy_wh;
     mean_efficiency_ = values.mean_pct;

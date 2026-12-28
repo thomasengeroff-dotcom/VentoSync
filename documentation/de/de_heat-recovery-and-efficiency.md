@@ -112,8 +112,11 @@ template:
 - **Durchlüften und Stoßlüftung**: Ohne Abluft-Phasen kühlt das Gerät aus. Die Korrektur klingt dort mit etwa 10 min Zeitkonstante ab (Schätzwert)
   und kommt in der Wärmerückgewinnung zurück.
 - **Verwendung**: Frostschutz, Sommerkühlung, Entfeuchtung, Feuchte-Warnung, Geräte-Webseite und Verlauf. Das Gerät teilt den Wert wie bisher mit dem Raum.
-- **Wirkungsgrad**: Er rechnet weiter mit dem Messwert `Temp. Zuluft (Außen)`. Auch der Innen-NTC wird vom Gerät miterwärmt; würde nur die
-  Außenseite korrigiert, stiege der Wirkungsgrad rechnerisch, ohne dass sich etwas verbessert hat.
+- **Zulufttemperatur nach WRG** (seit 1.7.1): Auch der Innen-NTC liest in der Zuluft-Phase zu warm. Von `Temp. Zuluft (nach WRG)` wird derselbe
+  Anteil abgezogen, siehe [Zulufttemperatur nach WRG](#zulufttemperatur-nach-wrg).
+- **Abluft (Raum)**: braucht keine Korrektur. In 1000 Stunden zeigte der Innen-NTC in der Abluft-Phase bei −2 bis 12 °C außen immer rund 22 °C.
+- **Wirkungsgrad**: Er rechnet weiter mit den Messwerten. Zieht man von Zuluft und Außenluft denselben Anteil ab, kürzt er sich heraus, das
+  Ergebnis ist also gleich.
 - `Außentemperatur Quelle` zeigt, woher der Wert kommt: `Home Assistant`, `Außenfühler, korrigiert`, `Außenfühler` oder `Kein Messwert`.
 
 ### Effizienzberechnung (Energiebasiert)
@@ -170,6 +173,17 @@ Er wird nur im WRG-Betrieb (auch Smart-Automatik) veröffentlicht; in *Durchlüf
 Rückgewinnung, der Sensor ist dann *unbekannt*. Eine Phase, die länger als ein Halbzyklus ist (z. B. Rest eines
 Moduswechsels), wird verworfen. Der Wert braucht alle drei NTC-Messwerte (Zuluft, Abluft, Außenluft) — ohne NTCs
 (`nosensor`) bleibt die Entität ausgeblendet.
+
+**Raumwärme am Fühler (seit 1.7.1):** Der Innen-NTC sitzt im warmen Gehäuse und liest die Zuluft etwas zu warm. Das zeigt die Wärmebilanz
+eines V-WRG (Stufe 1, drei Stunden, rund 9 °C außen): Die Zuluft hätte sich um 1,1 bis 1,7 K stärker erwärmt, als sich die Abluft in derselben
+Keramik abgekühlt hat. Bei gleichen Luftmengen ist das unmöglich. Deshalb wird der Anteil `Außenfühler Wärmeeinfluss` auch hier abgezogen:
+$T_{Zuluft} = (T_{NTC} - a \cdot T_{Raum}) / (1 - a)$. Mit 19 bis 31 % sinkt der Wert im Beispiel um 0,4 bis 0,8 K. Bei 0 % ändert sich nichts.
+
+- `WRG Effizienz` ändert sich nicht, weil sich der Anteil herauskürzt.
+- `WRG Energie (Zyklus)` rechnet weiter mit den Messwerten. Mit den korrigierten Temperaturen wäre sie höher, die Wärmebilanz spricht
+  aber nicht für mehr zurückgewonnene Wärme.
+- Die gleiche Bilanz ergibt von der Abluftseite nur 67 bis 75 % statt 80 bis 88 % Wirkungsgrad. Der wahre Wert liegt vermutlich dazwischen;
+  ungleiche Luftmengen (Wind) können einen Teil des Unterschieds erklären.
 
 **Interpretation:**
 
