@@ -211,6 +211,7 @@ test('outdoor temperature: corrected value, measured value and setting', async (
 
 test('cards of the other devices; names cannot inject HTML', async () => {
   const [peer] = fixture('state').peers;
+  peer.rpm = 2100;  // the simulated value depends on the moment of its last packet (fan ramp)
   await open({device_name: '<img src=x onerror="window.HACKED=1">', peers: [peer,
     {device_id: 3, master: false, mode_index: 7, speed: 0, age_s: 400, fresh: false, presence: false, window: true, ac: true, nox: true, phase_cfg: 'A'}]});
   const cards = page.locator('#peers_container > div');

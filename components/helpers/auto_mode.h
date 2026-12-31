@@ -149,12 +149,12 @@ constexpr uint32_t HA_INPUT_HOLD_MS = 15u * 60u * 1000u;
  *          is down. A restart of Home Assistant is bridged, after 15 min the
  *          value counts as missing. Called in every evaluation.
  */
-inline bool ha_inputs_fresh(uint32_t now) {
+inline bool ha_inputs_fresh(uint32_t now_ms) {
   auto &fresh = auto_mode_state::ha_fresh;
   if (ha_api_connected()) {
-    auto_mode_state::ha_last_ok_ms = now;
+    auto_mode_state::ha_last_ok_ms = now_ms;
     fresh = true;
-  } else if (fresh && now - auto_mode_state::ha_last_ok_ms >= HA_INPUT_HOLD_MS) {
+  } else if (fresh && now_ms - auto_mode_state::ha_last_ok_ms >= HA_INPUT_HOLD_MS) {
     fresh = false;
     ESP_LOGW("auto_mode", "Home Assistant offline for 15 min: Sommerbetrieb and outdoor humidity ignored");
   }
@@ -162,8 +162,8 @@ inline bool ha_inputs_fresh(uint32_t now) {
 }
 
 /// Outdoor humidity from Home Assistant (%), NaN while missing or outdated.
-inline float current_outdoor_humidity(uint32_t now) {
-  return outdoor_humidity != nullptr && ha_inputs_fresh(now) ? outdoor_humidity->state : NAN;
+inline float current_outdoor_humidity(uint32_t now_ms) {
+  return outdoor_humidity != nullptr && ha_inputs_fresh(now_ms) ? outdoor_humidity->state : NAN;
 }
 
 /**
