@@ -490,6 +490,9 @@ Complex YAML lambda logic is extracted into focused header files:
   so a new slave shows — and never overwrites — the room's values. Steps 3/4 are data-driven (`WIZ_GROUPS`: groups, rows
   with a room-wide flag → **RAUMWEIT** / orange **PRÜFEN** badge, optional `when`, e.g. NOx only with `nox_index`); the
   summary reuses the groups. RAUMWEIT / PRÜFEN come from `/meta` `room_wide` (`roomWide()`), never from a flag in the rows.
+  **Comfort wizard** (1.9.0): `CW_STEPS`, one function per step (lead, text, rows, `fig()` drawn from the edited values, `hint()`); a new extended
+  setting gets a row or step there as well as in `SETTINGS`. Its texts state fixed limits of the firmware (e.g. night 2000 / 1700 ppm,
+  CO2 boost 15 min): change them together with the code.
   **Room view / Excel** (1.5.0): canvas scene drawn from `/state` only (`swap_s` / `swap_left_s` = countdown to the change of
   direction); the `.xlsx` export is built in the page without a library.
   **Firmware update** (1.2.0): `/state` `update` (`firmware_update_id`), `/set` keys `firmware_check` / `firmware_install`

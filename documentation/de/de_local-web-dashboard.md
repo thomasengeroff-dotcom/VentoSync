@@ -111,6 +111,31 @@ Gesendet werden nur Werte, die vom aktuellen Stand des Geräts abweichen — üb
 
 ---
 
+## 🛋️ Komfort-Assistent *(1.9.0)*
+
+Die Kachel **Komfort-Assistent → Assistent starten** führt durch alle erweiterten Einstellungen, eine Funktion je Schritt. Jeder Schritt sagt in einem Satz, was die Funktion bringt, erklärt sie dann genauer und zeigt sie in einem Bild (Diagramm oder Ablauf). Darunter stehen die Einstellungen; das Bild ändert sich mit, während du sie verstellst.
+
+| Bereich | Funktionen |
+| :--- | :--- |
+| Luft nach Bedarf | Lüfterstufen, CO2-Grenzwert, Schutz vor Feuchte, CO2-Intensivlüftung, NOx-Stoßlüftung (nur mit SGP41-Board) |
+| Ruhe und Bedienung | Nachtbetrieb, Stufe von Hand wählen (Übersteuerung), Anwesenheit, Durchlüften mit Timer, Kindersicherung |
+| Sommer, Klima und Fenster | Sommerkühlung, Klima-Koordination, Fenstersperre |
+| Abwesenheit | Urlaubsmodus |
+
+* Die **Übersicht** am Anfang und am Ende zeigt den Stand aller Funktionen. Ein Klick führt direkt zur Funktion.
+* **Weiter** überspringt einen Schritt, **Speichern & weiter** sendet die geänderten Werte. Wer einen Schritt mit ungespeicherten Änderungen verlässt, wird gefragt. „Standard“ trägt die Werkseinstellung ein.
+* **RAUMWEIT** gilt für alle Geräte des Raums, **NUR DIESES GERÄT** stellst du auf jedem Gerät einzeln ein.
+* Ein Hinweis erscheint, wenn eine Funktion gerade nicht wirkt: weil der Raum nicht in der Smart-Automatik läuft (mit einem Klick umschaltbar) oder ein Sensor fehlt.
+* Der Assistent startet nie von selbst. Raum, Geräte-ID und Phase stellt weiterhin der Einrichtungs-Assistent ein.
+
+<p align="center">
+  <img src="../screenshots/comfort-wizard-overview.png" alt="Komfort-Assistent: Übersicht" width="32%" />
+  <img src="../screenshots/comfort-wizard-night.png" alt="Komfort-Assistent: Nachtbetrieb mit Diagramm" width="32%" />
+  <img src="../screenshots/comfort-wizard-summer.png" alt="Komfort-Assistent: Sommerkühlung mit Ablauf" width="32%" />
+</p>
+
+---
+
 ## 📸 Dashboard-Vorschau
 
 ### VentoSync Dashboard (Tailwind CSS UI)
@@ -166,4 +191,4 @@ Das Web-Dashboard scannt und visualisiert alle aktiven Lüftungsgeräte im selbe
 > [!IMPORTANT]
 > **Nur die Diagramme brauchen Internet**: Alle Steuerungslogiken, PID-Regelungen und Sensorauswertungen laufen zu 100 % lokal auf dem ESP32-C6. Seit *0.10.57* steckt auch die Gestaltung des Dashboards (**Tailwind CSS**) in der Firmware, die Seite ist also ohne Internetzugang vollständig — z. B. im Fallback-Hotspot. Nur **Chart.js** wird weiterhin von einem CDN geladen (`cdn.jsdelivr.net`, ~70 KB komprimiert, zu groß für den Flash der Bluetooth-Proxy-Variante); ohne Internet zeigt die Seite statt der drei Diagramme einen Hinweis. Seit *1.1.6* lädt die Seite eine feste Version (4.6.4) mit Subresource-Integrity-Hash: Eine veränderte Datei lehnt der Browser ab, und ein neues Chart.js-Release kann die Diagramme nicht mehr brechen.
 
-Die Seite selbst (`components/wrg_dashboard/dashboard.html`) wird beim Build gzip-komprimiert (*0.10.49*) und mit `Content-Encoding: gzip` ausgeliefert. Seit *0.10.57* bettet der Build vorher das erzeugte Stylesheet `dashboard.css` ein (nur die Tailwind-Klassen, die die Seite nutzt, ~4 KB komprimiert), ~159 KB → ~46 KB im Flash (1.5.0). Nach Änderungen an Klassen in `dashboard.html` wird es mit `components/wrg_dashboard/tailwind/build_css.sh` neu erzeugt (gepinnte Tailwind-Standalone-CLI, kein Node.js) und mit eingecheckt; die CI (`lint.yaml`) schlägt fehl, solange es veraltet ist.
+Die Seite selbst (`components/wrg_dashboard/dashboard.html`) wird beim Build gzip-komprimiert (*0.10.49*) und mit `Content-Encoding: gzip` ausgeliefert. Seit *0.10.57* bettet der Build vorher das erzeugte Stylesheet `dashboard.css` ein (nur die Tailwind-Klassen, die die Seite nutzt, ~4 KB komprimiert), ~225 KB → ~62 KB im Flash (1.9.0). Nach Änderungen an Klassen in `dashboard.html` wird es mit `components/wrg_dashboard/tailwind/build_css.sh` neu erzeugt (gepinnte Tailwind-Standalone-CLI, kein Node.js) und mit eingecheckt; die CI (`lint.yaml`) schlägt fehl, solange es veraltet ist.

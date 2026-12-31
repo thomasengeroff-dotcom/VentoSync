@@ -59,6 +59,12 @@
     #log_list li { position: relative; display: grid; grid-template-columns: 44px 30px 1fr; gap: 10px; padding-bottom: 14px; break-inside: avoid; }
     #log_list li::before { content: ""; position: absolute; left: 68px; top: 30px; bottom: 0; width: 1px; background: #243a46; }
     #log_list svg { width: 30px; height: 30px; padding: 7px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    /* Comfort wizard: curves draw themselves once per step, arrows flow */
+    .cw-anim .cw-draw { stroke-dasharray: 1; animation: cw-draw 1.4s ease-out; }
+    .cw-flow { stroke-dasharray: 4 5; animation: cw-flow 1s linear infinite; }
+    #cw_title:focus { outline: none; }
+    @keyframes cw-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes cw-flow { to { stroke-dashoffset: -9; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     summary::-webkit-details-marker { display: none; }
   </style>
@@ -193,6 +199,15 @@
         </div>
       </div>
 
+      <!-- Entry to the comfort wizard, shown once /meta is known -->
+      <div id="cw_card" class="hidden card p-5 flex flex-wrap items-center justify-between gap-4 md:col-span-2 lg:col-span-3">
+        <div class="flex-1 basis-60">
+          <h2 class="text-lg font-semibold text-white">Komfort-Assistent</h2>
+          <p class="text-sm text-gray-400 mt-1">Nachtbetrieb, Lüfterstufen, Sommerkühlung, Urlaub und mehr: Schritt für Schritt erklärt und eingestellt.</p>
+        </div>
+        <button onclick="cwOpen()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors">Assistent starten</button>
+      </div>
+
       <!-- Controls: rows are rendered from SETTINGS (below) and shown only when /state has the key.
            Collapsed by default: the status cards above are what the page is opened for -->
       <details id="settings_card" data-remember="vs_card_settings" class="group/card card p-5 space-y-4 md:col-span-2 lg:col-span-3">
@@ -311,6 +326,29 @@
             <button id="wiz_alt" onclick="wizSkip()" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Bereits eingerichtet</button>
             <button id="wiz_next" onclick="wizNext()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"></button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comfort wizard: the extended settings, one function per step (CW_STEPS) -->
+  <div id="cw" role="dialog" aria-modal="true" aria-labelledby="cw_title" class="hidden fixed inset-0 z-40 bg-black/70 overflow-y-auto">
+    <div class="min-h-full flex items-center justify-center p-2 sm:p-4">
+      <div class="bg-card border border-gray-700 rounded-xl shadow-2xl w-full max-w-2xl p-4 sm:p-6">
+        <div class="flex justify-between items-center gap-3">
+          <div id="cw_progress" class="text-xs text-gray-400 min-w-0"></div>
+          <div class="flex items-center gap-3 shrink-0">
+            <button id="cw_home" onclick="cwLeave() && cwGo(0)" class="text-xs text-accent hover:underline">Übersicht</button>
+            <button onclick="cwLeave() && cwClose()" class="text-gray-500 hover:text-gray-300 text-2xl leading-none px-1" title="Schließen" aria-label="Schließen">&times;</button>
+          </div>
+        </div>
+        <div class="h-1 rounded-full bg-gray-700 mt-2 mb-4"><div id="cw_bar" class="h-1 rounded-full bg-accent transition-all" style="width:0"></div></div>
+        <h2 id="cw_title" tabindex="-1" class="text-xl font-semibold text-white mb-3 outline-none"></h2>
+        <div id="cw_body" class="space-y-4 text-sm text-gray-300"></div>
+        <!-- Stays in view: long steps scroll behind it -->
+        <div class="sticky bottom-0 bg-card flex justify-between items-center gap-2 mt-4 pt-3 pb-1 border-t border-gray-700">
+          <button id="cw_back" onclick="cwLeave() && cwGo(CW.i - 1)" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Zurück</button>
+          <button id="cw_next" onclick="cwNext()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"></button>
         </div>
       </div>
     </div>
@@ -472,6 +510,7 @@
           document.getElementById('btn_filter_reset').classList.remove('hidden');
         }
         renderActions();
+        document.getElementById('cw_card').classList.remove('hidden');
         pollState();
       } catch (e) {
         console.error('Error fetching meta:', e);
@@ -1558,6 +1597,7 @@
         STATE = data;
         wizMaybeOpen(data);
         if (WIZ.open) wizUpdate();
+        if (CW.open) cwRefresh();
 
         LIVE.push(liveSample(data));
         while (LIVE.length && LIVE[0].ts < lastDataMs - LIVE_MS) LIVE.shift();
@@ -2114,6 +2154,363 @@
         WIZ.busy = false;
         wizUpdate();
       }
+    }
+
+    // ---------- Comfort wizard (Komfort-Assistent) ----------
+    // Walks through the extended settings, one function per step: what it does in one sentence, how it works,
+    // a picture that follows the values being edited, the settings. Independent of the setup wizard above.
+    const CW = {open: false, i: 0, edit: {}, busy: false, changed: new Set(), fig: ''};
+    const cwEl = id => document.getElementById('cw_' + id);
+    const CWC = {acc: '#03dac6', warn: '#f2b84b', bad: '#cf6679', dim: '#38505d', low: '#243a46', txt: '#8fa3ae', hi: '#dfe9ee', cold: '#5cd0ff', warm: '#ff9a5c'};
+
+    // Value as edited in this step, else as just saved, else as the device reports it
+    const cwVal = k => k in CW.edit ? CW.edit[k] : PENDING[k] ? PENDING[k].val : (STATE || {})[k];
+    const cwNum = k => Number(cwVal(k)) || 0;
+    const cwOn = k => !!Number(cwVal(k));
+    const cwMin = t => { const [h, m] = String(t || '0:0').split(':'); return Number(h) * 60 + Number(m); };
+    const cwDec = (v, n) => v.toFixed(n).replace('.', ',');
+    // Room value of the automatic, delivered by the firmware; null outside the Smart-Automatik or without a sensor
+    const cwRoom = key => num(STATE['auto_room_' + key]);
+
+    // --- Pictures: drawn for the real width, so that the texts keep their size on a phone ---
+    const cwText = (x, y, s, c, anchor, bold) => `<text x="${x}" y="${y}" fill="${c || CWC.txt}" text-anchor="${anchor || 'middle'}" font-size="12"${bold ? ' font-weight="600"' : ''} stroke="#0f1c23" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${s}</text>`;
+    const cwSvg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="block" aria-hidden="true">${body}</svg>`;
+    // x of a centred label, moved inwards where it would be cut off
+    const cwIn = (x, s, w) => { const half = String(s).length * 3.6 + 4; return Math.min(w - half, Math.max(half, x)); };
+    /// Curves over time. o: x / y [from, to], bands [from, to, color, label], lines [y, label, color, label on the left], curves [points, color, dash], ticks [x, label]
+    function cwTime(w, o) {
+      const h = 190, top = 26, bottom = h - 24;
+      const X = v => Math.round((v - o.x[0]) / (o.x[1] - o.x[0]) * (w - 16) + 8), Y = v => Math.round(bottom - (v - o.y[0]) / (o.y[1] - o.y[0]) * (bottom - top));
+      return cwSvg(w, h,
+        (o.bands || []).map(([a, b, c, s]) => `<rect x="${X(a)}" y="${top - 8}" width="${Math.max(0, X(b) - X(a))}" height="${bottom - top + 8}" rx="6" fill="${c}" opacity=".14"/>` + (s ? cwText(cwIn((X(a) + X(b)) / 2, s, w), 13, s, c, 'middle', 1) : '')).join('') +
+        `<path d="M8 ${bottom}H${w - 8}" stroke="${CWC.dim}"/>` +
+        (o.lines || []).map(([y, , c]) => `<path d="M8 ${Y(y)}H${w - 8}" stroke="${c}" stroke-dasharray="4 5"/>`).join('') +
+        o.curves.map(([p, c, dash]) => `<polyline points="${p.map(([x, y]) => X(x) + ',' + Y(y)).join(' ')}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" ${dash ? 'stroke-dasharray="2 7"' : 'pathLength="1" class="cw-draw"'}/>`).join('') +
+        (o.lines || []).map(([y, s, c, left]) => cwText(left ? 10 : w - 10, Y(y) - 6, s, c, left ? 'start' : 'end')).join('') +
+        (o.ticks || []).map(([x, s]) => cwText(cwIn(X(x), s, w), h - 6, s)).join(''));
+    }
+    /// A bar with zones [from, to, color, meaning], marks [value, label] above it and the current reading below
+    function cwScale(w, min, max, zones, marks, now) {
+      const X = v => Math.round((Math.min(max, Math.max(min, v)) - min) / (max - min) * (w - 24) + 12);
+      const side = x => x < 70 ? 'start' : x > w - 70 ? 'end' : 'middle';
+      return cwSvg(w, now ? 96 : 72,
+        zones.map(([a, b, c]) => b > a ? `<rect x="${X(a)}" y="42" width="${X(b) - X(a)}" height="20" fill="${c}" opacity=".75"/>` : '').join('') +
+        marks.map(([v, s], i) => `<path d="M${X(v)} ${i % 2 ? 32 : 16}V66" stroke="${CWC.hi}" stroke-width="2"/>` + cwText(X(v) + (side(X(v)) === 'middle' ? 0 : side(X(v)) === 'end' ? -6 : 6), i % 2 ? 28 : 12, s, CWC.hi, side(X(v)), 1)).join('') +
+        (now ? `<path d="M${X(now[0])} 66l6 9h-12z" fill="${CWC.warn}"/>` + cwText(X(now[0]), 90, now[1], CWC.warn, side(X(now[0]))) : '')) +
+        `<div class="mt-2 space-y-1">${zones.map(([a, b, c, s]) => b > a ? `<div class="flex items-start gap-2 text-xs text-gray-400"><span class="w-3 h-3 rounded-sm shrink-0 mt-0.5" style="background:${c}"></span><span>${s}</span></div>` : '').join('')}</div>`;
+    }
+    const CW_ICON = {
+      fan: 'M12 12c0-6 5-8 5-4s-5 4-5 4c6 0 8 5 4 5s-4-5-4-5c0 6-5 8-5 4s5-4 5-4c-6 0-8-5-4-5s4 5 4 5',
+      wind: 'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5',
+      sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+      temp: 'M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0', home: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
+      hand: 'M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.500a1.5 1.5 0 0 1 3 0V11V5.500a1.5 1.5 0 0 1 3 0V13V8.500a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6c-4 0-5-2-8-7l2-2',
+      back: 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 5 5v1', drop: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11',
+      window: 'M5 4h14v16H5zM12 4v16M5 12h14', pause: 'M9 6v12M15 6v12', lock: 'M6 11h12v9H6zM8.5 11V7.500a3.5 3.5 0 0 1 7 0V11',
+      phone: 'M7 3h10v18H7zM11 18h2', plane: 'M3 13l18-9-6 17-3-7z', person: 'M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M5 21c0-9 14-9 14 0'};
+    /// Flow chart: boxes [icon, title, text, tone, state (true / false = condition met or not)], below each other on a phone
+    function cwFlow(...boxes) {
+      const tone = {acc: 'border-accent/50 bg-accent/10 text-accent', warn: 'border-warn/50 bg-warn/10 text-warn', gray: 'border-gray-600 bg-gray-800/60 text-gray-300'};
+      return `<div class="flex flex-col sm:flex-row items-stretch gap-1">` + boxes.map(([icon, title, sub, t, met]) =>
+        `<div class="flex-1 min-w-0 rounded-xl border px-3 py-3 flex sm:flex-col items-center sm:text-center gap-3 sm:gap-1.5 ${tone[t || 'gray']}">
+          <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CW_ICON[icon]}"/></svg>
+          <div class="min-w-0"><div class="text-sm font-semibold text-gray-200">${title}</div><div class="text-xs text-gray-400 mt-0.5">${sub}</div>
+          ${met === undefined || met === null ? '' : `<div class="text-xs font-semibold mt-1 ${met ? 'text-accent' : 'text-warn'}">${met ? '✓ gerade erfüllt' : '✗ gerade nicht erfüllt'}</div>`}</div></div>`)
+        .join(`<div class="flex items-center justify-center shrink-0 text-accent"><svg viewBox="0 0 24 24" class="w-5 h-5 rotate-90 sm:rotate-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="cw-flow" d="M3 12h17"/><path d="M14 6l6 6-6 6"/></svg></div>`) + '</div>';
+    }
+    const cwCaption = s => `<p class="text-xs text-gray-500 mt-2">${s}</p>`;
+    // Level the automatic asks for at a demand of 0..1
+    const cwLevel = demand => { const a = cwNum('automatik_min_luefterstufe'), b = cwNum('automatik_max_luefterstufe'); return Math.round(a + Math.min(1, Math.max(0, demand)) * (b - a)); };
+    const cwStairs = f => { const p = []; let last; for (const [x, y] of f) { if (last !== undefined && y !== last) p.push([x, last]); p.push([x, y]); last = y; } return p; };
+    const cwMode = () => fmtTxt((STATE || {}).luefter_modus);
+
+    // Steps: group, title, lead (one sentence), text (how it works), rows [type (n = slider, t = switch, s = select,
+    // c = time of day), /state key, label, unit, help, switch that has to be on], sum (state in the overview), fig(width),
+    // hint (notes on the edited values), auto = only works in the Smart-Automatik. Limits come from /meta,
+    // rows without a /state key and steps without rows are left out.
+    const CW_STEPS = [
+      {group: 'Luft nach Bedarf', title: 'Lüfterstufen', auto: 1,
+       lead: 'Lege fest, wie leise und wie kräftig die Smart-Automatik lüften darf.',
+       text: 'Die Automatik wählt die Stufe selbst, je nach Luftqualität. Sie bleibt dabei immer zwischen diesen beiden Grenzen. Die Min. Stufe läuft auch dann, wenn die Luft gut ist, und schützt vor Feuchte. Die Max. Stufe begrenzt vor allem das Geräusch: Wen die Lüftung stört, der stellt sie niedriger.',
+       rows: [['n', 'automatik_min_luefterstufe', 'Min. Stufe', '', 'Stufe 1 bis 2 reicht in den meisten Räumen.'],
+              ['n', 'automatik_max_luefterstufe', 'Max. Stufe', '', 'Schlafzimmer eher 5, Wohnzimmer und Küche 7 oder mehr.']],
+       sum: () => `Stufe ${cwNum('automatik_min_luefterstufe')} bis ${cwNum('automatik_max_luefterstufe')}`,
+       fig: w => {
+         const a = cwNum('automatik_min_luefterstufe'), b = cwNum('automatik_max_luefterstufe'), now = Number(STATE.fan_intensity_display), s = (w - 16) / 10;
+         return cwSvg(w, 150, [...Array(10)].map((_, i) => {
+           const n = i + 1, x = 8 + i * s, bar = 14 + n * 8, inside = n >= a && n <= b;
+           return `<rect x="${x + 3}" y="${122 - bar}" width="${s - 6}" height="${bar}" rx="5" fill="${inside ? CWC.acc : CWC.low}" opacity="${inside ? .35 + n * .065 : 1}"/>` +
+             cwText(x + s / 2, 138, n, inside ? CWC.hi : CWC.txt, 'middle', inside) + (n === now ? `<path d="M${x + s / 2} ${116 - bar}l-6 -9h12z" fill="${CWC.warn}"/>` : '');
+         }).join('')) + cwCaption('Türkis: Stufen, die die Automatik nutzen darf. Links leise, rechts kräftig. Gelb: Stufe, die gerade läuft.');
+       }},
+      {group: 'Luft nach Bedarf', title: 'Frische Luft nach CO2', auto: 1, sensor: ['co2', 'CO2-Wert'],
+       lead: 'Ab diesem CO2-Wert lüftet die Automatik stärker.',
+       text: 'Beim Atmen steigt der CO2-Wert im Raum. Bis 1000 ppm gilt die Luft als gut, darüber werden viele Menschen müde und unkonzentriert. Liegt der Wert über deinem Grenzwert, erhöht die Automatik die Stufe Schritt für Schritt: je höher der Wert und je länger er zu hoch ist, desto stärker. Danach regelt sie wieder herunter.',
+       rows: [['n', 'auto_co2_threshold', 'CO2-Grenzwert', 'ppm', 'Niedriger heißt frischere Luft, aber öfter eine höhere Stufe.']],
+       sum: () => `ab ${cwNum('auto_co2_threshold')} ppm`,
+       fig: w => {
+         const thr = cwNum('auto_co2_threshold'), now = cwRoom('co2'), p = [];
+         for (let x = 400; x <= 2600; x += 10) p.push([x, cwLevel((x - thr) / 1000)]);
+         return cwTime(w, {x: [400, 2600], y: [0, 10], bands: [[400, thr, CWC.acc, w > 420 || thr > 1100 ? 'Luft ist gut' : ''], [thr, 2600, CWC.warn, 'Automatik lüftet stärker']],
+           curves: [[cwStairs(p), CWC.acc]], ticks: [...(thr < 900 ? [] : [[400, '400 ppm']]), [thr, `${thr} ppm`], [2600, '2600']]}) +
+           cwCaption(`Türkise Linie: Lüfterstufe je nach CO2-Wert (Stufe ${cwNum('automatik_min_luefterstufe')} bis ${cwNum('automatik_max_luefterstufe')}). Bleibt der Wert länger zu hoch, steigt sie noch weiter.${now === null ? '' : ` Gerade im Raum: <b class="text-gray-300">${Math.round(now)} ppm</b>.`}`);
+       }},
+      {group: 'Luft nach Bedarf', title: 'Schutz vor Feuchte', auto: 1, sensor: ['rh', 'Feuchtewert'],
+       lead: 'Wird die Luft zu feucht, lüftet die Automatik stärker und beugt so Schimmel vor.',
+       text: 'Duschen, Kochen und Wäsche bringen Feuchte in den Raum. Über deinem Grenzwert erhöht die Automatik die Stufe. Kennt Home Assistant die Luftfeuchte draußen, prüft sie vorher, ob die Außenluft trockener ist: An schwülen Tagen würde Lüften den Raum nur feuchter machen. Bleibt es trotzdem 2 Stunden lang sehr feucht, erscheint eine Warnung auf dieser Seite und als Nachricht aus Home Assistant.',
+       rows: [['n', 'auto_humidity_threshold', 'Feuchte-Grenzwert', '%', '60 % ist für Wohnräume ein guter Wert.'],
+              ['n', 'humidity_alarm_threshold', 'Warnung ab', '%', 'Nur eine Meldung, die Lüftung ändert sich dadurch nicht.']],
+       sum: () => `ab ${cwNum('auto_humidity_threshold')} %`,
+       fig: w => {
+         const thr = cwNum('auto_humidity_threshold'), alarm = cwVal('humidity_alarm_threshold') === undefined ? 100 : cwNum('humidity_alarm_threshold'), now = cwRoom('rh');
+         return cwScale(w, 30, 100, [[30, Math.min(thr, alarm), CWC.acc, 'In Ordnung'], [thr, Math.max(thr, alarm), CWC.warn, 'Automatik lüftet stärker, wenn es draußen trockener ist'], [alarm, 100, CWC.bad, 'Nach 2 Stunden: Warnung']],
+           [[thr, thr + ' %'], ...(alarm < 100 ? [[alarm, alarm + ' %']] : [])], now === null ? null : [now, `jetzt ${Math.round(now)} %`]);
+       }},
+      {group: 'Luft nach Bedarf', title: 'CO2-Intensivlüftung', auto: 1, sensor: ['co2', 'CO2-Wert'],
+       lead: 'Hilft, wenn viele Menschen im Raum sind und normales Lüften nicht reicht.',
+       text: 'Bleibt der CO2-Wert 15 Minuten über dem Startwert, obwohl der Lüfter schon kräftig läuft, bläst die Lüftung in eine Richtung durch: ein Gerät hinein, sein Partner hinaus. Dabei geht Wärme verloren, deshalb endet das beim Zielwert oder spätestens nach der Höchstdauer. Danach läuft wieder die Wärmerückgewinnung.',
+       rows: [['n', 'co2_boost_start', 'Startwert', 'ppm', 'Mit 2000 ppm greift sie praktisch nie.'],
+              ['n', 'co2_boost_target', 'Zielwert', 'ppm', 'Bei diesem Wert ist die Luft wieder frisch genug.'],
+              ['n', 'co2_boost_duration', 'Höchstdauer', 'min', 'Danach folgen mindestens 30 Minuten Pause.']],
+       sum: () => `ab ${cwNum('co2_boost_start')} ppm bis ${cwNum('co2_boost_target')} ppm, höchstens ${cwNum('co2_boost_duration')} min`,
+       hint: () => cwNum('auto_co2_threshold') >= cwNum('co2_boost_start') ? `Der Startwert liegt nicht über deinem CO2-Grenzwert (${cwNum('auto_co2_threshold')} ppm). Ein höherer Startwert ist sinnvoll, damit die Automatik zuerst normal lüftet.` : '',
+       fig: w => {
+         const s = cwNum('co2_boost_start'), t = cwNum('co2_boost_target'), d = cwNum('co2_boost_duration'), end = 40 + d * .7;
+         return cwTime(w, {x: [0, 60 + d], y: [t - 150, s + 200], bands: [[40, end, CWC.warm, w > 420 ? 'Intensivlüftung' : 'intensiv']], lines: [[s, `Start ${s} ppm`, CWC.warn], [t, `Ziel ${t} ppm`, CWC.acc, 1]],
+           curves: [[[[0, s - 150], [25, s + 10], [40, s + 110], [end, t], [60 + d, t + 40]], CWC.hi]], ticks: [[32, '15 min'], [40 + d, `max. ${d} min`]]}) +
+           cwCaption('Beispiel: So fällt der CO2-Wert (weiße Linie), sobald die Intensivlüftung läuft.');
+       }},
+      {group: 'Luft nach Bedarf', title: 'NOx-Stoßlüftung', auto: 1, when: d => d.nox_index !== undefined,
+       lead: 'Lüftet kurz und kräftig, wenn Verbrennungsgase in der Luft sind.',
+       text: 'Gasherd, Kamin und Kerzen erzeugen Stickoxide. Der Sensor erkennt sie am NOx-Index. Liegt er 60 Sekunden über der Schwelle, lüftet der ganze Raum mit der Max. Stufe, bis der Index 10 Minuten unter der halben Schwelle liegt, höchstens 60 Minuten. Kommen die Gase von draußen, zum Beispiel von der Straße, bricht die Lüftung ab.',
+       rows: [['t', 'nox_boost', 'NOx-Stoßlüftung', '', 'Sinnvoll in Räumen mit Gasherd, Kamin oder vielen Kerzen.'],
+              ['n', 'nox_boost_threshold', 'Schwelle (NOx-Index)', '', 'Niedriger heißt empfindlicher. 20 ist ein guter Anfang.', 'nox_boost']],
+       sum: () => cwOn('nox_boost') ? `an, ab Index ${cwNum('nox_boost_threshold')}` : 'aus',
+       fig: w => {
+         const t = cwNum('nox_boost_threshold') || 20;
+         return cwTime(w, {x: [0, 60], y: [0, t * 2.4], bands: [[14, 48, CWC.warm, 'Stoßlüftung']], lines: [[t, `Schwelle ${t}`, CWC.warn], [t / 2, 'halbe Schwelle', CWC.txt]],
+           curves: [[[[0, t * .1], [10, t * .2], [13, t * 1.3], [18, t * 2], [26, t * 1.4], [38, t * .45], [48, t * .15], [60, t * .1]], CWC.hi]], ticks: [[13, 'Herd an'], [48, '10 min ruhig']]});
+       }},
+      {group: 'Ruhe und Bedienung', title: 'Nachtbetrieb', auto: 1,
+       lead: 'Nachts bleibt die Lüftung leise, auch wenn die Automatik mehr lüften möchte.',
+       text: 'Zwischen Beginn und Ende läuft die Automatik höchstens mit der eingestellten Stufe. Nur bei sehr schlechter Luft, ab 2000 ppm CO2, darf sie wieder stärker lüften, bis der Wert auf 1700 ppm gefallen ist. Eine Stufe, die du von Hand wählst, gilt trotzdem.',
+       rows: [['t', 'night_enabled', 'Nachtbetrieb', ''],
+              ['c', 'night_start', 'Beginn', '', '', 'night_enabled'], ['c', 'night_end', 'Ende', '', 'Die Zeit darf über Mitternacht gehen.', 'night_enabled'],
+              ['n', 'night_level', 'Höchste Stufe in der Nacht', '', 'Stufe 2 bis 3 stört beim Schlafen meist nicht.', 'night_enabled']],
+       sum: () => cwOn('night_enabled') ? `${fmtTxt(cwVal('night_start'))} bis ${fmtTxt(cwVal('night_end'))} Uhr, höchstens Stufe ${cwNum('night_level')}` : 'aus',
+       hint: () => cwOn('night_enabled') && cwVal('night_start') === cwVal('night_end') ? 'Beginn und Ende sind gleich: So ist der Nachtbetrieb ohne Wirkung.' : '',
+       fig: w => {
+         // Noon to noon; the demand curve is an example of a bedroom
+         const from = (cwMin(cwVal('night_start')) + 720) % 1440, to = (cwMin(cwVal('night_end')) + 720) % 1440, cap = cwNum('night_level'), on = cwOn('night_enabled');
+         const need = [[0, .1], [360, .15], [480, .6], [600, .7], [780, .95], [1080, .9], [1200, .4], [1440, .1]];
+         const isNight = m => from < to ? m >= from && m < to : from > to && (m >= from || m < to);
+         const day = [], night = [];
+         for (let m = 0; m <= 1440; m += 5) {
+           const i = Math.max(1, need.findIndex(([x]) => x >= m)), [x0, y0] = need[i - 1], [x1, y1] = need[i];
+           const lvl = cwLevel(y0 + (y1 - y0) * (m - x0) / (x1 - x0));
+           day.push([m, lvl]);
+           night.push([m, on && isNight(m) ? Math.min(lvl, cap) : lvl]);
+         }
+         const c = on ? CWC.cold : CWC.txt, label = on ? `Nacht: höchstens Stufe ${cap}` : 'Nacht';
+         return cwTime(w, {x: [0, 1440], y: [0, 10], bands: from < to ? [[from, to, c, label]] : from > to ? [[from, 1440, c], [0, to, c, label]] : [], lines: on ? [[cap, '', CWC.cold]] : [],
+           curves: [[cwStairs(day), CWC.dim, 1], [cwStairs(night), CWC.acc]], ticks: [[0, '12 Uhr'], [360, '18'], [720, '0'], [1080, '6'], [1440, '12 Uhr']]}) +
+           cwCaption('Beispiel für ein Schlafzimmer. Türkis: Lüfterstufe. Gepunktet: Stufe ohne Nachtbetrieb.');
+       }},
+      {group: 'Ruhe und Bedienung', title: 'Stufe von Hand wählen', auto: 1,
+       lead: 'Wie lange deine eigene Stufe gilt, bevor die Automatik wieder übernimmt.',
+       text: 'Drückst du am Gerät die Stufen-Taste oder änderst die Stufe auf dieser Seite oder in Home Assistant, richtet sich der ganze Raum danach. Nach dieser Zeit regelt die Automatik von selbst weiter, du musst nichts zurückstellen. Ein Wechsel der Betriebsart beendet deine Stufe sofort.',
+       rows: [['n', 'auto_override_duration', 'Dauer', 'min', 'Gilt ab dem nächsten Mal, wenn du eine Stufe wählst.']],
+       sum: () => `${cwNum('auto_override_duration')} min`,
+       fig: w => {
+         const d = cwNum('auto_override_duration');
+         return cwTime(w, {x: [0, 300 + 90], y: [0, 10], bands: [[40, 40 + d, CWC.warn, `deine Stufe: ${d} min`]], curves: [[[[0, 3], [40, 3], [40, 8], [40 + d, 8], [40 + d, 4], [390, 4]], CWC.acc]], ticks: [[40 + d + (390 - 40 - d) / 2, 'wieder Automatik']]});
+       }},
+      {group: 'Ruhe und Bedienung', title: 'Mehr Luft bei Anwesenheit',
+       lead: 'In den Betriebsarten ohne Automatik lüftet der Raum stärker oder leiser, solange jemand da ist.',
+       text: 'Dafür braucht mindestens ein Gerät im Raum den Radar-Sensor. Die Anpassung gilt für Wärmerückgewinnung und Durchlüften mit fester Stufe. Die Smart-Automatik nutzt sie nicht, denn sie erkennt Menschen schon am CO2-Wert. Ein Pluswert bringt mehr frische Luft, ein Minuswert mehr Ruhe.',
+       rows: [['n', 'auto_presence_slider', 'Anpassung', 'Stufen', '0 schaltet die Funktion aus.']],
+       sum: () => { const v = cwNum('auto_presence_slider'); return v ? `${v > 0 ? '+' : '−'}${Math.abs(v)} ${Math.abs(v) === 1 ? 'Stufe' : 'Stufen'}` : 'aus'; },
+       fig: () => { const v = cwNum('auto_presence_slider'); return cwFlow(['home', 'Niemand im Raum', 'zum Beispiel Stufe 4'], ['person', 'Radar erkennt jemanden', 'irgendwo im Raum', 'acc'], ['fan', `Stufe ${Math.min(10, Math.max(1, 4 + v))}`, v ? `4 ${v > 0 ? '+' : '−'} ${Math.abs(v)}, solange jemand da ist` : 'unverändert', v ? 'acc' : 'gray']); }},
+      {group: 'Ruhe und Bedienung', title: 'Durchlüften mit Timer',
+       lead: 'Wie lange ein Durchlüften läuft, das du von Hand startest.',
+       text: 'Beim Durchlüften strömt die Luft nur in eine Richtung: Ein Gerät bläst hinein, sein Partner hinaus. Das bringt schnell frische Luft, aber ohne Wärmerückgewinnung. Nach Ablauf kehrt der Raum in die Betriebsart zurück, die vorher lief.',
+       rows: [['n', 'vent_timer', 'Dauer', 'min', '0 heißt: ohne Zeitbegrenzung, bis du umschaltest.']],
+       sum: () => cwNum('vent_timer') ? `${cwNum('vent_timer')} min` : 'ohne Zeitbegrenzung',
+       fig: () => { const t = cwNum('vent_timer'); return cwFlow(['hand', 'Durchlüften starten', 'am Gerät, hier oder in Home Assistant'], ['wind', t ? `${t} Minuten Durchzug` : 'Durchzug', 'Luft strömt in eine Richtung', 'acc'], t ? ['back', 'Vorherige Betriebsart', 'läuft von selbst weiter'] : ['hand', 'Du schaltest um', 'vorher endet es nicht', 'warn']); }},
+      {group: 'Ruhe und Bedienung', title: 'Kindersicherung',
+       lead: 'Sperrt die Tasten am Gerät, damit niemand die Lüftung aus Versehen verstellt.',
+       text: 'Praktisch im Kinderzimmer oder im Flur. Diese Seite und Home Assistant bedienen das Gerät weiterhin. Auch am Gerät selbst lässt sich die Sperre umschalten: die Modus-Taste 5 Sekunden gedrückt halten.',
+       rows: [['t', 'child_lock', 'Tasten sperren', '']],
+       sum: () => cwOn('child_lock') ? 'an' : 'aus',
+       fig: () => cwOn('child_lock') ? cwFlow(['hand', 'Taste am Gerät', 'kurz gedrückt'], ['lock', 'Gesperrt', 'die Anzeigen blinken dreimal', 'warn'], ['phone', 'Browser und Home Assistant', 'funktionieren weiter', 'acc'])
+         : cwFlow(['hand', 'Taste am Gerät', 'kurz gedrückt'], ['fan', 'Lüftung reagiert', 'Stufe oder Betriebsart ändert sich', 'acc'])},
+      {group: 'Sommer, Klima und Fenster', title: 'Sommerkühlung', auto: 1,
+       lead: 'Holt an warmen Tagen kühle Nachtluft in den Raum.',
+       text: 'Normalerweise hält die Lüftung die Wärme im Raum. Im Sommer ist das nachts unerwünscht. Ist es innen zu warm und draußen kühler, lässt die Automatik die Wärmerückgewinnung weg und die Luft strömt direkt durch. Home Assistant muss dafür melden, dass Sommer ist (<i>binary_sensor.sommerbetrieb</i>).',
+       rows: [['n', 'auto_summer_cooling_threshold', 'Kühlen ab einer Raumtemperatur von', '°C', 'Etwa die Temperatur, die du nachts angenehm findest.']],
+       sum: () => `ab ${cwNum('auto_summer_cooling_threshold')} °C im Raum`,
+       fig: () => {
+         const t = cwNum('auto_summer_cooling_threshold'), tin = num(STATE.room_temperature), out = num(STATE.outdoor_temp);
+         return cwFlow(['sun', 'Sommerbetrieb', 'in Home Assistant an'], ['temp', `Innen über ${t} °C`, tin === null ? 'Raumtemperatur' : `gerade ${cwDec(tin, 1)} °C`, 'gray', tin === null ? null : tin > t],
+           ['home', 'Draußen kühler', 'um mindestens 1,5 °C' + (out === null ? '' : `, draußen gerade ${cwDec(out, 1)} °C`), 'gray', out === null || tin === null ? null : out < tin - 1.5], ['wind', 'Kühle Luft strömt ein', 'ohne Wärmerückgewinnung', 'acc']) +
+           cwCaption('Erst wenn alle drei Bedingungen erfüllt sind, wird gekühlt. Bei laufender Klimaanlage nicht.');
+       }},
+      {group: 'Sommer, Klima und Fenster', title: 'Klima-Koordination', auto: 1,
+       lead: 'Läuft die Klimaanlage, lüftet die Automatik sparsamer, damit die kühle Luft im Raum bleibt.',
+       text: 'Nur für Räume mit Klimaanlage. Home Assistant meldet dem Gerät, wenn sie läuft (Aktion <i>set_ac_active</i>). Dann gelten ein höherer CO2-Grenzwert und eine niedrigere Max. Stufe. Bei sehr schlechter Luft oder Schimmelgefahr hebt die Automatik diese Grenzen auf.',
+       rows: [['t', 'hvac_enabled', 'Klima-Koordination', '', 'Ohne Klimaanlage ausgeschaltet lassen.'],
+              ['n', 'hvac_co2_threshold', 'CO2-Grenzwert bei laufender Klimaanlage', 'ppm', '', 'hvac_enabled'], ['n', 'hvac_max_fan_level', 'Max. Stufe bei laufender Klimaanlage', '', '', 'hvac_enabled'],
+              ['n', 'hvac_emergency_co2', 'Volle Lüftung wieder ab', 'ppm', 'Mindestens 100 ppm über dem CO2-Grenzwert.', 'hvac_enabled']],
+       sum: () => cwOn('hvac_enabled') ? `an, höchstens Stufe ${cwNum('hvac_max_fan_level')} bis ${cwNum('hvac_emergency_co2')} ppm` : 'aus',
+       hint: () => cwOn('hvac_enabled') && cwNum('hvac_emergency_co2') < cwNum('hvac_co2_threshold') + 100 ? 'Die Grenze für volle Lüftung muss mindestens 100 ppm über dem CO2-Grenzwert liegen, sonst hebt das Gerät sie selbst so weit an.' : '',
+       fig: w => {
+         const a = cwNum('hvac_co2_threshold'), b = Math.max(a + 100, cwNum('hvac_emergency_co2')), l = cwNum('hvac_max_fan_level'), now = cwRoom('co2');
+         return cwScale(w, 400, 2200, [[400, a, CWC.cold, 'Leise auf Stufe 1, die kühle Luft bleibt im Raum'], [a, b, CWC.warn, `Lüftet etwas mehr, höchstens Stufe ${l}`], [b, 2200, CWC.bad, `Lüftet normal bis Stufe ${cwNum('automatik_max_luefterstufe')}`]],
+           [[a, a + ' ppm'], [b, b + ' ppm']], now === null ? null : [now, `jetzt ${Math.round(now)} ppm`]) + cwCaption('Gilt nur, solange die Klimaanlage läuft.');
+       }},
+      {group: 'Sommer, Klima und Fenster', title: 'Fenstersperre',
+       lead: 'Ist ein Fenster offen, macht die Lüftung Pause.',
+       text: 'Bei offenem Fenster ist Lüften mit dem Gerät überflüssig. Home Assistant meldet dem Raum über einen Fensterkontakt, dass ein Fenster offen ist (Aktion <i>set_window_open</i>). Nach 5 Sekunden stoppen die Lüfter und laufen weiter, sobald es geschlossen ist. Ohne Fensterkontakt hat diese Einstellung keine Wirkung.',
+       rows: [['t', 'ignore_window_guard', 'Bei diesem Gerät ignorieren', '', 'Einschalten, wenn dieses Gerät trotz offenem Fenster weiterlaufen soll.']],
+       sum: () => cwOn('ignore_window_guard') ? 'dieses Gerät läuft weiter' : 'Pause bei offenem Fenster',
+       fig: () => cwFlow(['window', 'Fenster offen', 'Meldung aus Home Assistant'], ...(cwOn('ignore_window_guard') ? [['fan', 'Dieses Gerät läuft weiter', 'andere Geräte im Raum pausieren', 'warn']]
+         : [['pause', 'Lüfter pausiert', 'nach 5 Sekunden', 'warn'], ['fan', 'Fenster zu', 'die Lüftung läuft weiter', 'acc']]))},
+      {group: 'Abwesenheit', title: 'Urlaubsmodus',
+       lead: 'Im Urlaub läuft die Lüftung sparsam und schützt trotzdem vor Feuchte.',
+       text: 'Der Urlaubsmodus startet, wenn du in Home Assistant den Schalter <i>input_boolean.ventosync_vacation_mode</i> einschaltest. Der ganze Raum wechselt dann in die hier gewählte Betriebsart. Schaltest du ihn aus, läuft alles wieder wie vorher. Die Stoßlüftung läuft 15 Minuten, macht 105 Minuten Pause und verbraucht am wenigsten Strom.',
+       rows: [['s', 'vacation_mode', 'Betriebsart im Urlaub', '', 'Stoßlüftung ist für leere Räume meist die beste Wahl.'],
+              ['n', 'vacation_intensity', 'Lüfterstufe im Urlaub', '', 'Stufe 1 bis 2 genügt in der Regel.']],
+       sum: () => `${fmtTxt(cwVal('vacation_mode'))}, Stufe ${cwNum('vacation_intensity')}`,
+       hint: () => cwVal('vacation_mode') === 'Aus' ? 'Mit „Aus“ wird der Raum im Urlaub gar nicht gelüftet. Feuchte kann sich dann sammeln.' : '',
+       fig: () => cwFlow(['plane', 'Urlaub an', 'Schalter in Home Assistant'], ['fan', fmtTxt(cwVal('vacation_mode')), cwVal('vacation_mode') === 'Aus' ? 'der Lüfter steht' : `auf Stufe ${cwNum('vacation_intensity')}`, 'acc'], ['back', 'Urlaub aus', 'Betriebsart und Stufe wie vorher'])},
+    ];
+    const cwRows = s => s.rows.filter(([t, k]) => STATE[k] !== undefined && (t !== 'n' || (META.numbers || {})[k]) && (t !== 's' || ((META.selects || {})[k] || []).length));
+    const cwSteps = () => CW_STEPS.filter(s => (!s.when || s.when(STATE)) && cwRows(s).length);  // step 0 = overview, last = summary
+
+    function cwOpen() {
+      if (!STATE || !META) return;
+      CW.open = true;
+      CW.changed.clear();
+      document.getElementById('cw').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      cwGo(0);
+    }
+    // Leaving a step other than with "Speichern & weiter" drops its changes: ask first
+    const cwLeave = () => !CW.busy && (!Object.keys(CW.edit).length || confirm('Die Änderungen in diesem Schritt sind noch nicht gespeichert. Verwerfen?'));
+    function cwClose() {
+      CW.open = false;
+      CW.edit = {};
+      document.getElementById('cw').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && CW.open && cwLeave()) cwClose(); });
+    window.addEventListener('resize', () => { if (CW.open) cwRefresh(); });
+
+    // List of all functions with their current setting; a click leads to the step
+    function cwList() {
+      const steps = cwSteps();
+      return [...new Set(steps.map(s => s.group))].map(g => wizGroup(g, '<div class="divide-y divide-gray-700/60 bg-black/20 rounded-lg">' + steps.map((s, i) => s.group !== g ? '' :
+        `<button onclick="cwGo(${i + 1})" class="w-full flex items-center justify-between gap-3 text-left px-3 py-2.5 hover:bg-gray-700/40 rounded-lg transition-colors">
+          <span class="min-w-0"><span class="block text-gray-200">${s.title}${s.rows.some(([, k]) => CW.changed.has(k)) ? ' <span class="text-xs font-semibold text-accent">geändert</span>' : ''}</span>
+          <span class="block text-xs text-gray-400">${s.sum()}</span></span><span class="text-accent text-xl leading-none" aria-hidden="true">›</span></button>`).join('') + '</div>')).join('');
+    }
+    const cwUnit = (v, unit) => unit ? `${v} ${v === 1 || v === -1 ? unit.replace('Stufen', 'Stufe') : unit}` : `${v}`;
+    const CW_SCOPE = {1: WIZ_BADGE[1], 0: '<span class="text-[10px] font-semibold text-gray-400 border border-gray-600 rounded px-1.5 py-0.5 whitespace-nowrap">NUR DIESES GERÄT</span>'};
+    function cwRow(r) {
+      const [t, k, label, unit, help] = r, v = cwVal(k), df = wizDefault(r), id = 'cw_v_' + k;
+      const btn = 'w-9 h-9 shrink-0 rounded-full bg-gray-800 hover:bg-gray-700 border border-gray-600 text-lg leading-none transition-colors';
+      const head = ctl => `<div class="flex justify-between items-center gap-3"><label for="${id}" class="text-gray-200 min-w-0">${label} ${CW_SCOPE[roomWide(k)]}</label>${ctl}</div>`;
+      let html;
+      if (t === 't') html = head(`<input type="checkbox" id="${id}"${Number(v) ? ' checked' : ''} onchange="cwEdit('${k}', this.checked ? 1 : 0)" class="cursor-pointer shrink-0">`);
+      else if (t === 'c') html = head(`<input type="time" id="${id}" value="${sanitizeHTML(String(v || ''))}" oninput="cwEdit('${k}', this.value)" class="${INPUT_CLS} shrink-0">`);
+      else if (t === 's') html = head(`<select id="${id}" onchange="cwEdit('${k}', this.value)" class="${INPUT_CLS} max-w-[60%] cursor-pointer">${META.selects[k].map(o => `<option${o === v ? ' selected' : ''}>${sanitizeHTML(o)}</option>`).join('')}</select>`);
+      else {
+        const [min, max, step] = META.numbers[k];
+        html = head(`<output id="${id}_out" for="${id}" class="text-lg font-semibold text-accent whitespace-nowrap"></output>`) +
+          `<div class="flex items-center gap-3 mt-2"><button onclick="cwNudge('${k}', -1)" class="${btn}" aria-label="${label} verringern">−</button>
+            <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${Number(v)}" oninput="cwEdit('${k}', Number(this.value))" class="flex-1 min-w-0 h-2 rounded-lg appearance-none cursor-pointer">
+            <button onclick="cwNudge('${k}', 1)" class="${btn}" aria-label="${label} erhöhen">+</button></div>`;
+      }
+      const std = df === undefined ? '' : ` <button onclick="cwReset('${k}')" class="text-gray-400 underline decoration-dotted hover:text-accent" title="Standard eintragen">Standard: ${sanitizeHTML(t === 'n' ? cwUnit(df, unit) : String(df))}</button>`;
+      return `<div data-cw-row="${k}" class="bg-gray-800/50 p-3 rounded-lg border border-gray-700/50">${html}${help || std ? `<p class="text-xs text-gray-500 mt-2">${help || ''}${std}</p>` : ''}</div>`;
+    }
+
+    function cwGo(i) {
+      const steps = cwSteps(), last = steps.length + 1, s = steps[i - 1];
+      CW.i = i;
+      CW.edit = {};
+      CW.fig = '';
+      cwEl('progress').textContent = s ? `${s.group} · ${i} von ${steps.length}` : 'Komfort-Assistent';
+      cwEl('bar').style.width = `${100 * i / last}%`;
+      cwEl('title').textContent = s ? s.title : i ? 'Fertig, alles eingestellt' : 'Komfortfunktionen einrichten';
+      cwEl('body').innerHTML = s ? `<p class="text-base text-gray-200">${s.lead}</p><p>${s.text}</p>
+          <div id="cw_fig" class="bg-black/20 rounded-xl p-3 overflow-hidden cw-anim"></div><div id="cw_hint" class="space-y-2 empty:hidden"></div>
+          <div class="space-y-2">${cwRows(s).map(cwRow).join('')}</div>`
+        : i ? `<p>Diese Einstellungen gelten jetzt. Zum Ändern eine Funktion antippen.</p>${cwList()}`
+        : `<p class="text-base text-gray-200">Schritt für Schritt durch alle erweiterten Einstellungen.</p>
+          <p>Jeder Schritt erklärt eine Funktion, zeigt sie in einem Bild und darunter stellst du sie ein. Alles hat sinnvolle Standardwerte: Was dir egal ist, überspringst du mit „Weiter“. Oder tippe direkt auf eine Funktion.</p>
+          <div class="text-xs space-y-1.5"><div class="flex items-start gap-2"><span class="shrink-0 w-32">${CW_SCOPE[1]}</span><span>gilt für alle Geräte im Raum</span></div>
+          <div class="flex items-start gap-2"><span class="shrink-0 w-32">${CW_SCOPE[0]}</span><span>auf jedem Gerät einzeln einstellen</span></div></div>${cwList()}`;
+      cwEl('back').classList.toggle('invisible', !i);
+      cwEl('home').classList.toggle('hidden', !s);
+      document.getElementById('cw').scrollTop = 0;
+      cwEl('title').focus({preventScroll: true});
+      cwRefresh();
+      setTimeout(() => { const f = cwEl('fig'); if (f) f.classList.remove('cw-anim'); }, 1600);
+    }
+
+    // Values the user has not touched, picture, hints and the button; runs on every change and every /state
+    function cwRefresh() {
+      const steps = cwSteps(), s = steps[CW.i - 1], next = cwEl('next');
+      next.disabled = CW.busy;
+      next.textContent = CW.i > steps.length ? 'Fertig' : !CW.i ? 'Los geht’s' : Object.keys(CW.edit).length ? 'Speichern & weiter' : 'Weiter';
+      if (!s) return;
+      for (const [t, k, , unit, , needs] of cwRows(s)) {
+        const el = cwEl('v_' + k), v = cwVal(k);
+        el.closest('[data-cw-row]').classList.toggle('hidden', !!needs && !cwOn(needs));
+        if (t === 't') el.checked = !!Number(v);
+        else if (document.activeElement !== el && v !== null) el.value = v;
+        if (t === 'n') cwEl(`v_${k}_out`).textContent = v === null ? '--' : cwUnit(Number(v), unit);
+      }
+      const fig = cwEl('fig'), html = s.fig(Math.max(240, fig.clientWidth - 24));
+      if (html !== CW.fig) fig.innerHTML = CW.fig = html;
+      const hints = [], warn = s.hint && s.hint();
+      if (s.auto && STATE.luefter_modus !== 'Smart-Automatik') hints.push(wizHint(`Diese Funktion wirkt nur in der Smart-Automatik. Gerade läuft: ${cwMode()}. <button onclick="cwAuto(this)" class="underline font-semibold">Smart-Automatik einschalten</button>`, 'warn'));
+      else if (s.sensor && cwRoom(s.sensor[0]) === null) hints.push(wizHint(`Im Raum meldet gerade kein Gerät einen ${s.sensor[1]}. Ohne passenden Sensor bleibt diese Einstellung ohne Wirkung.`));
+      if (warn) hints.push(wizHint(warn, 'warn'));
+      if (cwEl('hint').innerHTML !== hints.join('')) cwEl('hint').innerHTML = hints.join('');
+    }
+    function cwEdit(k, v) {
+      const cur = PENDING[k] ? PENDING[k].val : STATE[k];
+      if (typeof cur === 'boolean' ? cur === !!v : typeof v === 'number' ? same(v, cur) : v === cur) delete CW.edit[k];
+      else CW.edit[k] = v;
+      cwRefresh();
+    }
+    function cwNudge(k, dir) {
+      const [min, max, step] = META.numbers[k];
+      cwEdit(k, Math.min(max, Math.max(min, cwNum(k) + dir * step)));
+    }
+    function cwReset(k) {
+      cwEdit(k, wizDefault(cwSteps()[CW.i - 1].rows.find(r => r[1] === k)));
+      const el = cwEl('v_' + k);
+      el.value = cwVal(k);
+    }
+    const cwAuto = btn => sendSet('luefter_modus', 'Smart-Automatik', btn);
+    // Saves the changed values of the step, then moves on
+    async function cwNext() {
+      if (CW.busy) return;
+      if (CW.i > cwSteps().length) { cwClose(); return; }
+      CW.busy = true;
+      cwRefresh();
+      let ok = true;
+      for (const [k, v] of Object.entries(CW.edit)) {
+        ok = await sendSet(k, v, cwEl('v_' + k));
+        if (!ok) break;
+        CW.changed.add(k);
+        delete CW.edit[k];
+      }
+      CW.busy = false;
+      if (ok && CW.open) cwGo(CW.i + 1); else cwRefresh();
     }
 
     setRange(RANGE === 'live' || RANGE === 6 || RANGE === 24 ? RANGE : 'live');

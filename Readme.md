@@ -230,7 +230,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 | [User guide for residents](documentation/en/en_device-user-guide.md) | Buttons, LEDs and error codes without prior knowledge |
 | [Control Panel Operation](documentation/en/en_control-panel-operation.md) | LED logic and button functions in detail |
 | [Operation & Settings](documentation/en/en_control-and-settings.md) | Modes, controls in Home Assistant, fan levels with PWM and speed |
-| [Local Web Dashboard](documentation/en/en_local-web-dashboard.md) | Dashboard and setup wizard |
+| [Local Web Dashboard](documentation/en/en_local-web-dashboard.md) | Dashboard, setup and comfort wizard |
 | [Features in Detail](documentation/en/en_features-in-detail.md) | Every feature at length, power consumption, motivation |
 | [Operating Modes & Logic](documentation/en/en_operating-modes.md) | How the modes run, with timing examples |
 | [Comfort & Safety Features](documentation/en/en_comfort-and-safety-features.md) | Soft start, child lock, vacation mode |

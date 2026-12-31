@@ -32,6 +32,7 @@ Mitte die Wand mit bis zu sechs Geräten, rechts das Zimmer.
 | Verbundene Geräte | alle anderen Geräte des Raums, mit Link auf deren Dashboard |
 | [Ereignisprotokoll](#ereignisprotokoll) | was zuletzt passiert ist, mit Uhrzeit |
 | Verlauf | Diagramme live, über 6 oder 24 Stunden; [Download für Excel](#excel) |
+| [Komfort-Assistent](#komfort-assistent) | erklärt alle erweiterten Einstellungen Schritt für Schritt |
 | Einstellungen | zugeklappt; ein Klick auf die Überschrift öffnet sie |
 
 Nur für die Diagramme braucht der Browser Internetzugang.
@@ -59,6 +60,14 @@ Filterwechsel, Alarme, WLAN-Ausfall und Geräte des Raums, die ausfallen oder zu
 *Excel herunterladen* bei *Graphen & Verlauf* speichert die Messwerte der letzten **24 Stunden** als `.xlsx`-Datei, mit einem Wert je
 5 Minuten. Sie enthält auch Statistik, Ereignisse und Gerätedaten. Der Verlauf beginnt nach einem Neustart neu. Für längere Zeiträume
 eignet sich Home Assistant.
+
+## Komfort-Assistent {: #komfort-assistent }
+
+*Assistent starten* führt durch alle erweiterten Einstellungen, zum Beispiel Lüfterstufen, Nachtbetrieb, Sommerkühlung und Urlaub. Jeder
+Schritt erklärt eine Funktion, zeigt sie in einem Bild und enthält darunter die Einstellungen. *Speichern & weiter* übernimmt die Werte,
+*Weiter* überspringt den Schritt. Über die Übersicht lässt sich jede Funktion direkt öffnen.
+
+![Komfort-Assistent: Nachtbetrieb.](documentation/screenshots/comfort-wizard-night.png){: style="width:70mm" }
 
 ## Einstellungen ändern {: #dashboard-einstellungen }
 

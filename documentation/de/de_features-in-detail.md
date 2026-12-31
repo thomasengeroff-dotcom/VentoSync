@@ -149,6 +149,8 @@ Für VentoSync ist kein Home Assistant oder Smart-Home-Server zwingend erforderl
   <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: Geräte im Raum, Ereignisprotokoll und 24-h-Verlauf" width="48%" />
 </p>
 
+Seit 1.9.0 erklärt der **[Komfort-Assistent](de_local-web-dashboard.md#️-komfort-assistent-190)** alle erweiterten Einstellungen Schritt für Schritt, mit Bildern, die den eingestellten Werten folgen.
+
 > 👉 *Das Dashboard ist die Webseite des Geräts unter `http://<geräte-ip>/` (seit 0.10.55 anstelle der nativen ESPHome-Seite; der „Besuchen“-Link in Home Assistant öffnet es). Die Seite ist auch ohne Internetzugang vollständig gestaltet, z. B. im Fallback-Hotspot (seit 0.10.57); nur die Diagramme brauchen Internet (Chart.js, seit 1.1.6 eine feste Version, per Integritäts-Hash geprüft). Vollständige Funktionsübersicht und ESP-NOW Live-Visualisierung siehe [📄 Lokales Web-Dashboard Guide](de_local-web-dashboard.md).*
 
 ---

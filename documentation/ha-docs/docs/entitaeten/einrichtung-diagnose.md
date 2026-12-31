@@ -25,7 +25,7 @@ Alle Werte gelten **pro Gerät** und werden gespeichert. Die Standardwerte der I
 - **Lüftertyp** (seit 1.1.0): der in diesem Gerät eingebaute Lüfter. Er bestimmt die PWM-Kennlinie und die Luftmenge je Stufe — mit dem **ebm-papst AxiRev 126** sind die 10 Stufen gleichmäßig von 893 U/min (17 m³/h, wie Stufe 1 des Original-Lüfters) bis 2310 U/min (ca. 44 m³/h, etwa das Maximum des Original-Lüfters) verteilt; seine lauteren Drehzahlen darüber werden nicht genutzt (seit 1.1.4). Am besten in allen Geräten eines Raums denselben Lüfter verwenden. Standard aus der Substitution `default_fan_type`.
 - **Gerätename**: frei wählbarer Name, den das Web-Dashboard anzeigt — auch auf den Dashboards der anderen Geräte des Raums. Er ist unabhängig vom Gerätenamen in Home Assistant, den die Firmware nicht lesen kann.
 - **Auf Standardwerte zurücksetzen** setzt Stockwerk, Raum, Gerät und Phase auf die Standardwerte zurück (Lüftertyp und Gerätename nicht); das Web-Dashboard bietet danach wieder seinen Einrichtungs-Assistenten an (seit 0.10.56).
-- Ohne Home Assistant richtet der **Einrichtungs-Assistent** im Web-Dashboard (`http://<geräte-ip>/`) Raum, Geräte-ID (mit Prüfung auf doppelte IDs im Raum), Phase, Lüftertyp und die raumweiten Grundeinstellungen ein.
+- Ohne Home Assistant richtet der **Einrichtungs-Assistent** im Web-Dashboard (`http://<geräte-ip>/`) Raum, Geräte-ID (mit Prüfung auf doppelte IDs im Raum), Phase, Lüftertyp und die raumweiten Grundeinstellungen ein. Der **Komfort-Assistent** (seit 1.9.0) erklärt dort alle erweiterten Einstellungen Schritt für Schritt.
 
 Typische Belegung für zwei Räume mit je einem Paar:
 

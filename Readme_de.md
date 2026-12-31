@@ -238,7 +238,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 | [Bedienungsanleitung für Bewohner](documentation/de/de_device-user-guide.md) | Tasten, LEDs und Fehlercodes ohne Vorwissen |
 | [Bedienung am Lüftungsgerät](documentation/de/de_control-panel-operation.md) | LED-Logik und Tastenfunktionen im Detail |
 | [Bedienung & Einstellungen](documentation/de/de_control-and-settings.md) | Modi, Steuerungen in Home Assistant, Lüfterstufen mit PWM und Drehzahl |
-| [Lokales Web-Dashboard](documentation/de/de_local-web-dashboard.md) | Dashboard und Einrichtungs-Assistent |
+| [Lokales Web-Dashboard](documentation/de/de_local-web-dashboard.md) | Dashboard, Einrichtungs- und Komfort-Assistent |
 | [Funktionen im Detail](documentation/de/de_features-in-detail.md) | Alle Funktionen ausführlich, Stromverbrauch, Motivation |
 | [Betriebsmodi & Programmlogik](documentation/de/de_operating-modes.md) | Ablauf der Modi mit Zeitbeispielen |
 | [Komfort- & Sicherheitsfunktionen](documentation/de/de_comfort-and-safety-features.md) | Sanftanlauf, Kindersicherung, Urlaubsmodus |
