@@ -22,7 +22,7 @@
 #              Monitors PWM duty cycle and frequency for technical analysis.
 # Author:      Thomas Engeroff
 # Created:     2026-03-19
-# Modified:    2026-03-19
+# Modified:    2026-12-31
 # ==========================================================================
 #
 # Hardware: Seeed XIAO ESP32-C6 (identisch zur Haupt-Platine)
@@ -90,7 +90,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret otapw
+    encryption: # with the api key above; ESPHome rejects it together with password
 
 logger:
   level: INFO

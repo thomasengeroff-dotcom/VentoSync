@@ -23,13 +23,11 @@ wsl_info.md
 antigravity.yaml
 readme_structural_review.md
 build.log
-print_size
-#print_size.cpp
 test_runner
 .code-workspace
 *.bak
 
-# Build / test artifacts (native unit tests, size probes)
+# Build / test artifacts (native unit tests)
 simple_test
 *.exe
 tests/manual_test_runner

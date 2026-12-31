@@ -10,7 +10,7 @@
 # Description: Single source for the firmware variant list (.github/variants.json)
 #              and consistency checks between YAML and C++ defaults.
 # Created:     2026-10-18
-# Modified:    2026-12-27
+# Modified:    2026-12-31
 # ==========================================================================
 """CI configuration helper (dependency-free, Python >= 3.8).
 
@@ -20,10 +20,12 @@ Subcommands (run from the repository root):
                   limits it to the variants with ``"pr": true``. With
                   ``GITHUB_OUTPUT`` set, also writes ``matrix=<json>`` there.
   list            Print the YAML file of every variant (one per line).
-  generate        Create the generated variant files (e.g. the MQTT variant).
+  generate        Create the generated variant files (e.g. the MQTT variant), with
+                  their own name as firmware_variant (own OTA manifest).
   check           Consistency checks, exit code 1 on any error:
                     - every ventosync*.yaml in the root is listed (and vice versa),
-                    - name == firmware_variant substitution of the variant,
+                    - name == firmware_variant substitution of the variant
+                      (generated variants: of the file `generate` creates),
                     - every variant has a row in the CLAUDE.md variant table,
                     - generated variant files are not tracked by git,
                     - every variant states its entry in the web installer
@@ -33,7 +35,9 @@ Subcommands (run from the repository root):
                       constants (defaults.h, hvac_coordinator.h, fan_profile.h, ...),
                     - every room-wide setting of room_settings.h names an
                       existing YAML entity, and the range of every NUMBER entry
-                      equals that entity's min_value / max_value.
+                      equals that entity's min_value / max_value,
+                    - every on_boot in packages/ is a list (a mapping would
+                      replace the on_boot blocks of all other packages).
 
 ``upload_all.sh`` is intentionally not generated: it only lists the devices
 the maintainer updates manually.
@@ -152,6 +156,17 @@ def check_room_settings(errors: list[str]) -> int:
     return len(entries)
 
 
+def check_on_boot_lists(errors: list[str]) -> None:
+    """ESPHome appends lists when merging packages, but a mapping replaces what
+    the other packages defined: the SGP41 variants booted without
+    init_core_system() until 1.7.1."""
+    for path in sorted((ROOT / "packages").rglob("*.yaml")):
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r"^\s+on_boot:[^\S\n]*(?:#.*)?\n(?:\s*(?:#.*)?\n)*\s*(\S)", text, re.MULTILINE):
+            if m.group(1) != "-":
+                errors.append(f"{path.relative_to(ROOT)}: on_boot must be a list ('- priority: ...')")
+
+
 def variant_table_files(markdown: str) -> set[str]:
     """YAML files in the first column of the CLAUDE.md variant table (the
     table whose header starts with ``| Variant YAML``) — prose mentions of a
@@ -212,15 +227,31 @@ def cmd_list() -> int:
     return 0
 
 
+def generated_text(v: dict) -> str:
+    """Content of a generated variant file. Raises ValueError unless the source
+    has exactly one firmware_variant line to replace."""
+    source = v["generate"]["from"]
+    src = (ROOT / source).read_text(encoding="utf-8")
+    src, count = re.subn(r'^([ \t]*firmware_variant:[ \t]*)"[^"\n]*"', lambda m: f'{m.group(1)}"{v["name"]}"',
+                         src, flags=re.MULTILINE)
+    if count != 1:
+        raise ValueError(f'{v["yaml"]}: {source} needs exactly one firmware_variant: "..." line, found {count}')
+    if not src.endswith("\n"):
+        src += "\n"
+    return src + v["generate"]["append"] + "\n"
+
+
 def cmd_generate() -> int:
     for v in load_variants():
         gen = v.get("generate")
         if not gen:
             continue
-        src = (ROOT / gen["from"]).read_text(encoding="utf-8")
-        if not src.endswith("\n"):
-            src += "\n"
-        (ROOT / v["yaml"]).write_text(src + gen["append"] + "\n", encoding="utf-8")
+        try:
+            text = generated_text(v)
+        except ValueError as err:
+            print(f"::error::{err}")
+            return 1
+        (ROOT / v["yaml"]).write_text(text, encoding="utf-8")
         print(f"generated {v['yaml']} from {gen['from']}")
     return 0
 
@@ -255,6 +286,13 @@ def cmd_check() -> int:
         if "generate" in v:
             if not (ROOT / v["generate"]["from"]).exists():
                 errors.append(f"{v['yaml']}: generate.from {v['generate']['from']} does not exist")
+            else:
+                try:
+                    fw = substitution(generated_text(v), "firmware_variant")
+                    if fw != v["name"]:
+                        errors.append(f"{v['yaml']}: firmware_variant '{fw}' != variants.json name '{v['name']}'")
+                except ValueError as err:
+                    errors.append(str(err))
             if git_tracked(v["yaml"]):
                 errors.append(f"{v['yaml']} is generated by ci_config.py but tracked by git — remove it")
             continue
@@ -279,6 +317,7 @@ def cmd_check() -> int:
             errors.append(f"default mismatch: {key} = {yaml_val} (YAML) vs {const} = {cpp_val} ({header})")
 
     n_room = check_room_settings(errors)
+    check_on_boot_lists(errors)
 
     for e in errors:
         print(f"::error::{e}")

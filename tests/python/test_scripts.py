@@ -5,7 +5,7 @@
 # File:        test_scripts.py
 # Description: Tests of the CI scripts, version_bump.py and the dashboard's build step.
 # Created:     2026-12-26
-# Modified:    2026-12-26
+# Modified:    2026-12-31
 """Run from the repository root: python3 -m unittest discover tests/python
 
 The git commands run against real throw-away repositories."""
@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -160,6 +161,14 @@ class DetectChanges(GitRepo):
             with self.subTest(files):
                 self.assertEqual(self.pull_request(*files), firmware)
 
+    def test_firmware_file_moved_to_a_docs_path(self):
+        base = self.commit(**{"packages/a.yaml": "key: value\n" * 20})
+        Path("documentation").mkdir()
+        git(Path.cwd(), "mv", "packages/a.yaml", "documentation/a.yaml")
+        head = self.commit()
+        self.assertTrue(self.detect("pull_request", BASE_SHA=base, HEAD_SHA=head))
+        self.assertTrue(self.detect("push", BEFORE_SHA=base, HEAD_SHA=head))
+
     def test_pull_request_ignores_changes_of_master(self):
         git(Path.cwd(), "checkout", "-q", "-b", "topic")
         head = self.commit(**{"Readme.md": "x"})
@@ -242,6 +251,10 @@ class CiConfig(InTempDir):
         self.assertIn("ventosync_sgp41.yaml", Path("CLAUDE.md").read_text(encoding="utf-8"))  # still in the prose
         self.assert_error("ventosync_sgp41.yaml is missing in the CLAUDE.md variant table")
 
+    def test_on_boot_must_be_a_list(self):
+        self.replace("packages/sensors/sensor_SGP41_SHT45.yaml", r"    - priority: 200\n      then:", "    priority: 200\n    then:")
+        self.assert_error("packages/sensors/sensor_SGP41_SHT45.yaml: on_boot must be a list")
+
     def test_variants_json(self):
         data = json.loads(Path(".github/variants.json").read_text(encoding="utf-8"))
         for v in data["variants"]:
@@ -301,17 +314,149 @@ class CiConfig(InTempDir):
     def test_generate(self):
         self.assertEqual(self.call("generate")[0], 0)
         text = Path("ventosync_nosensor_mqtt.yaml").read_text(encoding="utf-8")
-        self.assertTrue(text.startswith(Path("ventosync_nosensor.yaml").read_text(encoding="utf-8")))
+        source = Path("ventosync_nosensor.yaml").read_text(encoding="utf-8")
+        self.assertIn('firmware_variant: "ventosync-nosensor"', source)
+        # Own OTA manifest, otherwise an update would install the variant without MQTT
+        self.assertTrue(text.startswith(source.replace('"ventosync-nosensor"', '"ventosync-nosensor-mqtt"')))
+        self.assertEqual(self.module.substitution(text, "firmware_variant"), "ventosync-nosensor-mqtt")
         self.assertTrue(text.endswith("\n  mqtt_integration: !include packages/integration/mqtt.yaml\n"))
         self.assertEqual(self.call("check")[0], 0)
         git(self.dir, "init", "-q")
         git(self.dir, "add", "ventosync_nosensor_mqtt.yaml")
         self.assert_error("tracked by git")
 
+    def test_generate_needs_exactly_one_firmware_variant(self):
+        source = Path("ventosync_nosensor.yaml").read_text(encoding="utf-8")
+        line = '  firmware_variant: "ventosync-nosensor"\n'
+        for text, found in ((source.replace(line, ""), 0), (source.replace(line, line * 2), 2)):
+            with self.subTest(found):
+                self.write("ventosync_nosensor.yaml", text)
+                code, out = self.call("generate")
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"found {found}", out)
+                self.assertFalse(Path("ventosync_nosensor_mqtt.yaml").exists())
+                self.assert_error(f"needs exactly one firmware_variant: \"...\" line, found {found}")
+
     def test_usage(self):
         self.assertEqual(self.call()[0], 2)
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.call("nonsense")[0], 2)
+
+
+FAKE_GH = """#!/usr/bin/env python3
+# Stand-in for `gh release`: the state is gh.json {"releases": [...], "log": [...], "fail": "..."}
+import json, os, sys
+path = os.environ["FAKE_GH"]
+state = json.load(open(path))
+args = sys.argv[2:]
+command, tag = args[0], next((a for a in args[1:] if a.startswith("v")), None)
+state["log"].append(" ".join(args))
+releases = state["releases"]
+release = next((r for r in releases if r["tag"] == tag), None)
+option = lambda name: args[args.index(name) + 1] if name in args else None
+failed = bool(state["fail"]) and state["fail"] in " ".join(args)
+if failed:
+    pass
+elif command == "list":
+    for r in releases:
+        print(r["tag"], str(r["draft"]).lower(), str(r["latest"]).lower(), sep="\\t")
+elif command == "create":
+    assert release is None and "--draft" in args
+    releases.append({"tag": tag, "draft": True, "latest": False, "target": option("--target"), "assets": []})
+elif command == "upload":
+    release["assets"] = sorted({*release["assets"], args[-1]})
+elif command == "edit":
+    release["target"] = option("--target") or release["target"]
+    if "--draft=false" in args:
+        release["draft"] = False
+    if "--latest=true" in args:
+        for r in releases:
+            r["latest"] = r is release
+json.dump(state, open(path, "w"))
+sys.exit(failed)
+"""
+
+
+@unittest.skipUnless(shutil.which("bash") and shutil.which("awk"), "needs bash and awk")
+class PublishRelease(InTempDir):
+    """Runs the release step of build.yaml against a fake `gh`."""
+
+    ASSETS = ["manifest-ventosync-full.json", "ventosync-full.factory.bin", "ventosync-full.ota.bin"]
+
+    def setUp(self):
+        super().setUp()
+        workflow = (ROOT / ".github/workflows/build.yaml").read_text(encoding="utf-8")
+        step = workflow.split("- name: Create GitHub Release and upload assets\n")[1]
+        self.write("step.sh", textwrap.dedent(step.split("        run: |\n")[1]))
+        self.write("bin/gh", FAKE_GH)
+        Path("bin/gh").chmod(0o755)
+        for name in self.ASSETS:
+            self.write(f"firmware-artifacts/{name}", "x")
+
+    @staticmethod
+    def existing(tag: str, draft: bool = False, latest: bool = False, assets=()) -> dict:
+        return {"tag": tag, "draft": draft, "latest": latest, "target": "old", "assets": list(assets)}
+
+    def publish(self, *releases: dict, version: str = "1.7.2", force: bool = False, fail: str = ""):
+        self.write("gh.json", json.dumps({"releases": releases, "log": [], "fail": fail}))
+        env = {**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}", "FAKE_GH": str(self.dir / "gh.json"),
+               "VERSION": version, "TAG": f"v{version}", "CHANGELOG": "- x", "GITHUB_SHA": "built", "FORCE": str(force).lower()}
+        result = subprocess.run(["bash", "step.sh"], env=env, capture_output=True, text=True, check=False)
+        state = json.loads(Path("gh.json").read_text(encoding="utf-8"))
+        self.output = result.stdout + result.stderr
+        return result.returncode, {r["tag"]: r for r in state["releases"]}, state["log"]
+
+    def test_new_release_is_published_after_the_upload(self):
+        code, releases, log = self.publish(self.existing("v1.7.1", latest=True))
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(releases["v1.7.2"], {"tag": "v1.7.2", "draft": False, "latest": True, "target": "built", "assets": self.ASSETS})
+        self.assertEqual(log[-1], "edit v1.7.2 --draft=false --latest=true")
+
+    def test_first_release(self):
+        code, releases, _ = self.publish()
+        self.assertEqual((code, releases["v1.7.2"]["latest"]), (0, True))
+
+    def test_only_the_highest_version_becomes_latest(self):
+        for version, latest in (("1.7.2", False), ("1.7.9", False), ("1.7.11", True), ("1.10.0", True)):
+            with self.subTest(version):
+                code, releases, _ = self.publish(self.existing("v1.7.10", latest=True), version=version)
+                self.assertEqual(code, 0, self.output)
+                self.assertFalse(releases[f"v{version}"]["draft"])
+                self.assertEqual([t for t, r in releases.items() if r["latest"]], [f"v{version}" if latest else "v1.7.10"])
+
+    def test_failed_upload_leaves_a_draft_that_the_next_run_completes(self):
+        old = self.existing("v1.7.1", latest=True)
+        code, releases, _ = self.publish(old, fail="ventosync-full.factory.bin")
+        self.assertNotEqual(code, 0)
+        self.assertTrue(releases["v1.7.2"]["draft"])
+        self.assertTrue(releases["v1.7.1"]["latest"])
+        releases["v1.7.2"]["target"] = "old"
+        code, releases, log = self.publish(*releases.values())
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(releases["v1.7.2"], {"tag": "v1.7.2", "draft": False, "latest": True, "target": "built", "assets": self.ASSETS})
+        self.assertFalse([line for line in log if line.startswith("create")])
+
+    def test_forced_rebuild_keeps_the_release_published(self):
+        releases = [self.existing("v1.7.3", latest=True), self.existing("v1.7.2")]
+        code, after, log = self.publish(*releases, force=True)
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(after["v1.7.2"], {**releases[1], "assets": self.ASSETS})
+        self.assertTrue(after["v1.7.3"]["latest"])
+        self.assertFalse([line for line in log if "--draft" in line or "--latest" in line])
+
+    def test_release_published_by_a_parallel_run_is_not_overwritten(self):
+        release = self.existing("v1.7.2", latest=True, assets=["a"])
+        self.assertEqual(self.publish(release)[:2], (0, {"v1.7.2": release}))
+
+    def test_errors_publish_nothing(self):
+        code, releases, _ = self.publish(fail="list")
+        self.assertNotEqual(code, 0)
+        self.assertEqual(releases, {})
+        shutil.rmtree("firmware-artifacts")
+        Path("firmware-artifacts").mkdir()
+        code, releases, _ = self.publish()
+        self.assertNotEqual(code, 0)
+        self.assertTrue(releases["v1.7.2"]["draft"])
 
 
 class VersionBump(InTempDir):
@@ -365,7 +510,6 @@ class VersionBump(InTempDir):
         self.assertEqual(manifest["builds"][0]["ota"]["md5"], "900150983cd24fb0d6963f7d28e17f72")
 
 
-@unittest.skipUnless(HAS_ESPHOME, "needs ESPHome")
 class WebInstaller(InTempDir):
     main = staticmethod(load("web_installer/build.py").main)
 
@@ -424,6 +568,7 @@ class RoomKey(unittest.TestCase):
         self.assertGreaterEqual(int(re.search(r"MAX_VALUE_LEN = (\d+)", server)[1]), high)
 
 
+@unittest.skipUnless(HAS_ESPHOME, "needs ESPHome")
 class DashboardBuild(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
