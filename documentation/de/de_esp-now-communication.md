@@ -63,7 +63,7 @@ sequenceDiagram
 
 ---
 
-## 🔒 Protokoll-Architektur & Paketvalidierung (v18)
+## 🔒 Protokoll-Architektur & Paketvalidierung (v19)
 
 * **Frame-Authentifizierung (v13)**: Jeder Frame — Statuspakete, Heartbeats und die Discovery-Strings, Unicast wie Broadcast — trägt einen 16-Byte-Trailer mit Frame-Zähler und HMAC-SHA256-Tag (siehe *Sicherheit* unten). Frames ohne gültigen Tag oder mit veraltetem Zähler werden verworfen, bevor irgendetwas ausgewertet wird. Firmware ≥ 0.10.43 verwirft v12-Frames — **alle Geräte eines Raums flashen** und ihnen denselben `espnow_key` geben.
 * **Magic Header**: Jedes Statuspaket (`VentilationPacket`) beginnt mit einem festen Prüfbyte (`0x42`), um fremde oder fehlerhafte 2,4-GHz-Pakete sofort zu verwerfen.
@@ -77,6 +77,7 @@ sequenceDiagram
 * **Gerätename (v16)**: Jedes Paket trägt den eigenen `Gerätename` des Senders (`device_name`, 32 Byte UTF-8, mit NUL aufgefüllt, leer = keiner), angezeigt auf den Peer-Karten der Dashboards der anderen Geräte. Nur zur Anzeige — nie übernommen oder weitergesendet; `parse()` terminiert das Feld, statt das Paket zu verwerfen. Firmware ≥ 0.10.60 verwirft v15-Pakete — **alle Geräte eines Raums flashen**.
 * **Richtungstausch beim Durchlüften (v17)**: Für den [Frostschutz](de_comfort-and-safety-features.md#️-frostschutz) trägt jedes Paket den Zeitplan des Senders (`vent_swapped`, `vent_direction_elapsed_s`, `vent_swap_interval_min`). Übernommen wird nur der des Geräts mit der niedrigsten ID im Raum, normalerweise des Masters. Jedes Gerät tauscht danach nach eigener Uhr, ein verlorenes Paket bringt das Paar also nicht aus dem Takt. Firmware ≥ 1.3.0 verwirft v16-Pakete — **alle Geräte eines Raums flashen**.
 * **CO2-Intensivlüftung (v18)**: Jedes Paket trägt die drei raumweiten Einstellungen der [CO2-Intensivlüftung](de_smart-automatic-logic.md#10-co2-intensivlüftung-seit-140) (`co2_boost_start`, `co2_boost_target`, `co2_boost_duration_min`), übernommen wie die Slider aus `MSG_STATE` und dem Master-Heartbeat, und in `room_flags2` Bit 0, ob der Sender sie nach seinem **eigenen** CO2-Sensor gerade fordert. Die Empfänger verknüpfen die frischen Meldungen per ODER und senden das Ergebnis nicht weiter. Firmware ≥ 1.4.0 verwirft v17-Pakete — **alle Geräte eines Raums flashen**.
+* **Nachtbetrieb und Rückkehr aus dem Durchlüften (v19, 1.8.0)**: Jedes Paket trägt die raumweiten Einstellungen des [Nachtbetriebs](de_smart-automatic-logic.md#11-nachtbetrieb-seit-180) (`night_level`, `night_start_min`, `night_end_min` in Minuten seit Mitternacht, Schalter in `room_flags2` Bit 6), übernommen wie die Slider, und den Modus, in den der Raum nach dem Durchlüften zurückkehrt (`vent_return_mode_index`). Ihn übernehmen die Geräte nur, solange der Raum durchlüftet; so kehrt auch ein zwischendurch neu gestartetes Gerät in denselben Modus zurück.
 
 ---
 

@@ -14,11 +14,14 @@ The system automatically tracks the operating hours (time in any mode except `Au
 - **Operating Hours > 365 days** (8760h runtime), or
 - **Calendar Time > 3 years** since the last filter change.
 
+**Reminder in advance** *(1.8.0)*: 14 days before one of the two limits is reached, the device sends a push message via `notify.notify` ("Der Filter ist in etwa 14 Tagen fällig …"). It comes once per filter; if Home Assistant is not reachable at that moment, it follows later. The device must be allowed to perform actions in Home Assistant (*ESPHome → Configure*). The change that is due is still reported by the alarm, see the automation below.
+
 **Available Entities:**
 
 | Entity | Type | Description |
 | --- | --- | --- |
 | `binary_sensor.filterwechsel_alarm` | Binary Sensor | `ON` = filter change recommended |
+| `binary_sensor.filter_bald_faellig` | Binary Sensor | `ON` = filter change due within 14 days |
 | `sensor.filter_betriebstage` | Sensor | Operating time in days since last change |
 | `button.filterwechsel_reset` | Button | Press after filter change → resets counter |
 

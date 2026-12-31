@@ -15,7 +15,7 @@ and replaces the proprietary VentoMaxx control unit entirely.
   **Naming:** the SCD43 is driven by the ESPHome `scd4x` platform; all IDs, files and globals are
   historically named `scd41_*` (`sensor_SCD41.yaml`, `mock_scd41.yaml`, `VENTOSYNC_NO_SCD41`). Keep that
   naming — do not rename to `scd43_*`.
-- Communication: ESP-NOW (protocol v18, HMAC-authenticated) for multi-device sync (no Wi-Fi router required between units),
+- Communication: ESP-NOW (protocol v19, HMAC-authenticated) for multi-device sync (no Wi-Fi router required between units),
   ESPHome Native API to Home Assistant (optional MQTT variant)
 - Language policy: **Code comments and all internal developer documentation in English.** HA entity names,
   UI labels, and user-facing strings remain in **German**.
@@ -214,7 +214,7 @@ Fixing a `SIM_KNOWN_BUG` makes the run fail until the macro is changed to `SIM_T
 |---|---|---|---|
 | Smart automatic | `Smart-Automatik` | `auto_mode_active` flag on top of `MODE_ECO_RECOVERY` / `MODE_VENTILATION` | Sensor-driven PID demand (CO2, humidity/enthalpy), summer bypass |
 | Heat recovery | `Wärmerückgewinnung` | `MODE_ECO_RECOVERY` | Alternating push-pull cycles (70 s at level 1 → 50 s at level 10) |
-| Cross-ventilation | `Durchlüften` | `MODE_VENTILATION` | Continuous one-directional ventilation with optional timer; below 2 °C outdoors the room swaps the direction (frost protection) |
+| Cross-ventilation | `Durchlüften` | `MODE_VENTILATION` | Continuous one-directional ventilation with optional timer (0 = continuous), then back to the previous mode; below 2 °C outdoors the room swaps the direction (frost protection) |
 | Boost ventilation | `Stoßlüftung` | `MODE_STOSSLUEFTUNG` | 2 h cycle: 15 min one-way burst (A in / B out) / 105 min pause, direction inverted every 2nd burst; 5 min burst below −10 °C |
 | Off | `Aus` | `MODE_OFF` | Fan stopped, room-wide like every mode; Wi-Fi/sensors stay on (no sleep state) |
 
@@ -225,7 +225,7 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 
 ## ESP-NOW Protocol & Cluster Synchronization
 
-- **Protocol version:** `v18` (`PACKET_MAGIC = 0x42`, `PROTOCOL_VERSION = 18` in `ventilation_packet.h`;
+- **Protocol version:** `v19` (`PACKET_MAGIC = 0x42`, `PROTOCOL_VERSION = 19` in `ventilation_packet.h`;
   v8 added `room_co2` and the room-wide Smart Climate Control thresholds, v9 added `room_humidity`,
   v10 added `room_flags`: bit 0 room-wide HVAC switch, bit 1 the sender's own HA AC state, bit 2 its own HA
   window state, bit 3 its own radar presence — bit 3 added in 0.10.23 without a bump, layout unchanged;
@@ -243,7 +243,9 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   v17 added `vent_swapped` / `vent_direction_elapsed_s` / `vent_swap_interval_min`, the direction swap of the frost protection;
   v18 added `co2_boost_start` / `co2_boost_target` / `co2_boost_duration_min`, the room-wide settings of the CO2 intensive
   ventilation, and `room_flags2`: bit 0 the sender's own CO2 intensive ventilation, bits 1–5 (1.7.2, no bump) the setting
-  `Durchlüften Dauer` (`vent_setting_flags()` / `vent_setting_of()`; `vent_timer_min` is the running timer during one-way operation), bits 6–7 free).
+  `Durchlüften Dauer` (`vent_setting_flags()` / `vent_setting_of()`; `vent_timer_min` is the running timer during one-way operation);
+  v19 (1.8.0) added `night_level` / `night_start_min` / `night_end_min` with `room_flags2` bit 6 (night mode switch, bit 7 free) and
+  `vent_return_mode_index`, the mode after Durchlüften).
 - **Changing `VentilationPacket`** (`components/ventilation_group/ventilation_packet.h`, with `PeerState`, the room
   flags and `update_peer_state()`): bump `PROTOCOL_VERSION`, keep the `static_assert(sizeof + trailer ≤ 250)`,
   extend the range checks in `ventosync::packet::parse()` and the unit tests T-8a/T-8b,
@@ -347,6 +349,12 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   bypass **or** CO2 intensive ventilation: the bypass keeps its own state (`auto_mode_state::summer_bypass`). Start needs a level in the upper half
   of the window for 15 min; reaching the target resets the CO2 PID integral. A running AC blocks it, a user mode change or level
   override ends it (`co2_boost_abort()`), and the frost protection swaps the direction during it.
+- **Night mode** (1.8.0, `night_mode.h`, `night_max_level()` in `auto_mode.h`): `decide()` cuts the automatic's target off at `night_level` — never narrow
+  the level window instead, that also lowers levels below the limit. Lifted from 2000 ppm room CO2 until 1700 ppm and by a strong NOx event; a level
+  override wins; no valid clock = no limit. The Master decides. Times are room-wide settings of `Kind::TIME` (`set_room_time()` / `adopt_room_time()`).
+- **Mode after Durchlüften** (1.8.0, `mode_return.h`): `remember_active_mode()` feeds the `Tracker` on every mode change (local, peer, boot); a mode counts
+  after 10 s, so taps with the Mode button do not. `vent_return_mode_index` (NVS) travels in the packet and is adopted only while the room runs
+  Durchlüften. `handle_ventilation_timer_expiry()` applies it; heat recovery during the vacation.
 - **Automatik-Status** (`auto_status.h`, `update_auto_status()` in `auto_mode.h`): text sensor `automatik_status`
   (reason + level, every 10 s), `automatik_grund` (stable key) and event entity `lueftung_ereignis` (reason key after
   30 s debounce, NOx aborts). `evaluate_auto_mode()` stores a snapshot in `auto_status_state::last`; keep the
@@ -354,7 +362,7 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
 - **Sensor failure** (1.1.9): only the sensor board packages (`sensor_SCD41.yaml`, `sensor_SGP41_SHT45.yaml`) call
   `update_air_sensor_fault()` (`climate.h`) and define the binary sensor `air_sensor_fault`; variants without a board never report
   a failure ("Grundlüftung" is correct there). Without a CO2 value in the room the reason is `keine_daten`. Display only — the
-  level stays the minimum level. Peers see only NaN, not the failure (`room_flags2` has free bits).
+  level stays the minimum level. Peers see only NaN, not the failure (`room_flags2` bit 7 is free).
 - **HA-pushed room inputs** (API actions in `packages/integration/homeassistant.yaml`): `set_ac_active`,
   `set_window_open`. Stored as `ventosync::room::HaPushedFlag` (expires after 15 min, false while the API is
   down), shared room-wide via `room_flags`; a local change triggers an immediate `MSG_SYNC`
@@ -372,7 +380,7 @@ Use `ventosync::` for project-wide constants, guards, and helper structs. Sub-na
 `ventosync::nox`, `ventosync::auto_status`, `ventosync::espnow_auth`, `ventosync::auto_level`, `ventosync::summer`,
 `ventosync::packet`, `ventosync::defaults`, `ventosync::history`, `ventosync::fan`, `ventosync::settings`, `ventosync::room_key`,
 `ventosync::frost`, `ventosync::events`, `ventosync::co2_boost`, `ventosync::fan_monitor`, `ventosync::humidity_alarm`,
-`ventosync::outdoor`.
+`ventosync::outdoor`, `ventosync::night`, `ventosync::mode_return`.
 
 ### Modular C++ Headers (`components/helpers/`)
 
@@ -389,7 +397,7 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`ha_fan_helpers.h`** — HA Fan platform bridge, bidirectional state sync, and loopback suppression
 - **`health_helpers.h`** — System watchdog, loop freeze detection, boot diagnostics (reset reason, free heap)
 - **`led_feedback.h`** — Original VentoMaxx panel LED control (PCA9685), dimming, diagnostic blinks
-- **`network_sync.h`** — ESP-NOW v18 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
+- **`network_sync.h`** — ESP-NOW v19 mesh communication (frame authentication glue), packet handlers, peer caching, and room sync
 - **`system_boot_helpers.h`** — Low-level GPIO configuration, RF-switch antenna path activation, boot discovery
 - **`system_lifecycle.h`** — Multi-stage boot orchestration, filter operating hours tracking, reboot hooks
 - **`user_input.h`** — Button debouncing, click/long-press handlers, timed boost countdowns, Child Lock
@@ -550,6 +558,8 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   and reads 10–15 K above the room (power supply guard and `board_temp` only). The indoor temperature `eff_in`
   (summer bypass, absolute humidity) comes from the sensor board (`scd41_temperature`: SCD43 / SHT45) → indoor NTC →
   peer → held reading (`get_effective_temperatures()`); until 0.11.0 the BMP390 was used and kept the summer bypass on.
+- **Time zone:** the substitution `timezone` (default `Europe/Berlin`) is set on `sntp` only; the `homeassistant` time platform must stay without it, so that
+  HA's own time zone wins. Without it a CI build uses UTC.
 - **No power-off / sleep state:** `system_on`, the Wi-Fi-off long press and `system_sleep` were removed in 0.10.26
   (rev. 1 PCB cannot wake from deep sleep). `api.reboot_timeout: 0s` keeps standalone devices (no HA client) from
   rebooting every 15 min; `wifi.reboot_timeout` and `mqtt.reboot_timeout` are `0s` for the same reason (since ESPHome 2026.11 the

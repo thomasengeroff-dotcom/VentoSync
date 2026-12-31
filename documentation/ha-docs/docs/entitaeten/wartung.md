@@ -10,6 +10,7 @@ Filterüberwachung, Bedienfeld-Einstellungen, Neustart und der optionale Bluetoo
 | Entität | Entitäts-ID | Typ | Gültigkeit | Kategorie |
 | --- | --- | --- | --- | --- |
 | [Filterwechsel Alarm](#filterwechsel-alarm) | `binary_sensor.…_filterwechsel_alarm` | Binary Sensor (`problem`) | Gerät | – |
+| [Filter bald fällig](#filterwechsel-bald-fällig) | `binary_sensor.…_filter_bald_faellig` | Binary Sensor | Gerät | – |
 | [Filter Betriebstage](#filter-betriebstage) | `sensor.…_filter_betriebstage` | Sensor (Tage) | Gerät | diagnostic |
 | [Filterwechsel (Reset)](#filterwechsel-reset) | `button.…_filterwechsel_reset` | Button | Gerät | config |
 | [Lüfter Störung](#lüfter-störung) | `binary_sensor.…_lufter_storung` | Binary Sensor (`problem`) | Gerät | – |
@@ -29,6 +30,10 @@ Filterüberwachung, Bedienfeld-Einstellungen, Neustart und der optionale Bluetoo
 - seit dem letzten Filterwechsel **3 Jahre** vergangen sind.
 
 Gezählt wird die Zeit in allen Betriebsmodi außer `Aus` — auch die Pausen der `Stoßlüftung` und der Fenstersperre. Die Betriebsstunden werden nur alle 8 Stunden hochgezählt und in den Flash geschrieben (Schonung des Speichers) — nach einem Neustart oder Stromausfall fehlen also höchstens die letzten 8 Stunden.
+
+## Filter bald fällig
+
+`binary_sensor.…_filter_bald_faellig` ist in den letzten 14 Tagen vor dem Filterwechsel `on` (seit 1.8.0). Das Gerät schickt dazu einmal pro Filter eine Push-Nachricht über `notify.notify`.
 
 ## Filter Betriebstage
 

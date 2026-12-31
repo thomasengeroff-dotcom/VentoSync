@@ -159,9 +159,11 @@ Für „jetzt gerade mehr / weniger Luft“ (Kochen, Besuch, ruhige Nacht) einfa
 ### 3. Durchlüften
 
 - Kein Richtungswechsel: Ein Gerät zieht Außenluft herein, das Partnergerät bläst Raumluft hinaus.
-- **Zeitbegrenzung:** Ab Werk endet das Durchlüften nach **30 Minuten**; danach schaltet der Raum automatisch
-  in die **Wärmerückgewinnung** (die rechte Modus-LED geht aus). Die Dauer (0–120 min, 0 = unbegrenzt)
-  wird in Home Assistant oder im Web-Dashboard eingestellt.
+- **Zeitbegrenzung:** Ab Werk endet das Durchlüften nach **30 Minuten**; danach kehrt der Raum automatisch
+  in den **vorherigen Modus** zurück, zum Beispiel in die Smart-Automatik (seit 1.8.0, davor immer Wärmerückgewinnung).
+  Modi, die du mit der Modus-Taste nur kurz übersprungen hast, zählen dabei nicht.
+- **Dauerhaft durchlüften:** Die Dauer (0–120 min) wird in Home Assistant oder im Web-Dashboard eingestellt.
+  Mit **0** läuft das Durchlüften ohne Zeitbegrenzung, bis du einen anderen Modus wählst.
 - Keine Wärmerückgewinnung – im Winter nur kurz verwenden.
 - **Bei Kälte** (unter 2 °C außen) tauschen die Geräte alle 15 Minuten die Richtung, unter −10 °C alle
   8 Minuten, damit der Wärmespeicher nicht einfriert (seit 1.3.0, nicht bei Geräten ohne Temperaturfühler).
@@ -326,8 +328,9 @@ So erkennst du sie am Gerät:
 | Zustand | Erkennbar am Gerät | Hinweis |
 | :--- | :--- | :--- |
 | **Fenster offen** (Fenstersperre) | Lüfter stehen, Master-LED pulsiert ca. 30 s lang | Läuft nach dem Schließen automatisch weiter. Einzelne Geräte können in Home Assistant von der Sperre ausgenommen sein. |
-| **Durchlüften-Timer abgelaufen** | Rechte Modus-LED aus, linke an → Wärmerückgewinnung | Normal, siehe [Durchlüften](#3-durchlüften). |
+| **Durchlüften-Timer abgelaufen** | LEDs des vorherigen Modus, z. B. linke pulsiert → Smart-Automatik | Normal, siehe [Durchlüften](#3-durchlüften). |
 | **Frostschutz** (unter 2 °C bzw. −10 °C außen) | Beim Durchlüften wechselt die Richtung alle 15 bzw. 8 Minuten; die Stoßlüftung steht schon nach 5 Minuten (unter −10 °C) | Normal. Home Assistant und das Web-Dashboard zeigen „Frostschutz“. |
+| **Nachtbetrieb** in der Smart-Automatik (seit 1.8.0, ab Werk aus) | Smart-Automatik lüftet nachts höchstens auf der eingestellten Stufe (ab Werk 3) | Normal. Eine Stufe, die du von Hand wählst, gilt trotzdem. Ab 2000 ppm CO2 lüftet das Gerät wieder stärker. |
 | **Sommerkühlung** in der Smart-Automatik | Konstanter Luftstrom, linke Modus-LED pulsiert weiter | Normal, die Automatik kehrt selbst zur Wärmerückgewinnung zurück. |
 | **CO2-Intensivlüftung** in der Smart-Automatik (seit 1.4.0, nur mit CO2- bzw. VOC-Sensor im Raum) | Konstanter Luftstrom auf der Maximalstufe der Automatik (ab Werk 7), linke Modus-LED pulsiert weiter | Normal: Der CO2-Wert war trotz kräftiger Lüftung zu hoch (ab Werk 1200 ppm). Endet bei gutem CO2-Wert (800 ppm), spätestens nach 60 Minuten. Ein Druck auf die Stufen-Taste oder ein Moduswechsel beendet sie sofort. |
 | **Urlaubsmodus** (über Home Assistant) | Ab Werk Stoßlüftung auf Stufe 1 (rechte Modus-LED, Stufen-LED 1 schwach) | Wird über Home Assistant beendet; danach stellt das Gerät den vorherigen Modus wieder her. |

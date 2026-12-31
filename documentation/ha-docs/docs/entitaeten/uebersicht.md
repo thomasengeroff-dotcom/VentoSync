@@ -34,6 +34,10 @@ Alle Entitäten, die die VentoSync-Firmware in Home Assistant anlegt. Die IDs si
 | CO2-Intensivlüftung: Startwert | `number.…_co2_intensivluftung_startwert` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
 | CO2-Intensivlüftung: Zielwert | `number.…_co2_intensivluftung_zielwert` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
 | CO2-Intensivlüftung: Höchstdauer | `number.…_co2_intensivluftung_hochstdauer` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#co2-intensivlüftung) |
+| Nachtbetrieb | `switch.…_nachtbetrieb` | switch | config | Raum | alle | [Smart-Automatik](smart-automatik.md#nachtbetrieb) |
+| Nacht Stufe | `number.…_nacht_stufe` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#nachtbetrieb) |
+| Nacht Beginn | `time.…_nacht_beginn` | time | config | Raum | alle | [Smart-Automatik](smart-automatik.md#nachtbetrieb) |
+| Nacht Ende | `time.…_nacht_ende` | time | config | Raum | alle | [Smart-Automatik](smart-automatik.md#nachtbetrieb) |
 | Radar Lüfter-Anpassung | `number.…_radar_lufter_anpassung` | number | config | Raum | alle | [Smart-Automatik](smart-automatik.md#radar-lüfter-anpassung) |
 | Automatik-Status | `sensor.…_automatik_status` | sensor (Text) | – | Gerät | alle | [Automatik-Status](automatik-status.md#automatik-status) |
 | Automatik-Grund | `sensor.…_automatik_grund` | sensor (Text) | – | Gerät | alle | [Automatik-Status](automatik-status.md#automatik-grund) |
@@ -102,6 +106,7 @@ Alle Sensoren gelten pro Gerät.
 | Urlaubsmodus Betriebsmodus | `select.…_urlaubsmodus_betriebsmodus` | select | config | Raum | alle | [Urlaubsmodus](urlaubsmodus.md) |
 | Urlaubsmodus Intensität | `number.…_urlaubsmodus_intensitat` | number | config | Raum | alle | [Urlaubsmodus](urlaubsmodus.md) |
 | Filterwechsel Alarm | `binary_sensor.…_filterwechsel_alarm` | binary_sensor | – | Gerät | alle | [Wartung](wartung.md#filterwechsel-alarm) |
+| Filter bald fällig | `binary_sensor.…_filter_bald_faellig` | binary_sensor | – | Gerät | alle | [Wartung](wartung.md#filterwechsel-bald-fällig) |
 | Filter Betriebstage | `sensor.…_filter_betriebstage` | sensor | diagnostic | Gerät | alle | [Wartung](wartung.md#filter-betriebstage) |
 | Filterwechsel (Reset) | `button.…_filterwechsel_reset` | button | config | Gerät | alle | [Wartung](wartung.md#filterwechsel-reset) |
 | Lüfter Störung | `binary_sensor.…_lufter_storung` | binary_sensor | – | Gerät | alle (nur AxiRev 126) | [Wartung](wartung.md#lüfter-störung) |

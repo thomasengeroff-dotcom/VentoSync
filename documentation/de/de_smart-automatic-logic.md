@@ -214,6 +214,22 @@ Bleibt der CO2-Wert hoch, obwohl die Automatik schon kräftig lüftet, setzt der
 
 ---
 
+### 11. Nachtbetrieb (seit 1.8.0)
+Der Nachtbetrieb hält die Smart-Automatik nachts leise: Zwischen **`Nacht Beginn`** und **`Nacht Ende`** läuft sie höchstens mit **`Nacht Stufe`**, auch wenn der CO2-Wert über dem Grenzwert liegt (`ventosync::night`, `components/ventilation_logic/night_mode.h`).
+
+- **Einstellungen**, alle raumweit (Protokoll v19): Schalter `Nachtbetrieb` (Standard aus), `Nacht Stufe` 1–5 (Standard 3), `Nacht Beginn` (22:00), `Nacht Ende` (06:00). Der Zeitraum darf über Mitternacht gehen; gleiche Zeiten bedeuten keine Begrenzung.
+- **Regelung**: Die Automatik rechnet wie am Tag, nur das Ergebnis wird auf `Nacht Stufe` begrenzt. Der Übergang läuft wie immer in Schritten von einer Stufe. Liegt `Nacht Stufe` unter `Smart-Automatik Min Lüfterstufe`, gilt nachts der niedrigere Wert.
+- **Sicherheit**: Ab **2000 ppm** CO2 im Raum ist die Begrenzung aufgehoben, bis der Wert auf **1700 ppm** gefallen ist. Auch ein starkes NOx-Ereignis (Index ≥ 150) hebt sie auf. Diese Grenzen sind fest.
+- **Von Hand gewählte Stufe**: Sie gilt auch nachts ([Stufen-Übersteuerung](#7-stufen-übersteuerung-stufen-taste)). Die manuellen Modi und der Urlaubsmodus werden nicht begrenzt.
+- **CO2-Intensivlüftung**: Sie startet nur auf einer hohen Stufe, bei `Nacht Stufe` 3 und den Standardstufen 2 bis 7 also nachts nicht. Eine laufende endet wie sonst auch, höchstens auf der Nachtstufe.
+- **Uhrzeit**: aus Home Assistant, sonst aus dem Internet (SNTP). Ohne Home Assistant gilt die deutsche Zeit mit Sommerzeit, bei eigenen Builds änderbar mit der Substitution `timezone`. Solange ein Gerät keine Uhrzeit kennt, begrenzt es nicht. Der Master entscheidet für den Raum.
+- **Anzeige**: `Automatik-Status` mit dem Zusatz „(Nachtbetrieb: max. Stufe 3)“ bzw. „(Nachtbetrieb ausgesetzt)“.
+
+> [!NOTE]
+> Geprüft mit Unit-Tests und simulierten Geräten, noch nicht an echten Geräten.
+
+---
+
 ## ⚙️ Konfigurations-Entitäten
 
 | HA-Entität (deutscher UI-Name) | YAML-ID | Global (C++) | Standard | Zweck |
@@ -228,6 +244,9 @@ Bleibt der CO2-Wert hoch, obwohl die Automatik schon kräftig lüftet, setzt der
 | `CO2-Intensivlüftung: Zielwert` | `co2_boost_target` | `co2_boost_target_val` | 800 ppm | CO2-Wert, bei dem sie endet (600–950 ppm). |
 | `CO2-Intensivlüftung: Höchstdauer` | `co2_boost_duration` | `co2_boost_duration_val` | 60 min | Längste Dauer am Stück (30–120 min), danach 30 min Pause. |
 | `Sommerbetrieb` | `sommerbetrieb` | — | (binär) | Jahreszeit-Freigabe aus HA; behält bei HA-Ausfall 15 min den letzten Wert, danach gilt `false`; nach einem Neustart ohne HA gilt `false` (Wärmerückgewinnung bleibt aktiv). |
+| `Nachtbetrieb` | `night_switch` | `night_enabled_val` | Aus | Schalter des Nachtbetriebs, raumweit (Abschnitt 11). |
+| `Nacht Stufe` | `night_level` | `night_level_val` | 3 | Höchste Stufe der Automatik in der Nacht (1–5). |
+| `Nacht Beginn` / `Nacht Ende` | `night_start` / `night_end` | `night_start_val` / `night_end_val` | 22:00 / 06:00 | Zeitraum in Ortszeit. |
 | `Klima-Koordination` | `smart_climate_control` | `hvac_enabled_val` | Aus | Aktiviert den HVAC-Koordinations-Modifikator, raumweit (Abschnitt 6). |
 | `Klima-Koordination: CO2 Grenzwert` | `hvac_co2_threshold` | `hvac_co2_threshold_val` | 1200 ppm | Gelockerter CO2-Sollwert bei aktiver Klimaanlage. |
 | `Klima-Koordination: Max Lüfterstufe` | `hvac_max_fan_level` | `hvac_max_fan_level_val` | 3 | Lüfterstufen-Obergrenze bei aktiver Klimaanlage. |
@@ -235,7 +254,7 @@ Bleibt der CO2-Wert hoch, obwohl die Automatik schon kräftig lüftet, setzt der
 | `NOx-Stoßlüftung` | `nox_boost_switch` | `nox_boost_enabled_val` | Aus | Raumweiter Schalter der NOx-Stoßlüftung (Abschnitt 8). |
 | `NOx-Stoßlüftung: Schwelle` | `nox_boost_threshold` | `nox_boost_threshold_val` | 20 | NOx-Index, der die Stoßlüftung startet (20–100, pro Gerät, nur `sgp41`-Varianten). |
 
-Die HA-Entity-IDs leiten sich aus den Anzeigenamen ab (z. B. `number.smart_automatik_min_lufterstufe`) — siehe [📄 Home Assistant Entitäten](de_home-assistant-entities.md). Alle Slider (außer der NOx-Schwelle) und beide Schalter sind raumweite Einstellungen: Eine Änderung an einem beliebigen Gerät wird als `MSG_STATE` an die Peers gesendet und vom Master-Heartbeat erneut gesetzt.
+Die HA-Entity-IDs leiten sich aus den Anzeigenamen ab (z. B. `number.smart_automatik_min_lufterstufe`) — siehe [📄 Home Assistant Entitäten](de_home-assistant-entities.md). Alle Slider (außer der NOx-Schwelle) und alle Schalter sind raumweite Einstellungen: Eine Änderung an einem beliebigen Gerät wird als `MSG_STATE` an die Peers gesendet und vom Master-Heartbeat erneut gesetzt.
 
 ---
 

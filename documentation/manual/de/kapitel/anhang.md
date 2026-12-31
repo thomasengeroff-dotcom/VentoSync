@@ -16,6 +16,10 @@
 | CO₂-Intensivlüftung: Startwert | 1200 ppm | 1000 bis 2000 | Raum |
 | CO₂-Intensivlüftung: Zielwert | 800 ppm | 600 bis 950 | Raum |
 | CO₂-Intensivlüftung: Höchstdauer | 60 min | 30 bis 120 | Raum |
+| Nachtbetrieb | aus | ein, aus | Raum |
+| Nacht Stufe | 3 | 1 bis 5 | Raum |
+| Nacht Beginn | 22:00 | Uhrzeit | Raum |
+| Nacht Ende | 06:00 | Uhrzeit | Raum |
 | Radar Lüfter-Anpassung | 0 | −5 bis +5, nur mit Radarsensor | Raum |
 | Klima-Koordination | aus | ein, aus | Raum |
 | Klima-Koordination: CO₂ Grenzwert | 1200 ppm | 800 bis 1500 | Raum |

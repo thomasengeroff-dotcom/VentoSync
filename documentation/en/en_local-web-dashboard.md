@@ -33,6 +33,7 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
 * **Settings** — the settings of the device, grouped like in HA (only `Maximale LED Helligkeit` is available in HA alone); a **RAUMWEIT** tag marks room-wide settings (shared over ESP-NOW; the device lists them in `/meta` `room_wide`, since *1.1.6*). Since *1.0.0* the card is **collapsed by default** — click the heading *Einstellungen* or the round arrow button on the right (larger since *1.0.1*) to open it; the browser remembers the state per device (local storage):
   * *Steuerung*: mode, fan level, Durchlüften duration (0 = continuous), child lock, Bluetooth proxy (only `ventosync_nosensor_btproxy`).
   * *Smart-Automatik*: min / max level, CO2 and humidity thresholds, presence offset, override duration, summer cooling threshold, start value, target and maximum duration of the CO2 intensive ventilation (*1.4.0*).
+  * *Nachtbetrieb* (night mode, *1.8.0*): switch, highest level, start and end time.
   * *Klima-Koordination*: switch, CO2 threshold, max level, CO2 emergency limit.
   * *NOx-Stoßlüftung*: room-wide switch; the threshold only on the SGP41 variants.
   * *Urlaubsmodus*: operating mode and level, both room-wide (*0.10.52*).
@@ -40,6 +41,7 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
   * *Gerätekonfiguration* *(0.10.55)*, collapsed by default since 0.10.58 (only needed when setting up or moving a device — click the heading to open it): device name (*0.10.60*), floor ID, room ID, device ID, phase A/B, *Lüftertyp* (installed fan, *1.1.0*), *Außenfühler Wärmeeinfluss* ([outdoor temperature](en_heat-recovery-and-efficiency.md#outdoor-temperature-since-170), *1.7.0*) and "Fenstersperre ignorieren" (all per device), plus the buttons **"ESP-NOW Discovery starten"** and **"Gerät neu starten"** (with confirmation). Changing floor or room starts a new peer discovery, like the HA entities.
 
   Number fields take their limits from the device (`/meta`), so a value outside the HA slider range is not sent; the control briefly outlines teal (applied) or red (rejected).
+* **Filter reminder** *(1.8.0)*: 14 days before the filter change the maintenance card shows "Bald fällig" and the room view the notice "Filter bald fällig". Once the change is due, the alarm appears as before.
 * **Firmware updates** *(1.2.0)*: the tile *Gerät & System* shows whether a newer release exists (the device checks by itself, *Nach Updates suchen* checks at once), with a link to the release notes. *Update installieren* installs it after a confirmation, without Home Assistant; for one to two minutes the device does not control the fan, then it restarts; all settings are kept and the page reloads itself with the new version. Nothing is ever installed automatically.
 * **Room key** *(1.2.0)*: *Gerätekonfiguration → Raumschlüssel (ESP-NOW)* sets, generates or removes the own key of the room (12–32 characters, identical on all devices of the room, never shown again). See [ESP-NOW Communication → Security](en_esp-now-communication.md#-security-authenticated-not-encrypted).
 * **Home-Assistant-Schlüssel zurücksetzen** *(1.2.0)*: button in *Gerätekonfiguration* for the case that your Home Assistant was set up anew without a backup and the device refuses the connection.
@@ -83,7 +85,7 @@ On a device that was never set up, the dashboard opens a **setup wizard** by its
      ([Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)).
    * **Gerätename** *(0.10.60)*: optional readable name (see *Device name* above).
 3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration), *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold) and *CO2-Intensivlüftung* (start value, target, maximum duration; *1.4.0*).
-4. **Weitere Funktionen** *(0.10.58)* — *Klima-Koordination* (switch), *NOx-Stoßlüftung* (switch, only when an SGP41 + SHT45 board is fitted, i.e. `/state` has `nox_index`), *Urlaubsmodus* (operating mode and level of the vacation preset) and *Bedienung am Gerät* (child lock).
+4. **Weitere Funktionen** *(0.10.58)* — *Nachtbetrieb* (switch, highest level, start, end; *1.8.0*), *Klima-Koordination* (switch), *NOx-Stoßlüftung* (switch, only when an SGP41 + SHT45 board is fitted, i.e. `/state` has `nox_index`), *Urlaubsmodus* (operating mode and level of the vacation preset) and *Bedienung am Gerät* (child lock).
 5. **Done** — summary in the same groups (plus *Raum & Gerät*: floor / room, ID, Master, phase, fan type, device name, devices in the room); the flag is set.
 
 Every value has an explanation, its factory default where one exists (*Standardwerte eintragen* fills in the defaults of the current step; the mode becomes the recommended Smart-Automatik) and a tag *(0.10.58)*:

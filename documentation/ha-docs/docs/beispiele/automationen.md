@@ -217,7 +217,7 @@ Steigt die Feuchte im Bad schnell an, wird die Stufe hochgesetzt. In der Smart-A
 
 ### Querlüften auf Knopfdruck
 
-Skript: 45 Minuten `Durchlüften`, danach automatisch zurück in die Wärmerückgewinnung.
+Skript: 45 Minuten `Durchlüften`, danach automatisch zurück in den vorherigen Modus (bis 1.7.2 immer in die Wärmerückgewinnung).
 
 ```yaml
 # scripts.yaml

@@ -27,8 +27,12 @@ Der Lüfter läuft auf fester Stufe und wechselt regelmäßig die Richtung. Je h
 Jedes Gerät lüftet dauerhaft in eine Richtung: Phase A hinein, Phase B hinaus. So entsteht ein Luftzug durch den Raum.
 Wärme wird dabei nicht zurückgewonnen.
 
-Nach **30 Minuten** wechselt der Raum in die Wärmerückgewinnung. Die Dauer ist unter *Durchlüften Dauer (min)* einstellbar,
-von 5 bis 120 Minuten. Der Wert 0 bedeutet: ohne Zeitbegrenzung. {{raumweit}}
+Nach **30 Minuten** kehrt der Raum in die vorherige Betriebsart zurück, zum Beispiel in die Smart-Automatik. Betriebsarten, die
+mit der Modus-Taste nur kurz übersprungen wurden, zählen dabei nicht. Die Dauer ist unter *Durchlüften Dauer (min)* einstellbar,
+von 5 bis 120 Minuten. {{raumweit}}
+
+**Dauerhaft durchlüften:** *Durchlüften Dauer (min)* auf **0** stellen. Der Raum lüftet dann ohne Zeitbegrenzung, bis eine andere
+Betriebsart gewählt wird.
 
 ## Stoßlüftung {: #ba-stoss }
 

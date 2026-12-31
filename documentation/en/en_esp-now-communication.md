@@ -63,7 +63,7 @@ sequenceDiagram
 
 ---
 
-## 🔒 Protocol Architecture & Packet Validation (v18)
+## 🔒 Protocol Architecture & Packet Validation (v19)
 
 * **Frame Authentication (v13)**: every frame — state packets, heartbeats and the discovery strings, unicast and broadcast — carries a 16-byte trailer with a frame counter and an HMAC-SHA256 tag (see *Security* below). Frames without a valid tag or with an outdated counter are dropped before anything is parsed. Firmware ≥ 0.10.43 rejects v12 frames — **flash all devices of a room** and give them the same `espnow_key`.
 * **Magic Header Validation**: Every state packet (`VentilationPacket`) begins with a fixed magic byte (`0x42`) to immediately discard foreign or malformed 2.4 GHz packets.
@@ -77,6 +77,7 @@ sequenceDiagram
 * **Device name (v16)**: every packet carries the sender's own `Gerätename` (`device_name`, 32 bytes UTF-8, NUL-padded, empty = none), shown on the peer cards of the other devices' dashboards. Display only — never adopted or re-broadcast; `parse()` terminates the field instead of rejecting the packet. Firmware ≥ 0.10.60 rejects v15 packets — **flash all devices of a room**.
 * **Direction swap in cross-ventilation (v17)**: for the [frost protection](en_comfort-and-safety-features.md#️-frost-protection) every packet carries the sender's schedule (`vent_swapped`, `vent_direction_elapsed_s`, `vent_swap_interval_min`). Only that of the device with the lowest ID in the room, normally the Master, is adopted. Every device then swaps by its own clock, so a lost packet does not bring a pair out of step. Firmware ≥ 1.3.0 rejects v16 packets — **flash all devices of a room**.
 * **CO2 intensive ventilation (v18)**: every packet carries the three room-wide settings of the [CO2 intensive ventilation](en_smart-automatic-logic.md#10-co2-intensive-ventilation-since-140) (`co2_boost_start`, `co2_boost_target`, `co2_boost_duration_min`), adopted like the sliders from `MSG_STATE` and the Master heartbeat, and in `room_flags2` bit 0 whether the sender currently requests it based on its **own** CO2 sensor. Receivers OR the fresh reports and never re-broadcast the result. Firmware ≥ 1.4.0 rejects v17 packets — **flash all devices of a room**.
+* **Night mode and return after Durchlüften (v19, 1.8.0)**: every packet carries the room-wide settings of the [night mode](en_smart-automatic-logic.md#11-night-mode-nachtbetrieb-since-180) (`night_level`, `night_start_min`, `night_end_min` in minutes since midnight, switch in `room_flags2` bit 6), adopted like the sliders, and the mode the room returns to after Durchlüften (`vent_return_mode_index`). Devices adopt it only while the room runs Durchlüften, so a device that restarted meanwhile returns to the same mode.
 
 ---
 
