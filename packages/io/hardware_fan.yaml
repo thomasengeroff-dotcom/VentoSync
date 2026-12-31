@@ -22,8 +22,18 @@
 #              and the fan control component.
 # Author:      Thomas Engeroff
 # Created:     2026-01-28
-# Modified:    2026-12-27
+# Modified:    2026-12-31
 # ==========================================================================
+
+esphome:
+  on_boot:
+    # Right after the PWM output is set up (it starts with 0 % = full exhaust):
+    # 50 % = motor stop until the control takes over.
+    - priority: 799
+      then:
+        - output.set_level:
+            id: fan_pwm_primary
+            level: 50%
 
 output:
   # --- Fan PWM (Standard Output) ---
@@ -92,6 +102,8 @@ fan:
     id: lueftung_fan
     internal: true
     speed_count: 100 # 1-100% Granularity
+    # Restoring would write 0 % (= full exhaust) at boot
+    restore_mode: NO_RESTORE
 
 # ---------------------------------------------------------
 # Speed monitoring (fan_monitor.h) — only for a Lüftertyp with a tacho (AxiRev).

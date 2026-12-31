@@ -9,7 +9,7 @@
 // Description: ESPHome web server, httpd and ArduinoJson replacements for the web dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-12-26
-// Modified:    2026-12-26
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 
@@ -111,6 +111,7 @@ using httpd_handle_t = void *;
 using httpd_send_func_t = int (*)(httpd_handle_t, int, const char *, size_t, int);
 constexpr int HTTPD_SOCK_ERR_FAIL = -1, HTTPD_SOCK_ERR_INVALID = -2, HTTPD_SOCK_ERR_TIMEOUT = -3;
 constexpr const char *HTTPD_200 = "200 OK";
+constexpr ssize_t HTTPD_RESP_USE_STRLEN = -1;
 enum http_method { HTTP_GET = 1, HTTP_POST = 3 };
 
 struct httpd_req_t {
@@ -156,6 +157,10 @@ inline esp_err_t httpd_resp_send_chunk(httpd_req_t *r, const char *data, size_t 
   r->response->body.append(data, size);
   return ESP_OK;
 }
+inline esp_err_t httpd_resp_send(httpd_req_t *r, const char *data, ssize_t size) {
+  r->response->body = size == HTTPD_RESP_USE_STRLEN ? std::string(data) : std::string(data, static_cast<size_t>(size));
+  return ESP_OK;
+}
 inline int httpd_req_to_sockfd(httpd_req_t *r) { return r->fd; }
 inline esp_err_t httpd_sess_set_send_override(httpd_handle_t, int fd, httpd_send_func_t fn) {
   fake::connections[fd].send = fn;
@@ -169,6 +174,13 @@ inline int httpd_socket_send(httpd_handle_t hd, int fd, const char *data, size_t
 inline esp_err_t httpd_sess_trigger_close(httpd_handle_t, int fd) { fake::closing.push_back(fd); return ESP_OK; }
 
 // --- ESPHome web server --------------------------------------------------------
+namespace fake {
+/// AsyncWebServerRequest::init_response_() of ESPHome 2026.12.2: other codes leave the device as 500.
+inline int sent_status(int code) {
+  for (const int known : {200, 204, 400, 401, 403, 404, 409, 422, 503}) if (code == known) return code;
+  return 500;
+}
+}  // namespace fake
 namespace esphome {
 class AsyncWebServerResponse {
  public:
@@ -195,14 +207,14 @@ class AsyncWebServerRequest {
   bool hasHeader(const char *name) const { return request_.headers.count(name) > 0; }
   bool hasParam(const char *name) const { return params_.count(name) > 0; }
   AsyncWebParameter *getParam(const char *name) { return &params_.at(name); }
-  void send(int code, const char *type, const char *content) { *raw_->response = {code, type, content, {}}; }
+  void send(int code, const char *type, const char *content) { *raw_->response = {fake::sent_status(code), type, content, {}}; }
   void send(AsyncWebServerResponse *r) {
     *raw_->response = r->response;
     delete r;
   }
   AsyncWebServerResponse *beginResponse(int code, const char *type, const uint8_t *data, size_t size) {
     auto *r = new AsyncWebServerResponse();
-    r->response = {code, type, std::string(reinterpret_cast<const char *>(data), size), {}};
+    r->response = {fake::sent_status(code), type, std::string(reinterpret_cast<const char *>(data), size), {}};
     return r;
   }
   operator httpd_req_t *() const { return raw_; }

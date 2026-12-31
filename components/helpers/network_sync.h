@@ -21,7 +21,7 @@
 // Description: ESP-NOW peer synchronization and state mirroring.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -129,9 +129,6 @@ inline PeerEntry* find_peer_in_cache(const uint8_t *mac) {
 /// for filter_operating_hours (see system_lifecycle.h).
 constexpr uint32_t PEER_NVS_SAVE_MIN_INTERVAL_MS = 60000; // 60s
 
-/// True if peer_cache changed since the last successful NVS write and the
-/// write is still waiting for the throttle window to elapse.
-inline bool peer_nvs_write_pending = false;
 /// millis() of the last successful NVS write of the peer list (0 = never).
 inline uint32_t last_peer_nvs_save_ms = 0;
 
@@ -564,14 +561,18 @@ inline void register_peer_dynamic(const uint8_t *mac) {
 inline void load_peers_from_runtime_cache() {
   if (!esphome::espnow::global_esp_now || espnow_peers == nullptr)
     return;
+  // Reconnect: the running cache is newer than the stored list (its write is
+  // throttled), so only the ESP-NOW peers are registered again.
+  if (!peer_cache.empty() || peer_nvs_write_pending) {
+    for (const auto &entry : peer_cache) esphome::espnow::global_esp_now->add_peer(entry.mac.data());
+    rebuild_peers_string();
+    return;
+  }
   std::string current_list = espnow_peers->value();
   if (current_list.empty()) {
     if (espnow_peers_display != nullptr) espnow_peers_display->publish_state("Keine Peers");
     return;
   }
-
-  // Clear runtime cache before rebuilding from NVS
-  peer_cache.clear();
 
   size_t start = 0;
   size_t end = current_list.find(",");
@@ -681,13 +682,17 @@ inline void flush_deferred_settings_sync() {
   sync_settings_to_peers();
 }
 
-/** @brief Sends a discovery broadcast to identify peers in the same room. */
-inline void send_discovery_broadcast() {
+/**
+ * @brief Sends a discovery broadcast to identify peers in the same room.
+ * @param[in] new_ids  Floor and room to announce. Needed while a change is being
+ *                     applied: the numbers still show the old room then.
+ */
+inline void send_discovery_broadcast(std::optional<std::pair<int, int>> new_ids) {
   if (!esphome::espnow::global_esp_now || 
       !config_floor_id || !config_room_id) return;
 
   // NaN-Check before cast (UB-Prevention)
-  auto ids = get_local_room_ids();
+  const auto ids = new_ids ? new_ids : get_local_room_ids();
   if (!ids) {
     ESP_LOGD("espnow_disc", "IDs are NaN — deferring broadcast");
     return;
@@ -1106,28 +1111,14 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
   // 7. System timers. Older firmware sends sync intervals up to 360 min:
   //    clamped into the slider range instead of being dropped.
   const int sync_min = ventosync::room::clamp_sync_interval_min(static_cast<float>(pkt->sync_interval_min));
-  if (sync_interval_config != nullptr &&
-      v->sync_interval_ms != static_cast<uint32_t>(sync_min) * 60000u) {
-    v->sync_interval_ms = static_cast<uint32_t>(sync_min) * 60000u;
-    sync_interval_config->publish_state(sync_min);
+  if (adopt_room_number(sync_interval_val, sync_interval_config, sync_min, rs::SYNC_INTERVAL)) {
+    v->set_sync_interval(static_cast<uint32_t>(sync_min) * 60000u);
     dirty = true;
   }
 
-  // Note: vent_timer intentionally does not set dirty because it does not
-  // affect auto-mode evaluation (only the ventilation duration timer).
-  const uint32_t vent_ms = static_cast<uint32_t>(pkt->vent_timer_min) * 60u * 1000u;
-  if (pkt->current_mode_index == MODE_INDEX_VENT) {
-    // The running timer was already joined (sync_ventilation()): show the
-    // duration only, never touch the timer here.
-    if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&
-        !(std::abs(vent_timer->state - static_cast<float>(pkt->vent_timer_min)) < 0.01f)) {  // also if NaN
-      vent_timer->publish_state(pkt->vent_timer_min);
-    }
-  } else if (vent_timer != nullptr && rs::VENT_TIMER.contains(pkt->vent_timer_min) &&
-      vent_ms != v->state_machine.ventilation_duration_ms) {
-    v->state_machine.ventilation_duration_ms = vent_ms;
-    vent_timer->publish_state(pkt->vent_timer_min);
-  }
+  // The setting only: a running Durchlüften timer was already joined
+  // (sync_ventilation()). Does not affect the auto-mode evaluation (no dirty).
+  adopt_room_number(vent_timer_val, vent_timer, ventosync::packet::vent_setting_of(*pkt), rs::VENT_TIMER);
 
   // 8. LED brightness (fraction on the wire, percent on the slider)
   const long led_pct = std::isfinite(pkt->max_led_brightness) ? std::lround(pkt->max_led_brightness * 100.0f) : -1;
@@ -1345,6 +1336,10 @@ inline void process_espnow_packet_local(const std::vector<uint8_t> &frame, const
              pkt->device_id, pkt->floor_id, pkt->room_id);
     return;
   }
+
+  // A device of this room that is missing in the cache (dropped after a radio
+  // outage in one direction) would never get our unicasts again.
+  if (find_peer_in_cache(src_mac) == nullptr && peer_cache.size() < MAX_PEERS) register_peer_dynamic(src_mac);
 
   bool changed = v->on_packet_received(pkt_val, src_mac);
 

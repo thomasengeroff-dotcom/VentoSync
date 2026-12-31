@@ -24,7 +24,7 @@
 //              and periodic peer rediscovery.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-12-25
+// Modified:    2026-12-31
 //
 // Dependencies: globals.h (peer_cache)
 //               espnow_protocol.h / network_sync.h
@@ -67,6 +67,10 @@ static constexpr const char *RX_SOURCE_LABELS[] = {
 /// 60s is aggressive enough for fast recovery after network splits,
 /// but not so frequent that it floods the RF channel.
 static constexpr uint32_t PEER_WATCHDOG_INTERVAL_S = 60;
+
+/// Interval of the discovery broadcast while peers are known: finds a device
+/// again that both sides dropped during a longer radio outage.
+static constexpr uint32_t REDISCOVERY_INTERVAL_MS = 10u * 60u * 1000u;
 
 }  // namespace espnow
 }  // namespace ventosync
@@ -214,7 +218,7 @@ inline void process_pending_broadcast() {
 // ---------------------------------------------------------
 
 /**
- * @brief Peer presence watchdog – retriggers discovery if cache is empty.
+ * @brief Peer presence watchdog – discovery every minute without peers, else every 10 min.
  *
  * Unified watchdog that replaces both the 60s interval in esp_now.yaml
  * and the 5min interval in logic_automation.yaml. Call this from a
@@ -228,14 +232,16 @@ inline void peer_presence_watchdog() {
     // rebuild_peers_string() during a burst of topology changes.
     flush_pending_peer_nvs_save();
 
+    static uint32_t last_discovery_ms = 0;
+    const uint32_t now = millis();
     if (peer_cache.empty()) {
+        last_discovery_ms = now;
         ESP_LOGI("espnow_disc",
                  "Peer watchdog: cache empty — retrying discovery");
         send_discovery_broadcast();
-    } else {
-        ESP_LOGV("espnow_disc",
-                 "Peer watchdog: %u peer(s) in cache, no action needed",
-                 static_cast<unsigned>(peer_cache.size()));
+    } else if (now - last_discovery_ms >= ventosync::espnow::REDISCOVERY_INTERVAL_MS) {
+        last_discovery_ms = now;
+        send_discovery_broadcast();
     }
 }
 

@@ -5,7 +5,7 @@
 // File:        page.test.mjs
 // Description: Tests of the web dashboard page (dashboard.html) in a real browser.
 // Created:     2026-12-26
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -135,6 +135,20 @@ test('missing and failed sensors clear the last value', async () => {
   assert.equal(await text('val_wrg_gain'), '');
   assert.equal(await text('sys_uptime'), '1 d 1 h 1 min');
   assert.ok(await visible('own_air_note'));
+});
+
+test('rows without special handling clear the last value too', async () => {
+  const numbers = ['temperature', 'pressure', 'outdoor_humidity', 'outdoor_temp', 'temp_zuluft', 'temp_abluft',
+                   'heat_recovery_efficiency', 'fan_rpm', 'filter_operating_days'];
+  const texts = ['outdoor_temp_source', 'phase', 'device_id', 'floor_id', 'room_id'];
+  await open({...Object.fromEntries(numbers.map(id => [id, 12.34])), ...Object.fromEntries(texts.map(id => [id, 'x']))});
+  for (const id of numbers) assert.equal(await text('val_' + id), '12.3', id);
+  for (const id of texts) assert.equal(await text('val_' + id), 'x', id);
+  device.update({...Object.fromEntries(numbers.map(id => [id, null])), ...Object.fromEntries(texts.map(id => [id, '']))});
+  await eventually(() => text('val_temperature'), '--');
+  for (const id of [...numbers, ...texts]) assert.equal(await text('val_' + id), '--', id);
+  device.update({fan_rpm: 0});
+  await eventually(() => text('val_fan_rpm'), '0');  // zero is a value
 });
 
 test('state chips and warnings', async () => {
@@ -438,6 +452,40 @@ test('shows a lost connection and recovers', async () => {
   assert.equal(await text('val_room_co2'), '555');
 });
 
+test('an answer that stops after the headers does not block polling', async () => {
+  device.streaming = false;
+  await page.goto(device.url);
+  await eventually(() => text('val_room_co2'), '1200');
+  device.stall = '/state';
+  const asked = () => device.requests.filter(r => r === '/state').length;
+  const before = asked();
+  await eventually(async () => asked() > before, true);
+  device.stall = '';
+  device.update({room_co2: 777});
+  await page.waitForTimeout(4000);  // timeout of the stalled request
+  await eventually(() => text('val_room_co2'), '777');
+});
+
+test('stalled /meta, /log and /history answers are asked for again', async () => {
+  const asked = path => device.requests.filter(r => r === path).length;
+  device.stall = '/meta';
+  await page.goto(device.url);
+  await eventually(() => asked('/meta'), 1);
+  await page.waitForTimeout(5000);
+  assert.equal(asked('/meta'), 1);  // large answers get 8 s
+  device.stall = '';
+  await page.waitForTimeout(3000);
+  await eventually(() => page.locator('#luefter_modus option').count(), 5);
+  for (const [path, load] of [['/log', 'loadLog(1)'], ['/history', 'loadHistory()']]) {
+    device.stall = path;
+    const start = Date.now();
+    await page.evaluate(load);  // returns although the body never ends
+    const took = Date.now() - start;
+    assert.ok(took > 7000 && took < 10000, `${path}: ${took} ms`);
+    device.stall = '';
+  }
+});
+
 // --- Charts ---------------------------------------------------------------------
 
 test('history charts and statistics', async () => {
@@ -584,6 +632,25 @@ test('event log: newest first, grouped by day, refreshed on new events', async (
   device.update({log_total: 22});
   await eventually(async () => /Modus 9/.test(await text('log_list')), true);
   assert.match(await text('log_list'), /Gestern/);
+});
+
+test('event log and history are read again after a restart with the same event count', async () => {
+  device.log = {now_s: 5000, total: 1, events: [{t: 10, k: 'mode', v: 8}]};
+  await open({log_total: 1, sys: {...device.state.sys, uptime_s: 5000}});
+  await eventually(async () => /Modus 8/.test(await text('log_list')), true);
+  const asked = path => device.requests.filter(r => r === path).length;
+  await eventually(() => asked('/history'), 1);
+  device.update({room_co2: 1, sys: {...device.state.sys, uptime_s: 5001}});
+  await eventually(() => text('val_room_co2'), '1');
+  assert.deepEqual([asked('/log'), asked('/history')], [1, 1]);
+  device.log = {now_s: 20, total: 1, events: [{t: 2, k: 'mode', v: 9}]};
+  device.update({sys: {...device.state.sys, uptime_s: 20}});
+  await eventually(async () => /Modus 9/.test(await text('log_list')), true);
+  assert.doesNotMatch(await text('log_list'), /Modus 8/);
+  await eventually(() => asked('/history'), 2);
+  device.update({room_co2: 2, sys: {...device.state.sys, uptime_s: 21}});
+  await eventually(() => text('val_room_co2'), '2');
+  assert.deepEqual([asked('/log'), asked('/history')], [2, 2]);  // once per restart
 });
 
 test('event log: a failed request is repeated', async () => {

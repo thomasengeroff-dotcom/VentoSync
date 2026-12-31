@@ -9,7 +9,7 @@
 // Description: Minimal ESPHome / ESP-IDF stand-ins for the native device simulation.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 
@@ -442,9 +442,17 @@ class HrvFan : public fan::Fan {
       const bool was_on = f.state;
       const int was_speed = f.speed;
       const std::string was_preset = f.preset;
+      // FanCall::validate_(): a speed drops the preset, turning on without a known speed means 100 %
+      if (preset && preset->empty()) preset.reset();
+      if (speed) {
+        speed = std::clamp(*speed, 1, 10);
+        preset.reset();
+      }
+      if (!f.state && state && *state && !preset && f.preset.empty() && f.speed == 0 && !speed) speed = 10;
       if (state) f.state = *state;
       if (speed) f.speed = *speed;
       if (preset) f.preset = *preset;
+      else if (speed) f.preset.clear();
       if (f.state != was_on) (f.state ? f.on_turn_on : f.on_turn_off)();
       if (f.speed != was_speed) f.on_speed_set(f.speed);
       if (f.preset != was_preset) f.on_preset_set(f.preset);
@@ -572,7 +580,7 @@ class PIDClimate {
 }  // namespace pid
 struct ESPTime {
   int32_t timestamp = 0;
-  bool is_valid() const { return timestamp > 0; }
+  bool is_valid() const { return timestamp >= 1546300800; }  // year >= 2019
 };
 namespace sntp {
 class SNTPComponent {

@@ -9,7 +9,7 @@
 // Description: Smart-Automatik tests: demand, limits, AC, summer, NOx, override, whole days.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 
 #include "room.h"
@@ -529,6 +529,71 @@ SIM_TEST(ac_units_agree_after_a_lost_packet) {
   r.go(4 * MINUTE);
   CHECK_MSG(r.level() > 3, show(r.level()));
   CHECK_LEVEL(r, r.level());
+}
+
+// The emergency latches per unit; a slave that rebooted since has not seen the peak.
+SIM_TEST(override_emergency_seen_by_the_master_only_keeps_the_room_together) {
+  Auto r(2);
+  r.sense_all([](Sensors &s) { s.co2 = 700; });
+  r.go(MINUTE);
+  r.master()->set_number("auto_override_duration", 300);
+  r.master()->set_number("fan_intensity_display", 2);
+  r.sense_all([](Sensors &s) { s.co2 = 1600; });
+  r.go(5 * MINUTE);
+  CHECK(r.level() > 2);
+  r.sense_all([](Sensors &s) { s.co2 = 1300; });
+  r.go(5 * MINUTE);
+  r.slave().reboot();
+  r.go(10 * MINUTE);
+  CHECK(r.level() > 2);
+  CHECK_LEVEL(r, r.level());
+}
+
+SIM_TEST(sensor_outage_of_hours_does_not_wind_up_the_demand) {
+  Auto r(1);
+  r.master()->set_number("co2_boost_start", 2000);
+  r.sense_all([](Sensors &s) { s.co2 = 1100; });
+  r.go(10 * MINUTE);
+  r.sense_all([](Sensors &s) { s.board_error = true; });
+  r.go(3 * HOUR);
+  r.sense_all([](Sensors &s) { s.board_error = false; });
+  r.clear_trace();
+  r.go(5 * MINUTE);
+  // Demand for 1100 ppm (setpoint 1000): about a tenth of the span, minimum level or one above
+  CHECK_MSG(*std::max_element(r.trace[0].begin(), r.trace[0].end()) <= 3, show(r.level()));
+}
+
+SIM_TEST(home_assistant_outage_does_not_wind_up_the_humidity_demand) {
+  Auto r(1);
+  r.sense_all([](Sensors &s) { s.co2 = 600; s.humidity = 65; s.outdoor_humidity = 50; s.room_temp = s.ntc_in = 22; s.ntc_out = 8; });
+  r.go(10 * MINUTE);
+  const int before = r.level();
+  r.ha_on = false;
+  r.master()->set_api(false);
+  r.go(8 * HOUR);
+  r.ha_on = true;
+  r.master()->set_api(true);
+  r.clear_trace();
+  r.go(10 * MINUTE);
+  CHECK_MSG(*std::max_element(r.trace[0].begin(), r.trace[0].end()) <= before + 1, show(r.level()));
+}
+
+SIM_TEST(home_assistant_outage_ends_the_summer_bypass_after_15_min) {
+  Auto r(1);
+  auto bypass = [&] { return r.master().state().mode == esphome::MODE_VENTILATION; };
+  r.master()->set_number("vent_timer", 45);  // no timer of the bypass
+  r.sense_all([](Sensors &s) { s.summer = true; s.co2 = 600; s.room_temp = s.ntc_in = 26; s.ntc_out = 18; });
+  r.go(HOUR);
+  CHECK(bypass());
+  r.ha_on = false;
+  r.master()->set_api(false);
+  r.go(13 * MINUTE);
+  CHECK(bypass());  // bridges a restart
+  r.go(4 * MINUTE);
+  CHECK(!bypass());
+  r.master()->set_api(true);
+  r.go(5 * MINUTE);
+  CHECK(bypass());
 }
 
 SIM_TEST(ac_emergency_only_at_the_slave_does_not_split_the_room) {

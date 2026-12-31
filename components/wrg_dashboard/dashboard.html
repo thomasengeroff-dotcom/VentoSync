@@ -10,7 +10,7 @@
                edit this file directly, then run tailwind/build_css.sh.
   Author:      Thomas Engeroff
   Created:     2026-03-09
-  Modified:    2026-12-28
+  Modified:    2026-12-31
 -->
 <html lang="de" class="dark">
 <head>
@@ -424,12 +424,15 @@
     }
     renderSettings();
 
-    // fetch() without a timeout hangs for minutes on a Wi-Fi drop
+    // fetch() without a timeout hangs for minutes on a Wi-Fi drop. The body is read here,
+    // so the timeout covers it too.
     async function fetchT(url, opts, ms) {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), ms || 4000);
       try {
-        return await fetch(url, Object.assign({}, opts || {}, {signal: ctl.signal}));
+        const res = await fetch(url, Object.assign({}, opts || {}, {signal: ctl.signal}));
+        const body = await res.text();
+        return {ok: res.ok, status: res.status, json: async () => JSON.parse(body)};
       } finally {
         clearTimeout(timer);
       }
@@ -441,7 +444,7 @@
     const roomWide = k => (META && (META.room_wide || []).includes(k)) ? 1 : 0;
     async function loadMeta() {
       try {
-        const res = await fetchT('/meta');
+        const res = await fetchT('/meta', null, 8000);
         if (!res.ok) { setTimeout(loadMeta, 1000); return; }
         META = await res.json();
         for (const [k, [min, max, step]] of Object.entries(META.numbers || {})) {
@@ -1055,7 +1058,7 @@
     async function loadLog(total) {
       LOG_TOTAL = total;  // asked for once; the next event asks again
       try {
-        const res = await fetchT('/log');
+        const res = await fetchT('/log', null, 8000);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const l = await res.json();
         LOG = l.events.map(e => ({...e, ts: Date.now() - (l.now_s - e.t) * 1000}));
@@ -1459,11 +1462,11 @@
 
         ids.forEach(id => {
           const el = document.getElementById("val_" + id);
-          if (el && data[id] !== null && data[id] !== undefined) {
-            let num = parseFloat(data[id]);
-            let strVal = typeof data[id] === 'string' ? data[id] : String(data[id]);
-            el.textContent = isNaN(num) ? strVal : (Number.isInteger(num) ? num : num.toFixed(1));
-          }
+          if (!el || data[id] === undefined) return;
+          if (data[id] === null || data[id] === '') { el.textContent = '--'; return; }  // no value any more
+          let num = parseFloat(data[id]);
+          let strVal = typeof data[id] === 'string' ? data[id] : String(data[id]);
+          el.textContent = isNaN(num) ? strVal : (Number.isInteger(num) ? num : num.toFixed(1));
         });
 
         document.getElementById("val_direction_display").textContent = data.direction_display || "--";
@@ -1531,6 +1534,11 @@
         renderStatus(data);
         renderFlow(data);
         renderMetrics(data);
+        if (STATE && (data.sys || {}).uptime_s < (STATE.sys || {}).uptime_s) {
+          // The device restarted: its log and history start over, the event count may be the same
+          LOG_TOTAL = null;
+          loadHistory();
+        }
         if (data.log_total !== LOG_TOTAL) loadLog(data.log_total);
         renderSystem(data);
         renderUpdate(data);

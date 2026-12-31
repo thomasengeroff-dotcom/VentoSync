@@ -23,7 +23,7 @@
 //              level override, soft ramp. No ESPHome dependencies — unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-18
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 
@@ -136,6 +136,23 @@ inline bool master_lifts_cap(std::optional<int> master, bool ac_cap, int cap_max
   return master.has_value() && ac_cap && *master > cap_max;
 }
 
+/**
+ * @brief   True if a fresh Master reports the level override this device runs.
+ *
+ * @details Its level then already contains the override and any emergency on
+ *          top of it. False right after the button was pressed on a slave,
+ *          until the Master's next packet.
+ */
+template <typename Peers>
+inline bool master_has_override(const Peers &peers, uint32_t now_ms, uint32_t timeout_ms, uint8_t master_id,
+                                int override_level) {
+  for (const auto &peer : peers) {
+    if (peer.device_id == master_id && now_ms - peer.last_seen_ms < timeout_ms)
+      return override_level > 0 && peer.auto_override_level == override_level;
+  }
+  return false;
+}
+
 /// Level window of the automatic in this evaluation.
 struct Window {
   int min_level;
@@ -180,6 +197,7 @@ struct Inputs {
   std::optional<int> master_level;  ///< Fresh Master level — slaves only (std::nullopt on the Master).
   bool override_active = false;     ///< Room-wide level override running.
   int override_level = 0;
+  bool master_has_override = false; ///< The Master's level already contains this override (slaves only).
   bool health_emergency = false;    ///< CO2 / humidity emergency (coordinator, override CO2 guard).
 };
 
@@ -208,7 +226,8 @@ struct Decision {
  *             (VentilationLogic::calculate_auto_target_level(), hysteresis).
  *          4. Level override: the user's level replaces it — the AC cap clamps
  *             it, a health emergency or the NOx boost lets the automatic go
- *             higher (auto_override::resolve_level()).
+ *             higher (auto_override::resolve_level()). A slave takes the level
+ *             of a Master that runs the same override as it is.
  *          5. Soft ramp (ramp_level()).
  *
  * @param[in]     in    Snapshot of the inputs.
@@ -240,6 +259,11 @@ inline Decision decide(const Inputs &in, RampState &ramp) {
     // The Master's level already contains the room's override, raised by the
     // emergency: applying the override again could only leave that level.
     d.override_emergency = in.override_active;
+  } else if (in.override_active && in.master_level.has_value() && in.master_has_override && !in.health_emergency &&
+             !in.nox_active) {
+    // The emergency latches per device: only the Master may have seen the peak
+    // (e.g. this slave rebooted since). Its level counts for the room.
+    d.override_emergency = target > in.override_level;
   } else if (in.override_active) {
     d.override_emergency = in.health_emergency || in.nox_active;
     target = auto_override::resolve_level(in.override_level, target, d.window.ac_cap, d.window.min_level,

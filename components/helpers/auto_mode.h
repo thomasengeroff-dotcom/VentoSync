@@ -22,7 +22,7 @@
 //              Final refactored version addressing all safety and maintainability concerns.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -95,6 +95,12 @@ namespace auto_mode_state {
   inline ventosync::room::Holdoff mode_switch_holdoff;
   /// Soft ramp of the fan level (auto_level.h).
   inline ventosync::auto_level::RampState ramp;
+  /// A PID input that returns after an outage (reset_pid_after_sensor_gap()).
+  struct PidInput { bool had_value = false, valid = false; };
+  inline PidInput pid_co2_input, pid_humidity_input;
+  /// Home Assistant's values count as current (ha_inputs_fresh()).
+  inline bool ha_fresh = false;
+  inline uint32_t ha_last_ok_ms = 0;
   /// Edge detection for log messages.
   inline bool last_nox_active = false;
   inline bool last_override_emergency = false;
@@ -121,6 +127,72 @@ inline bool is_system_ready() {
           fan_intensity_display != nullptr &&
           fan_speed_update != nullptr &&
           update_leds != nullptr);
+}
+
+/// @brief True while the Home Assistant API connection is up.
+inline bool ha_api_connected() {
+#ifdef USE_API
+  return (esphome::api::global_api_server != nullptr) && esphome::api::global_api_server->is_connected();
+#else
+  return false;
+#endif
+}
+
+/// How long the values of Home Assistant are used after its connection was lost.
+constexpr uint32_t HA_INPUT_HOLD_MS = 15u * 60u * 1000u;
+
+/**
+ * @brief   True while values read from Home Assistant ("Sommerbetrieb",
+ *          outdoor humidity) may be used.
+ *
+ * @details The homeassistant platform keeps its last value while the connection
+ *          is down. A restart of Home Assistant is bridged, after 15 min the
+ *          value counts as missing. Called in every evaluation.
+ */
+inline bool ha_inputs_fresh(uint32_t now) {
+  auto &fresh = auto_mode_state::ha_fresh;
+  if (ha_api_connected()) {
+    auto_mode_state::ha_last_ok_ms = now;
+    fresh = true;
+  } else if (fresh && now - auto_mode_state::ha_last_ok_ms >= HA_INPUT_HOLD_MS) {
+    fresh = false;
+    ESP_LOGW("auto_mode", "Home Assistant offline for 15 min: Sommerbetrieb and outdoor humidity ignored");
+  }
+  return fresh;
+}
+
+/// Outdoor humidity from Home Assistant (%), NaN while missing or outdated.
+inline float current_outdoor_humidity(uint32_t now) {
+  return outdoor_humidity != nullptr && ha_inputs_fresh(now) ? outdoor_humidity->state : NAN;
+}
+
+/**
+ * @brief   Keeps the integral of a PID from winding up during an outage.
+ *
+ * @details Sensor missing: the controller integrates over the whole gap with
+ *          the first new value — after hours that alone is full demand. The
+ *          integral is cleared then, and the demand continues from 0 (its value
+ *          during the outage) until the next sensor update.
+ *          Result not usable (humidity without the outdoor humidity): the
+ *          controller keeps running without effect, so its integral is held at 0.
+ *
+ * @param[in] used  The result of the controller can be used at the moment.
+ */
+inline void reset_pid_after_sensor_gap(const esphome::sensor::Sensor *input, bool used, esphome::pid::PIDClimate *pid,
+                                       esphome::globals::GlobalsComponent<float> *result,
+                                       auto_mode_state::PidInput &state) {
+  const bool valid = input != nullptr && !std::isnan(input->state);
+  if (valid && pid != nullptr) {
+    if (!state.valid && state.had_value) {
+      pid->reset_integral_term();
+      if (result != nullptr) result->value() = 0.0f;
+      ESP_LOGI("auto_mode", "Sensor back after an outage: PID integral reset");
+    } else if (!used) {
+      pid->reset_integral_term();
+    }
+  }
+  state.valid = valid;
+  state.had_value |= valid;
 }
 
 /**
@@ -211,14 +283,15 @@ inline void get_effective_temperatures(uint32_t now, float &eff_in, float &eff_o
  *          (MODE_VENTILATION) if the HA "Sommerbetrieb" binary sensor confirms
  *          the warm season, the indoor temperature exceeds the threshold
  *          (HA number, default 22 °C) and the outdoor air is at least 1.5 °C
- *          cooler, with a deactivation hysteresis. When HA is offline,
- *          sommerbetrieb reads false (safe: heat recovery stays active).
+ *          cooler, with a deactivation hysteresis. While HA is offline for more
+ *          than 15 min, sommerbetrieb counts as false (safe: heat recovery).
  *          Decision: ventosync::summer::decide() (pure, unit-tested).
  */
 inline esphome::VentilationMode determine_auto_operating_mode(float eff_in, float eff_out, esphome::VentilationMode current_mode,
                                                              bool lock_eco_mode = false) {
   namespace sb = ventosync::summer;
-  const bool is_summer = (sommerbetrieb != nullptr && sommerbetrieb->has_state() && sommerbetrieb->state);
+  const bool is_summer = sommerbetrieb != nullptr && sommerbetrieb->has_state() && sommerbetrieb->state &&
+                         ha_inputs_fresh(millis());
   const float threshold = (summer_cooling_threshold != nullptr)
       ? static_cast<float>(summer_cooling_threshold->value())
       : sb::DEFAULT_THRESHOLD_C;
@@ -344,7 +417,7 @@ inline float calculate_combined_demand(uint32_t now, float eff_in_temp, float ef
   bool has_hum_data = false;
   if (!suppress_humidity && scd41_humidity != nullptr && outdoor_humidity != nullptr && humidity_pid_result != nullptr) {
     const float in_hum = scd41_humidity->state;
-    const float out_hum = outdoor_humidity->state;
+    const float out_hum = current_outdoor_humidity(now);
     const float hum_pid_val = humidity_pid_result->value();
     if (!std::isnan(in_hum) && !std::isnan(out_hum) && !std::isnan(hum_pid_val)) {
       has_hum_data = true;
@@ -480,8 +553,7 @@ inline bool ventilation_can_dry(uint32_t now, float eff_in_temp, float eff_out_t
   indoor_rh = src.rh_percent;
   rh_from_peer = src.from_peer;
 
-  if (outdoor_humidity == nullptr) return false;
-  const float out_hum = outdoor_humidity->state;
+  const float out_hum = current_outdoor_humidity(now);
   if (std::isnan(out_hum)) return false;
 
   const float in_temp = std::isnan(src.temp_c) ? eff_in_temp : src.temp_c;
@@ -489,15 +561,6 @@ inline bool ventilation_can_dry(uint32_t now, float eff_in_temp, float eff_out_t
   const float abs_out = calculate_absolute_humidity(out_hum, eff_out_temp);
   if (!std::isnan(abs_in) && !std::isnan(abs_out)) return abs_out < abs_in;
   return out_hum < src.rh_percent; // Temperature unavailable — relative fallback
-}
-
-/// @brief True while the Home Assistant API connection is up.
-inline bool ha_api_connected() {
-#ifdef USE_API
-  return (esphome::api::global_api_server != nullptr) && esphome::api::global_api_server->is_connected();
-#else
-  return false;
-#endif
 }
 
 /**
@@ -927,6 +990,10 @@ inline void evaluate_auto_mode(bool force) {
   auto_mode::refresh_local_room_flags(millis());
   // Level override: expiry, and dropped outside Smart-Automatik.
   auto_mode::tick_level_override(millis());
+  auto_mode::ha_inputs_fresh(millis());
+  auto_mode::reset_pid_after_sensor_gap(effective_co2, true, pid_co2, co2_pid_result, auto_mode_state::pid_co2_input);
+  auto_mode::reset_pid_after_sensor_gap(scd41_humidity, !std::isnan(auto_mode::current_outdoor_humidity(millis())), pid_humidity,
+                                        humidity_pid_result, auto_mode_state::pid_humidity_input);
 
   if (!auto_mode::is_system_ready()) {
     // Not regulating: never advertise a frozen demand to the room.
@@ -1119,6 +1186,8 @@ inline void evaluate_auto_mode(bool force) {
   in.master_level = master_level;
   in.override_active = v->level_override.active(now);
   in.override_level = v->level_override.level;
+  in.master_has_override = in.override_active && !is_master() &&
+      ventosync::auto_level::master_has_override(v->peers, now, PEER_TIMEOUT_MS, MASTER_DEVICE_ID, in.override_level);
   in.health_emergency = auto_mode::override_emergency(now, hvac);
   const ventosync::auto_level::Decision d = ventosync::auto_level::decide(in, auto_mode_state::ramp);
   if (d.hold) return;
@@ -1208,6 +1277,7 @@ inline std::string update_auto_status() {
   if (auto_status_state::tracker.update(status.reason, now, changed)) {
     auto_mode::fire_ventilation_event(as::reason_key(changed));
   }
+  if (thermal_shutdown::active) return "Not-Abschaltung: Gerät überhitzt, Lüfter gestoppt";
   return status.text;
 }
 

@@ -21,7 +21,7 @@
 # Description: Safety-critical automation and shutdown logic.
 # Author:      Thomas Engeroff
 # Created:     2026-04-21
-# Modified:    2026-04-21
+# Modified:    2026-12-31
 # ==========================================================================
 
 sensor:
@@ -67,16 +67,12 @@ sensor:
                   snprintf(buf, sizeof(buf), "%s: KRITISCHE TEMPERATUR (%.1f°C)! Not-Abschaltung eingeleitet!", "${friendly_name}", x);
                   return (std::string)buf;
                 title: "WRG NOT-AUS (Überhitzung)"
-          # MachtLED blinken macht keinen Sinn, da das Gerät sowieso abgeschaltet wird.
-          #- globals.set:
-          #    id: thermal_warning_active
-          #    value: 'true'
-          - output.set_level:
-              id: fan_pwm_primary
-              level: 0.5
-          - deep_sleep.enter:
-              id: safety_sleep
-              sleep_duration: 60min
+          - globals.set:
+              id: thermal_warning_active
+              value: 'true'
+          # Stops the fan (50 % PWM) for at least 60 min; the ESP32 stays awake,
+          # because without the PWM signal the motor would run at full speed.
+          - lambda: "update_thermal_shutdown(x);"
       # Recovery state: below 48.0 °C
       - below: 48.0
         then:
@@ -95,3 +91,17 @@ sensor:
               id: thermal_warning_active
               value: 'false'
           - script.execute: update_leds
+
+interval:
+  # Releases the fan after an emergency stop, reports a missing board temperature
+  - interval: 10s
+    then:
+      - lambda: "update_thermal_shutdown(id(temperature).state);"
+      - if:
+          condition:
+            lambda: "return board_temperature_lost(id(temperature).state);"
+          then:
+            - homeassistant.service:
+                service: notify.notify
+                data:
+                  message: "${friendly_name}: Der Temperatursensor der Platine (BMP390) liefert keine Werte. Der Überhitzungsschutz ist ohne Funktion."

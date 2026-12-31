@@ -5,7 +5,7 @@
 // File:        fake_device.mjs
 // Description: A device for the page tests: serves dashboard.html and answers like components/wrg_dashboard.
 // Created:     2026-12-26
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -28,6 +28,7 @@ export class FakeDevice {
   log = fixture('log');
   streaming = true;     // false: /stream answers 503, the page has to poll
   online = true;        // false: connections are cut
+  stall = '';           // path whose answer stops after the headers (connection lost)
   setStatus = 200;      // answer to /set
   ignoreSets = false;   // accepted, but the value stays (e.g. overruled by the Master)
   sets = [];            // [key, value] of every accepted /set
@@ -61,6 +62,7 @@ export class FakeDevice {
     if (!this.online) return req.socket.destroy();
     const send = (status, type, body) => res.writeHead(status, {'Content-Type': type}).end(body);
     const json = body => send(200, 'application/json', JSON.stringify(body));
+    if (req.url === this.stall) return res.writeHead(200, {'Content-Type': 'application/json'}).write('{');
     if (req.url === '/') return send(200, 'text/html', PAGE);
     if (req.url === '/state') return json(this.state);
     if (req.url === '/meta') return this.meta ? json(this.meta) : send(503, 'text/plain', 'Not ready');

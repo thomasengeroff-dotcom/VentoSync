@@ -34,7 +34,7 @@
 #              the self-heating near the Traco power supply.
 # Author:      Thomas Engeroff
 # Created:     2026-10-15
-# Modified:    2026-12-27
+# Modified:    2026-12-31
 # ==========================================================================
 
 packages:
@@ -50,14 +50,15 @@ globals:
 
 esphome:
   on_boot:
-    priority: 200
-    then:
-      # Hand the SGP41 to the NOx boost detector (auto_mode.h / nox_boost.h).
-      - lambda: |-
-          nox_state::sensor_component = id(sgp41_sensor);
-          nox_state::nox_index = id(sgp41_nox_index);
-          nox_state::last_ok_ms = millis();
-          nox_state::threshold = ventosync::nox::clamp_threshold(id(nox_boost_threshold_val));
+    # Must be a list: a mapping replaces the on_boot blocks of all other packages
+    - priority: 200
+      then:
+        # Hand the SGP41 to the NOx boost detector (auto_mode.h / nox_boost.h).
+        - lambda: |-
+            nox_state::sensor_component = id(sgp41_sensor);
+            nox_state::nox_index = id(sgp41_nox_index);
+            nox_state::last_ok_ms = millis();
+            nox_state::threshold = ventosync::nox::clamp_threshold(id(nox_boost_threshold_val));
 
 number:
   # NOx index that starts the NOx boost (held for 60 s). Ends below half of it.

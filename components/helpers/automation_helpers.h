@@ -21,7 +21,7 @@
 // Description: Hardware fan speed and direction management.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -81,6 +81,39 @@ inline void set_fan_type(const std::string &option) {
   if (changed) apply_fan_pwm_frequency();
 }
 
+/// Board temperature that stops the fan, and the one below which it may run again.
+constexpr float THERMAL_SHUTDOWN_C = 60.0f;
+constexpr float THERMAL_RELEASE_C = 48.0f;
+/// Minimum duration of the emergency stop.
+constexpr uint32_t THERMAL_SHUTDOWN_MIN_MS = 60u * 60u * 1000u;
+
+/**
+ * @brief   Emergency stop on overheating: starts it, ends it after 60 min once cooled down.
+ *
+ * @details The fan is held at exactly 50 % PWM (motor stop), whatever mode or
+ *          level is set. The ESP32 stays awake on purpose: in deep sleep the PWM
+ *          output is dead and its idle level means full speed for the motor.
+ *          Without a temperature the stop stays active.
+ *
+ * @param[in] board_temp  BMP390 temperature (°C, NaN = unknown).
+ */
+inline void update_thermal_shutdown(float board_temp) {
+  const uint32_t now = millis();
+  auto &active = thermal_shutdown::active;
+  if (!active && board_temp >= THERMAL_SHUTDOWN_C) {
+    active = true;
+    thermal_shutdown::since_ms = now;
+    ESP_LOGE("safety", "Board temperature %.1f °C: fan stopped for at least 60 min", board_temp);
+  } else if (active && board_temp < THERMAL_RELEASE_C && now - thermal_shutdown::since_ms >= THERMAL_SHUTDOWN_MIN_MS) {
+    active = false;
+    ESP_LOGI("safety", "Board temperature %.1f °C: fan released", board_temp);
+  } else {
+    return;
+  }
+  if (fan_speed_update != nullptr) fan_speed_update->execute();
+  if (update_leds != nullptr) update_leds->execute();
+}
+
 /**
  * @brief   Sets the physical fan motor PWM level and direction.
  *
@@ -95,7 +128,8 @@ inline void set_fan_type(const std::string &option) {
  */
 inline void set_fan_logic(float speed, int direction) {
   // Calculation is always safe (pure function, no pointers)
-  const float pwm = VentilationLogic::calculate_fan_pwm(speed, direction, current_fan_type());
+  const float pwm = thermal_shutdown::active
+      ? 0.5f : VentilationLogic::calculate_fan_pwm(speed, direction, current_fan_type());
 
   // Hardware output only if component exists
   if (fan_pwm_primary != nullptr) {
@@ -185,6 +219,7 @@ inline float calculate_manual_demand(float base_intensity) {
  * @return  float  Target hardware speed fraction (0.0 to 1.0).
  */
 inline float get_current_target_speed() {
+  if (thermal_shutdown::active) return 0.0f;
   // If the fan component is logically OFF (e.g. Window Guard active or manual OFF),
   // we must return 0.0 to allow the slew-rate limiter to ramp it down.
   if (lueftung_fan != nullptr && !lueftung_fan->state) {
@@ -289,6 +324,7 @@ inline bool update_fan_monitor(float raw_rpm) {
 
 /// Text of the HA sensor "Lüfter Status" and of the push message.
 inline std::string fan_status_text() {
+  if (thermal_shutdown::active) return "Not-Abschaltung (Überhitzung)";
   return ventosync::fan_monitor::status_text(fan_monitor_detector, ventosync::fan::has_tacho(current_fan_type()));
 }
 
@@ -305,6 +341,14 @@ inline void update_fan_logic() {
   if (fan_intensity_level == nullptr) return;
   
   const uint32_t now = millis();
+  if (thermal_shutdown::active) {  // starts from standstill again afterwards
+    current_smoothed_speed = 0.0f;
+    fan_output_speed = 0.0f;
+    fan_output_ramping = false;
+    last_slew_update_ms = now;
+    set_fan_logic(0.0f, 0);
+    return;
+  }
   const int intensity = static_cast<int>(fan_intensity_level->value());
 
   // 1. Handle Dynamic Cycle duration scaling

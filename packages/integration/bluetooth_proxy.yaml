@@ -46,7 +46,7 @@
 #
 # Author:      Thomas Engeroff
 # Created:     2026-10-02
-# Modified:    2026-12-26
+# Modified:    2026-12-31
 # ==========================================================================
 
 esp32:
@@ -101,10 +101,19 @@ bluetooth_proxy:
 # ---------------------------------------------------------
 # ON/OFF SWITCH (per device, not synchronised room-wide)
 # ---------------------------------------------------------
-# Optimistic switch with native restore: at boot the restored state runs the
-# matching action, so an enabled proxy comes back after a reboot. No global
-# variable is mirrored, so the restore pitfall of lambda switches does not
-# apply.
+# Optimistic switch with native restore. The restored turn_on_action runs before
+# the BLE component is set up, which ignores it — so an enabled proxy is started
+# again at the end of the boot.
+esphome:
+  on_boot:
+    - priority: -10.0
+      then:
+        - if:
+            condition:
+              switch.is_on: bt_proxy_switch
+            then:
+              - ble.enable:
+
 switch:
   - platform: template
     id: bt_proxy_switch

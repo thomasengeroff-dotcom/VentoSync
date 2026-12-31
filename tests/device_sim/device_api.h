@@ -9,7 +9,7 @@
 // Description: Interface between the test process and one simulated VentoSync device.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 
@@ -102,6 +102,9 @@ struct Snapshot {
   float ntc_lag_s = NAN;            ///< Learned lag of the indoor NTC
   std::vector<int> peer_ids;
   std::vector<std::string> peer_names;
+  bool card_on = false;             ///< HA fan entity "VentoSync HRV"
+  int card_speed = 0;
+  std::string card_preset;
   std::vector<std::string> pushes;  ///< Push messages "title | text" of the climate alarms, since boot
 };
 

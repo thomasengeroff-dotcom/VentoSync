@@ -21,7 +21,7 @@
 // Description: Visual system status feedback via physical LEDs.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -161,23 +161,27 @@ inline void check_master_led_error() {
   bool peer_sync_error = false;
   bool peer_check_active = (peer_check_enabled != nullptr) && peer_check_enabled->value();
   
-  if (peer_check_active && !peer_cache.empty() && now > 180000) {
-    uint32_t max_silence = 0;
+  // Silent for two heartbeats, or for 3 min while our packets stay unanswered
+  // (a dead peer is dropped after MAX_PEER_SEND_FAILURES, possibly earlier).
+  constexpr uint32_t MIN_SILENCE_MS = 180000;
+  if (peer_check_active && now > MIN_SILENCE_MS) {
+    const uint32_t two_beats = ventilation_ctrl != nullptr ? 2u * ventilation_ctrl->sync_interval_ms + 30000u : 0u;
     for (const auto &peer : peer_cache) {
-        uint32_t silence = now - peer.last_seen;
-        max_silence = std::max(max_silence, silence);
+      const uint32_t silence = now - peer.last_seen;
+      peer_sync_error |= silence > std::max(MIN_SILENCE_MS, two_beats) ||
+                         (silence > MIN_SILENCE_MS && peer.fail_count >= MAX_PEER_SEND_FAILURES / 2);
     }
-    // Error wenn der am längsten schweigende Peer > 3 Minuten still war
-    peer_sync_error = (max_silence > 180000);
   }
 
-  bool thermal_warning = (thermal_warning_active != nullptr) && thermal_warning_active->value();
+  const bool thermal_warning =
+      thermal_shutdown::active || (thermal_warning_active != nullptr && thermal_warning_active->value());
 
   const bool device_error = is_device_error_shown(now);
 
   std::string target_effect = "None";
-  float target_brightness = 0.0f;
-  float max_b = (max_led_brightness != nullptr) ? max_led_brightness->value() : 1.0f;
+  const float max_b = (max_led_brightness != nullptr) ? max_led_brightness->value() : 1.0f;
+  // No error: the Master's LED is dimly lit, a slave's off.
+  float target_brightness = is_master() ? 0.3f * max_b : 0.0f;
 
   if (thermal_warning) {
     target_effect = "Warning Safety";
@@ -200,18 +204,13 @@ inline void check_master_led_error() {
     }
   }
 
-  if (target_effect != led_state::last_master_effect || std::abs(target_brightness - led_state::last_master_brightness) > 0.03f) {
+  if (target_effect != led_state::last_master_effect || std::abs(target_brightness - led_state::last_master_brightness) > 0.005f) {
     auto call = status_led_master->make_call();
     
     if (target_brightness > 0) {
       call.set_state(true);
       call.set_effect(target_effect);
       call.set_brightness(target_brightness);
-    } else if (is_master()) {
-      // Master Device: LED always solid ON (dimmed) when no error is active
-      call.set_state(true);
-      call.set_effect("None");
-      call.set_brightness(0.3f * max_b);
     } else {
       // Slave Device / No Error: Turn off entirely.
       // NOTE: We do NOT call set_effect("None") here while turning off,

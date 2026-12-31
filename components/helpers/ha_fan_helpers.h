@@ -25,7 +25,7 @@
 //              re-triggering between card input and system state sync.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-12-25
+// Modified:    2026-12-31
 //
 // Dependencies: globals.h (MODE_NAMES, MODE_NAME_OFF, MODE_NAME_AUTO,
 //                           ventilation_enabled, last_active_mode_index,
@@ -104,7 +104,8 @@ inline void ha_fan_on_speed_set(int speed) {
  * @param preset  Preset mode string from ESPHome (StringRef)
  */
 inline void ha_fan_on_preset_set(const std::string &preset) {
-    if (ha_fan_guard_active()) return;
+    // Setting a speed clears the preset (FanCall): not a mode choice.
+    if (ha_fan_guard_active() || preset.empty()) return;
 
     set_operating_mode_select(preset);
     ESP_LOGI("ha_fan", "Card set mode: %s", preset.c_str());
@@ -156,6 +157,11 @@ inline void ha_fan_on_turn_off() {
  *   → intensity changes → next sync detects change → loop forever
  *
  * The guard is set around call.perform() only: the callbacks run inside it.
+ *
+ * Speed and preset need separate calls: FanCall drops the preset of a call
+ * that sets a speed, and a speed clears the active preset. Off carries the
+ * speed as well — it clears the preset, and a later turn-on without a known
+ * speed would jump to 100 %.
  */
 inline void ha_fan_sync_state() {
     using namespace ventosync::ha_fan;
@@ -178,40 +184,27 @@ inline void ha_fan_sync_state() {
         target_preset = MODE_NAMES[mode_idx];
     }
 
-    // ── Phase 2: Detect changes ──
+    // ── Phase 2: Detect changes and apply them under the guard ──
     auto &fan = id(ventosync_hrv_fan);
 
-    const bool state_changed = (fan.state != sys_on);
-    const bool speed_changed = (sys_on && fan.speed != intensity);
-
-    bool preset_changed = false;
-    if (sys_on && target_preset != nullptr) {
-        std::string current_preset;
-        if (fan.has_preset_mode()) {
-            current_preset = fan.get_preset_mode().str();
-        }
-        preset_changed = (current_preset != target_preset);
-    }
-
-    // Nothing changed → no work
-    if (!state_changed && !speed_changed && !preset_changed) {
-        return;
-    }
-
-    // ── Phase 3: Apply changes under the guard ──
-    auto call = fan.make_call();
-    if (sys_on) {
-        call.set_state(true);
-        call.set_speed(intensity);
-        if (target_preset != nullptr) {
-            call.set_preset_mode(target_preset);
-        }
-    } else {
-        call.set_state(false);
-    }
+    bool changed = false;
     id(ha_fan_syncing) = true;
-    call.perform();
+    if (fan.state != sys_on || fan.speed != intensity || (!sys_on && fan.has_preset_mode())) {
+        auto call = fan.make_call();
+        call.set_state(sys_on);
+        call.set_speed(intensity);
+        call.perform();
+        changed = true;
+    }
+    if (target_preset != nullptr &&
+        !(fan.has_preset_mode() && fan.get_preset_mode().str() == target_preset)) {
+        auto call = fan.make_call();
+        call.set_preset_mode(target_preset);
+        call.perform();
+        changed = true;
+    }
     id(ha_fan_syncing) = false;
+    if (!changed) return;
 
     ESP_LOGD("ha_fan", "Synced → on:%s speed:%d preset:%s",
              sys_on ? "yes" : "no",

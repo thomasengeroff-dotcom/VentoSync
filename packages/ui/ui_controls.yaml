@@ -21,7 +21,7 @@
 # Description: Web UI and physical control entities for ventilation.
 # Author:      Thomas Engeroff
 # Created:     2026-03-07
-# Modified:    2026-12-27
+# Modified:    2026-12-31
 # ==========================================================================
 
 
@@ -40,7 +40,8 @@ number:
     max_value: 120
     step: 5
     initial_value: 30
-    optimistic: true
+    # set_ventilation_timer() publishes the value rounded to the slider step
+    optimistic: false
     restore_value: true
     set_action:
       then:

@@ -21,7 +21,7 @@
 // Description: Global component pointers and constants.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 
@@ -42,8 +42,10 @@
 #include <array>
 #include <deque>
 #include <mutex>
+#include <optional>
 #include <queue>
 #include <string>
+#include <utility>
 #include <vector>
 
 
@@ -137,6 +139,9 @@ struct PeerEntry {
 };
 
 inline std::vector<PeerEntry> peer_cache;
+/// True if peer_cache changed since the last successful NVS write and the
+/// write is still waiting for the throttle window to elapse.
+inline bool peer_nvs_write_pending = false;
 
 // --- Thread-Safe ESP-NOW Receive Queue ------------------------------------
 /// @brief Incoming packet captured from the WiFi task for deferred processing.
@@ -231,6 +236,8 @@ extern esphome::template_::TemplateSelectWithSetAction<false, false, false, 0>
     *const luefter_modus; ///< Mode selector (MODE_NAMES).
 extern esphome::template_::TemplateNumber
     *const vent_timer; ///< Ventilation timer (minutes).
+extern esphome::globals::RestoringGlobalsComponent<int>
+    *const vent_timer_val; ///< Durchlüften duration (min, 0 = continuous, room-wide, ESP-NOW synced).
 extern esphome::template_::TemplateNumber
     *const fan_intensity_display; ///< Fan intensity display number.
 extern esphome::template_::TemplateNumber
@@ -245,6 +252,8 @@ extern esphome::template_::TemplateNumber
     *const auto_humidity_threshold; ///< Humidity automated threshold.
 extern esphome::template_::TemplateNumber
     *const sync_interval_config; ///< Time between auto-sync packets in minutes.
+extern esphome::globals::RestoringGlobalsComponent<int>
+    *const sync_interval_val; ///< Sync interval (min, room-wide, ESP-NOW synced).
 extern esphome::template_::TemplateNumber
     *const config_floor_id; ///< Persistent Floor ID number.
 extern esphome::template_::TemplateNumber
@@ -279,6 +288,11 @@ extern esphome::globals::GlobalsComponent<bool>
     *const intensity_bounce_up; ///< True if we are cycling UP, false if DOWN.
 extern esphome::globals::GlobalsComponent<bool>
     *const thermal_warning_active; ///< True if BMP390 detects >50°C.
+/// Emergency stop of the fan on overheating (update_thermal_shutdown()).
+namespace thermal_shutdown {
+  inline bool active = false;
+  inline uint32_t since_ms = 0;
+}
 extern esphome::globals::RestoringGlobalsComponent<bool>
     *const child_lock_active; ///< Child protection mode (Kindersicherung).
 extern esphome::template_::TemplateSwitch
@@ -581,7 +595,7 @@ inline void register_peer_dynamic(const uint8_t *mac);
 /** @brief Loads saved peers from NVS into runtime cache. */
 inline void load_peers_from_runtime_cache();
 /** @brief Broadcasts a discovery packet to find other units. */
-inline void send_discovery_broadcast();
+inline void send_discovery_broadcast(std::optional<std::pair<int, int>> new_ids = std::nullopt);
 /** @brief Requests status from a specific peer. */
 inline void request_peer_status();
 /** @brief Acknowledges a discovery request from a peer. */
