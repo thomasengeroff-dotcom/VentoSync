@@ -104,6 +104,9 @@ namespace auto_mode_state {
   /// Edge detection for log messages.
   inline bool last_nox_active = false;
   inline bool last_override_emergency = false;
+  inline bool last_night = false;
+  /// Very high CO2 lifts the night limit (night_mode.h).
+  inline ventosync::auto_override::Co2Guard night_co2_guard;
 }
 
 namespace auto_mode {
@@ -828,6 +831,37 @@ inline bool override_emergency(uint32_t now, const ventosync::hvac::Decision &hv
 }
 
 /**
+ * @brief   Maximum level of the "Nachtbetrieb" right now.
+ *
+ * @details Local time of the device clock (Home Assistant or internet). A
+ *          clock that was never set means no night.
+ * @param[in]  now     Current millis().
+ * @param[out] lifted  Very high CO2 in the room lifts the limit.
+ * @return  The level, 0 = switched off or not night.
+ */
+inline int night_max_level(uint32_t now, bool &lifted) {
+  lifted = false;
+  bool night = false;
+  if (night_enabled_val != nullptr && night_enabled_val->value() && night_level_val != nullptr &&
+      night_start_val != nullptr && night_end_val != nullptr && sntp_time != nullptr) {
+    const auto clock = sntp_time->now();
+    night = clock.is_valid() && ventosync::night::is_night(clock.hour * 60 + clock.minute, night_start_val->value(),
+                                                           night_end_val->value());
+  }
+  if (night != auto_mode_state::last_night) {
+    ESP_LOGI("auto_mode", "Nachtbetrieb %s", night ? "aktiv" : "beendet");
+    auto_mode_state::last_night = night;
+  }
+  if (!night) {
+    auto_mode_state::night_co2_guard.latched = false;
+    return 0;
+  }
+  lifted = auto_mode_state::night_co2_guard.update(get_room_max_co2(now), ventosync::night::CO2_LIFT_PPM,
+                                                   ventosync::night::CO2_RELEASE_PPM);
+  return ventosync::settings::NIGHT_LEVEL.clamp(night_level_val->value());
+}
+
+/**
  * @brief   Publishes the override remaining time now (HA, web dashboard)
  *          instead of waiting for the sensor's 30 s update interval.
  */
@@ -1117,6 +1151,10 @@ inline void evaluate_auto_mode(bool force) {
       automatik_min_fan_level->value(), automatik_max_fan_level->value(), hvac.restrict_levels, hvac.min_level,
       hvac.max_level, nox_active, nox_strong);
 
+  // 4c. Nachtbetrieb: quiet hours, lifted by very high CO2
+  bool night_lifted = false;
+  const int night_max = auto_mode::night_max_level(now, night_lifted);
+
   // Fresh Master level (slaves only, maximum staleness PEER_TIMEOUT_MS)
   std::optional<int> master_level;
   if (!is_master()) {
@@ -1149,6 +1187,8 @@ inline void evaluate_auto_mode(bool force) {
     st.ac_cap = window.ac_cap &&
                 !ventosync::auto_level::master_lifts_cap(master_level, window.ac_cap, window.max_level);
     st.ac_max_level = hvac.max_level;
+    st.night_max_level = night_max;
+    st.night_lifted = night_lifted;
     auto_status_state::has_demand_snapshot = true;
   }
 
@@ -1159,9 +1199,10 @@ inline void evaluate_auto_mode(bool force) {
   }
 
   // No demand data (all sensors offline / unstable, no NOx or CO2 boost): hold the
-  // last level. Checked before override_emergency(), which updates the
-  // override's CO2 guard only in a regulating evaluation.
-  if (!nox_active && !co2_boost && std::isnan(demand)) {
+  // last level (at night it is still lowered to the night's maximum). Checked before
+  // override_emergency(), which updates the override's CO2 guard only in a
+  // regulating evaluation.
+  if (!nox_active && !co2_boost && std::isnan(demand) && (night_max == 0 || v->level_override.active(now))) {
     ESP_LOGV("auto_mode", "Demand is NAN, skipping update to hold last state.");
     return;
   }
@@ -1181,6 +1222,7 @@ inline void evaluate_auto_mode(bool force) {
   in.hvac_max = hvac.max_level;
   in.user_min = automatik_min_fan_level->value();
   in.user_max = automatik_max_fan_level->value();
+  in.night_max = night_lifted ? 0 : night_max;
   in.current_level = current_level;
   in.mode = static_cast<uint8_t>(current_mode);
   in.master_level = master_level;

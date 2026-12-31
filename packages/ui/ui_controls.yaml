@@ -279,6 +279,22 @@ number:
       - lambda: |-
           set_room_number(id(co2_boost_duration_val), id(co2_boost_duration), x, ventosync::settings::CO2_BOOST_DURATION);
 
+  # Nachtbetrieb: maximum fan level of the Smart-Automatik at night. ROOM-WIDE
+  # (ESP-NOW v19). Range must match room_settings.h and night_mode.h.
+  # The names are short on purpose: phones cut off long entity names.
+  - platform: template
+    name: "Nacht Stufe"
+    id: night_level
+    icon: "mdi:fan-chevron-down"
+    min_value: 1
+    max_value: 5
+    step: 1
+    entity_category: config
+    lambda: "return id(night_level_val);"
+    set_action:
+      - lambda: |-
+          set_room_number(id(night_level_val), id(night_level), x, ventosync::settings::NIGHT_LEVEL);
+          evaluate_auto_mode();
 
   # ---------------------------------------------------------
   # SMART CLIMATE CONTROL (HVAC COORDINATION) - Room-wide thresholds
@@ -470,6 +486,43 @@ sensor:
       return static_cast<float>((ms + 59999u) / 60000u);
 
 # ---------------------------------------------------------
+# TIMES OF DAY
+# ---------------------------------------------------------
+# Nachtbetrieb: start and end, stored as minutes since midnight. ROOM-WIDE.
+datetime:
+  - platform: template
+    type: time
+    name: "Nacht Beginn"
+    id: night_start
+    icon: "mdi:clock-start"
+    entity_category: config
+    lambda: |-
+      ESPTime t{};
+      t.hour = id(night_start_val) / 60;
+      t.minute = id(night_start_val) % 60;
+      return t;
+    set_action:
+      - lambda: |-
+          set_room_time(id(night_start_val), id(night_start), x.hour, x.minute);
+          evaluate_auto_mode();
+
+  - platform: template
+    type: time
+    name: "Nacht Ende"
+    id: night_end
+    icon: "mdi:clock-end"
+    entity_category: config
+    lambda: |-
+      ESPTime t{};
+      t.hour = id(night_end_val) / 60;
+      t.minute = id(night_end_val) % 60;
+      return t;
+    set_action:
+      - lambda: |-
+          set_room_time(id(night_end_val), id(night_end), x.hour, x.minute);
+          evaluate_auto_mode();
+
+# ---------------------------------------------------------
 # VENTILATION MODE SELECTION
 # ---------------------------------------------------------
 switch:
@@ -525,6 +578,28 @@ switch:
           id(nox_boost_enabled_val) = false;
           id(nox_boost_switch).publish_state(false);
           ESP_LOGI("nox", "NOx-Stoßlüftung DISABLED via HA (room-wide)");
+          sync_settings_to_peers();
+          evaluate_auto_mode();
+
+  # Nachtbetrieb (room-wide, synced like "Klima-Koordination"). See night_mode.h.
+  - platform: template
+    name: "Nachtbetrieb"
+    id: night_switch
+    icon: "mdi:weather-night"
+    entity_category: config
+    # DISABLED: the state comes from the NVS global (see Known Pitfalls).
+    restore_mode: DISABLED
+    lambda: "return id(night_enabled_val);"
+    turn_on_action:
+      - lambda: |-
+          id(night_enabled_val) = true;
+          id(night_switch).publish_state(true);
+          sync_settings_to_peers();
+          evaluate_auto_mode();
+    turn_off_action:
+      - lambda: |-
+          id(night_enabled_val) = false;
+          id(night_switch).publish_state(false);
           sync_settings_to_peers();
           evaluate_auto_mode();
 

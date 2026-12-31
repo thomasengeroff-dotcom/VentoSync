@@ -48,6 +48,10 @@ substitutions:
   # (checked by `.github/scripts/ci_config.py check`).
   default_fan_type: "0"
 
+  # Local time ("Nachtbetrieb") without Home Assistant, IANA name or POSIX
+  # string. Home Assistant (2026.3 or newer) overrides it with its own zone.
+  timezone: "Europe/Berlin"
+
   # WINDOW GUARD CONFIG
   # The window state is pushed by Home Assistant via the API action
   # "set_window_open" (see documentation/en/en_window-guard-ha-setup.md) and
@@ -71,6 +75,9 @@ substitutions:
   default_co2_boost_start: "1200"        # ppm (1000-2000), CO2 intensive ventilation: start value
   default_co2_boost_target: "800"        # ppm (600-950), CO2 intensive ventilation: target value
   default_co2_boost_duration: "60"       # min (30-120), CO2 intensive ventilation: maximum duration
+  default_night_level: "3"               # 1-5, Nachtbetrieb: maximum fan level
+  default_night_start: "1320"            # Nachtbetrieb: start in minutes since midnight (1320 = 22:00)
+  default_night_end: "360"               # Nachtbetrieb: end in minutes since midnight (360 = 06:00)
   default_auto_presence_offset: "0"      # levels (-5..+5), presence offset in the manual modes (0 = off)
 
   # SMART CLIMATE CONTROL (HVAC COORDINATION) CONFIG
@@ -233,6 +240,11 @@ ventilation_group:
   co2_boost_start_global: co2_boost_start_val
   co2_boost_target_global: co2_boost_target_val
   co2_boost_duration_global: co2_boost_duration_val
+  night_enabled_global: night_enabled_val
+  night_level_global: night_level_val
+  night_start_global: night_start_val
+  night_end_global: night_end_val
+  vent_return_mode_global: vent_return_mode_index
   vent_timer_global: vent_timer_val
   device_name_text: device_name
 
@@ -259,6 +271,7 @@ wrg_dashboard:
   filter_operating_days_id: filter_operating_days_sensor
   auto_override_remaining_id: auto_override_remaining
   filter_change_alarm_id: filter_change_alarm
+  filter_change_soon_id: filter_change_soon
   fan_fault_id: fan_fault
   fan_status_id: fan_status
   radar_presence_id: radar_presence
@@ -283,6 +296,10 @@ wrg_dashboard:
   co2_boost_start_id: co2_boost_start
   co2_boost_target_id: co2_boost_target
   co2_boost_duration_id: co2_boost_duration
+  night_switch_id: night_switch
+  night_level_id: night_level
+  night_start_id: night_start
+  night_end_id: night_end
   hvac_co2_threshold_id: hvac_co2_threshold
   hvac_max_fan_level_id: hvac_max_fan_level
   hvac_emergency_co2_id: hvac_emergency_co2
@@ -329,5 +346,8 @@ wrg_dashboard:
     co2_boost_start: ${default_co2_boost_start}
     co2_boost_target: ${default_co2_boost_target}
     co2_boost_duration: ${default_co2_boost_duration}
+    night_level: ${default_night_level}
+    night_start: ${default_night_start}             # minutes since midnight
+    night_end: ${default_night_end}
     vacation_intensity: ${default_vacation_level}
     vacation_mode: ${default_vacation_mode_index}   # option index (MODE_NAMES order)

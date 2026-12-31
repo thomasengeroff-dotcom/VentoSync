@@ -192,6 +192,7 @@ struct Inputs {
   int hvac_max = 10;
   int user_min = 1;            ///< Smart-Automatik min / max level settings.
   int user_max = 10;
+  int night_max = 0;           ///< "Nachtbetrieb" maximum level, 0 = not night or lifted by bad air.
   int current_level = 1;       ///< Level the fan runs at now.
   uint8_t mode = 0;            ///< Current VentilationMode (for the ramp).
   std::optional<int> master_level;  ///< Fresh Master level — slaves only (std::nullopt on the Master).
@@ -217,8 +218,9 @@ struct Decision {
  *
  * @details Order — each step is unit-tested on its own, the chain here:
  *          1. NOx boost / CO2 intensive ventilation force the demand to 1.0; no demand data (NaN) holds
- *             the level (the ramp state is not touched).
- *          2. Level window (level_window()).
+ *             the level (the ramp state is not touched), at night at most the night's maximum.
+ *          2. Level window (level_window()). At night the automatic's own level is cut off
+ *             at the night's maximum; a strong NOx event lifts that. The user's override is not limited by it.
  *          3. Slave with a fresh Master: the Master's level as it is — the
  *             Master has already applied the room's window; a level above the
  *             AC cap means it has lifted the cap (master_lifts_cap()).
@@ -238,7 +240,12 @@ inline Decision decide(const Inputs &in, RampState &ramp) {
   d.demand = (in.nox_active || in.co2_boost) ? 1.0f : in.demand;
   d.window = level_window(in.user_min, in.user_max, in.hvac_restrict, in.hvac_min, in.hvac_max,
                           in.nox_active, in.nox_strong);
+  const int night_max = (in.nox_active && in.nox_strong) ? 0 : in.night_max;
   if (std::isnan(d.demand)) {
+    if (night_max > 0 && in.current_level > night_max && !in.override_active) {
+      d.target_level = ramp_level(in.current_level, night_max, in.mode, ramp);
+      return d;
+    }
     d.hold = true;
     d.target_level = in.current_level;
     return d;
@@ -253,6 +260,8 @@ inline Decision decide(const Inputs &in, RampState &ramp) {
   } else {
     target = VentilationLogic::calculate_auto_target_level(d.demand, in.current_level, d.window.min_level,
                                                            d.window.max_level);
+    // Cut off instead of a narrower window: below the limit the night regulates like the day.
+    if (night_max > 0) target = std::min(target, night_max);
   }
 
   if (d.master_lifted_cap) {

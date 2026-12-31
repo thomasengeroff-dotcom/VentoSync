@@ -59,6 +59,7 @@
 #include "esphome/components/output/float_output.h"
 #include "esphome/components/script/script.h"
 #include "esphome/components/sntp/sntp_component.h"
+#include "esphome/components/template/datetime/template_time.h"
 #include "esphome/components/template/number/template_number.h"
 #include "esphome/components/template/select/template_select.h"
 #include "esphome/components/template/sensor/template_sensor.h"
@@ -72,6 +73,8 @@
 #include "esphome/components/ventilation_logic/hvac_coordinator.h"
 #include "esphome/components/ventilation_logic/room_fusion.h"
 #include "esphome/components/ventilation_logic/co2_boost.h"
+#include "esphome/components/ventilation_logic/mode_return.h"
+#include "esphome/components/ventilation_logic/night_mode.h"
 #include "esphome/components/ventilation_logic/nox_boost.h"
 #include "esphome/components/ventilation_logic/auto_status.h"
 #include "esphome/components/ventilation_logic/fan_monitor.h"
@@ -191,6 +194,9 @@ extern esphome::globals::RestoringGlobalsComponent<int>
 extern esphome::globals::RestoringGlobalsComponent<int>
     *const last_active_mode_index; ///< Last non-"Aus" mode index (0–3).
 extern esphome::globals::RestoringGlobalsComponent<int>
+    *const vent_return_mode_index; ///< Mode after the Durchlüften timer (mode_return.h).
+extern esphome::globals::RestoringGlobalsComponent<int> *const vacation_state;
+extern esphome::globals::RestoringGlobalsComponent<int>
     *const fan_intensity_level; ///< Fan intensity (1–10).
 extern esphome::globals::RestoringGlobalsComponent<int>
     *const automatik_min_fan_level; ///< Min fan level for auto control (moisture
@@ -222,11 +228,22 @@ extern esphome::globals::RestoringGlobalsComponent<int> *const co2_boost_duratio
 extern esphome::template_::TemplateNumber *const co2_boost_start;
 extern esphome::template_::TemplateNumber *const co2_boost_target;
 extern esphome::template_::TemplateNumber *const co2_boost_duration;
+/// "Nachtbetrieb" (room-wide, ESP-NOW synced): switch, maximum level, start / end
+/// (minutes since midnight) and their HA entities. See night_mode.h.
+extern esphome::globals::RestoringGlobalsComponent<bool> *const night_enabled_val;
+extern esphome::globals::RestoringGlobalsComponent<int> *const night_level_val;
+extern esphome::globals::RestoringGlobalsComponent<int> *const night_start_val;
+extern esphome::globals::RestoringGlobalsComponent<int> *const night_end_val;
+extern esphome::template_::TemplateSwitch *const night_switch;
+extern esphome::template_::TemplateNumber *const night_level;
+extern esphome::template_::TemplateTime *const night_start;
+extern esphome::template_::TemplateTime *const night_end;
 extern esphome::globals::GlobalsComponent<float> *const co2_pid_result;
 extern esphome::globals::GlobalsComponent<float> *const humidity_pid_result;
 extern esphome::globals::RestoringGlobalsComponent<float>
     *const filter_operating_hours;
 extern esphome::globals::RestoringGlobalsComponent<int> *const filter_last_change_ts;
+extern esphome::globals::RestoringGlobalsComponent<bool> *const filter_reminder_sent;
 extern esphome::globals::RestoringGlobalsComponent<int> *const watchdog_restarts_count;
 /// @}
 
@@ -679,11 +696,19 @@ inline void co2_boost_abort();
 inline void update_filter_analytics();
 /** @brief Orchestrates a mode transition. */
 inline void cycle_operating_mode(int mode_index);
+/// Follows the mode for the return after Durchlüften (mode_return.h).
+inline ventosync::mode_return::Tracker mode_return_tracker;
+static_assert(ventosync::mode_return::INDEX_AUTO == MODE_INDEX_AUTO && ventosync::mode_return::INDEX_RECOVERY == MODE_INDEX_WRG &&
+              ventosync::mode_return::INDEX_VENT == MODE_INDEX_VENT && ventosync::mode_return::INDEX_COUNT == MODE_INDEX_COUNT);
 /**
  * @brief Remembers a non-"Aus" mode (0–3) — restored by the Power button and
- *        the HA fan turn_on when switching on from "Aus".
+ *        the HA fan turn_on when switching on from "Aus" — and the mode before
+ *        Durchlüften. Called on every mode change, also from peers.
  */
 inline void remember_active_mode(int mode_index) {
+  if (vent_return_mode_index != nullptr && vacation_state != nullptr) {
+    mode_return_tracker.update(mode_index, millis(), vacation_state->value() != 0, vent_return_mode_index->value());
+  }
   if (last_active_mode_index != nullptr && mode_index >= 0 && mode_index < MODE_INDEX_AUS &&
       last_active_mode_index->value() != mode_index) {
     last_active_mode_index->value() = mode_index;

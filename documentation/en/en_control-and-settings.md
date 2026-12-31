@@ -60,7 +60,7 @@ All functions are fully integrated into Home Assistant. Changes on the panel are
 
 - **Fan**: `fan.ventosync_hrv` — 10-step slider (10 % … 100 %, 0 % = off) matching the 10 levels of the control panel
 - **Mode**: `select.luftermodus` — `Smart-Automatik` / `Wärmerückgewinnung` / `Durchlüften` / `Stoßlüftung` / `Aus` (the same values are available as presets on the fan entity)
-- **Timer**: `number.durchluften_dauer_min` — duration of `Durchlüften` in minutes (0–120, default: 30; 0 = continuous); afterwards the room returns to `Wärmerückgewinnung`
+- **Timer**: `number.durchluften_dauer_min` — duration of `Durchlüften` in minutes (0–120, default: 30; **0 = continuous**, no time limit); afterwards the room returns to the previous mode (since 1.8.0)
 - **LED Brightness**: `number.maximale_led_helligkeit` ("Maximale LED Helligkeit", 5–100 %, default: 80 %) to limit the maximum panel brightness.
 - **CO2 Limit**: `number.smart_automatik_co2_grenzwert` (400–2000 ppm, default: 1000; always active in Smart-Automatik mode)
 - **Summer Cooling Threshold**: `number.smart_automatik_sommerkuhlung_schwelle` (18–30 °C, default: 22) — indoor temperature above which Smart-Automatik may switch to the summer bypass; **room-wide** (ESP-NOW protocol v15)
@@ -68,6 +68,10 @@ All functions are fully integrated into Home Assistant. Changes on the panel are
   - `number.co2_intensivluftung_startwert` — CO2 value that starts one-way ventilation without heat recovery, 1000–2000 ppm (default: `1200`)
   - `number.co2_intensivluftung_zielwert` — CO2 value that ends it, 600–950 ppm (default: `800`)
   - `number.co2_intensivluftung_hochstdauer` — longest duration, 30–120 min (default: `60`)
+- **Night mode** (`Nachtbetrieb`) *(Configuration, 1.8.0)*, all four **room-wide**: keeps Smart-Automatik quiet at night. *→ [Details](en_smart-automatic-logic.md#11-night-mode-nachtbetrieb-since-180)*
+  - `switch.nachtbetrieb` — enable it (default: off)
+  - `number.nacht_stufe` — highest level of the automatic at night, 1–5 (default: `3`)
+  - `time.nacht_beginn` / `time.nacht_ende` — start and end (default: 22:00 to 06:00)
 - **Smart Climate Control** *(Configuration)*:
   - `switch.klima_koordination` — Enable HVAC coordination, **room-wide** (default: off)
   - `number.klima_koordination_co2_grenzwert` — Relaxed CO2 target while the AC is active, 800–1500 ppm (default: `1200`)
@@ -122,6 +126,6 @@ The RPM range is optimized to allow for finer steps at low levels (Levels 1-6) f
 ### Automatic Functions
 
 - **Stealth Mode**: 30 s after the last interaction the mode and level LEDs switch off and the power LED dims to 10 % — this especially prevents disturbing light in bedrooms at night.
-- **Filter Change Alarm**: Intelligent predictive maintenance tracking active fan runtime (**>365 operating days / 8,760h**) and calendar aging (**>3 years**) to protect hardware and ensure air hygiene. Includes a one-click reset entity once cleaned or replaced.
+- **Filter Change Alarm**: Intelligent predictive maintenance tracking active fan runtime (**>365 operating days / 8,760h**) and calendar aging (**>3 years**) to protect hardware and ensure air hygiene. Includes a push reminder 14 days in advance and a one-click reset entity once cleaned or replaced.
 
 > 👉 *For entity details, automation blueprints, and push notification setup in Home Assistant, see [📄 Filter Change Alarm Setup Guide](en_filter-change-alarm-ha-setup.md).*

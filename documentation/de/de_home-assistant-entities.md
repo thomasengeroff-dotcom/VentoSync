@@ -44,7 +44,7 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
   * *Dokumentation:* Aktuelle Luftrichtung: `Zuluft (Rein)`, `Abluft (Raus)` oder `Stillstand`.
 * **`number.durchluften_dauer_min`** („Durchlüften Dauer (min)“, YAML-ID `vent_timer`)
   * *Typ:* Number (0–120 min, Schrittweite 5, Standard 30), raumweit
-  * *Dokumentation:* Dauer des manuellen Modus `Durchlüften`; danach kehrt der Raum in die `Wärmerückgewinnung` zurück (0 = Dauerbetrieb). Wird von `Stoßlüftung` (fester 15/105-min-Zyklus) und vom automatischen Sommer-Bypass nicht verwendet.
+  * *Dokumentation:* Dauer des manuellen Modus `Durchlüften`; danach kehrt der Raum in den vorherigen Modus zurück (seit 1.8.0, davor immer `Wärmerückgewinnung`). **0 = Dauerbetrieb** ohne Zeitbegrenzung. Wird von `Stoßlüftung` (fester 15/105-min-Zyklus) und vom automatischen Sommer-Bypass nicht verwendet.
 
 ## 2. Smart-Automatik (Sensor-gesteuerte Regelung)
 
@@ -69,6 +69,15 @@ Diese Datei listet die Home-Assistant-Entitäten der VentoSync-Firmware (`ventos
 * **`number.smart_automatik_ubersteuerung_dauer`** („Smart-Automatik: Übersteuerung Dauer“, YAML-ID `auto_override_duration`)
   * *Typ:* Number (30–300 min, Schrittweite 5, Standard 60), Konfiguration, raumweit
   * *Dokumentation:* Wie lange eine in der Smart-Automatik gewählte Stufe (Stufen-Taste, HA-Slider / Fan-Geschwindigkeit, Web-Dashboard) die Automatik übersteuert. Gilt ab der nächsten Übersteuerung; eine laufende behält ihre Restzeit. Siehe [📄 Smart-Automatik Logik](de_smart-automatic-logic.md#7-stufen-übersteuerung-stufen-taste).
+* **`switch.nachtbetrieb`** („Nachtbetrieb“, YAML-ID `night_switch`, seit 1.8.0)
+  * *Typ:* Switch (Standard aus), Konfiguration, raumweit
+  * *Dokumentation:* Begrenzt die Smart-Automatik zwischen `Nacht Beginn` und `Nacht Ende` auf `Nacht Stufe`. Siehe [📄 Smart-Automatik Logik](de_smart-automatic-logic.md#11-nachtbetrieb-seit-180).
+* **`number.nacht_stufe`** („Nacht Stufe“, YAML-ID `night_level`, seit 1.8.0)
+  * *Typ:* Number (1–5, Standard 3), Konfiguration, raumweit
+  * *Dokumentation:* Höchste Stufe der Automatik in der Nacht. Liegt sie unter der Mindeststufe, gilt nachts sie.
+* **`time.nacht_beginn`** / **`time.nacht_ende`** („Nacht Beginn“ / „Nacht Ende“, YAML-IDs `night_start` / `night_end`, seit 1.8.0)
+  * *Typ:* Time (Standard 22:00 / 06:00), Konfiguration, raumweit
+  * *Dokumentation:* Zeitraum des Nachtbetriebs in Ortszeit, auch über Mitternacht. Gleiche Zeiten = keine Begrenzung.
 * **`number.radar_lufter_anpassung`** („Radar Lüfter-Anpassung“, YAML-ID `auto_presence_slider`)
   * *Typ:* Number (-5 … +5, `0` = aus), Konfiguration, raumweit
   * *Dokumentation:* Stufen, die in den **manuellen** Modi zur Grundstufe addiert werden, solange irgendwo im Raum Radar-Anwesenheit erkannt wird (LD2450 eines beliebigen Geräts, per ESP-NOW geteilt). Ohne Anwesenheit keine Anpassung, in der Smart-Automatik nie.
@@ -160,6 +169,7 @@ Nur in den Varianten mit Radar (`ventosync` / `ventosync_radar_only`).
 ## 5. Wartung & Hardware
 
 * **`binary_sensor.filterwechsel_alarm`** („Filterwechsel Alarm“, YAML-ID `filter_change_alarm`) — aktiv nach 8.760 Lüfter-Betriebsstunden oder 3 Jahren seit dem letzten Filterwechsel. Einrichtung: [Filterwechsel-Alarm](de_filter-change-alarm-ha-setup.md).
+* **`binary_sensor.filter_bald_faellig`** („Filter bald fällig“, YAML-ID `filter_change_soon`) *(1.8.0)* — aktiv in den letzten 14 Tagen vor dem Filterwechsel; dazu kommt einmal eine Push-Nachricht.
 * **`sensor.filter_betriebstage`** („Filter Betriebstage“, YAML-ID `filter_operating_days_sensor`) — Betriebstage seit dem letzten Filterwechsel (Diagnose).
 * **`button.filterwechsel_reset`** („Filterwechsel (Reset)“, YAML-ID `filter_reset_btn`) — setzt den Zähler nach dem Filtertausch zurück (Konfiguration).
 * **`button.esp_neustart_erzwingen`** („ESP Neustart erzwingen“, YAML-ID `force_restart_button`) — startet den ESP32 neu (Konfiguration).

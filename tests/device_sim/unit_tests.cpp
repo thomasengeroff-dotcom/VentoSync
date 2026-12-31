@@ -881,6 +881,56 @@ SIM_TEST(health_filter_reset_without_internet_time) {
   CHECK_EQ(n.state().filter_changed, 1790000000);
 }
 
+SIM_TEST(health_filter_reminder_two_weeks_before) {
+  Room r(1);
+  Node &n = r.master();
+  r.step_ms = SECOND;
+  r.record = false;
+  constexpr int CHANGED = 1790000000, DAY_S = 86400;
+  auto day = [&](int d) {
+    sense(n, [&](Sensors &s) { s.unix_time = CHANGED + d * DAY_S; });
+    r.run(2 * MINUTE);
+  };
+  n->set_api(true);
+  day(0);
+  day(1080);  // 3 years = 1095 days, reminder from day 1081
+  CHECK(!n.state().filter_soon);
+  n->set_api(false);
+  day(1082);
+  CHECK(n.state().filter_soon && !n.state().filter_due);
+  CHECK_EQ(n.state().filter_messages.size(), 0u);  // Home Assistant offline: not lost
+  n->set_api(true);
+  r.run(HOUR);
+  CHECK_EQ(n.state().filter_messages.size(), 1u);  // once only
+  CHECK_EQ(n.state().filter_messages.at(0), std::string("Der Filter ist in etwa 13 Tagen fällig. Bitte rechtzeitig Ersatz besorgen."));
+  n.reboot();
+  n->set_api(true);
+  day(1083);
+  CHECK(n.state().filter_soon);
+  CHECK_EQ(n.state().filter_messages.size(), 0u);  // not repeated after a reboot
+  day(1096);
+  CHECK(n.state().filter_due && !n.state().filter_soon);
+  n->http({"POST", "/set", {{"X-VentoSync", "1"}}, {{"id", "filter_reset"}, {"val", "1"}}});
+  r.run(2 * MINUTE);
+  CHECK(!n.state().filter_due && !n.state().filter_soon);
+  day(1096 + 1082);  // the next filter is announced again
+  CHECK_EQ(n.state().filter_messages.size(), 1u);
+}
+
+SIM_TEST(health_filter_reminder_by_operating_days) {
+  Room r(1);
+  Node &n = r.master();
+  r.step_ms = 10 * MINUTE;  // long run, only the counter matters
+  r.record = false;
+  n->set_api(true);
+  n->select_mode(MODES[WRG]);
+  r.run(350 * 24 * HOUR);
+  CHECK(!n.state().filter_soon);
+  r.run(2 * 24 * HOUR);
+  CHECK(n.state().filter_soon && !n.state().filter_due);
+  CHECK_EQ(n.state().filter_messages.size(), 1u);
+}
+
 SIM_TEST(health_board_v1_selects_the_external_antenna) {
   Room r(1);
   CHECK(r.master().state().external_antenna);

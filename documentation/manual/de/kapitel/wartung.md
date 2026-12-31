@@ -4,13 +4,15 @@
 |---|---|---|
 | bei Bedarf | Blende mit weichem, leicht feuchtem Tuch abwischen | Bewohner |
 | alle 3 Monate (Empfehlung) | Filter ansehen, bei starker Verschmutzung wechseln | Bewohner |
+| bei *Filter bald fällig* | neuen Filter besorgen | Bewohner |
 | bei *Filterwechsel Alarm* | Filter wechseln | Bewohner |
 | bei neuer Firmware | [Update](#update) für alle Geräte des Raums | Betreiber |
 | nach Angaben des Geräteherstellers | Keramikspeicher und Luftkanal reinigen | nach Einweisung oder Fachkraft |
 
 ## Filter wechseln {: #filterwechsel }
 
-VentoSync meldet den Filterwechsel nach **365 Betriebstagen**, spätestens nach **3 Jahren**. Als Betriebszeit zählt jede
+VentoSync meldet den Filterwechsel nach **365 Betriebstagen**, spätestens nach **3 Jahren**. 14 Tage
+vorher kommt eine Erinnerung (ab Firmware 1.8.0). Als Betriebszeit zählt jede
 Betriebsart außer *Aus*. In staubiger Umgebung früher wechseln. Die Meldung erscheint im Web-Dashboard und in Home Assistant, nicht
 am Bedienfeld.
 

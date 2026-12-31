@@ -60,7 +60,7 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
 
 - **Lüfter**: `fan.ventosync_hrv` — 10-Stufen-Slider (10 % … 100 %, 0 % = aus), entspricht den 10 Stufen des Bedienpanels
 - **Modus**: `select.luftermodus` — `Smart-Automatik` / `Wärmerückgewinnung` / `Durchlüften` / `Stoßlüftung` / `Aus` (dieselben Werte stehen als Presets an der Fan-Entität bereit)
-- **Timer**: `number.durchluften_dauer_min` — Dauer für `Durchlüften` in Minuten (0–120, Standard: 30; 0 = Dauerbetrieb); danach kehrt der Raum in die `Wärmerückgewinnung` zurück
+- **Timer**: `number.durchluften_dauer_min` — Dauer für `Durchlüften` in Minuten (0–120, Standard: 30; **0 = Dauerbetrieb** ohne Zeitbegrenzung); danach kehrt der Raum in den vorherigen Modus zurück (seit 1.8.0)
 - **LED-Helligkeit**: `number.maximale_led_helligkeit` ("Maximale LED Helligkeit", 5–100 %, Standard: 80 %) zur Begrenzung der maximalen Panel-Helligkeit.
 - **CO2-Grenzwert**: `number.smart_automatik_co2_grenzwert` (400–2000 ppm, Standard: 1000; im Smart-Automatik-Modus immer aktiv)
 - **Sommerkühlung-Schwelle**: `number.smart_automatik_sommerkuhlung_schwelle` (18–30 °C, Standard: 22) — Raumtemperatur, ab der die Smart-Automatik in den Sommer-Bypass wechseln darf; **raumweit** (ESP-NOW-Protokoll v15)
@@ -68,6 +68,10 @@ Alle Funktionen sind vollständig in Home Assistant integriert. Änderungen am P
   - `number.co2_intensivluftung_startwert` — CO2-Wert, ab dem ohne Wärmerückgewinnung durchgelüftet wird, 1000–2000 ppm (Standard: `1200`)
   - `number.co2_intensivluftung_zielwert` — CO2-Wert, bei dem das endet, 600–950 ppm (Standard: `800`)
   - `number.co2_intensivluftung_hochstdauer` — längste Dauer, 30–120 min (Standard: `60`)
+- **Nachtbetrieb** *(Konfiguration, 1.8.0)*, alle vier **raumweit**: hält die Smart-Automatik nachts leise. *→ [Details](de_smart-automatic-logic.md#11-nachtbetrieb-seit-180)*
+  - `switch.nachtbetrieb` — einschalten (Standard: aus)
+  - `number.nacht_stufe` — höchste Stufe der Automatik in der Nacht, 1–5 (Standard: `3`)
+  - `time.nacht_beginn` / `time.nacht_ende` — Uhrzeiten (Standard: 22:00 bis 06:00)
 - **Klima-Koordination** *(Konfiguration)*:
   - `switch.klima_koordination` — HVAC-Koordination aktivieren, **raumweit** (Standard: aus)
   - `number.klima_koordination_co2_grenzwert` — Gelockerter CO2-Sollwert bei aktiver Klimaanlage, 800–1500 ppm (Standard: `1200`)
@@ -121,6 +125,6 @@ Das Drehzahlband ist so optimiert, dass es in den niedrigen Stufen (Stufe 1-6) e
 ### Automatische Funktionen
 
 - **Unauffälligkeitsmodus (Stealth Mode)**: 30 s nach der letzten Bedienung gehen Modus- und Stufen-LEDs aus, die Power-LED wird auf 10 % gedimmt — das verhindert insbesondere störendes Licht in Schlaf- und Wohnräumen bei Nacht.
-- **Filterwechsel-Alarm**: Intelligente vorausschauende Wartung auf Basis aktiver Lüfterlaufzeit (**>365 Betriebstage / 8.760h**) und kalendarischer Alterung (**>3 Jahre**), um Hardware und Lufthygiene zu schützen. Inklusive Ein-Klick-Reset nach dem Filtertausch.
+- **Filterwechsel-Alarm**: Intelligente vorausschauende Wartung auf Basis aktiver Lüfterlaufzeit (**>365 Betriebstage / 8.760h**) und kalendarischer Alterung (**>3 Jahre**), um Hardware und Lufthygiene zu schützen. Inklusive Push-Erinnerung 14 Tage vorher und Ein-Klick-Reset nach dem Filtertausch.
 
 > 👉 *Ausführliche Entitäten-Übersicht, Automations-Beispiele und Push-Benachrichtigungen in Home Assistant siehe [📄 Filterwechsel-Alarm Setup Guide](de_filter-change-alarm-ha-setup.md).*

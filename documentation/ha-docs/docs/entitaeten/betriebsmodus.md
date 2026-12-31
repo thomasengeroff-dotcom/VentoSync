@@ -39,7 +39,7 @@ Wählt den Betriebsmodus des Raums.
 | --- | --- |
 | `Smart-Automatik` | Sensorgeführte Regelung nach CO2 und Luftfeuchte (PID), mit Sommer-Bypass, Klima-Koordination und NOx-Stoßlüftung. Stufe zwischen `Smart-Automatik Min Lüfterstufe` und `Smart-Automatik Max Lüfterstufe`. Siehe [Smart-Automatik](smart-automatik.md). |
 | `Wärmerückgewinnung` | Pendelbetrieb: Die Geräte wechseln zyklisch zwischen Zu- und Abluft (70 s bei Stufe 1 bis 50 s bei Stufe 10); der Keramikspeicher hält die Wärme im Raum. Manuelle Stufe. |
-| `Durchlüften` | Dauerhafter Luftstrom in eine Richtung (Phase A rein, Phase B raus) — Querlüftung ohne Wärmerückgewinnung, z. B. zur Nachtkühlung. Endet nach `Durchlüften Dauer (min)` und wechselt dann in `Wärmerückgewinnung`. Unter 2 °C außen tauschen die Geräte paarweise alle 15 min die Richtung, unter −10 °C alle 8 min (Frostschutz, seit 1.3.0). |
+| `Durchlüften` | Dauerhafter Luftstrom in eine Richtung (Phase A rein, Phase B raus) — Querlüftung ohne Wärmerückgewinnung, z. B. zur Nachtkühlung. Endet nach `Durchlüften Dauer (min)` und kehrt dann in den vorherigen Modus zurück (seit 1.8.0); mit der Dauer `0` läuft es ohne Zeitbegrenzung. Unter 2 °C außen tauschen die Geräte paarweise alle 15 min die Richtung, unter −10 °C alle 8 min (Frostschutz, seit 1.3.0). |
 | `Stoßlüftung` | 2-Stunden-Zyklus: 15 min Lüften in eine Richtung, 105 min Pause; jeder zweite Durchgang läuft in Gegenrichtung. Läuft auf der manuellen Stufe. Unter −10 °C außen dauert ein Durchgang nur 5 min (Frostschutz, seit 1.3.0). |
 | `Aus` | Lüfter steht. WLAN, Sensoren, Home-Assistant-Verbindung und ESP-NOW bleiben aktiv. Auch `Aus` gilt raumweit. |
 
@@ -120,8 +120,8 @@ Laufzeit des manuellen Modus `Durchlüften`.
 | **Gültigkeit** | Raum |
 | **Gespeichert** | ja |
 
-- `0` = Dauerbetrieb ohne Zeitbegrenzung.
-- Nach Ablauf wechselt der Raum in `Wärmerückgewinnung`.
+- `0` = Dauerbetrieb: `Durchlüften` läuft ohne Zeitbegrenzung, bis ein anderer Modus gewählt wird.
+- Nach Ablauf kehrt der Raum in den vorherigen Modus zurück (seit 1.8.0, davor immer `Wärmerückgewinnung`). Es zählt der letzte Modus, der mindestens 10 s lief. Während des Urlaubsmodus folgt `Wärmerückgewinnung`.
 - Gilt **nicht** für `Stoßlüftung` (fester 15/105-min-Zyklus) und nicht für den automatischen Sommer-Bypass der Smart-Automatik.
 - Eine Änderung während `Durchlüften` läuft, gilt sofort; gezählt wird ab dem Start der Durchlüftung (30 → 60 min verlängert die laufende Durchlüftung um 30 min).
 

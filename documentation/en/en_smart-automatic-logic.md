@@ -213,6 +213,22 @@ If the CO2 stays high although the automatic already ventilates strongly, the ro
 
 ---
 
+### 11. Night Mode (`Nachtbetrieb`, since 1.8.0)
+The night mode keeps Smart-Automatik quiet at night: between **`Nacht Beginn`** (start) and **`Nacht Ende`** (end) it runs at most at **`Nacht Stufe`** (level), even if the CO2 is above its threshold (`ventosync::night`, `components/ventilation_logic/night_mode.h`).
+
+- **Settings**, all room-wide (protocol v19): switch `Nachtbetrieb` (default off), `Nacht Stufe` 1–5 (default 3), `Nacht Beginn` (22:00), `Nacht Ende` (06:00). The period may cross midnight; equal times mean no limit.
+- **Control**: the automatic calculates as during the day, only the result is limited to `Nacht Stufe`. The transition runs in steps of one level as always. If `Nacht Stufe` is below `Smart-Automatik Min Lüfterstufe`, the lower value applies at night.
+- **Safety**: from **2000 ppm** CO2 in the room the limit is lifted until the value has dropped to **1700 ppm**. A strong NOx event (index ≥ 150) lifts it too. These thresholds are fixed.
+- **Level chosen by hand**: it applies at night too ([level override](#7-level-override-level-button)). The manual modes and the vacation mode are not limited.
+- **CO2 intensive ventilation**: it only starts at a high level, so with `Nacht Stufe` 3 and the default levels 2 to 7 not at night. A running one ends as usual, at the night level at most.
+- **Time of day**: from Home Assistant, otherwise from the internet (SNTP). Without Home Assistant German time with daylight saving time applies; own builds change it with the substitution `timezone`. A device that does not know the time does not limit. The Master decides for the room.
+- **Display**: `Automatik-Status` with the suffix "(Nachtbetrieb: max. Stufe 3)" or "(Nachtbetrieb ausgesetzt)" (suspended).
+
+> [!NOTE]
+> Checked with unit tests and simulated devices, not yet on real hardware.
+
+---
+
 ## ⚙️ Configuration Entities
 
 | HA Entity (German UI name) | YAML ID | Global (C++) | Default | Purpose |
@@ -227,6 +243,9 @@ If the CO2 stays high although the automatic already ventilates strongly, the ro
 | `CO2-Intensivlüftung: Zielwert` | `co2_boost_target` | `co2_boost_target_val` | 800 ppm | CO2 value that ends it (600–950 ppm). |
 | `CO2-Intensivlüftung: Höchstdauer` | `co2_boost_duration` | `co2_boost_duration_val` | 60 min | Longest run at a time (30–120 min), then a 30 min pause. |
 | `Sommerbetrieb` | `sommerbetrieb` | — | (binary) | Season gate from HA; keeps its last value for 15 min while HA is offline, then counts as `false`; after a reboot without HA it counts as `false` (heat recovery stays active). |
+| `Nachtbetrieb` | `night_switch` | `night_enabled_val` | Off | Switch of the night mode, room-wide (section 11). |
+| `Nacht Stufe` | `night_level` | `night_level_val` | 3 | Highest level of the automatic at night (1–5). |
+| `Nacht Beginn` / `Nacht Ende` | `night_start` / `night_end` | `night_start_val` / `night_end_val` | 22:00 / 06:00 | Period in local time. |
 | `Klima-Koordination` | `smart_climate_control` | `hvac_enabled_val` | Off | Enables the HVAC coordination modifier, room-wide (section 6). |
 | `Klima-Koordination: CO2 Grenzwert` | `hvac_co2_threshold` | `hvac_co2_threshold_val` | 1200 ppm | Relaxed CO2 setpoint while the AC is active. |
 | `Klima-Koordination: Max Lüfterstufe` | `hvac_max_fan_level` | `hvac_max_fan_level_val` | 3 | Fan level cap while the AC is active. |

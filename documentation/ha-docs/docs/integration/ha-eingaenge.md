@@ -134,4 +134,4 @@ Eine andere Entitäts-ID lässt sich beim Kompilieren mit der Substitution `vaca
 
 ## Uhrzeit
 
-Home Assistant ist als Zeitquelle der Geräte eingerichtet, zusätzlich SNTP aus dem Internet. Beide stellen dieselbe Geräteuhr, mit der die Kalenderfrist des Filteralarms (3 Jahre) rechnet — nur ohne Home Assistant **und** ohne Internetzugang greift allein die Betriebsstunden-Grenze.
+Home Assistant ist als Zeitquelle der Geräte eingerichtet, zusätzlich SNTP aus dem Internet. Beide stellen dieselbe Geräteuhr, mit der der [Nachtbetrieb](../entitaeten/smart-automatik.md#nachtbetrieb) (seit 1.8.0) und die Kalenderfrist des Filteralarms (3 Jahre) rechnen. Mit Home Assistant gilt dessen Zeitzone, sonst die deutsche Zeit. Für den Filteralarm gilt: nur ohne Home Assistant **und** ohne Internetzugang greift allein die Betriebsstunden-Grenze.

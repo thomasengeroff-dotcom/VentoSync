@@ -14,11 +14,14 @@ Das System trackt automatisch die Betriebsstunden (Zeit in jedem Modus außer `A
 - **Betriebsstunden > 365 Tage** (8760h Laufzeit), oder
 - **Kalenderzeit > 3 Jahre** seit dem letzten Filterwechsel.
 
+**Erinnerung vorab** *(1.8.0)*: 14 Tage bevor eine der beiden Grenzen erreicht ist, schickt das Gerät eine Push-Nachricht über `notify.notify` („Der Filter ist in etwa 14 Tagen fällig …“). Sie kommt einmal pro Filter; ist Home Assistant gerade nicht erreichbar, wird sie nachgeholt. Dafür muss dem Gerät in Home Assistant erlaubt sein, Aktionen auszuführen (*ESPHome → Konfigurieren*). Den fälligen Wechsel selbst meldet weiterhin der Alarm, siehe Automation unten.
+
 **Verfügbare Entitäten:**
 
 | Entität | Typ | Beschreibung |
 | --- | --- | --- |
 | `binary_sensor.filterwechsel_alarm` | Binary Sensor | `ON` = Filterwechsel empfohlen |
+| `binary_sensor.filter_bald_faellig` | Binary Sensor | `ON` = Filterwechsel in höchstens 14 Tagen fällig |
 | `sensor.filter_betriebstage` | Sensor | Betriebszeit in Tagen seit letztem Wechsel |
 | `button.filterwechsel_reset` | Button | Nach Filterwechsel drücken → setzt Zähler zurück |
 

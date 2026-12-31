@@ -44,7 +44,7 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
   * *Documentation:* Current airflow direction: `Zuluft (Rein)`, `Abluft (Raus)` or `Stillstand`.
 * **`number.durchluften_dauer_min`** ("Durchlüften Dauer (min)", YAML ID `vent_timer`)
   * *Type:* Number (0–120 min, step 5, default 30), room-wide
-  * *Documentation:* Duration of the manual `Durchlüften` mode; afterwards the room returns to `Wärmerückgewinnung` (0 = continuous operation). Not used by `Stoßlüftung` (fixed 15/105 min cycle) or by the automatic summer bypass.
+  * *Documentation:* Duration of the manual `Durchlüften` mode; afterwards the room returns to the previous mode (since 1.8.0, before that always `Wärmerückgewinnung`). **0 = continuous operation** without a time limit. Not used by `Stoßlüftung` (fixed 15/105 min cycle) or by the automatic summer bypass.
 
 ## 2. Smart-Automatik (Sensor-driven Regulation)
 
@@ -69,6 +69,15 @@ This file lists the Home Assistant entities provided by the VentoSync firmware (
 * **`number.smart_automatik_ubersteuerung_dauer`** ("Smart-Automatik: Übersteuerung Dauer", YAML ID `auto_override_duration`)
   * *Type:* Number (30–300 min, step 5, default 60), config, room-wide
   * *Documentation:* How long a level chosen in Smart-Automatik (Level button, HA slider / fan speed, web dashboard) overrides the automatic. Applies to the next override; a running one keeps its remaining time. See [📄 Smart Automatic Logic](en_smart-automatic-logic.md#7-level-override-level-button).
+* **`switch.nachtbetrieb`** ("Nachtbetrieb", YAML ID `night_switch`, since 1.8.0)
+  * *Type:* Switch (default off), configuration, room-wide
+  * *Documentation:* Limits Smart-Automatik to `Nacht Stufe` between `Nacht Beginn` and `Nacht Ende`. See [📄 Smart-Automatik Logic](en_smart-automatic-logic.md#11-night-mode-nachtbetrieb-since-180).
+* **`number.nacht_stufe`** ("Nacht Stufe", YAML ID `night_level`, since 1.8.0)
+  * *Type:* Number (1–5, default 3), configuration, room-wide
+  * *Documentation:* Highest level of the automatic at night. If it is below the minimum level, it applies at night instead.
+* **`time.nacht_beginn`** / **`time.nacht_ende`** ("Nacht Beginn" / "Nacht Ende", YAML IDs `night_start` / `night_end`, since 1.8.0)
+  * *Type:* Time (default 22:00 / 06:00), configuration, room-wide
+  * *Documentation:* Period of the night mode in local time, may cross midnight. Equal times = no limit.
 * **`number.radar_lufter_anpassung`** ("Radar Lüfter-Anpassung", YAML ID `auto_presence_slider`)
   * *Type:* Number (-5 … +5, `0` = off), config, room-wide
   * *Documentation:* Levels added to the base level in the **manual** modes while radar presence is detected anywhere in the room (any device's LD2450, shared via ESP-NOW). Not applied without presence and never in Smart-Automatik.
@@ -160,6 +169,7 @@ Only in the variants with the radar (`ventosync` / `ventosync_radar_only`).
 ## 5. Maintenance & Hardware
 
 * **`binary_sensor.filterwechsel_alarm`** ("Filterwechsel Alarm", YAML ID `filter_change_alarm`) — on after 8,760 fan operating hours or 3 years since the last filter change. Setup: [Filter Change Alarm](en_filter-change-alarm-ha-setup.md).
+* **`binary_sensor.filter_bald_faellig`** ("Filter bald fällig", YAML ID `filter_change_soon`) *(1.8.0)* — on during the last 14 days before the filter change; a push message is sent once.
 * **`sensor.filter_betriebstage`** ("Filter Betriebstage", YAML ID `filter_operating_days_sensor`) — operating days since the last filter change (diagnostic).
 * **`button.filterwechsel_reset`** ("Filterwechsel (Reset)", YAML ID `filter_reset_btn`) — resets the counter after a filter change (config).
 * **`button.esp_neustart_erzwingen`** ("ESP Neustart erzwingen", YAML ID `force_restart_button`) — restarts the ESP32 (config).

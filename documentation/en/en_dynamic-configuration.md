@@ -132,7 +132,7 @@ Devices only exchange sync packets with peers that share:
 - ✅ **Identical Room ID**
 - ✅ **Different Device ID**
 - ✅ **Identical room key** (*Raumschlüssel* in the web dashboard, else the default `espnow_key` of the firmware) — frames with a different key are rejected
-- ✅ **Identical ESP-NOW protocol version** (currently v18) — flash all units of a room together
+- ✅ **Identical ESP-NOW protocol version** (currently v19) — flash all units of a room together
 
 ### Example: Paired Operation
 

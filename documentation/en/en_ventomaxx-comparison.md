@@ -58,7 +58,7 @@ The **VentoSync** offers **the original functionality** and massively extends it
 | **Phase Continuity** | ✅ Built in | ✅ **Intelligent scaling**: seamless continuation on intensity changes | ⚖️ Equivalent, but configurable in Home Assistant |
 | **Child Lock** | ❌ No | ✅ **Child Lock**: buttons lockable via HA, local override by holding the Mode button for 5 s | ✅ **Safety**, also suitable for rented flats |
 | **Vacation Mode** | ❌ No | ✅ **Vacation Mode**: central energy-saving mode with automatic restore | ✅ **Comfort** |
-| **Night Mode** | ❌ No (manual shutdown) | 📋 Planned: Scheduled throttling/dimming | ✅ **Comfort** (in planning) |
+| **Night Mode** | ❌ No (manual shutdown) | ✅ Yes: highest level of the automatic between two times (`Nachtbetrieb`, 1.8.0) | ✅ **Comfort** |
 
 ---
 

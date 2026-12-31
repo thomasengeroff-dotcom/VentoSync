@@ -62,7 +62,7 @@ Die **VentoSync-Steuerung** bietet **die Original-Funktionalität** und erweiter
 | **Phasen-Kontinuität** | ✅ fest implementiert | ✅ **Intelligente Skalierung**: Nahtlose Fortführung bei Intensitätswechseln | ⚖️ Gleichwertig, aber in VentoSync in Home Assistant konfigurierbar |
 | **Kindersicherung** | ❌ Nein | ✅ **Child Lock**: Tasten via HA sperrbar, lokaler Override durch 5s Halten der Modus-Taste | ✅ **Sicherheit** auch für Mietwohnungen einsetzbar |
 | **Urlaubsmodus** | ❌ Nein | ✅ **Vacation Mode**: Zentraler Energiesparmodus mit Auto-Wiederherstellung | ✅ **Komfort** |
-| **Nachtmodus** | ❌ Nein (manuell abschalten) | 📋 Geplant: zeitgesteuerte Drosselung/Dimmung | ✅ **Komfort** (in Planung) |
+| **Nachtmodus** | ❌ Nein (manuell abschalten) | ✅ Ja: höchste Stufe der Automatik zwischen zwei Uhrzeiten (`Nachtbetrieb`, 1.8.0) | ✅ **Komfort** |
 
 ---
 

@@ -21,6 +21,10 @@ Hintergründe zur Regelung: [Smart-Automatik-Logik](https://github.com/thomaseng
 | CO2-Intensivlüftung: Startwert | `number.…_co2_intensivluftung_startwert` | 1000 – 2000 ppm, Schritt 50 | 1200 | Raum | config |
 | CO2-Intensivlüftung: Zielwert | `number.…_co2_intensivluftung_zielwert` | 600 – 950 ppm, Schritt 50 | 800 | Raum | config |
 | CO2-Intensivlüftung: Höchstdauer | `number.…_co2_intensivluftung_hochstdauer` | 30 – 120 min, Schritt 5 | 60 | Raum | config |
+| Nachtbetrieb | `switch.…_nachtbetrieb` | an / aus | aus | Raum | config |
+| Nacht Stufe | `number.…_nacht_stufe` | 1 – 5 | 3 | Raum | config |
+| Nacht Beginn | `time.…_nacht_beginn` | Uhrzeit | 22:00 | Raum | config |
+| Nacht Ende | `time.…_nacht_ende` | Uhrzeit | 06:00 | Raum | config |
 | Radar Lüfter-Anpassung | `number.…_radar_lufter_anpassung` | −5 … +5 | 0 | Raum | config |
 
 Alle Einstellungen werden im Gerät gespeichert. Raumweite Einstellungen nur an einem Gerät (am besten dem Master) ändern — siehe [Raum & Master](../konzepte/raum-und-master.md#raumweit-oder-pro-gerät).
@@ -151,6 +155,23 @@ Seit 1.4.0. Bleibt der CO2-Wert hoch, obwohl die Automatik schon kräftig lüfte
 - Einen Schalter gibt es nicht. Mit Startwert 2000 ppm greift sie praktisch nie.
 
 Im Winter kostet sie Wärme. In Schlafzimmern, in denen die höchste Stufe nachts stört, den Startwert höher einstellen.
+
+---
+
+## Nachtbetrieb
+
+Seit 1.8.0. Hält die Automatik nachts leise: Zwischen `Nacht Beginn` und `Nacht Ende` lüftet sie höchstens auf `Nacht Stufe`, auch wenn der CO2-Wert über dem Grenzwert liegt.
+
+| Entität | Bedeutung |
+| --- | --- |
+| `switch.…_nachtbetrieb` | schaltet die Begrenzung ein |
+| `number.…_nacht_stufe` | höchste Stufe in der Nacht |
+| `time.…_nacht_beginn` / `time.…_nacht_ende` | Zeitraum, auch über Mitternacht; gleiche Zeiten = keine Begrenzung |
+
+- Ab 2000 ppm CO2 im Raum ist die Begrenzung aufgehoben, bis der Wert auf 1700 ppm gefallen ist, ebenso bei einem starken NOx-Ereignis.
+- Eine von Hand gewählte Stufe gilt auch nachts. Die manuellen Modi werden nicht begrenzt.
+- `Automatik-Status` zeigt am Ende `(Nachtbetrieb: max. Stufe 3)` oder `(Nachtbetrieb ausgesetzt)`.
+- Ohne gültige Uhrzeit im Gerät gibt es keine Begrenzung.
 
 ---
 

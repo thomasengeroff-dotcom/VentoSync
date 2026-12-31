@@ -164,6 +164,33 @@ globals:
     restore_value: true
 
   # ---------------------------------------------------------
+  # SMART-AUTOMATIK – NACHTBETRIEB
+  # ---------------------------------------------------------
+  # Maximum fan level between two times of day. ROOM-WIDE (ESP-NOW v19).
+  # Ranges: ventosync::night in components/ventilation_logic/night_mode.h.
+  - id: night_enabled_val
+    type: bool
+    initial_value: "false"
+    restore_value: true
+
+  # Maximum level at night (1-5).
+  - id: night_level_val
+    type: int
+    initial_value: "${default_night_level}"
+    restore_value: true
+
+  # Start and end, minutes since midnight (local time).
+  - id: night_start_val
+    type: int
+    initial_value: "${default_night_start}"
+    restore_value: true
+
+  - id: night_end_val
+    type: int
+    initial_value: "${default_night_end}"
+    restore_value: true
+
+  # ---------------------------------------------------------
   # SMART CLIMATE CONTROL (HVAC COORDINATION) – ROOM-WIDE THRESHOLDS
   # ---------------------------------------------------------
   # Mirrors of the "Klima-Koordination" sliders. Carried in the ESP-NOW
@@ -242,4 +269,11 @@ globals:
   - id: filter_last_change_ts
     type: int
     initial_value: "0"
+    restore_value: true
+
+  # The push message "filter due in 14 days" was sent for this filter, so a
+  # reboot does not repeat it. Cleared by the filter reset.
+  - id: filter_reminder_sent
+    type: bool
+    initial_value: "false"
     restore_value: true

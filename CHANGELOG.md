@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-31
+
+**Flash all devices of a room together:** the ESP-NOW protocol is now v19, devices with an older version do not
+understand each other.
+
+### Added
+
+- **`Nachtbetrieb` (night mode):** between two times the Smart-Automatik runs at most at a chosen level, so that it stays quiet at night
+  even if the CO2 rises above its threshold. Four room-wide settings: `Nachtbetrieb` (switch, off by default), `Nacht Stufe` (1 to 5,
+  default 3), `Nacht Beginn` (22:00) and `Nacht Ende` (06:00), in Home Assistant, on the web dashboard and in the setup wizard.
+  The limit is lifted at 2000 ppm CO2 until the value is back at 1700 ppm, and during a strong NOx event. A level chosen by
+  hand still applies, and the manual modes are not limited. Without a valid time of day there is no limit. Not tested on real hardware yet.
+
+- **Reminder 14 days before the filter change:** a push message in Home Assistant, once per filter, so that a new filter can be
+  bought in time. If Home Assistant is offline, the message follows later. New binary sensor `Filter bald fällig`; the web dashboard shows the same
+  notice. The filter alarm itself is unchanged (365 days of operation or 3 years), and so is the reset after the change.
+
+### Changed
+
+- **`Durchlüften` returns to the previous mode** when `Durchlüften Dauer` has expired, no longer always to heat recovery (part of issue #59):
+  from Smart-Automatik back to Smart-Automatik, from `Aus` back to `Aus`. A mode counts as previous after 10 seconds, so the modes passed
+  with the Mode button on the way do not count. All devices of the room return to the same mode, also after a reboot. During the
+  vacation mode it is still heat recovery. As before, a duration of 0 ventilates without a time limit.
+- **Time zone:** without Home Assistant the devices use German time including daylight saving time (until now UTC in the releases). With
+  Home Assistant its time zone applies. Own builds change it with the substitution `timezone`.
+
 ## [1.7.2] - 2026-12-31
 
 Result of a complete code review. **Flash all devices of a room** so that the fixes work room-wide (no protocol change, a room

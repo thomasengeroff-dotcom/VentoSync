@@ -46,6 +46,7 @@ Text aus Grund und angewendeter Lüfterstufe, zum Beispiel:
 Zusätze am Ende des Texts:
 
 - ` (Klimaanlage: max. Stufe 3)` — die Klima-Koordination begrenzt die Stufe,
+- ` (Nachtbetrieb: max. Stufe 3)` — der Nachtbetrieb begrenzt die Stufe; ` (Nachtbetrieb ausgesetzt)` bei zu hohem CO2 oder starkem NOx (seit 1.8.0),
 - ` · Sommer-Kühlung` — der Sommer-Bypass ist aktiv,
 - ` · Frostschutz: Richtungswechsel alle 15 min` — Frostschutz während der CO2-Intensivlüftung (seit 1.4.0; unter −10 °C alle 8 min),
 - `, stark` (bei NOx) — starkes NOx-Ereignis (Index ≥ 150), hebt die Klima-Obergrenze auf.

@@ -241,6 +241,11 @@ public:
   esphome::globals::RestoringGlobalsComponent<int> *co2_boost_start_global_{nullptr};
   esphome::globals::RestoringGlobalsComponent<int> *co2_boost_target_global_{nullptr};
   esphome::globals::RestoringGlobalsComponent<int> *co2_boost_duration_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<bool> *night_enabled_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *night_level_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *night_start_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *night_end_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *vent_return_mode_global_{nullptr};
   esphome::globals::RestoringGlobalsComponent<int> *vent_timer_global_{nullptr};
 #ifdef USE_TEXT
   text::Text *device_name_text_{nullptr}; ///< HA text "Gerätename" (sent to the peers, v16).
@@ -295,6 +300,13 @@ public:
   void set_co2_boost_target_global(esphome::globals::RestoringGlobalsComponent<int> *g) { co2_boost_target_global_ = g; }
   /** @brief Sets the CO2 intensive ventilation maximum duration (min) reference (room-wide setting). */
   void set_co2_boost_duration_global(esphome::globals::RestoringGlobalsComponent<int> *g) { co2_boost_duration_global_ = g; }
+  /** @brief Room-wide "Nachtbetrieb": switch, maximum level, start / end (minutes since midnight). */
+  void set_night_enabled_global(esphome::globals::RestoringGlobalsComponent<bool> *g) { night_enabled_global_ = g; }
+  void set_night_level_global(esphome::globals::RestoringGlobalsComponent<int> *g) { night_level_global_ = g; }
+  void set_night_start_global(esphome::globals::RestoringGlobalsComponent<int> *g) { night_start_global_ = g; }
+  void set_night_end_global(esphome::globals::RestoringGlobalsComponent<int> *g) { night_end_global_ = g; }
+  /** @brief Mode after the Durchlüften timer (mode_return.h). */
+  void set_vent_return_mode_global(esphome::globals::RestoringGlobalsComponent<int> *g) { vent_return_mode_global_ = g; }
   /** @brief Room-wide "Durchlüften Dauer" (min, 0 = continuous). */
   void set_vent_timer_global(esphome::globals::RestoringGlobalsComponent<int> *g) { vent_timer_global_ = g; }
 #ifdef USE_TEXT
@@ -969,6 +981,20 @@ public:
     pkt.co2_boost_duration_min = static_cast<uint8_t>(
         setting(co2_boost_duration_global_, cb::DEFAULT_MAX_DURATION_MIN, cb::DURATION_MIN_MIN, cb::DURATION_MAX_MIN));
     if (co2_boost_local) pkt.room_flags2 |= ROOM_FLAG2_CO2_BOOST;  // own CO2 sensor only
+
+    // Nachtbetrieb: room-wide settings
+    namespace nm = ventosync::night;
+    if (night_enabled_global_ != nullptr && night_enabled_global_->value()) pkt.room_flags2 |= ROOM_FLAG2_NIGHT_ENABLED;
+    pkt.night_level = static_cast<uint8_t>(
+        setting(night_level_global_, nm::DEFAULT_MAX_LEVEL, nm::LEVEL_MIN, nm::LEVEL_MAX));
+    pkt.night_start_min = static_cast<uint16_t>(
+        setting(night_start_global_, nm::DEFAULT_START_MIN, nm::TIME_MIN_MIN, nm::TIME_MAX_MIN));
+    pkt.night_end_min = static_cast<uint16_t>(
+        setting(night_end_global_, nm::DEFAULT_END_MIN, nm::TIME_MIN_MIN, nm::TIME_MAX_MIN));
+
+    pkt.vent_return_mode_index = static_cast<uint8_t>(ventosync::mode_return::target(
+        vent_return_mode_global_ != nullptr ? vent_return_mode_global_->value() : ventosync::mode_return::INDEX_RECOVERY,
+        false));
 
     // Own device name (display only, empty without one)
 #ifdef USE_TEXT

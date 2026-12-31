@@ -43,6 +43,8 @@ CONF_HVAC_ENABLED_GLOBAL = 'hvac_enabled_global'
 CONF_NOX_BOOST_ENABLED_GLOBAL = 'nox_boost_enabled_global'
 CONF_OVERRIDE_DURATION_GLOBAL = 'auto_override_duration_global'
 CO2_BOOST_GLOBALS = ('co2_boost_start_global', 'co2_boost_target_global', 'co2_boost_duration_global')
+V19_GLOBALS = ('night_enabled_global', 'night_level_global', 'night_start_global', 'night_end_global',
+                 'vent_return_mode_global')
 CONF_VENT_TIMER_GLOBAL = 'vent_timer_global'
 CONF_DEVICE_NAME_TEXT = 'device_name_text'
 CONF_ESPNOW_KEY = 'espnow_key'
@@ -93,6 +95,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_OVERRIDE_DURATION_GLOBAL): cv.use_id(GlobalsComponent),
     # CO2 intensive ventilation: start / target value, maximum duration (v18)
     **{cv.Optional(key): cv.use_id(GlobalsComponent) for key in CO2_BOOST_GLOBALS},
+    # Nachtbetrieb (switch, maximum level, start / end), mode after Durchlüften
+    **{cv.Optional(key): cv.use_id(GlobalsComponent) for key in V19_GLOBALS},
     # Duration of the manual Durchlüften (min, 0 = continuous)
     cv.Optional(CONF_VENT_TIMER_GLOBAL): cv.use_id(GlobalsComponent),
     # "Gerätename" (packages/base/device_config.yaml), sent to the peers (v16)
@@ -202,7 +206,7 @@ async def to_code(config):
     if CONF_OVERRIDE_DURATION_GLOBAL in config:
         g = await cg.get_variable(config[CONF_OVERRIDE_DURATION_GLOBAL])
         cg.add(var.set_auto_override_duration_global(g))
-    for key in CO2_BOOST_GLOBALS:
+    for key in CO2_BOOST_GLOBALS + V19_GLOBALS:
         if key in config:
             g = await cg.get_variable(config[key])
             cg.add(getattr(var, f'set_{key}')(g))

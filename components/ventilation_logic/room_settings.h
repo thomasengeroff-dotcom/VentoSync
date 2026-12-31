@@ -32,6 +32,7 @@
 #include "defaults.h"
 #include "hvac_coordinator.h"
 #include "level_override.h"
+#include "night_mode.h"
 #include "room_fusion.h"
 #include "summer_bypass.h"
 
@@ -55,8 +56,9 @@
 namespace ventosync {
 namespace settings {
 
-/// Kind of HA entity behind a setting. Only NUMBER entries carry a range.
-enum class Kind : uint8_t { NUMBER, SWITCH, SELECT };
+/// Kind of HA entity behind a setting. Only NUMBER and TIME entries carry a
+/// range (TIME: minutes since midnight).
+enum class Kind : uint8_t { NUMBER, SWITCH, SELECT, TIME };
 
 /// Inclusive integer range of an HA number (its slider limits).
 struct Range {
@@ -94,6 +96,10 @@ inline constexpr RoomSetting ROOM_SETTINGS[] = {
     {"co2_boost_start", "co2_boost_start", Kind::NUMBER, {1000, 2000}},
     {"co2_boost_target", "co2_boost_target", Kind::NUMBER, {600, 950}},
     {"co2_boost_duration", "co2_boost_duration", Kind::NUMBER, {30, 120}},
+    {"night_enabled", "night_switch", Kind::SWITCH, {0, 0}},
+    {"night_level", "night_level", Kind::NUMBER, {1, 5}},
+    {"night_start", "night_start", Kind::TIME, {0, 1439}},
+    {"night_end", "night_end", Kind::TIME, {0, 1439}},
     {"hvac_enabled", "smart_climate_control", Kind::SWITCH, {0, 0}},
     {"hvac_co2_threshold", "hvac_co2_threshold", Kind::NUMBER, {800, 1500}},
     {"hvac_max_fan_level", "hvac_max_fan_level", Kind::NUMBER, {1, 5}},
@@ -121,11 +127,12 @@ constexpr size_t index_of(std::string_view key) {
 /// True if `key` is a room-wide setting.
 constexpr bool is_room_wide(std::string_view key) { return index_of(key) < COUNT; }
 
-/// Range of the NUMBER setting `key`; an empty range ({1, 0}) for an unknown
+/// Range of the NUMBER or TIME setting `key`; an empty range ({1, 0}) for an unknown
 /// key or a non-number (the static_asserts below catch that at compile time).
 constexpr Range range_of(std::string_view key) {
   const size_t i = index_of(key);
-  return (i < COUNT && ROOM_SETTINGS[i].kind == Kind::NUMBER) ? ROOM_SETTINGS[i].range : Range{1, 0};
+  const bool ranged = i < COUNT && (ROOM_SETTINGS[i].kind == Kind::NUMBER || ROOM_SETTINGS[i].kind == Kind::TIME);
+  return ranged ? ROOM_SETTINGS[i].range : Range{1, 0};
 }
 
 /// @name Ranges used by the C++ code
@@ -140,6 +147,8 @@ inline constexpr Range SUMMER_COOLING_THRESHOLD = range_of("auto_summer_cooling_
 inline constexpr Range CO2_BOOST_START = range_of("co2_boost_start");
 inline constexpr Range CO2_BOOST_TARGET = range_of("co2_boost_target");
 inline constexpr Range CO2_BOOST_DURATION = range_of("co2_boost_duration");
+inline constexpr Range NIGHT_LEVEL = range_of("night_level");
+inline constexpr Range NIGHT_TIME = range_of("night_start");
 inline constexpr Range HVAC_CO2_THRESHOLD = range_of("hvac_co2_threshold");
 inline constexpr Range HVAC_MAX_FAN_LEVEL = range_of("hvac_max_fan_level");
 inline constexpr Range HVAC_EMERGENCY_CO2 = range_of("hvac_emergency_co2");
@@ -170,7 +179,8 @@ static_assert(valid(AUTO_MIN_FAN_LEVEL) && valid(AUTO_MAX_FAN_LEVEL) && valid(AU
                   valid(SUMMER_COOLING_THRESHOLD) && valid(HVAC_CO2_THRESHOLD) && valid(HVAC_MAX_FAN_LEVEL) &&
                   valid(HVAC_EMERGENCY_CO2) && valid(VACATION_LEVEL) && valid(VENT_TIMER) &&
                   valid(SYNC_INTERVAL) && valid(LED_MAX_BRIGHTNESS) && valid(CO2_BOOST_START) &&
-                  valid(CO2_BOOST_TARGET) && valid(CO2_BOOST_DURATION),
+                  valid(CO2_BOOST_TARGET) && valid(CO2_BOOST_DURATION) && valid(NIGHT_LEVEL) &&
+                  valid(NIGHT_TIME),
               "range_of(): unknown key or not a NUMBER setting");
 
 static_assert(same(HVAC_CO2_THRESHOLD, hvac::CO2_THRESHOLD_MIN_PPM, hvac::CO2_THRESHOLD_MAX_PPM),
@@ -191,6 +201,13 @@ static_assert(CO2_BOOST_START.contains(co2_boost::DEFAULT_START_PPM) &&
                   CO2_BOOST_TARGET.contains(co2_boost::DEFAULT_TARGET_PPM) &&
                   CO2_BOOST_DURATION.contains(co2_boost::DEFAULT_MAX_DURATION_MIN),
               "default outside the slider range");
+static_assert(same(NIGHT_LEVEL, night::LEVEL_MIN, night::LEVEL_MAX) &&
+                  same(NIGHT_TIME, night::TIME_MIN_MIN, night::TIME_MAX_MIN) &&
+                  same(range_of("night_end"), night::TIME_MIN_MIN, night::TIME_MAX_MIN),
+              "night_* ranges != night_mode.h");
+static_assert(NIGHT_LEVEL.contains(night::DEFAULT_MAX_LEVEL) && NIGHT_TIME.contains(night::DEFAULT_START_MIN) &&
+                  NIGHT_TIME.contains(night::DEFAULT_END_MIN),
+              "default outside the range");
 static_assert(same(SYNC_INTERVAL, room::SYNC_INTERVAL_MIN_MIN, room::SYNC_INTERVAL_MAX_MIN),
               "sync_interval_config range != room_fusion.h");
 static_assert(AUTO_MIN_FAN_LEVEL.contains(defaults::AUTO_MIN_FAN_LEVEL), "default outside the slider range");

@@ -36,6 +36,8 @@
 #include "ventilation_state_machine.h"
 #include "../ventilation_logic/co2_boost.h"
 #include "../ventilation_logic/espnow_auth.h"
+#include "../ventilation_logic/mode_return.h"
+#include "../ventilation_logic/night_mode.h"
 #include "../ventilation_logic/summer_bypass.h"
 
 /** @brief Magic header for packet validation. */
@@ -63,7 +65,7 @@ enum MessageType {
 
 /// Ensure breaking packet schema changes are detected across nodes.
 /// Bump this whenever the VentilationPacket layout or semantics change.
-static constexpr uint8_t PROTOCOL_VERSION = 18; // Bumped: CO2 intensive ventilation
+static constexpr uint8_t PROTOCOL_VERSION = 19; // Bumped: Nachtbetrieb, mode after Durchlüften
 
 /// @name VentilationPacket::room_flags bits (protocol v10)
 /// @{
@@ -98,6 +100,8 @@ static constexpr uint8_t ROOM_FLAG2_CO2_BOOST = 0x01;
 /// running timer, and older firmware sends 0 in most modes.
 static constexpr uint8_t ROOM_FLAG2_VENT_SETTING_SHIFT = 1;
 static constexpr uint8_t ROOM_FLAG2_VENT_SETTING_MASK = 0x3E;
+/// Room-wide "Nachtbetrieb" switch (v19, setting, synced like the HVAC switch).
+static constexpr uint8_t ROOM_FLAG2_NIGHT_ENABLED = 0x40;
 static constexpr int VENT_SETTING_STEP_MIN = 5;   ///< Step of the slider
 static constexpr int VENT_SETTING_MAX_MIN = 120;  ///< Maximum of the slider
 static_assert(VENT_SETTING_MAX_MIN / VENT_SETTING_STEP_MIN + 1 <=
@@ -197,6 +201,16 @@ struct __attribute__((packed)) VentilationPacket {
   uint16_t co2_boost_target;      ///< Target value in ppm (600-950).
   uint8_t co2_boost_duration_min; ///< Maximum duration (30-120 min).
   uint8_t room_flags2;            ///< See ROOM_FLAG2_*.
+
+  // Nachtbetrieb (v19) — room-wide settings like the sliders; the switch is
+  // ROOM_FLAG2_NIGHT_ENABLED.
+  uint8_t night_level;      ///< Maximum level at night (1-5).
+  uint16_t night_start_min; ///< Start, minutes since midnight (local time).
+  uint16_t night_end_min;   ///< End, minutes since midnight (local time).
+
+  /// Mode index the room returns to when the Durchlüften timer ends (v19).
+  /// Adopted from MSG_STATE and the Master, only while the room runs Durchlüften.
+  uint8_t vent_return_mode_index;
 };
 
 static_assert(sizeof(VentilationPacket) + ventosync::espnow_auth::TRAILER_SIZE <= 250,
@@ -332,6 +346,13 @@ inline std::optional<esphome::VentilationPacket> parse(const uint8_t *data, size
     return out_of_range("co2_boost_target", pkt.co2_boost_target);
   if (pkt.co2_boost_duration_min < cb::DURATION_MIN_MIN || pkt.co2_boost_duration_min > cb::DURATION_MAX_MIN)
     return out_of_range("co2_boost_duration_min", pkt.co2_boost_duration_min);
+  namespace nm = ventosync::night;
+  if (pkt.night_level < nm::LEVEL_MIN || pkt.night_level > nm::LEVEL_MAX)
+    return out_of_range("night_level", pkt.night_level);
+  if (pkt.night_start_min > nm::TIME_MAX_MIN) return out_of_range("night_start_min", pkt.night_start_min);
+  if (pkt.night_end_min > nm::TIME_MAX_MIN) return out_of_range("night_end_min", pkt.night_end_min);
+  if (!ventosync::mode_return::valid(pkt.vent_return_mode_index))
+    return out_of_range("vent_return_mode_index", pkt.vent_return_mode_index);
   // Display-only text: terminate instead of rejecting the packet
   pkt.device_name[DEVICE_NAME_SIZE - 1] = '\0';
   return pkt;

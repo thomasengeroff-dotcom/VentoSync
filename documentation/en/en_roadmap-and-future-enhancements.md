@@ -32,9 +32,10 @@ This document outlines planned features, architectural concepts, and upcoming ha
 
 ## 🌙 Intelligent Night & Silent Sleep Mode
 
+Implemented in 1.8.0: the scheduled [night mode](en_smart-automatic-logic.md#11-night-mode-nachtbetrieb-since-180) with a highest level and a CO2 exception. Possible extensions:
+
 * **Ambient Light Sensor Integration**: Automatic activation of a "Whisper-Quiet" low-RPM profile when room darkness is detected via an external hardware twilight sensor (LDR or BH1750 I2C sensor).
 * **Silent Sleep Mode via mmWave**: Utilizing mmWave radar micro-movement tracking (breathing detection) to switch to the lowest speed level and extend direction-reversal intervals, virtually eliminating mechanical commutation and airflow sounds during sleep.
-* **CO2 Safeguard**: Ensures air quality stays within healthy boundaries even in ultra-quiet night mode.
 
 ---
 

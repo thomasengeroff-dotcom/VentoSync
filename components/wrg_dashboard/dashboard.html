@@ -222,6 +222,7 @@
           </div>
           <div class="space-y-6">
             <div data-group><span class="text-sm text-gray-400 font-medium block mb-2 border-b border-gray-700 pb-1">Smart-Automatik</span><div id="grp_auto" class="space-y-3"></div></div>
+            <div data-group><span class="text-sm text-gray-400 font-medium block mb-2 border-b border-gray-700 pb-1">Nachtbetrieb</span><div id="grp_night" class="space-y-3"></div></div>
             <div data-group><span class="text-sm text-gray-400 font-medium block mb-2 border-b border-gray-700 pb-1">NOx-Stoßlüftung</span><div id="grp_nox" class="space-y-3"></div></div>
             <div data-group><span class="text-sm text-gray-400 font-medium block mb-2 border-b border-gray-700 pb-1">Netzwerk</span><div id="grp_net" class="space-y-3"></div></div>
             <!-- Collapsed by default: only needed when setting up or moving a device -->
@@ -355,7 +356,7 @@
             </div>`;
     }
 
-    // Settings rows: [type (n = number, t = toggle, s = select, x = text), /state key, label, unit].
+    // Settings rows: [type (n = number, t = toggle, s = select, c = time of day, x = text), /state key, label, unit].
     // The RAUMWEIT badge comes from /meta (room_wide, the device's registry of room-wide settings).
     // Limits, text lengths and select options come from /meta (the YAML entity definitions).
     const SETTINGS = {
@@ -373,6 +374,10 @@
                  ['n', 'co2_boost_start', 'CO2-Intensivlüftung Startwert', 'ppm'],
                  ['n', 'co2_boost_target', 'CO2-Intensivlüftung Zielwert', 'ppm'],
                  ['n', 'co2_boost_duration', 'CO2-Intensivlüftung Höchstdauer', 'min']],
+      grp_night: [['t', 'night_enabled', 'Nachtbetrieb aktiv', ''],
+                  ['n', 'night_level', 'Höchste Stufe', ''],
+                  ['c', 'night_start', 'Beginn', ''],
+                  ['c', 'night_end', 'Ende', '']],
       grp_hvac: [['t', 'hvac_enabled', 'Klima-Koordination aktiv', ''],
                  ['n', 'hvac_co2_threshold', 'CO2-Grenzwert (Klima an)', 'ppm'],
                  ['n', 'hvac_max_fan_level', 'Max. Stufe (Klima an)', ''],
@@ -413,6 +418,8 @@
             ctl = `<span class="flex items-center gap-2"><input type="number" id="${k}" data-num="${k}" onchange="sendSet('${k}', this.value, this)" class="${INPUT_CLS} w-20 shrink-0 text-center"><span class="text-xs text-gray-500">${unit}</span></span>`;
           } else if (t === 't') {
             ctl = `<input type="checkbox" id="${k}" data-sw="${k}" onchange="sendSet('${k}', this.checked ? 1 : 0, this)" class="cursor-pointer shrink-0">`;
+          } else if (t === 'c') {
+            ctl = `<input type="time" id="${k}" data-txt="${k}" onchange="sendSet('${k}', this.value, this)" class="${INPUT_CLS}">`;
           } else if (t === 'x') {
             ctl = `<input type="text" id="${k}" data-txt="${k}" onchange="sendSet('${k}', this.value.trim(), this)" placeholder="z. B. VentoSync - DG Büro" class="${INPUT_CLS} w-56 min-w-0">`;
           } else {
@@ -692,6 +699,7 @@
       if (data.hvac_enabled && data.hvac_status) chips.push(chip('Klima: ' + data.hvac_status, 'accent'));
       if (data.child_lock) chips.push(chip('Kindersicherung aktiv', 'gray'));
       if (data.filter_change_alarm) chips.push(chip('Filterwechsel fällig', 'danger'));
+      else if (data.filter_change_soon) chips.push(chip('Filter bald fällig', 'warn'));
       if (data.humidity_alarm) chips.unshift(chip('Hohe Luftfeuchtigkeit', 'warn'));
       if (data.climate_sensor_fault) chips.unshift(chip(sensorName(2) + ' ausgefallen', 'danger'));
       if (data.air_sensor_fault) chips.unshift(chip(sensorName(1) + ' ausgefallen', 'danger'));
@@ -1501,8 +1509,8 @@
 
         // Binary sensors
         const alarmEl = document.getElementById("val_filter_change_alarm");
-        alarmEl.innerText = data.filter_change_alarm ? "ALARM" : "OK";
-        alarmEl.className = data.filter_change_alarm ? "font-bold text-danger text-lg" : "font-medium text-accent text-lg";
+        alarmEl.innerText = data.filter_change_alarm ? "ALARM" : data.filter_change_soon ? "Bald fällig" : "OK";
+        alarmEl.className = data.filter_change_alarm ? "font-bold text-danger text-lg" : data.filter_change_soon ? "font-bold text-warn text-lg" : "font-medium text-accent text-lg";
 
         const fanState = document.getElementById("val_fan_status");
         fanState.textContent = data.fan_status || "--";
@@ -1614,6 +1622,11 @@
         toast(`${label}: zu lang (max. ${tlim[1]} Bytes, Umlaute zählen doppelt)`, 'err');
         return false;
       }
+      if (((META && META.times) || []).includes(id) && !val) {  // cleared time field
+        flash(el, false);
+        toast(`${label}: bitte eine Uhrzeit eingeben`, 'err');
+        return false;
+      }
       if (id === 'fan_intensity_display') document.getElementById("label_fan_intensity").innerText = val;
 
       let accepted = false;
@@ -1677,7 +1690,7 @@
     const WIZ_LAST = WIZ_TITLES.length - 1;
     const WIZ_ID_KEYS = ['config_floor_id', 'config_room_id', 'config_device_id'];
     // Settings of steps 3 and 4, grouped as on the summary. Rows: [type (n = number,
-    // t = toggle, s = select), /state key, label, unit, explanation] (room-wide: roomWide());
+    // t = toggle, s = select, c = time of day), /state key, label, unit, explanation] (room-wide: roomWide());
     // a row is shown when /state has its key, a group only when `when` holds;
     // `brief` names the group on the welcome step, `intro` explains it.
     const WIZ_GROUPS = [
@@ -1705,6 +1718,13 @@
          'Bei diesem CO2-Wert endet die Intensivlüftung und die Wärmerückgewinnung läuft weiter.'],
         ['n', 'co2_boost_duration', 'Höchstdauer', 'min',
          'Spätestens nach dieser Zeit endet sie, auch wenn der Zielwert nicht erreicht ist. Danach folgen mindestens 30 min Wärmerückgewinnung.']]},
+      {step: 4, title: 'Nachtbetrieb', rows: [
+        ['t', 'night_enabled', 'Nachtbetrieb aktiv', '',
+         'Hält die Smart-Automatik nachts leise: Zwischen Beginn und Ende läuft sie höchstens mit der eingestellten Stufe, auch wenn der CO2-Wert über dem Grenzwert liegt. Erst ab 2000 ppm darf sie wieder stärker lüften.'],
+        ['n', 'night_level', 'Höchste Stufe', '',
+         'Stärker lüftet die Automatik nachts nicht. Eine von Hand gewählte Stufe gilt trotzdem.'],
+        ['c', 'night_start', 'Beginn', '', 'Uhrzeit, ab der die Begrenzung gilt.'],
+        ['c', 'night_end', 'Ende', '', 'Uhrzeit, zu der sie endet. Die Zeit darf über Mitternacht gehen.']]},
       {step: 4, title: 'Klima-Koordination', rows: [
         ['t', 'hvac_enabled', 'Klima-Koordination aktiv', '',
          'Für Räume mit Klimaanlage: Meldet Home Assistant, dass sie läuft (Aktion <i>set_ac_active</i>, z. B. per Automation), begrenzt die Smart-Automatik die Stufe und toleriert mehr CO2, damit die gekühlte Luft nicht hinausgelüftet wird. Bei CO2-Notfall oder Schimmelgefahr lüftet sie trotzdem. Grenzwerte unter <i>Einstellungen → Klima-Koordination</i>; ohne Klimaanlage aus lassen.']]},
@@ -1765,9 +1785,11 @@
           d[k] !== undefined && (t !== 'n' || nums[k]) && (t !== 's' || (sels[k] || []).length))}))
         .filter(g => g.rows.length);
     }
-    // Factory value of a row from /meta defaults (numbers: the value, selects: the option index), or undefined
+    const fmtClock = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    // Factory value of a row from /meta defaults (numbers: the value, selects: the option index, times: minutes), or undefined
     function wizDefault([t, k]) {
       const v = (META.defaults || {})[k];
+      if (v !== undefined && t === 'c') return fmtClock(v);
       return (v === undefined || t !== 's') ? v : ((META.selects || {})[k] || [])[v];
     }
 
@@ -1804,6 +1826,8 @@
     function wizControl([t, k, , unit], d) {
       if (t === 'n') return wizInput('wiz_' + k, k, d[k], unit);
       if (t === 't') return wizToggle('wiz_' + k, d[k]);
+      if (t === 'c') return `<input type="time" id="wiz_${k}" value="${sanitizeHTML(String(d[k] || ''))}"
+          oninput="WIZ.touched[this.id] = 1; wizUpdate()" class="${INPUT_CLS} shrink-0">`;
       return wizSelect('wiz_' + k, (META.selects || {})[k] || [], d[k]);
     }
     const wizHint = (html, tone) => `<div class="text-xs rounded-lg px-3 py-2 border ${{

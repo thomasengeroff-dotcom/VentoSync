@@ -158,6 +158,7 @@ test('state chips and warnings', async () => {
   device.update({vacation_active: true, window_guard: true, window_paused: true, auto_override_min: 25, hvac_enabled: true,
                  child_lock: true, filter_change_alarm: true, radar_presence: true, auto_reason: 'nox'});
   await eventually(() => text('val_filter_change_alarm'), 'ALARM');
+  assert.doesNotMatch(await text('status_chips'), /bald fällig/);
   const chips = await text('status_chips');
   for (const part of ['Urlaubsmodus', 'Fenster offen – pausiert', 'Übersteuert – noch 25 min', 'Klima: Deaktiviert',
                       'Kindersicherung aktiv', 'Filterwechsel fällig', 'NOx-Stoßlüftung']) assert.ok(chips.includes(part), part);
@@ -175,6 +176,12 @@ test('state chips and warnings', async () => {
   device.update({luefter_modus: 'Smart-Automatik', auto_reason: 'co2_intensivlueftung', auto_status: 'CO2-Intensivlüftung: 1250 ppm (Ziel 800) → Stufe 7'});
   await eventually(async () => (await text('status_chips')).includes('CO2-Intensivlüftung'), true);
   assert.doesNotMatch(await text('status_chips'), /Frostschutz/);
+});
+
+test('filter reminder before the change is due', async () => {
+  await open({filter_change_soon: true});
+  assert.equal(await text('val_filter_change_alarm'), 'Bald fällig');
+  assert.match(await text('status_chips'), /Filter bald fällig/);
 });
 
 test('fan monitoring: chip and maintenance card', async () => {
@@ -266,6 +273,26 @@ test('a change is sent and confirmed once the device shows it', async () => {
   assert.deepEqual(device.sets, [['luefter_modus', 'Wärmerückgewinnung'], ['auto_co2_threshold', '900'], ['child_lock', '1'],
                                  ['device_name', 'Büro']]);
   await eventually(() => text('hdr_title'), 'Büro');
+});
+
+test('night mode: settings and times', async () => {
+  await open({night_enabled: false, night_level: 3, night_start: '22:00', night_end: '06:00'});
+  for (const key of ['night_enabled', 'night_level', 'night_start', 'night_end']) {
+    assert.ok(await page.locator(`[data-row=${key}]`).isVisible(), key);
+    assert.ok(await page.locator(`[data-rw=${key}]`).isVisible(), key);
+  }
+  assert.equal(await page.locator('#night_start').inputValue(), '22:00');
+  await page.locator('#night_enabled').check();
+  await toast('Gespeichert: Nachtbetrieb aktiv');
+  await setNumber('night_start', '21:30');
+  await toast('Gespeichert: Beginn');
+  await setNumber('night_end', '');
+  await toast('Ende: bitte eine Uhrzeit eingeben');
+  await setNumber('night_level', 6);
+  await toast('Höchste Stufe: Wert außerhalb 1–5');
+  assert.deepEqual(device.sets, [['night_enabled', '1'], ['night_start', '21:30']]);
+  device.update({night_start: '23:15'});  // changed on another device of the room
+  await eventually(() => page.locator('#night_start').inputValue(), '23:15');
 });
 
 test('a value the device does not take is reported', async () => {
@@ -779,14 +806,16 @@ test('wizard: second device of a room', async () => {
   await eventually(title, 'Weitere Funktionen');
   assert.equal(device.sets.length, sent);
   await page.locator('#wiz_child_lock').check();
+  await page.locator('#wiz_night_enabled').check();
+  await page.locator('#wiz_night_end').fill('07:00');
   await next();
   await eventually(title, 'Einrichtung abgeschlossen');
   const summary = await text('wiz_summary');
-  for (const part of ['1 / 2', 'eigener Schlüssel', '850 ppm', 'AxiRev', 'Büro', 'an']) assert.ok(summary.includes(part), part);
+  for (const part of ['1 / 2', 'eigener Schlüssel', '850 ppm', '07:00', 'AxiRev', 'Büro', 'an']) assert.ok(summary.includes(part), part);
   await next();
   await toast('Einrichtung abgeschlossen');
   assert.ok(!await visible('wiz'));
-  assert.deepEqual(device.sets.slice(sent), [['child_lock', '1'], ['setup_done', '1']]);
+  assert.deepEqual(device.sets.slice(sent), [['night_enabled', '1'], ['night_end', '07:00'], ['child_lock', '1'], ['setup_done', '1']]);
 });
 
 test('wizard: single device, defaults and failures', async () => {

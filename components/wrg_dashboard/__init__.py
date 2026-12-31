@@ -34,7 +34,7 @@ def build_page() -> bytes:
     return html.replace(CSS_LINK, f"<style>{css}</style>").encode("utf-8")
 
 
-from esphome.components import sensor, binary_sensor, text_sensor, number, select, switch, button, text, update
+from esphome.components import datetime, sensor, binary_sensor, text_sensor, number, select, switch, button, text, update
 
 wrg_dashboard_ns = cg.esphome_ns.namespace("wrg_dashboard")
 WrgDashboard = wrg_dashboard_ns.class_("WrgDashboard", cg.Component)
@@ -67,6 +67,7 @@ SENSORS = {
 }
 BINARY_SENSORS = {
     "filter_change_alarm_id": "filter_change_alarm",
+    "filter_change_soon_id": "filter_change_soon",
     "fan_fault_id": "fan_fault",
     # Only set by the sensor board packages (climate_alarms.yaml, sensor_SGP41_SHT45.yaml)
     "air_sensor_fault_id": "air_sensor_fault",
@@ -104,6 +105,7 @@ NUMBERS = {
     "co2_boost_start_id": "co2_boost_start",
     "co2_boost_target_id": "co2_boost_target",
     "co2_boost_duration_id": "co2_boost_duration",
+    "night_level_id": "night_level",
     "hvac_co2_threshold_id": "hvac_co2_threshold",
     "hvac_max_fan_level_id": "hvac_max_fan_level",
     "hvac_emergency_co2_id": "hvac_emergency_co2",
@@ -119,6 +121,11 @@ NUMBERS = {
     "config_room_id_id": "config_room_id",
     "config_device_id_id": "config_device_id",
 }
+TIMES = {
+    # Nachtbetrieb: "HH:MM" in /state and /set
+    "night_start_id": "night_start",
+    "night_end_id": "night_end",
+}
 SELECTS = {
     "luefter_modus_id": "luefter_modus",
     "vacation_mode_id": "vacation_mode",
@@ -129,6 +136,7 @@ SELECTS = {
 SWITCHES = {
     "hvac_switch_id": "hvac_enabled",
     "nox_boost_switch_id": "nox_boost",
+    "night_switch_id": "night_enabled",
     "child_lock_switch_id": "child_lock",
     "ignore_window_guard_switch_id": "ignore_window_guard",
     "peer_check_switch_id": "peer_check",
@@ -156,6 +164,7 @@ TABLES = (
     (BINARY_SENSORS, binary_sensor.BinarySensor, "add_binary_sensor"),
     (TEXT_SENSORS, text_sensor.TextSensor, "add_text_sensor"),
     (NUMBERS, number.Number, "add_number"),
+    (TIMES, datetime.TimeEntity, "add_time"),
     (SELECTS, select.Select, "add_select"),
     (SWITCHES, switch.Switch, "add_switch"),
     (TEXTS, text.Text, "add_text"),
@@ -165,12 +174,12 @@ TABLES = (
 
 def _validate_defaults(value):
     """Factory defaults shown by the setup wizard: number key -> value,
-    select key -> option index."""
+    select key -> option index, time key -> minutes since midnight."""
     value = cv.Schema({cv.string_strict: cv.float_})(value)
-    keys = set(NUMBERS.values()) | set(SELECTS.values())
+    keys = set(NUMBERS.values()) | set(SELECTS.values()) | set(TIMES.values())
     for key, default in value.items():
         if key not in keys:
-            raise cv.Invalid(f"defaults: '{key}' is not a number or select key ({', '.join(sorted(keys))})")
+            raise cv.Invalid(f"defaults: '{key}' is not a number, select or time key ({', '.join(sorted(keys))})")
         if key in SELECTS.values() and (default < 0 or default != int(default)):
             raise cv.Invalid(f"defaults: '{key}' is a select, its default must be an option index")
     return value

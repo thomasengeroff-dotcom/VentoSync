@@ -24,6 +24,9 @@
 // Modified:    2026-12-31
 // ==========================================================================
 #pragma once
+#include <algorithm>
+#include <cmath>
+#include <string>
 #include <esp_system.h>
 #include "globals.h"
 
@@ -41,16 +44,44 @@ inline void reset_filter_counters() {
   const auto now = sntp_time->now();
   filter_state::accumulator_ms = 0;
   filter_operating_hours->value() = 0.0f;
+  filter_reminder_sent->value() = false;
   filter_last_change_ts->value() = now.is_valid() ? static_cast<int>(now.timestamp) : 0;
   ESP_LOGI("filter", "Filter counters reset. Timestamp: %d", filter_last_change_ts->value());
 }
 
-/// True after 365 days of operation or 3 years since the last filter change.
-inline bool is_filter_change_due() {
-  if (filter_operating_hours->value() > 8760.0f) return true;
+constexpr float FILTER_LIFE_DAYS = 365.0f;       ///< Days of operation.
+constexpr float FILTER_MAX_AGE_DAYS = 1095.0f;   ///< 3 years since the last change.
+constexpr float FILTER_REMINDER_DAYS = 14.0f;    ///< Reminder this long before the change is due.
+
+/// Days until the filter change is due, whichever limit comes first (negative = overdue).
+/// Without a valid time only the days of operation count.
+inline float filter_days_left() {
+  float left = FILTER_LIFE_DAYS - filter_operating_hours->value() / 24.0f;
   const auto now = sntp_time->now();
   const int changed = filter_last_change_ts->value();
-  return changed >= MIN_VALID_TIMESTAMP && now.is_valid() && now.timestamp - changed > 94608000;
+  if (changed >= MIN_VALID_TIMESTAMP && now.is_valid()) {
+    left = std::min(left, FILTER_MAX_AGE_DAYS - static_cast<float>(now.timestamp - changed) / 86400.0f);
+  }
+  return left;
+}
+
+/// True after 365 days of operation or 3 years since the last filter change.
+inline bool is_filter_change_due() { return filter_days_left() < 0.0f; }
+
+/// True in the last 14 days before the filter change is due.
+inline bool is_filter_change_soon() {
+  const float left = filter_days_left();
+  return left >= 0.0f && left <= FILTER_REMINDER_DAYS;
+}
+
+/// The push message of the reminder is still to be sent (once per filter).
+inline bool is_filter_reminder_pending() { return !filter_reminder_sent->value() && is_filter_change_soon(); }
+
+/// Text of the push message.
+inline std::string filter_reminder_text() {
+  const int days = std::max(1, static_cast<int>(std::ceil(filter_days_left())));
+  return "Der Filter ist in etwa " + std::to_string(days) + (days == 1 ? " Tag" : " Tagen") +
+         " fällig. Bitte rechtzeitig Ersatz besorgen.";
 }
 
 /**
@@ -212,7 +243,8 @@ inline void cycle_operating_mode(int mode_index) {
  *          MODE_VENTILATION timer expires but cannot reach the UI. Without this
  *          the HA select / fan preset kept showing "Durchlüften", the mode
  *          button continued from the wrong index and the Master heartbeat
- *          distributed a stale mode index. Called every second
+ *          distributed a stale mode index. The room returns to the mode it had
+ *          before (mode_return.h), during the vacation to heat recovery. Called every second
  *          (logic_automation.yaml).
  */
 inline void handle_ventilation_timer_expiry() {
@@ -224,13 +256,13 @@ inline void handle_ventilation_timer_expiry() {
   // bypass runs without one) — never touch the UI while the automatic runs.
   if (auto_mode_active != nullptr && auto_mode_active->value()) return;
 
-  ESP_LOGI("mode", "Durchlüften timer expired -> Wärmerückgewinnung");
-  if (current_mode_index != nullptr) current_mode_index->value() = 1;
-  remember_active_mode(1);
-  const std::string mode_str = MODE_NAMES[1];
-  if (luefter_modus != nullptr && std::string(luefter_modus->current_option()) != mode_str) {
-    luefter_modus->publish_state(mode_str);
-  }
+  const int target = ventosync::mode_return::target(
+      vent_return_mode_index != nullptr ? vent_return_mode_index->value() : MODE_INDEX_WRG,
+      vacation_state != nullptr && vacation_state->value() != 0);
+  ESP_LOGI("mode", "Durchlüften timer expired -> %s", MODE_NAMES[target]);
+  cycle_operating_mode(target);
+  // Back to "Aus": the Power button must not start Durchlüften again
+  if (target == MODE_INDEX_AUS && last_active_mode_index != nullptr) last_active_mode_index->value() = MODE_INDEX_AUTO;
   ha_fan_sync_state();
   if (update_leds != nullptr) update_leds->execute();
   v->pending_broadcast = true; // peers get the new mode index with the next MSG_SYNC
@@ -313,6 +345,9 @@ inline void publish_room_settings_from_globals() {
   if (co2_boost_start_val != nullptr) show(co2_boost_start, co2_boost_start_val->value());
   if (co2_boost_target_val != nullptr) show(co2_boost_target, co2_boost_target_val->value());
   if (co2_boost_duration_val != nullptr) show(co2_boost_duration, co2_boost_duration_val->value());
+  if (night_level_val != nullptr) show(night_level, night_level_val->value());
+  if (night_start != nullptr) night_start->update();  // reads its global
+  if (night_end != nullptr) night_end->update();
   if (vent_timer_val != nullptr) show(vent_timer, vent_timer_val->value());
   if (sync_interval_val != nullptr) show(sync_interval_config, sync_interval_val->value());
   if (max_led_brightness != nullptr) show(led_max_brightness_config, max_led_brightness->value() * 100.0f);

@@ -135,7 +135,7 @@ Geräte kommunizieren nur mit anderen Geräten, die:
 - ✅ **Gleiche Room ID** haben
 - ✅ **Unterschiedliche Device ID** haben
 - ✅ **Gleichen Raumschlüssel** haben (im Web-Dashboard gesetzt, sonst der Standard `espnow_key` der Firmware) — Pakete mit anderem Schlüssel werden verworfen
-- ✅ **Gleiche ESP-NOW-Protokollversion** haben (aktuell v18) — alle Geräte eines Raums gemeinsam flashen
+- ✅ **Gleiche ESP-NOW-Protokollversion** haben (aktuell v19) — alle Geräte eines Raums gemeinsam flashen
 
 ### Beispiel: Paar-Betrieb
 

@@ -32,9 +32,10 @@ Dieses Dokument beschreibt geplante Funktionen, Architekturkonzepte und zukünft
 
 ## 🌙 Intelligenter Nacht- & Flüster-Schlafmodus
 
+Umgesetzt in 1.8.0: der zeitgesteuerte [Nachtbetrieb](de_smart-automatic-logic.md#11-nachtbetrieb-seit-180) mit höchster Stufe und CO2-Ausnahme. Mögliche Erweiterungen:
+
 * **Lichtsensor-Integration**: Automatische Aktivierung eines "Whisper-Quiet" Flüsterprofils bei Dunkelheit über einen Hardware-Dämmerungssensor (LDR oder BH1750 I2C-Sensor).
 * **Flüster-Schlafmodus via mmWave**: Nutzung der Mikrobewegungserkennung des mmWave-Radars (Atmungserkennung im Bett), um im Schlafzimmer auf die unhörbarste Minimalstufe zu drosseln und Richtungswechselzyklen zu verlängern (Minimierung mechanischer Umschaltgeräusche).
-* **CO2-Sicherheitsnetz**: Garantiert frische Luft, ohne die Nachtruhe zu stören.
 
 ---
 

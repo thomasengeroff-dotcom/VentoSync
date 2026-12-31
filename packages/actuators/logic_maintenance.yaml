@@ -33,6 +33,34 @@ binary_sensor:
     lambda: |-
       return is_filter_change_due();  // 365 days of operation or 3 years
 
+  # Reminder in the last 14 days before the alarm above
+  - platform: template
+    name: "Filter bald fällig"
+    id: filter_change_soon
+    icon: "mdi:air-filter"
+    lambda: |-
+      return is_filter_change_soon();
+
+# Push message of the reminder, once per filter. Checked by interval instead of
+# on_press: that would skip a change during a reboot or without Home Assistant.
+interval:
+  - interval: 60s
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: "return is_filter_reminder_pending();"
+              - api.connected:
+                  state_subscription_only: true
+          then:
+            - homeassistant.service:
+                service: notify.notify
+                data:
+                  title: "Filter bald fällig"
+                  message: !lambda |-
+                    return id(device_name).state + ": " + filter_reminder_text();
+            - lambda: "id(filter_reminder_sent) = true;"
+
 sensor:
   - platform: template
     name: "Filter Betriebstage"
@@ -55,4 +83,5 @@ button:
       - lambda: |-
           reset_filter_counters();
           id(filter_change_alarm).publish_state(false);
+          id(filter_change_soon).publish_state(false);
           id(filter_operating_days_sensor).publish_state(0);

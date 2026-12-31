@@ -31,7 +31,7 @@ Alle Werte sind {{raumweit}} und stehen im Web-Dashboard und in Home Assistant.
 
 | Raum | Empfehlung für den Anfang |
 |---|---|
-| Schlafzimmer | Max Lüfterstufe 5; Startwert der CO₂-Intensivlüftung höher, wenn sie nachts stört |
+| Schlafzimmer | [Nachtbetrieb](#nachtbetrieb) einschalten, Max Lüfterstufe 5 |
 | Wohnzimmer, Büro | Max Lüfterstufe 7 bis 8 |
 
 ## Stufe vorübergehend selbst wählen {: #uebersteuerung .neue-seite }
@@ -39,6 +39,25 @@ Alle Werte sind {{raumweit}} und stehen im Web-Dashboard und in Home Assistant.
 Wer in der Smart-Automatik die Stufe ändert, übersteuert die Automatik für den ganzen Raum. Das geht mit der Stufen-Taste, im
 Web-Dashboard und in Home Assistant. Nach **60 Minuten** regelt die Automatik wieder selbst. Ein Wechsel der Betriebsart beendet
 die Übersteuerung sofort. Bei sehr schlechter Luft darf die Automatik trotzdem stärker lüften.
+
+## Nachtbetrieb {: #nachtbetrieb }
+
+Der Nachtbetrieb hält die Automatik nachts leise. Zwischen *Nacht Beginn* und *Nacht Ende* lüftet sie höchstens auf der *Nacht
+Stufe*, auch wenn der CO₂-Wert über dem Grenzwert liegt. Alle vier Einstellungen sind {{raumweit}}:
+
+| Einstellung | Werk | Bereich | Bedeutung |
+|---|---|---|---|
+| Nachtbetrieb | aus | ein, aus | schaltet die Begrenzung ein |
+| Nacht Stufe | 3 | 1 bis 5 | höchste Stufe in der Nacht |
+| Nacht Beginn | 22:00 | Uhrzeit | ab hier gilt die Begrenzung |
+| Nacht Ende | 06:00 | Uhrzeit | hier endet sie |
+
+- **Sehr schlechte Luft:** Ab 2000 ppm CO₂ lüftet die Automatik wieder stärker, bis der Wert auf 1700 ppm gefallen ist.
+- **Von Hand gewählte Stufe:** Sie gilt auch nachts. Andere Betriebsarten werden nicht begrenzt.
+- **Uhrzeit:** Sie kommt aus Home Assistant oder aus dem Internet. Ohne Uhrzeit gibt es keine Begrenzung.
+
+!!! hinweis "HINWEIS"
+    Die Funktion ist in der Simulation geprüft, aber noch nicht an echten Geräten.
 
 ## CO₂-Intensivlüftung {: #co2-intensiv }
 
