@@ -413,7 +413,14 @@ bool WrgDashboard::is_writable_key_(const std::string &key) const {
 #ifdef USE_UPDATE
   if (this->firmware_update_ != nullptr && key == FIRMWARE_INSTALL_KEY) return true;
 #endif
-  return this->is_text_key_(key);
+  return this->is_time_key_(key) || this->is_text_key_(key);
+}
+
+bool WrgDashboard::is_time_key_(const std::string &key) const {
+#ifdef USE_DATETIME_TIME
+  for (const auto &e : this->times_) if (key == e.key) return true;
+#endif
+  return false;
 }
 
 bool WrgDashboard::is_text_key_(const std::string &key) const {
@@ -440,6 +447,18 @@ void WrgDashboard::dispatch_set_(const DashboardAction &action) {
       return;
     }
   }
+#ifdef USE_DATETIME_TIME
+  for (const auto &e : this->times_) {
+    if (action.key == e.key) {
+      const int minute = ventosync::night::parse_time(action.s_value);  // checked by handle_set_()
+      if (minute < 0) return;
+      auto call = e.entity->make_call();
+      call.set_time(static_cast<uint8_t>(minute / 60), static_cast<uint8_t>(minute % 60), 0);
+      call.perform();
+      return;
+    }
+  }
+#endif
 #ifdef USE_SWITCH
   for (const auto &e : this->switches_) {
     if (action.key == e.key) {
@@ -642,6 +661,10 @@ std::string WrgDashboard::build_state_json_() {
   for (const auto &e : this->text_sensors_) doc[e.key] = e.entity->has_state() ? e.entity->state.c_str() : "";
   for (const auto &e : this->numbers_) doc[e.key] = e.entity->has_state() ? e.entity->state : NAN;
   for (const auto &e : this->selects_) doc[e.key] = e.entity->current_option().c_str();
+#ifdef USE_DATETIME_TIME
+  for (const auto &e : this->times_)
+    doc[e.key] = e.entity->has_state() ? ventosync::night::format_time(e.entity->hour * 60 + e.entity->minute) : "";
+#endif
 #ifdef USE_SWITCH
   for (const auto &e : this->switches_) doc[e.key] = e.entity->state;
 #endif
@@ -772,7 +795,7 @@ float WrgDashboard::room_humidity_() const { return sensor_value(this->scd41_hum
 /**
  * @brief   Serializes the static limits of the writable settings (runs once).
  * @details numbers: [min, max, step] from the entity traits, selects: their
- *          options, texts: [min, max] length in bytes, buttons: their keys,
+ *          options, times: the keys of the "HH:MM" settings, texts: [min, max] length in bytes, buttons: their keys,
  *          defaults: the factory values of the `defaults:` option (setup
  *          wizard; a select's default is its option index), room_wide: the
  *          keys of the room-wide settings (room_settings.h) — so the UI never
@@ -792,6 +815,10 @@ std::string WrgDashboard::build_meta_json_() {
     JsonArray opts = selects[e.key].to<JsonArray>();
     for (const char *opt : e.entity->traits.get_options()) opts.add(opt);
   }
+  JsonArray times = doc["times"].to<JsonArray>();
+#ifdef USE_DATETIME_TIME
+  for (const auto &e : this->times_) times.add(e.key);
+#endif
   JsonObject texts = doc["texts"].to<JsonObject>();
 #ifdef USE_TEXT
   for (const auto &e : this->texts_) {
@@ -854,14 +881,19 @@ void WrgDashboard::handle_set_(AsyncWebServerRequest *request) {
     return;
   }
 
+  if (this->is_time_key_(id) && ventosync::night::parse_time(val) < 0) {
+    request->send(400, "text/plain", "Invalid value");
+    return;
+  }
+
   DashboardAction a;
   a.key = std::move(id);
   a.s_value = val;
   char *end = nullptr;
   a.f_value = std::strtof(val.c_str(), &end);
   if (end == val.c_str() || !std::isfinite(a.f_value)) {
-    a.f_value = NAN;  // only selects and texts take non-numeric values
-    bool takes_text = this->is_text_key_(a.key);
+    a.f_value = NAN;  // only selects, times and texts take non-numeric values
+    bool takes_text = this->is_text_key_(a.key) || this->is_time_key_(a.key);
     for (const auto &e : this->selects_) takes_text = takes_text || a.key == e.key;
     if (!takes_text) {
       request->send(400, "text/plain", "Invalid value");

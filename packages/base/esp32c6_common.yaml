@@ -211,6 +211,10 @@ time:
         - logger.log: "Time synced from Home Assistant"
   - platform: sntp
     id: sntp_time
+    # Local time for "Nachtbetrieb". Without it ESPHome takes the zone of the
+    # build machine, which is UTC for the releases. Home Assistant (2026.3+)
+    # overrides it with its own zone: therefore not set at ha_time above.
+    timezone: "${timezone}"
     servers:
       - "pool.ntp.org"
       - "time.cloudflare.com"

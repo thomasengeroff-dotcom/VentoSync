@@ -21,7 +21,7 @@
 // Description: Web server component definitions for the dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 
 #pragma once
@@ -29,6 +29,9 @@
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/number/number.h"
 #include "esphome/components/select/select.h"
+#ifdef USE_DATETIME_TIME
+#include "esphome/components/datetime/time_entity.h"
+#endif
 #ifdef USE_SWITCH
 #include "esphome/components/switch/switch.h"
 #endif
@@ -174,6 +177,10 @@ public:
   // Writable entities: also accepted by /set under `key` (the whitelist).
   void add_number(const char *key, number::Number *n) { numbers_.push_back({key, n}); }
   void add_select(const char *key, select::Select *s) { selects_.push_back({key, s}); }
+#ifdef USE_DATETIME_TIME
+  /// Time of day, "HH:MM" in /state and /set.
+  void add_time(const char *key, datetime::TimeEntity *t) { times_.push_back({key, t}); }
+#endif
 #ifdef USE_SWITCH
   void add_switch(const char *key, switch_::Switch *s) { switches_.push_back({key, s}); }
 #endif
@@ -183,7 +190,7 @@ public:
 #ifdef USE_TEXT
   void add_text(const char *key, text::Text *t) { texts_.push_back({key, t}); }
 #endif
-  /// Factory default of a number key or a select's option index (setup wizard, listed in /meta).
+  /// Factory default of a number key, a select's option index or a time (minutes since midnight) (setup wizard, listed in /meta).
   void add_default(const char *key, float value) { defaults_.push_back({key, value}); }
 
   /**
@@ -211,6 +218,7 @@ protected:
   void handle_log_(AsyncWebServerRequest *request);
   bool is_writable_key_(const std::string &key) const;
   bool is_text_key_(const std::string &key) const;
+  bool is_time_key_(const std::string &key) const;
   void dispatch_set_(const DashboardAction &action);
   std::string build_state_json_();
   std::string build_meta_json_();
@@ -291,6 +299,9 @@ protected:
   std::vector<KeyedEntity<text_sensor::TextSensor>> text_sensors_;
   std::vector<KeyedEntity<number::Number>> numbers_;
   std::vector<KeyedEntity<select::Select>> selects_;
+#ifdef USE_DATETIME_TIME
+  std::vector<KeyedEntity<datetime::TimeEntity>> times_;
+#endif
 #ifdef USE_SWITCH
   std::vector<KeyedEntity<switch_::Switch>> switches_;
 #endif

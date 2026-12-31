@@ -672,6 +672,19 @@ inline int set_room_number(int &global, esphome::template_::TemplateNumber *numb
 }
 
 /**
+ * @brief   Applies a room-wide time of day set on this device (HA, dashboard).
+ *
+ * @param[out] global  The setting's global (minutes since midnight).
+ * @param[in]  entity  Its HA time entity (its lambda reads the global).
+ * @param[in]  hour, minute  The time from HA.
+ */
+inline void set_room_time(int &global, esphome::template_::TemplateTime *entity, int hour, int minute) {
+  global = ventosync::settings::NIGHT_TIME.clamp(hour * 60 + minute);
+  if (entity != nullptr) entity->update();
+  sync_settings_to_peers();
+}
+
+/**
  * @brief   Sends a MSG_STATE that sync_settings_to_peers() had to defer.
  *
  * @note    Called every second (logic_automation.yaml).
@@ -1014,6 +1027,16 @@ inline bool adopt_room_number(Global *global, esphome::template_::TemplateNumber
   return true;
 }
 
+/// Same as adopt_room_number() for a time of day (minutes since midnight).
+template <typename Global>
+inline bool adopt_room_time(Global *global, esphome::template_::TemplateTime *entity, long received) {
+  if (global == nullptr || entity == nullptr) return false;
+  if (!ventosync::settings::should_adopt(received, global->value(), ventosync::settings::NIGHT_TIME)) return false;
+  global->value() = static_cast<int>(received);
+  entity->update();
+  return true;
+}
+
 /**
  * @brief   Synchronizes configuration fields from a received packet.
  * @details Updates local Home Assistant template entities (thresholds,
@@ -1108,7 +1131,18 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
   dirty |= adopt_room_number(co2_boost_duration_val, co2_boost_duration, pkt->co2_boost_duration_min,
                              rs::CO2_BOOST_DURATION);
 
-  // 7. System timers. Older firmware sends sync intervals up to 360 min:
+  // 7. Nachtbetrieb (protocol v19)
+  const bool peer_night = (pkt->room_flags2 & esphome::ROOM_FLAG2_NIGHT_ENABLED) != 0;
+  if (night_enabled_val != nullptr && peer_night != night_enabled_val->value()) {
+    night_enabled_val->value() = peer_night;
+    if (night_switch != nullptr) night_switch->publish_state(peer_night);
+    dirty = true;
+  }
+  dirty |= adopt_room_number(night_level_val, night_level, pkt->night_level, rs::NIGHT_LEVEL);
+  dirty |= adopt_room_time(night_start_val, night_start, pkt->night_start_min);
+  dirty |= adopt_room_time(night_end_val, night_end, pkt->night_end_min);
+
+  // 8. System timers. Older firmware sends sync intervals up to 360 min:
   //    clamped into the slider range instead of being dropped.
   const int sync_min = ventosync::room::clamp_sync_interval_min(static_cast<float>(pkt->sync_interval_min));
   if (adopt_room_number(sync_interval_val, sync_interval_config, sync_min, rs::SYNC_INTERVAL)) {
@@ -1120,7 +1154,7 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
   // (sync_ventilation()). Does not affect the auto-mode evaluation (no dirty).
   adopt_room_number(vent_timer_val, vent_timer, ventosync::packet::vent_setting_of(*pkt), rs::VENT_TIMER);
 
-  // 8. LED brightness (fraction on the wire, percent on the slider)
+  // 9. LED brightness (fraction on the wire, percent on the slider)
   const long led_pct = std::isfinite(pkt->max_led_brightness) ? std::lround(pkt->max_led_brightness * 100.0f) : -1;
   if (max_led_brightness != nullptr && led_max_brightness_config != nullptr && update_leds != nullptr &&
       rs::LED_MAX_BRIGHTNESS.contains(led_pct) &&
@@ -1134,6 +1168,16 @@ inline void handle_config_sync(const esphome::VentilationPacket *pkt) {
   if (dirty && auto_mode_active != nullptr && auto_mode_active->value()) {
     evaluate_auto_mode();
   }
+}
+
+/**
+ * @brief   Takes over the mode the room returns to after Durchlüften.
+ * @details Only from a room that runs Durchlüften, so a device that was away
+ *          or rebooted returns to the same mode as the others (mode_return.h).
+ */
+inline void adopt_vent_return_mode(const esphome::VentilationPacket *pkt) {
+  if (vent_return_mode_index == nullptr || pkt->current_mode_index != MODE_INDEX_VENT) return;
+  vent_return_mode_index->value() = pkt->vent_return_mode_index;  // range-checked in parse()
 }
 
 /**
@@ -1369,6 +1413,7 @@ inline void process_espnow_packet_local(const std::vector<uint8_t> &frame, const
       if (pkt->current_mode == esphome::MODE_VENTILATION && mode_idx == MODE_INDEX_VENT) {
         v->state_machine.sync_ventilation(millis(), pkt->remaining_duration_ms, pkt->vent_timer_min * 60000u);
         v->adopt_vent_swap(pkt_val);
+        espnow_handler::adopt_vent_return_mode(pkt);
       } else if (pkt->current_mode == esphome::MODE_STOSSLUEFTUNG) {
         v->state_machine.sync_stoss(millis(), pkt->remaining_duration_ms);
       }
@@ -1413,6 +1458,7 @@ inline void process_espnow_packet_local(const std::vector<uint8_t> &frame, const
 
   if (should_sync_config) {
     espnow_handler::handle_config_sync(pkt);
+    espnow_handler::adopt_vent_return_mode(pkt);
     // Room-wide level override: same authority as the mode (any MSG_STATE,
     // Master heartbeat). Runs after the mode sync above.
     auto_override_adopt(pkt);

@@ -2233,6 +2233,10 @@ static esphome::VentilationPacket valid_packet() {
   pkt.co2_boost_start = 1200;
   pkt.co2_boost_target = 800;
   pkt.co2_boost_duration_min = 60;
+  pkt.night_level = 3;
+  pkt.night_start_min = 1320;
+  pkt.night_end_min = 360;
+  pkt.vent_return_mode_index = 0;
   return pkt;
 }
 
@@ -2292,6 +2296,12 @@ bool test_packet_parse() {
       {"co2_boost_target", [](esphome::VentilationPacket &p) { p.co2_boost_target = 951; }},
       {"co2_boost_duration_min", [](esphome::VentilationPacket &p) { p.co2_boost_duration_min = 29; }},
       {"co2_boost_duration_min", [](esphome::VentilationPacket &p) { p.co2_boost_duration_min = 121; }},
+      {"night_level", [](esphome::VentilationPacket &p) { p.night_level = 0; }},
+      {"night_level", [](esphome::VentilationPacket &p) { p.night_level = 6; }},
+      {"night_start_min", [](esphome::VentilationPacket &p) { p.night_start_min = 1440; }},
+      {"night_end_min", [](esphome::VentilationPacket &p) { p.night_end_min = 1440; }},
+      {"vent_return_mode_index", [](esphome::VentilationPacket &p) { p.vent_return_mode_index = 2; }},
+      {"vent_return_mode_index", [](esphome::VentilationPacket &p) { p.vent_return_mode_index = 5; }},
       {"vent_swapped", [](esphome::VentilationPacket &p) { p.vent_swapped = 2; }},
       {"vent_direction_elapsed_s", [](esphome::VentilationPacket &p) { p.vent_direction_elapsed_s = 3601; }},
       {"vent_swap_interval_min", [](esphome::VentilationPacket &p) { p.vent_swap_interval_min = 61; }},
@@ -3097,6 +3107,7 @@ bool test_room_settings() {
   TEST_ASSERT(rs::is_room_wide("co2_boost_start") && rs::is_room_wide("co2_boost_target"));
   TEST_ASSERT(rs::is_room_wide("hvac_enabled"));
   TEST_ASSERT(rs::is_room_wide("luefter_modus"));
+  TEST_ASSERT(rs::is_room_wide("night_enabled") && rs::is_room_wide("night_start"));
   TEST_ASSERT(!rs::is_room_wide("peer_check"));  // per device (badge was wrong up to 1.1.5)
   TEST_ASSERT(!rs::is_room_wide("child_lock"));
   TEST_ASSERT(!rs::is_room_wide("nox_boost_threshold"));  // threshold per device
@@ -3512,6 +3523,83 @@ bool test_co2_boost() {
 }
 
 // ============================================================
+bool test_mode_return() {
+  namespace mr = ventosync::mode_return;
+  const int AUTO = 0, WRG = 1, VENT = 2, STOSS = 3, OFF = 4;
+  uint32_t now = 0xFFFFF000u;  // millis() wraps during the test
+  mr::Tracker t;
+  int stored = WRG;
+  const auto change = [&](int mode, uint32_t after_ms, bool vacation = false) {
+    now += after_ms;
+    t.update(mode, now, vacation, stored);
+  };
+  change(AUTO, 0);
+  TEST_ASSERT(stored == WRG);
+  change(WRG, 60000);  // Mode button: Smart-Automatik -> Wärmerückgewinnung -> Durchlüften
+  change(VENT, 1500);
+  TEST_ASSERT(stored == AUTO);
+  change(STOSS, 60000);  // once around: the modes passed through do not count
+  change(OFF, 1000);
+  change(AUTO, 1000);
+  change(WRG, 1000);
+  change(VENT, 1000);
+  TEST_ASSERT(stored == AUTO);
+  change(WRG, 60000);
+  change(WRG, 5000);
+  change(VENT, 5000);  // repeated reports do not restart the time
+  TEST_ASSERT(stored == WRG);
+  change(OFF, 60000);
+  change(VENT, 60000);
+  TEST_ASSERT(stored == OFF);
+  change(AUTO, 1000);
+  change(VENT, 60000);
+  change(STOSS, 60000, true);  // vacation starts and ends during Durchlüften
+  change(VENT, 3600000);
+  TEST_ASSERT(stored == AUTO);
+  TEST_ASSERT(mr::target(AUTO, false) == AUTO && mr::target(OFF, false) == OFF);
+  TEST_ASSERT(mr::target(AUTO, true) == WRG && mr::target(VENT, false) == WRG && mr::target(-1, false) == WRG);
+  return true;
+}
+
+bool test_night_mode() {
+  namespace nm = ventosync::night;
+  // Over midnight (22:00-06:00), within a day, equal times = never
+  TEST_ASSERT(!nm::is_night(1319, 1320, 360) && nm::is_night(1320, 1320, 360) && nm::is_night(0, 1320, 360));
+  TEST_ASSERT(nm::is_night(359, 1320, 360) && !nm::is_night(360, 1320, 360) && !nm::is_night(720, 1320, 360));
+  TEST_ASSERT(!nm::is_night(59, 60, 420) && nm::is_night(60, 60, 420) && !nm::is_night(420, 60, 420));
+  TEST_ASSERT(!nm::is_night(600, 600, 600) && nm::is_night(1439, 1320, 0) && !nm::is_night(0, 1320, 0));
+  TEST_ASSERT(nm::format_time(1320) == "22:00" && nm::format_time(5) == "00:05");
+  TEST_ASSERT(nm::parse_time("22:00") == 1320 && nm::parse_time("00:05") == 5 && nm::parse_time("23:59") == 1439);
+  for (const char *bad : {"", "22", "24:00", "12:60", "1:30", "12:30:00", "ab:cd", "-1:00", "12-30"}) {
+    TEST_ASSERT(nm::parse_time(bad) == -1);
+  }
+
+  // Status text: the limit that counts, none for the user's own level
+  namespace as = ventosync::auto_status;
+  as::Inputs in;
+  in.auto_mode = true;
+  in.level = 3;
+  in.demand = 0.5f;
+  in.co2_controlling = true;
+  in.room_co2 = 1400;
+  in.co2_setpoint = 1000;
+  in.night_max_level = 3;
+  TEST_ASSERT(as::describe(in).text == "CO2 erhöht: 1400 ppm (Soll 1000) → Stufe 3 (Nachtbetrieb: max. Stufe 3)");
+  in.ac_cap = true;
+  in.ac_max_level = 4;
+  TEST_ASSERT(as::describe(in).text == "CO2 erhöht: 1400 ppm (Soll 1000) → Stufe 3 (Nachtbetrieb: max. Stufe 3)");
+  in.ac_max_level = 2;
+  TEST_ASSERT(as::describe(in).text == "CO2 erhöht: 1400 ppm (Soll 1000) → Stufe 3 (Klimaanlage: max. Stufe 2)");
+  in.ac_cap = false;
+  in.night_lifted = true;
+  TEST_ASSERT(as::describe(in).text == "CO2 erhöht: 1400 ppm (Soll 1000) → Stufe 3 (Nachtbetrieb ausgesetzt)");
+  in.night_lifted = false;
+  in.override_active = true;
+  in.override_remaining_min = 5;
+  TEST_ASSERT(as::describe(in).text == "Übersteuerung: noch 5 min → Stufe 3");
+  return true;
+}
+
 bool test_auto_level_decide() {
   namespace al = ventosync::auto_level;
   const uint8_t ECO = esphome::MODE_ECO_RECOVERY;
@@ -3583,6 +3671,63 @@ bool test_auto_level_decide() {
     in.current_level = 7;
     const al::Decision lifted = al::decide(in, ramp);
     TEST_ASSERT(!lifted.window.ac_cap && lifted.window.max_level == 7 && lifted.target_level == 7);
+  }
+  // Nachtbetrieb: the automatic stays at the night's maximum, whatever the demand
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.demand = 1.0f;
+    in.night_max = 3;
+    in.current_level = 6;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 5);  // ramps down
+    in.current_level = 3;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 3);
+    in.co2_boost = true;
+    in.nox_active = true;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 3);
+    in.nox_strong = true;  // strong NOx is more important than silence
+    TEST_ASSERT(al::decide(in, ramp).target_level == 4);
+
+    in = base();  // below the limit the same level as by day
+    in.demand = 0.3f;
+    const int day = al::decide(in, ramp).target_level;
+    in.night_max = 5;
+    TEST_ASSERT(day < 5 && al::decide(in, ramp).target_level == day);
+
+    in = base();  // maximum below the user's minimum (2)
+    in.night_max = 1;
+    in.current_level = 2;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 1);
+    in.night_max = 5;  // the lower limit counts: AC cap 3
+    in.demand = 1.0f;
+    in.hvac_restrict = true;
+    in.current_level = 3;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 3);
+
+    in = base();  // without demand data: lowered to the maximum, then held
+    in.demand = NAN;
+    in.night_max = 3;
+    TEST_ASSERT(!al::decide(in, ramp).hold && al::decide(in, ramp).target_level == 3);
+    in.current_level = 2;
+    TEST_ASSERT(al::decide(in, ramp).hold);
+
+    in = base();  // the user's level counts, an emergency raises it up to the night's maximum only
+    in.night_max = 3;
+    in.current_level = 6;
+    in.override_active = true;
+    in.override_level = 6;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 6);
+    in.demand = 1.0f;
+    in.health_emergency = true;
+    in.override_level = in.current_level = 1;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 2);
+    in.current_level = 3;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 3);
+
+    in = base();  // slaves take the Master's level as it is
+    in.night_max = 3;
+    in.master_level = 5;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 5);
   }
   // Slave follows a fresh Master (not its own demand or window)
   {
@@ -3877,6 +4022,8 @@ int main() {
     {"T-8i: Fan types (VentoMaxx original, AxiRev 126 profile)", test_fan_profiles},
     {"T-8j: AxiRev board calibration and PWM frequency", test_fan_calibration},
     {"T-8k: Room-wide settings registry (slider ranges, keys)", test_room_settings},
+    {"T-8t: Mode after Durchlüften (mode_return.h)", test_mode_return},
+    {"T-8s: Nachtbetrieb (time window, status text)", test_night_mode},
     {"T-8l: Smart-Automatik level decision chain", test_auto_level_decide},
     {"T-8m: ESP-NOW room key (derivation, length, NVS record)", test_room_key},
     {"T-8n: Frost protection (stages, direction swap, short burst)", test_frost_protection},

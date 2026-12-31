@@ -37,6 +37,7 @@
 #define USE_API
 #define USE_TEXT
 #define USE_SWITCH
+#define USE_DATETIME_TIME
 #define USE_BUTTON
 #define USE_UPDATE
 #define USE_API_NOISE
@@ -281,6 +282,20 @@ class Number : public EntityBase {
   float state = NAN;
 };
 }  // namespace number
+namespace datetime {
+class TimeEntity : public EntityBase {
+ public:
+  struct Call {
+    TimeEntity *parent;
+    int hour = 0, minute = 0;
+    void set_time(uint8_t h, uint8_t m, uint8_t) { hour = h; minute = m; }
+    void perform() { parent->control(hour, minute); }
+  };
+  Call make_call() { return Call{this}; }
+  std::function<void(int, int)> control;
+  uint8_t hour = 0, minute = 0, second = 0;
+};
+}  // namespace datetime
 namespace text {
 struct Traits {
   int get_min_length() const { return 0; }
@@ -389,6 +404,11 @@ class Switch : public EntityBase {
 }  // namespace switch_
 namespace template_ {
 class TemplateNumber : public number::Number {};
+class TemplateTime : public datetime::TimeEntity {
+ public:
+  void update() { const int m = lambda(); hour = static_cast<uint8_t>(m / 60); minute = static_cast<uint8_t>(m % 60); has_state_ = true; }
+  std::function<int()> lambda;
+};
 class TemplateSensor : public sensor::Sensor {
  public:
   void update() { if (lambda) publish_state(lambda()); }
@@ -579,6 +599,7 @@ class PIDClimate {
 };
 }  // namespace pid
 struct ESPTime {
+  uint8_t second = 0, minute = 0, hour = 0;  ///< The simulated devices live in UTC.
   int32_t timestamp = 0;
   bool is_valid() const { return timestamp >= 1546300800; }  // year >= 2019
 };

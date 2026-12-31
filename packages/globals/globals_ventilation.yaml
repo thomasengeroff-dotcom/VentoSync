@@ -68,6 +68,13 @@ globals:
     initial_value: "0"
     restore_value: true
 
+  # Mode index the room returns to when the Durchlüften timer ends
+  # (mode_return.h, ESP-NOW v19).
+  - id: vent_return_mode_index
+    type: int
+    initial_value: "0"
+    restore_value: true
+
   # ---------------------------------------------------------
   # FAN INTENSITY
   # ---------------------------------------------------------

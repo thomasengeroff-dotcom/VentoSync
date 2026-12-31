@@ -449,7 +449,63 @@ SIM_TEST(vent_timer_ends_room_wide) {
   r.run(29 * MINUTE);
   CHECK_MODE(r, VENT);
   r.run(2 * MINUTE);
-  CHECK_MODE(r, WRG);
+  CHECK_MODE(r, AUTO);  // as before
+}
+
+SIM_TEST(vent_timer_returns_to_the_mode_before) {
+  for (const int before : {AUTO, WRG, STOSS, AUS}) {
+    Room r(2);
+    r.slave()->set_number("vent_timer", 5);
+    r.run(5 * SECOND);
+    r.master()->select_mode(MODES[before]);
+    r.run(MINUTE);
+    r.slave()->select_mode(MODES[VENT]);
+    r.run(4 * MINUTE);
+    CHECK_MODE(r, VENT);
+    r.run(2 * MINUTE);
+    CHECK_MODE(r, before);
+  }
+  Room r(3);  // Mode button from Smart-Automatik: passes heat recovery; one unit reboots meanwhile
+  r.master()->set_number("vent_timer", 5);
+  r.run(MINUTE);
+  r.slave()->press_mode();
+  r.run(2 * SECOND);
+  r.slave()->press_mode();
+  r.run(MINUTE);
+  CHECK_MODE(r, VENT);
+  r.slave(1).reboot();
+  r.master().reboot();
+  r.run(5 * MINUTE);
+  CHECK_MODE(r, AUTO);
+
+  Room off(1);  // the Power button does not start Durchlüften again
+  off.master()->set_number("vent_timer", 5);
+  off.master()->select_mode(MODES[AUS]);
+  off.run(MINUTE);
+  off.master()->select_mode(MODES[VENT]);
+  off.run(6 * MINUTE);
+  CHECK_MODE(off, AUS);
+  off.master()->press_power();
+  off.run(SECOND);
+  CHECK_MODE(off, AUTO);
+}
+
+SIM_TEST(vent_timer_unit_that_was_away_takes_the_rooms_return_mode) {
+  Room r(3);
+  r.master()->select_mode(MODES[WRG]);
+  r.run(MINUTE);
+  r.slave(1).power_off();
+  r.master()->set_number("vent_timer", 5);
+  r.master()->select_mode(MODES[AUTO]);
+  r.run(MINUTE);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(MINUTE);
+  r.slave(1).power_on();
+  r.run(2 * MINUTE);
+  CHECK_MODE(r, VENT);
+  r.master().power_off();  // nobody corrects it afterwards
+  r.run(3 * MINUTE);
+  CHECK_MODE(r, AUTO);
 }
 
 SIM_TEST(vent_timer_running_room_joined_by_rebooted_slave) {
@@ -472,11 +528,11 @@ SIM_TEST(vent_timer_changed_while_running_counts_from_the_start) {
     r.run(20 * MINUTE);
     r.slave()->set_number("vent_timer", minutes);
     r.run(5 * SECOND);
-    CHECK_MODE(r, minutes < 20 ? WRG : VENT);
+    CHECK_MODE(r, minutes < 20 ? AUTO : VENT);
     r.run(39 * MINUTE);
-    CHECK_MODE(r, minutes < 20 ? WRG : VENT);
+    CHECK_MODE(r, minutes < 20 ? AUTO : VENT);
     r.run(2 * MINUTE);
-    CHECK_MODE(r, WRG);
+    CHECK_MODE(r, AUTO);
   }
 }
 
@@ -553,7 +609,7 @@ SIM_TEST(vent_timer_not_extended_by_a_level_change) {
   r.run(2 * MINUTE);
   r.slave()->set_number("fan_intensity_display", 5);
   r.run(10 * MINUTE);
-  CHECK_MODE(r, WRG);
+  CHECK_MODE(r, AUTO);
 }
 
 // === Fan level ===============================================================
@@ -830,7 +886,7 @@ SIM_TEST(uptime_millis_overflow_of_one_unit) {
   CHECK_EQ(b.state().mode_index, int(VENT));
   CHECK_EQ(b.state().peers, 1u);
   w.run(11 * MINUTE);
-  CHECK_EQ(b.state().mode_index, int(WRG));
+  CHECK_EQ(b.state().mode_index, int(AUTO));
   b->select_mode(MODES[STOSS]);
   w.run(2 * SECOND);
   CHECK_EQ(a.state().mode_index, int(STOSS));

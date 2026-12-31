@@ -1542,6 +1542,116 @@ SIM_TEST(outdoor_reference_protects_devices_without_ntc) {
   CHECK_EQ(r.master().state().direction_in, false);  // swapped after 15 min
 }
 
+// === Nachtbetrieb ===========================================================
+
+namespace {
+/// Pair with a clock that runs with the simulation (UTC = local time here).
+struct Night : Auto {
+  explicit Night(int devices = 2) : Auto(devices) {
+    master()->set_switch("night", true);
+    clock(20, 0);
+  }
+  void clock(int hour, int minute) {
+    unix = 1798675200 + hour * 3600 + minute * 60;  // 2026-12-31
+    sense_all([this](Sensors &s) { s.unix_time = unix; });
+  }
+  void pass(int minutes) {
+    for (int m = 0; m < minutes; m++) {
+      go(MINUTE);
+      unix += 60;
+      sense_all([this](Sensors &s) { s.unix_time = unix; });
+    }
+  }
+  void ppm(float v) { sense_all([v](Sensors &s) { s.co2 = v; }); }
+  int unix = 0;
+};
+}  // namespace
+
+SIM_TEST(night_limits_the_level_between_the_two_times) {
+  Night r;
+  r.ppm(1450);  // below the start of the CO2 emergency, a high level by day
+  r.master()->set_number("co2_boost_start", 2000);
+  r.pass(110);
+  CHECK(r.level() >= 5);
+  r.pass(20);  // 22:10
+  CHECK_LEVEL(r, 3);
+  for (auto &n : r.nodes) CHECK(contains(n->state().auto_status, "(Nachtbetrieb: max. Stufe 3)"));
+  r.pass(7 * 60 + 45);  // 05:55, with the integral of a whole night
+  CHECK_LEVEL(r, 3);
+  r.pass(15);
+  CHECK(r.level() >= 5);
+  CHECK(!contains(r.master().state().auto_status, "Nachtbetrieb"));
+}
+
+SIM_TEST(night_very_bad_air_lifts_the_limit) {
+  Night r;
+  r.clock(23, 0);
+  r.ppm(1950);
+  r.pass(40);
+  CHECK_LEVEL(r, 3);
+  CHECK_REASON(r.master(), "co2");  // no intensive ventilation at the low level
+  r.ppm(2050);
+  r.pass(5);
+  CHECK(r.level() >= 6);
+  CHECK(contains(r.master().state().auto_status, "(Nachtbetrieb ausgesetzt)"));
+  r.ppm(1800);
+  r.pass(5);
+  CHECK(r.level() >= 6);  // until the release value
+  r.ppm(1690);
+  r.pass(5);
+  CHECK_LEVEL(r, 3);
+}
+
+SIM_TEST(night_the_users_level_and_the_switch_win) {
+  Night r;
+  r.clock(23, 0);
+  r.ppm(1300);
+  r.pass(15);
+  CHECK_LEVEL(r, 3);
+  r.slave()->set_number("fan_intensity_display", 6);
+  r.pass(1);
+  CHECK_LEVEL(r, 6);
+  CHECK_REASON(r.master(), "uebersteuerung");
+  r.pass(65);  // the override lasts 60 min
+  CHECK_LEVEL(r, 3);
+  r.slave()->set_switch("night", false);
+  r.pass(5);
+  CHECK(r.level() > 3);
+}
+
+SIM_TEST(night_needs_a_clock) {
+  Night r;
+  r.sense_all([](Sensors &s) { s.unix_time = 0; s.co2 = 1450; });
+  r.go(30 * MINUTE);
+  CHECK(r.level() > 3);
+}
+
+SIM_TEST(night_settings_are_room_wide_and_survive_a_reboot) {
+  Night r(3);
+  r.master()->set_number("night_level", 2);
+  r.run(3 * SECOND);
+  const auto post = [&](Node &n, const char *id, const char *val) {
+    return n->http({"POST", "/set", {{"X-VentoSync", "1"}}, {{"id", id}, {"val", val}}}).status;
+  };
+  CHECK_EQ(post(r.slave(1), "night_start", "21:30"), 200);
+  r.run(3 * SECOND);
+  CHECK_EQ(post(r.slave(0), "night_end", "07:15"), 200);
+  for (const char *bad : {"", "25:00", "7:15", "1290"}) CHECK_EQ(post(r.master(), "night_end", bad), 400);
+  r.go(MINUTE);
+  r.slave(0).power_off();
+  r.run(5 * SECOND);
+  r.slave(0).power_on();
+  r.go(MINUTE);
+  for (auto &n : r.nodes) {
+    CHECK_EQ((*n)->global("night_enabled"), 1);
+    CHECK_EQ((*n)->global("night_level"), 2);
+    CHECK_EQ((*n)->global("night_start"), 21 * 60 + 30);
+    CHECK_EQ((*n)->global("night_end"), 7 * 60 + 15);
+    const auto body = (*n)->http({"GET", "/state", {}, {}}).body;
+    CHECK(body.empty() || body == "Not ready" || contains(body, "\"night_start\":\"21:30\""));
+  }
+}
+
 // === CO2 intensive ventilation ===============================================
 
 namespace {

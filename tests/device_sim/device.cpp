@@ -35,6 +35,7 @@ namespace hv = ventosync::hvac;
 GLOBAL(bool, ventilation_enabled, true);
 RESTORING(int, current_mode_index, 0);
 RESTORING(int, last_active_mode_index, 0);
+RESTORING(int, vent_return_mode_index, 0);
 RESTORING(int, fan_intensity_level, 2);
 RESTORING(int, automatik_min_fan_level, df::AUTO_MIN_FAN_LEVEL);
 RESTORING(int, automatik_max_fan_level, df::AUTO_MAX_FAN_LEVEL);
@@ -48,6 +49,10 @@ RESTORING(int, auto_override_duration_val, 60);
 RESTORING(int, co2_boost_start_val, ventosync::co2_boost::DEFAULT_START_PPM);
 RESTORING(int, co2_boost_target_val, ventosync::co2_boost::DEFAULT_TARGET_PPM);
 RESTORING(int, co2_boost_duration_val, ventosync::co2_boost::DEFAULT_MAX_DURATION_MIN);
+RESTORING(bool, night_enabled_val, false);
+RESTORING(int, night_level_val, ventosync::night::DEFAULT_MAX_LEVEL);
+RESTORING(int, night_start_val, ventosync::night::DEFAULT_START_MIN);
+RESTORING(int, night_end_val, ventosync::night::DEFAULT_END_MIN);
 RESTORING(int, vent_timer_val, -1);
 RESTORING(int, sync_interval_val, -1);
 RESTORING(int, hvac_co2_threshold_val, static_cast<int>(hv::DEFAULT_CO2_THRESHOLD_PPM));
@@ -63,6 +68,7 @@ RESTORING(int, vacation_preset_level_val, df::VACATION_LEVEL);
 RESTORING(int, fan_type_val, 0);
 RESTORING(float, filter_operating_hours, 0.0f);
 RESTORING(int, filter_last_change_ts, 0);
+RESTORING(bool, filter_reminder_sent, false);
 RESTORING(int, watchdog_restarts_count, 0);
 RESTORING(bool, peer_check_enabled, true);
 RESTORING(float, max_led_brightness, df::LED_MAX_BRIGHTNESS_PCT / 100.0f);
@@ -88,6 +94,9 @@ ENTITY(tpl::TemplateNumber, auto_override_duration);
 ENTITY(tpl::TemplateNumber, co2_boost_start);
 ENTITY(tpl::TemplateNumber, co2_boost_target);
 ENTITY(tpl::TemplateNumber, co2_boost_duration);
+ENTITY(tpl::TemplateNumber, night_level);
+ENTITY(tpl::TemplateTime, night_start);
+ENTITY(tpl::TemplateTime, night_end);
 ENTITY(tpl::TemplateNumber, sync_interval_config);
 ENTITY(tpl::TemplateNumber, config_floor_id);
 ENTITY(tpl::TemplateNumber, config_room_id);
@@ -113,6 +122,7 @@ ENTITY(tpl::TemplateSwitch, fan_direction);
 ENTITY(tpl::TemplateSwitch, child_lock_switch);
 ENTITY(tpl::TemplateSwitch, smart_climate_control);
 ENTITY(tpl::TemplateSwitch, nox_boost_switch);
+ENTITY(tpl::TemplateSwitch, night_switch);
 ENTITY(tpl::TemplateSwitch, ignore_window_guard_switch);
 
 ENTITY(tpl::TemplateSensor, watchdog_restarts);
@@ -156,6 +166,7 @@ ENTITY(tpl::TemplateSensor, heat_recovery_efficiency);
 ENTITY(tpl::TemplateSensor, temp_zuluft_wrg);
 ENTITY(tpl::TemplateSensor, filter_operating_days_sensor);
 ENTITY(tpl::TemplateBinarySensor, filter_change_alarm);
+ENTITY(tpl::TemplateBinarySensor, filter_change_soon);
 ENTITY(tpl::TemplateBinarySensor, fan_fault);
 ENTITY(tpl::TemplateTextSensor, fan_status);
 ENTITY(tpl::TemplateBinarySensor, air_sensor_fault);
@@ -242,6 +253,16 @@ class SimDevice final : public sim::Device {
     room("co2_boost_start", co2_boost_start, co2_boost_start_val, st::CO2_BOOST_START);
     room("co2_boost_target", co2_boost_target, co2_boost_target_val, st::CO2_BOOST_TARGET);
     room("co2_boost_duration", co2_boost_duration, co2_boost_duration_val, st::CO2_BOOST_DURATION);
+    room("night_level", night_level, night_level_val, st::NIGHT_LEVEL, [](int) { evaluate_auto_mode(); });
+    auto time_of_day = [](tpl::TemplateTime *entity, RestoringGlobalsComponent<int> *g) {
+      entity->lambda = [g] { return g->value(); };
+      entity->control = [entity, g](int hour, int minute) {
+        set_room_time(g->value(), entity, hour, minute);
+        evaluate_auto_mode();
+      };
+    };
+    time_of_day(night_start, night_start_val);
+    time_of_day(night_end, night_end_val);
     room("hvac_co2_threshold", hvac_co2_threshold, hvac_co2_threshold_val, st::HVAC_CO2_THRESHOLD);
     room("hvac_max_fan_level", hvac_max_fan_level, hvac_max_fan_level_val, st::HVAC_MAX_FAN_LEVEL);
     room("hvac_emergency_co2", hvac_emergency_co2, hvac_emergency_co2_val, st::HVAC_EMERGENCY_CO2);
@@ -288,6 +309,12 @@ class SimDevice final : public sim::Device {
     nox_boost_switch->write = [](bool on) {
       id(nox_boost_enabled_val) = on;
       id(nox_boost_switch).publish_state(on);
+      sync_settings_to_peers();
+      evaluate_auto_mode();
+    };
+    night_switch->write = [](bool on) {
+      id(night_enabled_val) = on;
+      id(night_switch).publish_state(on);
       sync_settings_to_peers();
       evaluate_auto_mode();
     };
@@ -348,6 +375,11 @@ class SimDevice final : public sim::Device {
     v->set_co2_boost_start_global(co2_boost_start_val);
     v->set_co2_boost_target_global(co2_boost_target_val);
     v->set_co2_boost_duration_global(co2_boost_duration_val);
+    v->set_night_enabled_global(night_enabled_val);
+    v->set_night_level_global(night_level_val);
+    v->set_night_start_global(night_start_val);
+    v->set_night_end_global(night_end_val);
+    v->set_vent_return_mode_global(vent_return_mode_index);
     v->set_vent_timer_global(vent_timer_val);
     v->set_device_name_text(device_name);
     setup_dashboard();
@@ -381,6 +413,7 @@ class SimDevice final : public sim::Device {
     child_lock_switch->publish_state(id(child_lock_active));
     smart_climate_control->publish_state(id(hvac_enabled_val));
     nox_boost_switch->publish_state(id(nox_boost_enabled_val));
+    night_switch->publish_state(id(night_enabled_val));
     peer_check_switch->publish_state(id(peer_check_enabled));
     int done = 0;
     esphome::Preference("setup_done").load(&done);
@@ -430,6 +463,11 @@ class SimDevice final : public sim::Device {
       if (fan_fault->has_state() || ventosync::fan::has_tacho(current_fan_type())) fan_fault->publish_state(fault);
     });
     every(5000, [] { fan_status->publish_state(fan_status_text()); });
+    every(60000, [this] {  // logic_maintenance.yaml
+      if (!is_filter_reminder_pending() || !esphome::api::api_instance.connected) return;
+      filter_messages_.push_back(filter_reminder_text());
+      id(filter_reminder_sent) = true;
+    });
     every(5000, [this] {
       sample_ntcs();
       sample_efficiency();
@@ -467,6 +505,8 @@ class SimDevice final : public sim::Device {
     const uint32_t now = millis();
     if (!controller_frozen_) ventilation_ctrl->loop();
     sntp_time->time.timestamp = sensors_.unix_time;
+    sntp_time->time.hour = static_cast<uint8_t>(sensors_.unix_time % 86400 / 3600);
+    sntp_time->time.minute = static_cast<uint8_t>(sensors_.unix_time % 3600 / 60);
     for (size_t i = 0; i < fake::timers.size();) {
       if (now - fake::timers[i].start < fake::timers[i].delay) { i++; continue; }
       auto fn = std::move(fake::timers[i].fn);
@@ -555,6 +595,9 @@ class SimDevice final : public sim::Device {
     s.external_antenna = fake::gpio_output[3] && fake::gpio_level[3] == 0 && fake::gpio_output[14] && fake::gpio_level[14] == 1;
     s.filter_hours = id(filter_operating_hours);
     s.filter_changed = id(filter_last_change_ts);
+    s.filter_due = is_filter_change_due();
+    s.filter_soon = is_filter_change_soon();
+    s.filter_messages = filter_messages_;
     s.config_summary = build_config_summary();
     s.phase = get_phase_short();
     s.mean_efficiency = mean_efficiency_;
@@ -600,6 +643,9 @@ class SimDevice final : public sim::Device {
   int global(const std::string &id) override {
     if (id == "hvac_enabled") return hvac_enabled_val->value();
     if (id == "nox_boost") return nox_boost_enabled_val->value();
+    if (id == "night_enabled") return night_enabled_val->value();
+    if (id == "night_start") return night_start_val->value();
+    if (id == "night_end") return night_end_val->value();
     if (id == "vacation_mode") return vacation_preset_mode_index_val->value();
     if (id == "vent_timer") return vent_timer_val->value();
     if (id == "sync_interval") return static_cast<int>(ventilation_ctrl->sync_interval_ms / 60000u);
@@ -611,6 +657,7 @@ class SimDevice final : public sim::Device {
   void set_switch(const std::string &id, bool on) override {
     if (id == "hvac") smart_climate_control->write(on);
     if (id == "nox_boost") nox_boost_switch->write(on);
+    if (id == "night") night_switch->write(on);
     if (id == "child_lock") child_lock_switch->write(on);
     if (id == "ignore_window") ignore_window_guard_switch->write(on);
   }
@@ -707,6 +754,7 @@ class SimDevice final : public sim::Device {
     d.add_sensor("auto_override_min", auto_override_remaining);
     d.add_sensor("nox_index", sgp41_nox_index);
     d.add_binary_sensor("filter_change_alarm", filter_change_alarm);
+    d.add_binary_sensor("filter_change_soon", filter_change_soon);
     d.add_binary_sensor("fan_fault", fan_fault);
     d.add_binary_sensor("air_sensor_fault", air_sensor_fault);
     d.add_binary_sensor("climate_sensor_fault", climate_sensor_fault);
@@ -766,6 +814,9 @@ class SimDevice final : public sim::Device {
     };
     d.add_switch("hvac_enabled", smart_climate_control);
     d.add_switch("nox_boost", nox_boost_switch);
+    d.add_switch("night_enabled", night_switch);
+    d.add_time("night_start", night_start);
+    d.add_time("night_end", night_end);
     d.add_switch("child_lock", child_lock_switch);
     d.add_switch("ignore_window_guard", ignore_window_guard_switch);
     d.add_switch("peer_check", peer_check_switch);
@@ -792,6 +843,7 @@ class SimDevice final : public sim::Device {
              {"auto_co2_threshold", df::AUTO_CO2_THRESHOLD_PPM}, {"auto_humidity_threshold", df::AUTO_HUMIDITY_THRESHOLD_PCT},
              {"auto_summer_cooling_threshold", 22}, {"auto_override_duration", 60},
              {"co2_boost_start", 1200}, {"co2_boost_target", 800}, {"co2_boost_duration", 60},
+             {"night_level", 3}, {"night_start", 1320}, {"night_end", 360},
              {"vacation_intensity", df::VACATION_LEVEL}, {"vacation_mode", df::VACATION_MODE_INDEX}}) {
       d.add_default(key, static_cast<float>(value));
     }
@@ -812,6 +864,7 @@ class SimDevice final : public sim::Device {
     temp_zuluft_wrg->publish_state(supply_temp_);
     filter_operating_days_sensor->publish_state(id(filter_operating_hours) / 24.0f);
     filter_change_alarm->publish_state(is_filter_change_due());
+    filter_change_soon->publish_state(is_filter_change_soon());
     auto_override_remaining->update();
   }
   /// Scripts of logic_buttons.yaml: blink, then restore the display.
@@ -954,6 +1007,7 @@ class SimDevice final : public sim::Device {
   int humidity_threshold_ = ventosync::humidity_alarm::DEFAULT_THRESHOLD_PCT;
   static inline std::vector<std::string> pushes_;
   std::array<uint32_t, 2> ntc_ok_ms_{};
+  std::vector<std::string> filter_messages_;
   float efficiency_ = NAN, energy_wh_ = NAN, supply_temp_ = NAN, mean_efficiency_ = NAN;
   uint32_t ui_timeout_start_ = 0;
   bool ui_timeout_running_ = false;

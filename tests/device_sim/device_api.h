@@ -94,6 +94,8 @@ struct Snapshot {
   bool external_antenna = false;    ///< PCB v1.0: RF switch on, U.FL selected
   float filter_hours = 0;
   int filter_changed = 0;           ///< Unix time of the last filter change
+  bool filter_due = false, filter_soon = false;
+  std::vector<std::string> filter_messages;  ///< Push messages of the filter reminder since the boot
   std::string config_summary, phase;
   float mean_efficiency = NAN;      ///< Mean of the last heat recovery phases (WRG Effizienz)
   float outdoor_temp = NAN;         ///< Außentemperatur (reference or corrected NTC)

@@ -120,6 +120,8 @@ struct Inputs {
 
   bool ac_cap = false;           ///< Smart Climate Control caps the level.
   int ac_max_level = 0;
+  int night_max_level = 0;       ///< "Nachtbetrieb" limits the level, 0 = not night.
+  bool night_lifted = false;     ///< Very high CO2 lifts that limit.
 };
 
 struct Status {
@@ -252,8 +254,17 @@ inline Status describe(const Inputs &in) {
   }
   const bool automatic = s.reason != Reason::OFF && s.reason != Reason::VACATION &&
                          s.reason != Reason::WINDOW && s.reason != Reason::FROST && s.reason != Reason::MANUAL;
-  if (automatic && in.ac_cap && !(s.reason == Reason::NOX && in.nox_strong) &&
-      s.reason != Reason::EMERGENCY_CO2 && s.reason != Reason::EMERGENCY_HUMIDITY) {
+  const bool strong_nox = s.reason == Reason::NOX && in.nox_strong;
+  const bool ac_cap = automatic && in.ac_cap && !strong_nox && s.reason != Reason::EMERGENCY_CO2 &&
+                      s.reason != Reason::EMERGENCY_HUMIDITY;
+  // The user's level (override) is not limited at night. Only the lower limit is named.
+  const bool night = automatic && in.night_max_level > 0 && !strong_nox && s.reason != Reason::OVERRIDE;
+  if (night && in.night_lifted) {
+    text += " (Nachtbetrieb ausgesetzt)";
+  } else if (night && !(ac_cap && in.ac_max_level <= in.night_max_level)) {
+    text += " (Nachtbetrieb: max. Stufe " + std::to_string(in.night_max_level) + ")";
+  }
+  if (ac_cap && !(night && !in.night_lifted && in.night_max_level < in.ac_max_level)) {
     text += " (Klimaanlage: max. Stufe " + std::to_string(in.ac_max_level) + ")";
   }
   if (automatic && in.summer_cooling) text += " · Sommer-Kühlung";

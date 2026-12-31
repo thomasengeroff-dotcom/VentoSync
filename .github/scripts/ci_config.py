@@ -73,6 +73,9 @@ DEFAULTS = {
     "default_co2_boost_start": ("components/ventilation_logic/co2_boost.h", "DEFAULT_START_PPM"),
     "default_co2_boost_target": ("components/ventilation_logic/co2_boost.h", "DEFAULT_TARGET_PPM"),
     "default_co2_boost_duration": ("components/ventilation_logic/co2_boost.h", "DEFAULT_MAX_DURATION_MIN"),
+    "default_night_level": ("components/ventilation_logic/night_mode.h", "DEFAULT_MAX_LEVEL"),
+    "default_night_start": ("components/ventilation_logic/night_mode.h", "DEFAULT_START_MIN"),
+    "default_night_end": ("components/ventilation_logic/night_mode.h", "DEFAULT_END_MIN"),
     "default_fan_type": ("components/ventilation_logic/fan_profile.h", "DEFAULT_FAN_TYPE_INDEX"),
     "hvac_default_co2_threshold": ("components/ventilation_logic/hvac_coordinator.h", "DEFAULT_CO2_THRESHOLD_PPM"),
     "hvac_default_emergency_co2": ("components/ventilation_logic/hvac_coordinator.h", "DEFAULT_EMERGENCY_CO2_PPM"),
@@ -98,7 +101,7 @@ def cpp_constant(path: Path, name: str) -> str | None:
 
 ROOM_SETTINGS_H = ROOT / "components" / "ventilation_logic" / "room_settings.h"
 ROOM_SETTING_RE = re.compile(
-    r'\{"(\w+)",\s*"(\w+)",\s*Kind::(NUMBER|SWITCH|SELECT),\s*\{(-?\d+),\s*(-?\d+)\}\}')
+    r'\{"(\w+)",\s*"(\w+)",\s*Kind::(NUMBER|SWITCH|SELECT|TIME),\s*\{(-?\d+),\s*(-?\d+)\}\}')
 
 
 def room_settings() -> list[tuple[str, str, str, int, int]]:
