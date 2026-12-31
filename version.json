@@ -1,5 +1,5 @@
 {
-    "project_version": "1.7.2",
+    "project_version": "1.8.0",
     "project_date": "2026-12-31",
-    "project_description": "Fixes from a complete code review: overheating protection, room sync, settings after a reboot."
+    "project_description": "Night mode, filter change reminder, Durchlüften returns to the previous mode. Protocol v19."
 }
