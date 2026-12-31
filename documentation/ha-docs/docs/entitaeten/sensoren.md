@@ -137,4 +137,4 @@ Auf der Platine, alle Varianten.
 | BMP390 Luftdruck | `sensor.…_bmp390_luftdruck` | hPa | Absoluter Luftdruck; kompensiert die SCD43-Messung. |
 | BMP390 Temperatur | `sensor.…_bmp390_temperatur` | °C | Temperatur auf der Platine (Gehäusetemperatur, nicht Raumtemperatur — liegt 10–15 K über dem Raum und wird von der Regelung nie als Raumtemperatur verwendet). Überwacht das Netzteil: Warnung ab 50 °C, Not-Abschaltung ab 60 °C — siehe [Benachrichtigungen](../integration/actions.md#vom-gerät-ausgelöste-benachrichtigungen). |
 
-Aktualisierung: Luftdruck alle 60 s, Temperatur alle 5 min (Median über 5 Messungen).
+Aktualisierung: Luftdruck alle 60 s, Temperatur alle 15 s (Median über 5 Messungen).

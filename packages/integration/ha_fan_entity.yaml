@@ -28,9 +28,8 @@
 #              The template fan's control() only stores state + publish_state().
 #              All side-effects (intensity/mode changes) are handled exclusively
 #              in on_speed_set / on_preset_set triggers.
-#              State sync (system → HA) sets the fan's internal variables
-#              directly and calls publish_state() WITHOUT going through
-#              control(), preventing feedback loops.
+#              State sync (system → HA) uses fan calls under a guard
+#              (ha_fan_sync_state()), so its triggers are ignored.
 #
 #              Preset modes use the native VentoSync mode names:
 #                Smart-Automatik, Wärmerückgewinnung, Durchlüften,
@@ -39,7 +38,7 @@
 #
 # Author:      Thomas Engeroff
 # Created:     2025-05-11
-# Modified:    2026-12-25
+# Modified:    2026-12-31
 # ==========================================================================
 
 # ---------------------------------------------------------

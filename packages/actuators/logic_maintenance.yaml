@@ -21,7 +21,7 @@
 # Description: Filter Maintenance timers and reset logic.
 # Author:      Thomas Engeroff
 # Created:     2026-04-21
-# Modified:    2026-04-21
+# Modified:    2026-12-31
 # ==========================================================================
 binary_sensor:
 
@@ -31,14 +31,7 @@ binary_sensor:
     icon: "mdi:air-filter"
     device_class: problem
     lambda: |-
-      // Alarm if operating hours > 8760h (365 days)
-      if (id(filter_operating_hours) > 8760.0f) return true;
-      // Alarm if > 3 years (94608000s) since last filter change
-      if (id(filter_last_change_ts) > 0) {
-        auto now_ts = id(sntp_time).now().timestamp;
-        if (now_ts > 0 && (now_ts - id(filter_last_change_ts)) > 94608000) return true;
-      }
-      return false;
+      return is_filter_change_due();  // 365 days of operation or 3 years
 
 sensor:
   - platform: template
@@ -60,8 +53,6 @@ button:
     entity_category: config
     on_press:
       - lambda: |-
-          id(filter_operating_hours) = 0.0f;
-          id(filter_last_change_ts) = id(sntp_time).now().timestamp;
+          reset_filter_counters();
           id(filter_change_alarm).publish_state(false);
           id(filter_operating_days_sensor).publish_state(0);
-          ESP_LOGI("filter", "Filter counters reset. Timestamp: %d", id(filter_last_change_ts));

@@ -9,7 +9,7 @@
 // Description: ESP-NOW tests with several simulated devices in one room.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-26
+// Modified:    2026-12-31
 // ==========================================================================
 
 #include "room.h"
@@ -70,6 +70,30 @@ SIM_TEST(pairing_late_unit_joins_running_room) {
   CHECK_EQ(b.state().mode_index, int(VENT));
   CHECK_EQ(a.state().mode_index, int(VENT));
   CHECK_EQ(a.state().peer_cache, 1u);
+}
+
+SIM_TEST(pairing_moved_unit_knows_the_whole_new_room_at_once) {
+  Room r(3);
+  Node &moved = r.slave(1);
+  moved->set_number("config_room_id", 2);
+  r.run(2 * MINUTE);
+  CHECK_EQ(moved.state().peer_cache, 0u);
+  moved->set_number("config_room_id", 1);
+  r.run(5 * SECOND);
+  CHECK_EQ(moved.state().peer_cache, 2u);
+}
+
+SIM_TEST(pairing_wifi_reconnect_keeps_the_current_peers) {
+  Room r(1);
+  r.run(MINUTE);
+  Node &late = r.add(2, false);
+  late.power_on();
+  r.run(10 * SECOND);
+  r.master()->set_wifi(false);
+  r.run(3 * SECOND);
+  r.master()->set_wifi(true);
+  r.run(3 * SECOND);
+  CHECK_EQ(r.master().state().peer_cache, 1u);
 }
 
 // The room key set in the dashboard replaces the key of the (public) firmware.
@@ -302,6 +326,26 @@ SIM_TEST(mode_ha_fan_card_controls_the_room) {
   CHECK_LEVEL(r, 8);
 }
 
+SIM_TEST(mode_ha_fan_card_shows_level_and_preset) {
+  Room r(2);
+  r.run(10 * SECOND);
+  for (const int mode : {WRG, VENT, STOSS, AUTO, AUS, WRG}) {
+    r.master()->select_mode(MODES[mode]);
+    r.run(10 * SECOND);
+    for (auto &n : r.nodes) {
+      const auto s = n->state();
+      CHECK_EQ(s.card_on, mode != AUS);
+      CHECK_EQ(s.card_preset, mode == AUS ? "" : MODES[mode]);
+      CHECK_EQ(s.card_speed, s.level);
+    }
+  }
+  r.slave()->ha_fan("speed", "7");  // a level is no mode change
+  r.run(10 * SECOND);
+  CHECK_MODE(r, WRG);
+  CHECK_LEVEL(r, 7);
+  CHECK_EQ(r.slave().state().card_preset, MODES[WRG]);
+}
+
 SIM_TEST(mode_ha_fan_card_off_right_after_a_room_change) {
   for (int delay = 0; delay < 32; delay++) {  // every phase of the 3 s card sync
     Room r(2);
@@ -448,6 +492,58 @@ SIM_TEST(vent_continuous_joined_by_rebooted_units) {
   CHECK_MODE(r, VENT);
 }
 
+SIM_TEST(vent_timer_setting_survives_a_master_reboot_in_another_mode) {
+  Room r(2);
+  r.master()->select_mode(MODES[WRG]);
+  r.run(2 * SECOND);
+  r.slave()->set_number("vent_timer", 45);
+  r.slave()->set_number("sync_interval_config", 3);
+  r.run(MINUTE);
+  r.master().reboot();
+  r.run(5 * MINUTE);
+  for (auto &n : r.nodes) {
+    CHECK_EQ((*n)->number("vent_timer"), 45.0f);
+    CHECK_EQ((*n)->global("vent_timer"), 45);
+    CHECK_EQ((*n)->number("sync_interval_config"), 3.0f);
+    CHECK_EQ((*n)->global("sync_interval"), 3);
+  }
+  r.slave()->set_number("vent_timer", 0);
+  r.run(10 * MINUTE);
+  CHECK_EQ(r.master()->global("vent_timer"), 0);
+  r.master()->select_mode(MODES[VENT]);
+  r.run(2 * HOUR);
+  CHECK_MODE(r, VENT);
+}
+
+// Firmware up to 1.7.1 sends only its running timer, 0 outside Durchlüften.
+SIM_TEST(vent_timer_setting_survives_a_peer_with_older_firmware) {
+  Room r(2);
+  r.master()->select_mode(MODES[WRG]);
+  r.run(2 * SECOND);
+  r.master()->set_number("vent_timer", 45);
+  r.run(2 * SECOND);
+  const size_t before = r.sniffed.size();
+  r.slave()->set_number("fan_intensity_display", 6);
+  r.run(2 * SECOND);
+  Forger f;
+  int sent = 0;
+  for (size_t i = before; i < r.sniffed.size(); i++) {
+    const Frame frame = r.sniffed[i];
+    esphome::VentilationPacket p;
+    if (frame.src != r.slave().mac() || frame.data.size() < sizeof(p)) continue;
+    std::memcpy(&p, frame.data.data(), sizeof(p));
+    CHECK_EQ(int(p.vent_timer_min), 45);  // an older receiver takes the setting from here
+    CHECK_EQ(ventosync::packet::vent_setting_of(p), 45);
+    p.room_flags2 = 0;
+    p.vent_timer_min = 0;
+    r.master()->receive(f.mac, f.seal(p), false);
+    sent++;
+  }
+  CHECK(sent > 0);
+  r.run(2 * MINUTE);
+  for (auto &n : r.nodes) CHECK_EQ((*n)->global("vent_timer"), 45);
+}
+
 SIM_TEST(vent_timer_not_extended_by_a_level_change) {
   Room r(2);
   r.master()->set_number("vent_timer", 30);
@@ -529,7 +625,6 @@ SIM_TEST(settings_every_slider_from_a_slave_reaches_the_room) {
   for (const auto &s : ROOM_SETTINGS) {
     if (s.kind != Kind::NUMBER) continue;
     const std::string id(s.yaml_id);
-    if (id == "vent_timer") continue;  // mode dependent, see vent_timer_*
     for (int value : {s.range.min, s.range.max}) {
       r.slave()->set_number(id, static_cast<float>(value));
       r.run(2 * SECOND);
@@ -602,6 +697,38 @@ SIM_TEST(loss_interrupted_link_recovers) {
   CHECK_MODE(r, WRG);
   CHECK_EQ(r.master().state().peer_cache, 1u);
   CHECK_EQ(r.slave().state().peer_cache, 1u);
+}
+
+SIM_TEST(loss_unit_dropped_by_one_side_is_found_again) {
+  Room r(3);
+  r.master()->select_mode(MODES[WRG]);
+  r.run(MINUTE);
+  r.link(r.master(), r.slave(), false);  // one direction only
+  for (int i = 0; i < 20; i++) {
+    r.master()->set_number("fan_intensity_display", static_cast<float>(3 + i % 3));
+    r.run(5 * SECOND);
+  }
+  CHECK_EQ(r.master().state().peer_cache, 1u);
+  r.link(r.master(), r.slave(), true);
+  r.run(3 * MINUTE);
+  CHECK_EQ(r.master().state().peer_cache, 2u);
+  r.master()->select_mode(MODES[STOSS]);
+  r.run(2 * SECOND);
+  CHECK_MODE(r, STOSS);
+}
+
+SIM_TEST(loss_units_that_dropped_each_other_are_found_again) {
+  Room r(3);
+  r.master()->select_mode(MODES[WRG]);
+  r.run(MINUTE);
+  r.link(r.master(), r.slave(), false);
+  r.link(r.slave(), r.master(), false);
+  r.run(40 * MINUTE);
+  CHECK_EQ(r.master().state().peer_cache, 1u);
+  r.link(r.master(), r.slave(), true);
+  r.link(r.slave(), r.master(), true);
+  r.run(12 * MINUTE);
+  for (auto &n : r.nodes) CHECK_EQ(n->state().peer_cache, 2u);
 }
 
 SIM_TEST(loss_one_dead_peer_does_not_disturb_the_others) {

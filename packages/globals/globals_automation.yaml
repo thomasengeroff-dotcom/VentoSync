@@ -25,7 +25,7 @@
 #              across reboots.
 # Author:      Thomas Engeroff
 # Created:     2026-05-16
-# Modified:    2026-10-22
+# Modified:    2026-12-31
 # ==========================================================================
 
 globals:
@@ -119,6 +119,23 @@ globals:
   - id: auto_override_duration_val
     type: int
     initial_value: "${default_auto_override_duration}"
+    restore_value: true
+
+  # ---------------------------------------------------------
+  # ROOM TIMERS
+  # ---------------------------------------------------------
+  # "Durchlüften Dauer" (min, 0 = continuous) and "Sync Intervall" (min).
+  # ROOM-WIDE: a value adopted from a peer must survive a reboot, which the HA
+  # number alone does not store. -1 = not set yet: the first boot takes over the
+  # number's own stored value (run_system_boot_initialization()).
+  - id: vent_timer_val
+    type: int
+    initial_value: "-1"
+    restore_value: true
+
+  - id: sync_interval_val
+    type: int
+    initial_value: "-1"
     restore_value: true
 
   # ---------------------------------------------------------

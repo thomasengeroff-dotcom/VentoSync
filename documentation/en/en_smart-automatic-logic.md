@@ -226,7 +226,7 @@ If the CO2 stays high although the automatic already ventilates strongly, the ro
 | `CO2-Intensivlüftung: Startwert` | `co2_boost_start` | `co2_boost_start_val` | 1200 ppm | CO2 value that starts the intensive ventilation (1000–2000 ppm, section 10). |
 | `CO2-Intensivlüftung: Zielwert` | `co2_boost_target` | `co2_boost_target_val` | 800 ppm | CO2 value that ends it (600–950 ppm). |
 | `CO2-Intensivlüftung: Höchstdauer` | `co2_boost_duration` | `co2_boost_duration_val` | 60 min | Longest run at a time (30–120 min), then a 30 min pause. |
-| `Sommerbetrieb` | `sommerbetrieb` | — | (binary) | Season gate from HA; keeps its last value while HA is offline; after a reboot without HA it counts as `false` (heat recovery stays active). |
+| `Sommerbetrieb` | `sommerbetrieb` | — | (binary) | Season gate from HA; keeps its last value for 15 min while HA is offline, then counts as `false`; after a reboot without HA it counts as `false` (heat recovery stays active). |
 | `Klima-Koordination` | `smart_climate_control` | `hvac_enabled_val` | Off | Enables the HVAC coordination modifier, room-wide (section 6). |
 | `Klima-Koordination: CO2 Grenzwert` | `hvac_co2_threshold` | `hvac_co2_threshold_val` | 1200 ppm | Relaxed CO2 setpoint while the AC is active. |
 | `Klima-Koordination: Max Lüfterstufe` | `hvac_max_fan_level` | `hvac_max_fan_level_val` | 3 | Fan level cap while the AC is active. |

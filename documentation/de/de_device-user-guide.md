@@ -249,9 +249,9 @@ gerade gedimmt ist.
 | Muster | Bedeutung | Ursache | Was tun? |
 | :--- | :--- | :--- | :--- |
 | **1× lang** (0,5 s), dann 5 s Pause, gedimmt | **Sensor oder Lüfter dieses Geräts ausgefallen** (seit 1.6.0) | Der CO2-, VOC- oder Temperatur-/Feuchtesensor liefert seit mindestens 5 Minuten keine Werte, oder der Lüfter (nur AxiRev 126) steht still oder ist zu langsam. Blinkt eine Stunde lang, danach nur noch ca. 30 Sekunden nach einem Tastendruck. | Die genaue Ursache steht im Web-Dashboard und in Home Assistant. Gerät einmal neu starten. Bleibt die Meldung, Lüfter auf Fremdkörper prüfen bzw. Sensorplatine prüfen lassen. |
-| **2× lang** (je 0,5 s), dann 5 s Pause | **Verbindung zu Partnergerät verloren** | Ein Gerät desselben Raums hat sich seit über 3 Minuten nicht gemeldet (z. B. stromlos, defekt, außer Reichweite). Nur aktiv, wenn die „ESP-NOW Peerprüfung“ in Home Assistant eingeschaltet ist (ab Werk an); frühestens 3 Minuten nach dem Start. | Prüfen, ob alle Geräte des Raums Strom haben (Power-LED leuchtet?). Ggf. das betroffene Gerät neu starten (Power > 10 s). Wird ein Gerät dauerhaft nicht mehr betrieben, die Peerprüfung in Home Assistant abschalten. |
+| **2× lang** (je 0,5 s), dann 5 s Pause | **Verbindung zu Partnergerät verloren** | Ein Gerät desselben Raums antwortet seit über 3 Minuten nicht oder hat sich zwei `Sync Intervall` lang nicht gemeldet (z. B. stromlos, defekt, außer Reichweite). Nur aktiv, wenn die „ESP-NOW Peerprüfung“ in Home Assistant eingeschaltet ist (ab Werk an); frühestens 3 Minuten nach dem Start. | Prüfen, ob alle Geräte des Raums Strom haben (Power-LED leuchtet?). Ggf. das betroffene Gerät neu starten (Power > 10 s). Wird ein Gerät dauerhaft nicht mehr betrieben, die Peerprüfung in Home Assistant abschalten. |
 | **3× lang** (je 0,5 s), dann 5 s Pause | **WLAN-Verbindung verloren** | Das Gerät ist seit über 30 Sekunden weder mit dem WLAN noch mit Home Assistant verbunden. | Router / WLAN prüfen. Die Lüftung läuft weiter, auch die Abstimmung der Geräte im Raum funktioniert ohne WLAN. Sobald das WLAN wieder da ist, verbindet sich das Gerät von selbst (Firmware 1.1.5 bis 1.2.1: Neustart etwa alle 5 Minuten, solange das WLAN fehlt). Kommt es gar nicht mehr ins WLAN, öffnet es einen eigenen Hotspot zur Neueinrichtung (siehe [Fehlerbehebung](#️-fehlerbehebung)). |
-| **4× sehr schnell** (je 0,1 s), dann 2 s Pause, **volle Helligkeit** | **Hitzewarnung** | Die Temperatur im Gerät liegt bei **50–60 °C** (Netzteil-Grenzbereich). | Ursache für die Wärme suchen (direkte Sonne auf das Innenteil, Heizung, verdeckte Lüftungsschlitze). Die Warnung erlischt automatisch unter 48 °C. **Ab 60 °C schaltet das Gerät zum Schutz ab** (siehe unten). |
+| **4× sehr schnell** (je 0,1 s), dann 2 s Pause, **volle Helligkeit** | **Hitzewarnung** | Die Temperatur im Gerät liegt bei **50 °C oder mehr** (Netzteil-Grenzbereich). | Ursache für die Wärme suchen (direkte Sonne auf das Innenteil, Heizung, verdeckte Lüftungsschlitze). Die Warnung erlischt automatisch unter 48 °C. **Ab 60 °C stoppt das Gerät zum Schutz den Lüfter** (siehe unten). |
 | **Langsames, ganz schwaches Pulsieren** (1 s an, 2 s aus) | **Fenster offen – Lüftung pausiert** | Home Assistant meldet ein offenes Fenster im Raum; nach 5 s stoppen alle Lüfter des Raums. Das Pulsieren erscheint nur ca. **30 Sekunden** lang (danach aus, um nachts nicht zu stören) – die Pause bleibt aber bestehen. | Fenster schließen – die Lüftung läuft automatisch im eingestellten Modus weiter. |
 | **Dauerhaft schwach an** | **Kein Fehler** – dieses Gerät ist der **Master** des Raums | – | – |
 | **Aus** | **Kein Fehler** (Nicht-Master-Gerät) | – | – |
@@ -261,12 +261,13 @@ Hitze (4×) → Sensor oder Lüfter (1×) → Verbindung zu Partnergerät (2×) 
 
 ### Not-Abschaltung bei Überhitzung (über 60 °C)
 
-Erreicht die Temperatur im Gerät **60 °C**, wird der Lüfter gestoppt und das Gerät schaltet sich für
-**60 Minuten komplett ab**. In dieser Zeit sind **alle LEDs dunkel** und die Tasten reagieren nicht. Danach
-startet das Gerät von selbst neu (LED-Selbsttest). Ist es dann noch immer zu heiß, wiederholt sich der Vorgang.
+Erreicht die Temperatur im Gerät **60 °C**, bleibt der Lüfter für **mindestens 60 Minuten** stehen, egal welcher
+Modus oder welche Stufe eingestellt ist. Die Master-LED blinkt weiter (4× schnell), Home Assistant zeigt den Grund
+unter `Automatik-Status`. Der Lüfter läuft wieder an, sobald die 60 Minuten vorbei sind **und** die Temperatur unter
+48 °C liegt. Die Tasten reagieren weiter, starten den Lüfter aber nicht. (Bis 1.7.1 schaltete sich das Gerät komplett ab.)
 
 > [!WARNING]
-> Ein Gerät, das wiederholt komplett dunkel wird, kann überhitzen. Ursache beseitigen oder eine
+> Stoppt ein Gerät wiederholt wegen Überhitzung, liegt ein Defekt oder ein Wärmestau vor. Ursache beseitigen oder eine
 > Elektrofachkraft hinzuziehen. **Gehäuse nicht unter Spannung öffnen.**
 
 ---
@@ -332,7 +333,7 @@ So erkennst du sie am Gerät:
 | **Urlaubsmodus** (über Home Assistant) | Ab Werk Stoßlüftung auf Stufe 1 (rechte Modus-LED, Stufen-LED 1 schwach) | Wird über Home Assistant beendet; danach stellt das Gerät den vorherigen Modus wieder her. |
 | **Klimaanlage aktiv** (Klima-Koordination) | Smart-Automatik lüftet höchstens auf Stufe 3 | Bei sehr hohem CO2 oder hoher Feuchte regelt das Gerät trotzdem hoch. |
 | **NOx-Stoßlüftung** (nur mit SGP41-Sensorplatine, ab Werk aus) | Smart-Automatik regelt bis zu ihrer Maximalstufe hoch (ab Werk 7) | Bei Verbrennungsgasen, z. B. vom Gasherd; endet spätestens nach 60 Minuten von selbst. |
-| **Überhitzung** | Master-LED 4× schnell bzw. Gerät komplett dunkel | Siehe [Not-Abschaltung](#not-abschaltung-bei-überhitzung-über-60-c). |
+| **Überhitzung** | Master-LED 4× schnell, ab 60 °C steht der Lüfter | Siehe [Not-Abschaltung](#not-abschaltung-bei-überhitzung-über-60-c). |
 
 > Der **Filterwechsel-Hinweis** (nach ca. 1 Jahr Laufzeit bzw. 3 Jahren) wird **nicht** am Gerät angezeigt,
 > sondern in Home Assistant gemeldet.
@@ -344,7 +345,8 @@ So erkennst du sie am Gerät:
 | Problem | Mögliche Ursache | Lösung |
 | :--- | :--- | :--- |
 | Bedienfeld ist dunkel, nur Power-LED schwach | Normaler Ruhezustand nach 30 s | Kein Fehler. |
-| **Alle** LEDs dunkel, auch die Power-LED | Kein Strom, oder Not-Abschaltung wegen Überhitzung (bis 60 min) | Sicherung prüfen. Bei Überhitzung abwarten und Ursache beseitigen. |
+| **Alle** LEDs dunkel, auch die Power-LED | Kein Strom | Sicherung prüfen. |
+| Lüfter steht, Master-LED blinkt 4× schnell | Not-Abschaltung wegen Überhitzung (mindestens 60 min) | Abwarten und Ursache beseitigen. |
 | Lüfter steht, Modus-LED leuchtet | Stoßlüftung in der Pause, Fenster offen, oder kurzer Richtungswechsel (Wärmerückgewinnung) | Normal. |
 | Lüfter steht, beide Modus-LEDs aus | Modus **Aus** | Power-Taste kurz drücken. |
 | Modus-Taste reagiert nicht | Zu lange gedrückt (länger als ein Antippen, aber unter 5 s) oder Kindersicherung (3× Blinken) | Taste nur kurz antippen / Sperre lösen. |

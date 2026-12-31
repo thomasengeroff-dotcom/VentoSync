@@ -22,12 +22,13 @@
 #              Includes multi-stage temperature monitoring for Traco PSU.
 # Author:      Thomas Engeroff
 # Created:     2026-03-05
-# Modified:    2026-04-21
+# Modified:    2026-12-31
 # ==========================================================================
 
 sensor:
   # BMP390 Environmental Data (Temperature & Pressure)
   - platform: bmp3xx_i2c
+    id: bmp390_sensor
     temperature:
       name: "BMP390 Temperatur"
       id: temperature
@@ -36,13 +37,24 @@ sensor:
       filters:
         - median:
             window_size: 5
-            send_every: 5
+            send_every: 1
 
     pressure:
       name: "BMP390 Luftdruck"
       id: pressure
       accuracy_decimals: 1
       oversampling: 16x
+      filters:
+        - throttle_average: 60s
     address: 0x76
-    update_interval: 60s
+    update_interval: 15s # overheating protection (logic_safety.yaml)
     iir_filter: 2x
+
+interval:
+  # The driver keeps its last value on read errors; the overheating protection
+  # must not trust it.
+  - interval: 10s
+    then:
+      - lambda: |-
+          static uint32_t last_ok_ms = 0;
+          invalidate_stale_sensors(id(bmp390_sensor), {id(temperature), id(pressure)}, last_ok_ms);

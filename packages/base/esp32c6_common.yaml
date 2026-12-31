@@ -21,7 +21,7 @@
 # Description: CORE CONFIGURATION & VERSIONING
 # Author:      Thomas Engeroff
 # Created:     2026-03-07
-# Modified:    2026-12-26
+# Modified:    2026-12-31
 # ==========================================================================
 
 substitutions:
@@ -88,10 +88,6 @@ logger:
 
 # Enables memory and system diagnostics
 debug:
-
-# Enables emergency sleep mode for temperature protection
-deep_sleep:
-  id: safety_sleep
 
 # ---------------------------------------------------------
 # HOME ASSISTANT API

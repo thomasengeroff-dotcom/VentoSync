@@ -26,7 +26,7 @@ This directory contains the modularized ESPHome configuration files (packages). 
 | :--- | :--- |
 | **`logic_automation.yaml`** | The automation brain. Cyclic 10s decision loops, Auto Mode PID evaluation, and summer cooling bypass. |
 | **`logic_pid.yaml`** | Configuration for internal PID climate controllers (CO2 & humidity). |
-| **`logic_safety.yaml`** | Safety-critical automation and emergency shutdown logic (board temperature: warning from 50 °C, shutdown from 60 °C). |
+| **`logic_safety.yaml`** | Safety-critical automation and emergency shutdown logic (board temperature: warning from 50 °C, fan stop for at least 60 min from 60 °C). |
 | **`logic_maintenance.yaml`** | Predictive filter operating hours tracker and maintenance reset triggers. |
 
 ### 🌐 Global State & NVS (`globals/`)

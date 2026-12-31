@@ -14,7 +14,7 @@
 | Sensoren auf der Platine | Luftdruck und Platinentemperatur (BMP390) |
 | Sensorplatinen | SCD43 oder SGP41 + SHT45 |
 | Temperaturfühler | 2 × NTC 10 kΩ |
-| Schutzabschaltung | 60 °C an der Platine, 60 Minuten |
+| Schutzabschaltung | 60 °C an der Platine, mindestens 60 Minuten |
 | Lizenz | GPL v3 |
 
 ## Leistungsaufnahme {: #td-leistung }

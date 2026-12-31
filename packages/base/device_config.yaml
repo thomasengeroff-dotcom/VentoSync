@@ -191,28 +191,28 @@ text_sensor:
     id: dashboard_device_id
     internal: true
     lambda: "return std::to_string((int)id(config_device_id).state);"
-    update_interval: 60s
+    update_interval: 1s
 
   - platform: template
     name: "Dashboard Stockwerk ID"
     id: dashboard_floor_id
     internal: true
     lambda: "return std::to_string((int)id(config_floor_id).state);"
-    update_interval: 60s
+    update_interval: 1s
 
   - platform: template
     name: "Dashboard Raum ID"
     id: dashboard_room_id
     internal: true
     lambda: "return std::to_string((int)id(config_room_id).state);"
-    update_interval: 60s
+    update_interval: 1s
 
   - platform: template
     name: "Dashboard Phase"
     id: dashboard_phase
     internal: true
     lambda: "return get_phase_short();"
-    update_interval: 60s
+    update_interval: 1s
 
 # ---------------------------------------------------------
 # CONFIGURATION BUTTONS

@@ -21,7 +21,7 @@
 // Description: Definitions for the ventilation group component.
 // Author:      Thomas Engeroff
 // Created:     2026-01-28
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 
@@ -241,6 +241,7 @@ public:
   esphome::globals::RestoringGlobalsComponent<int> *co2_boost_start_global_{nullptr};
   esphome::globals::RestoringGlobalsComponent<int> *co2_boost_target_global_{nullptr};
   esphome::globals::RestoringGlobalsComponent<int> *co2_boost_duration_global_{nullptr};
+  esphome::globals::RestoringGlobalsComponent<int> *vent_timer_global_{nullptr};
 #ifdef USE_TEXT
   text::Text *device_name_text_{nullptr}; ///< HA text "Gerätename" (sent to the peers, v16).
 #endif
@@ -294,6 +295,8 @@ public:
   void set_co2_boost_target_global(esphome::globals::RestoringGlobalsComponent<int> *g) { co2_boost_target_global_ = g; }
   /** @brief Sets the CO2 intensive ventilation maximum duration (min) reference (room-wide setting). */
   void set_co2_boost_duration_global(esphome::globals::RestoringGlobalsComponent<int> *g) { co2_boost_duration_global_ = g; }
+  /** @brief Room-wide "Durchlüften Dauer" (min, 0 = continuous). */
+  void set_vent_timer_global(esphome::globals::RestoringGlobalsComponent<int> *g) { vent_timer_global_ = g; }
 #ifdef USE_TEXT
   /** @brief Sets the device name text entity ("Gerätename", shown on the peers' dashboards). */
   void set_device_name_text(text::Text *t) { device_name_text_ = t; }
@@ -713,7 +716,10 @@ public:
         // Set logical state without triggering an echo broadcast
         // current_mode is range-checked in validate_and_parse_packet()
         if (pkt->current_mode == MODE_VENTILATION) {
-          state_machine.sync_ventilation(now, pkt->remaining_duration_ms, pkt->vent_timer_min * 60000u);
+          // Only the manual Durchlüften runs on the timer; in Smart-Automatik
+          // (summer bypass, CO2 boost) none applies, whatever the peer sends.
+          const bool timed = pkt->current_mode_index == ventosync::packet::MODE_INDEX_VENT;
+          state_machine.sync_ventilation(now, pkt->remaining_duration_ms, timed ? pkt->vent_timer_min * 60000u : 0u);
         } else {
           state_machine.set_mode(static_cast<VentilationMode>(pkt->current_mode), now,
                                  pkt->remaining_duration_ms);
@@ -979,8 +985,16 @@ public:
         "uint16_t too small for max timer value in minutes");
     pkt.sync_interval_min = static_cast<uint16_t>(
         std::min(sync_interval_ms, MAX_TIMER_MS) / 60000u);
+    // The running timer (0 = none) and, separately, the room-wide setting.
+    // Firmware up to 1.7.1 reads both from vent_timer_min: it ends one-way
+    // operation by it, otherwise takes it over as the setting.
     pkt.vent_timer_min = static_cast<uint16_t>(
         std::min(state_machine.ventilation_duration_ms, MAX_TIMER_MS) / 60000u);
+    if (vent_timer_global_ != nullptr && vent_timer_global_->value() >= 0) {
+      const int setting = std::clamp(vent_timer_global_->value(), 0, VENT_SETTING_MAX_MIN);
+      pkt.room_flags2 |= ventosync::packet::vent_setting_flags(setting);
+      if (state_machine.current_mode != MODE_VENTILATION) pkt.vent_timer_min = static_cast<uint16_t>(setting);
+    }
 
     pkt.cycle_pos_ms = state_machine.get_cycle_pos(now);
     pkt.phase_state = state_machine.global_phase;

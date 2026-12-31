@@ -1,5 +1,5 @@
 {
-    "project_version": "1.7.1",
-    "project_date": "2026-12-28",
-    "project_description": "Supply air temperature after heat recovery corrected for the room heat at the sensor."
+    "project_version": "1.7.2",
+    "project_date": "2026-12-31",
+    "project_description": "Fixes from a complete code review: overheating protection, room sync, settings after a reboot."
 }

@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.2] - 2026-12-31
+
+Result of a complete code review. **Flash all devices of a room** so that the fixes work room-wide (no protocol change, a room
+keeps running while it is updated). Check `Durchlüften Dauer` once afterwards.
+
+### Fixed
+
+- **Variants with the SGP41 board skipped the boot sequence.** The start-up block of the sensor package replaced all others, so the
+  initialisation, the room search at start, the enabling of the panel LEDs and, on PCB v1.0, the switch to the external antenna did not run.
+- **Overheating protection.** At 60 °C the device went into deep sleep. Without the control signal the fan could then run at full speed
+  instead of standing still, and on waking everything started over. Now the device stays on and holds the fan at standstill for at least
+  60 minutes and until the board is below 48 °C, in every mode. No efficiency is calculated meanwhile. The Master LED keeps blinking and `Automatik-Status` shows the reason.
+- The board temperature is measured every 15 s instead of reported every 5 minutes. A failed sensor (BMP390) no longer keeps its last
+  value; after 5 minutes without values a push message reports that the overheating protection does not work.
+- **Short full-speed burst at start-up:** the fan output now starts at standstill.
+- **`Durchlüften Dauer` and `Sync Intervall` were lost.** A value taken over from another device was not saved, so after a reboot
+  the Master could reset the room to the old one. A duration set in another mode did not reach the room, and one of 0 (continuous) could be
+  lost. The duration no longer cuts off the summer cooling or the CO2 intensive ventilation.
+- **Devices that lost each other find each other again.** After a radio outage in one direction, or one that made both sides drop the other,
+  mode changes no longer arrived. A device that is moved to another room now finds all of its devices at once, and a
+  Wi-Fi reconnect no longer brings back an outdated device list.
+- **Level override and CO2 emergency:** a slave that rebooted meanwhile could run at another level than the Master.
+- **Smart-Automatik after a sensor failure:** the integral grew during the outage, so the fan ran too high afterwards.
+- **Home Assistant offline:** `sommerbetrieb` and the outdoor humidity are used for another 15 minutes only, no longer indefinitely.
+  The humidity demand starts fresh once the outdoor humidity is back.
+- **Fan entity in Home Assistant:** it always shows the preset again, and switching it on no longer jumps to 100 %.
+- **Filter reset without internet time:** the running time of the last hours was added again and an invalid date could be stored, which
+  triggered the filter alarm.
+- **Master LED:** no false "partner device lost" with a `Sync Intervall` of 3 to 5 minutes; small brightness changes and a changed device ID
+  take effect at once.
+- **Bluetooth proxy variant:** an enabled proxy starts again after a reboot.
+- **Web dashboard:** rows no longer keep an outdated value, a stalled answer no longer blocks the page, and the event log is read
+  again after a restart of the device. Device number, floor, room and phase are updated within a second.
+- **MQTT variant:** its online update used the file of the variant without MQTT and would have removed MQTT.
+
+### Changed
+
+- **Releases** are published only once all files are uploaded; a re-run completes an interrupted one, and an older version no longer
+  becomes *latest*. Renamed files are checked with both names when deciding whether to build.
+- **VentoMaxx analyser firmware:** OTA uploads are encrypted with the API key instead of the old password. A device already flashed may need
+  one USB flash.
+- Tests for all of these cases in the device simulation.
+
+### Removed
+
+- `print_size.cpp` (unused).
+
 ## [1.7.1] - 2026-12-28
 
 ### Fixed

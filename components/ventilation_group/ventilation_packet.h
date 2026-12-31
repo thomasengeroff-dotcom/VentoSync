@@ -22,10 +22,11 @@
 //              pure packet validation. No ESPHome dependencies — unit-tested.
 // Author:      Thomas Engeroff
 // Created:     2026-10-18
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -91,6 +92,16 @@ static constexpr uint8_t ROOM_FLAG_PHASE_B = 0x80;
 /// @{
 /// Sender's OWN CO2 intensive ventilation (own CO2 sensor) — never a fused value.
 static constexpr uint8_t ROOM_FLAG2_CO2_BOOST = 0x01;
+/// Bits 1-5 (1.7.2, no protocol bump — same layout): the room-wide setting
+/// "Durchlüften Dauer" as minutes / 5 + 1, 0 = not sent (older firmware).
+/// `vent_timer_min` cannot carry it alone: during one-way operation it is the
+/// running timer, and older firmware sends 0 in most modes.
+static constexpr uint8_t ROOM_FLAG2_VENT_SETTING_SHIFT = 1;
+static constexpr uint8_t ROOM_FLAG2_VENT_SETTING_MASK = 0x3E;
+static constexpr int VENT_SETTING_STEP_MIN = 5;   ///< Step of the slider
+static constexpr int VENT_SETTING_MAX_MIN = 120;  ///< Maximum of the slider
+static_assert(VENT_SETTING_MAX_MIN / VENT_SETTING_STEP_MIN + 1 <=
+              (ROOM_FLAG2_VENT_SETTING_MASK >> ROOM_FLAG2_VENT_SETTING_SHIFT));
 /// @}
 /// @brief Binary packet exchanged between peer devices via ESP-NOW.
 /// Layout is packed and must be identical on all firmware builds.
@@ -215,6 +226,7 @@ struct PeerState {
   bool nox_strong;     ///< Peer's own strong NOx event (ROOM_FLAG_NOX_STRONG).
   bool co2_boost;      ///< Peer's own CO2 intensive ventilation (ROOM_FLAG2_CO2_BOOST).
   bool phase_b;        ///< Peer's configured phase is B (ROOM_FLAG_PHASE_B).
+  uint8_t auto_override_level;     ///< Peer's running level override (0 = none).
   uint8_t vacation_pre_mode_index; ///< Leader's pre-vacation mode index, else 0xFF.
   uint8_t vacation_pre_intensity;  ///< Leader's pre-vacation fan level, else 0.
   std::array<char, ventosync::packet::DEVICE_NAME_SIZE> name{}; ///< Peer's "Gerätename" (NUL-terminated, may be empty).
@@ -228,6 +240,8 @@ namespace packet {
 /// Number of UI operating mode indices on the wire (0 = Smart-Automatik …
 /// 4 = Aus). globals.h asserts that MODE_NAMES matches.
 constexpr uint8_t MODE_INDEX_COUNT = 5;
+/// UI mode index of "Durchlüften".
+constexpr uint8_t MODE_INDEX_VENT = 2;
 
 /// Why parse() rejected a packet (for the caller's log message).
 enum class ParseError : uint8_t {
@@ -356,6 +370,24 @@ inline const char *parse_error_label(ParseError e) {
   return "?";
 }
 
+/// "Durchlüften Dauer" (minutes, rounded to the slider step) as room_flags2 bits.
+inline uint8_t vent_setting_flags(int minutes) {
+  const int steps = (std::clamp(minutes, 0, esphome::VENT_SETTING_MAX_MIN) + esphome::VENT_SETTING_STEP_MIN / 2) /
+                    esphome::VENT_SETTING_STEP_MIN;
+  return static_cast<uint8_t>((steps + 1) << esphome::ROOM_FLAG2_VENT_SETTING_SHIFT);
+}
+
+/// "Durchlüften Dauer" of the sender in minutes, -1 = unknown. Firmware up to
+/// 1.7.1 only sends its running timer: 0 outside Durchlüften says nothing.
+inline int vent_setting_of(const esphome::VentilationPacket &pkt) {
+  const int code = (pkt.room_flags2 & esphome::ROOM_FLAG2_VENT_SETTING_MASK) >> esphome::ROOM_FLAG2_VENT_SETTING_SHIFT;
+  if (code > 0) {
+    const int minutes = (code - 1) * esphome::VENT_SETTING_STEP_MIN;
+    return minutes <= esphome::VENT_SETTING_MAX_MIN ? minutes : -1;
+  }
+  return pkt.vent_timer_min > 0 || pkt.current_mode_index == MODE_INDEX_VENT ? pkt.vent_timer_min : -1;
+}
+
 /**
  * @brief   Stores a received packet as the sender's PeerState (dashboard,
  *          room-wide fusion). Decodes the room flags.
@@ -386,6 +418,7 @@ inline void update_peer_state(esphome::PeerState &peer, const esphome::Ventilati
   peer.nox_strong = (pkt.room_flags & esphome::ROOM_FLAG_NOX_STRONG) != 0;
   peer.co2_boost = (pkt.room_flags2 & esphome::ROOM_FLAG2_CO2_BOOST) != 0;
   peer.phase_b = (pkt.room_flags & esphome::ROOM_FLAG_PHASE_B) != 0;
+  peer.auto_override_level = pkt.auto_override_level;
   peer.vacation_pre_mode_index = pkt.vacation_pre_mode_index;
   peer.vacation_pre_intensity = pkt.vacation_pre_intensity;
   std::memcpy(peer.name.data(), pkt.device_name, peer.name.size());

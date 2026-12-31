@@ -9,7 +9,7 @@
 // Description: Tests of one unit: fan, temperature filter, heat recovery, LEDs, buttons, setup, health.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 
 #include "room.h"
@@ -101,6 +101,7 @@ SIM_TEST(fan_level_changes_are_smooth) {
   // One-way airflow: 10 % of the full speed per second = 2.8 % PWM, up and down.
   Room r(1);
   Node &n = r.master();
+  n->set_number("vent_timer", 0);  // continuous
   n->select_mode(MODES[VENT]);
   r.run(20 * SECOND);
   std::mt19937 rng(3);
@@ -502,6 +503,64 @@ SIM_TEST(led_master_shows_the_role_and_errors) {
   CHECK_EQ(effect(0), "Warning Safety");
 }
 
+SIM_TEST(led_master_follows_the_brightness_setting_and_the_device_id) {
+  Room r(2);
+  auto led = [&](int i) { return r.nodes[static_cast<size_t>(i)]->state().leds.at("master"); };
+  for (const float percent : {100.0f, 20.0f, 15.0f, 80.0f}) {
+    r.master()->set_number("led_max_brightness_config", percent);
+    r.run(MINUTE);
+    CHECK_MSG(close(led(0).brightness, 0.003f * percent, 0.002f), show(led(0).brightness));
+    CHECK_EQ(led(1).brightness, 0.0f);
+  }
+  r.master()->set_number("config_device_id", 3);
+  r.run(MINUTE);
+  CHECK_EQ(led(0).brightness, 0.0f);
+}
+
+SIM_TEST(led_no_peer_error_with_a_long_sync_interval) {
+  Room r(2);
+  r.master()->set_number("sync_interval_config", 5);
+  r.run(MINUTE);
+  for (int i = 0; i < 60; i++) {
+    r.run(30 * SECOND);
+    CHECK_EQ(r.master().state().leds.at("master").effect, "None");
+  }
+  r.slave().power_off();
+  r.run(8 * MINUTE);
+  CHECK_EQ(r.master().state().leds.at("master").effect, "Error Peer");
+}
+
+SIM_TEST(safety_overheating_stops_the_fan_in_every_mode) {
+  Room r(1);
+  Node &n = r.master();
+  auto stopped = [&] { return n.state().pwm == 0.5f; };
+  n->select_mode(MODES[WRG]);
+  r.run(MINUTE);
+  sense(n, [](Sensors &s) { s.board_temp = 61; });
+  r.run(11 * SECOND);
+  CHECK(stopped());
+  CHECK(n.state().auto_status.find("überhitzt") != std::string::npos);
+  for (const int mode : {VENT, STOSS, AUTO, WRG}) {  // no operation starts it again
+    n->select_mode(MODES[mode]);
+    n->set_number("fan_intensity_display", 9);
+    r.run(20 * SECOND);
+    CHECK(stopped());
+  }
+  sense(n, [](Sensors &s) { s.board_temp = 40; });
+  r.run(50 * MINUTE);
+  CHECK(stopped());  // at least 60 min
+  CHECK_EQ(n.state().leds.at("master").effect, "Warning Safety");
+  sense(n, [](Sensors &s) { s.board_temp = 52; });
+  r.run(20 * MINUTE);
+  CHECK(stopped());  // still too warm
+  sense(n, [](Sensors &s) { s.board_temp = NAN; });
+  r.run(10 * MINUTE);
+  CHECK(stopped());  // unknown temperature
+  sense(n, [](Sensors &s) { s.board_temp = 47; });
+  r.run(30 * SECOND);
+  CHECK(!stopped());
+}
+
 SIM_TEST(led_failed_sensor_blinks_for_an_hour_then_after_a_key_press) {
   Room r(1);
   Node &n = r.master();
@@ -630,12 +689,16 @@ SIM_TEST(input_invalid_values_from_home_assistant) {
   r.run(SECOND);
   CHECK_MODE(r, VENT);
   CHECK_LEVEL(r, 2);
-  n->set_number("vent_timer", 0.5f);  // at least one minute
-  CHECK(n.state().remaining_ms <= MINUTE && n.state().remaining_ms > 0);
+  n->set_number("vent_timer", 0.5f);  // at least one slider step
+  CHECK(n.state().remaining_ms <= 5 * MINUTE && n.state().remaining_ms > 0);
+  CHECK_EQ(n->number("vent_timer"), 5.0f);
   n->set_number("vent_timer", NAN);
   CHECK(n.state().remaining_ms > 0);
-  n->set_number("vent_timer", 100000);  // at most one day
-  CHECK(n.state().remaining_ms <= 24 * HOUR && n.state().remaining_ms > 23 * HOUR);
+  n->set_number("vent_timer", 100000);  // at most the slider's maximum
+  CHECK(n.state().remaining_ms <= 2 * HOUR && n.state().remaining_ms > HOUR);
+  n->set_number("vent_timer", 12);  // shown, stored and sent alike
+  CHECK_EQ(n->number("vent_timer"), 10.0f);
+  CHECK_EQ(n->global("vent_timer"), 10);
   for (const auto &[minutes, want] : {std::pair{3.f, 3}, {60.f, 5}, {0.f, 1}, {NAN, 1}}) {
     n->set_number("sync_interval_config", minutes);
     CHECK_EQ(n->global("sync_interval"), want);
@@ -643,7 +706,7 @@ SIM_TEST(input_invalid_values_from_home_assistant) {
   n->ha_fan("speed", "4");
   r.run(SECOND);
   CHECK_LEVEL(r, 4);
-  n->ha_fan("speed", "0");  // percentage 0 = off
+  n->ha_fan("off", "");  // Home Assistant turns percentage 0 into turn_off
   r.run(5 * SECOND);
   CHECK_MODE(r, AUS);
 }
@@ -798,6 +861,24 @@ SIM_TEST(health_filter_hours_only_while_ventilating) {
   n.reboot();
   r.run(MINUTE);
   CHECK(close(n.state().filter_hours, hours, 0.1f));
+}
+
+SIM_TEST(health_filter_reset_without_internet_time) {
+  Room r(1);
+  Node &n = r.master();
+  r.step_ms = SECOND;
+  r.record = false;
+  auto reset = [&] { n->http({"POST", "/set", {{"X-VentoSync", "1"}}, {{"id", "filter_reset"}, {"val", "1"}}}); };
+  sense(n, [](Sensors &s) { s.unix_time = 30; });  // clock not set yet: seconds since boot
+  n->select_mode(MODES[WRG]);
+  r.run(7 * HOUR);
+  reset();
+  r.run(2 * HOUR);  // the running time before the reset does not count any more
+  CHECK_EQ(n.state().filter_hours, 0.0f);
+  CHECK_EQ(n.state().filter_changed, 0);
+  sense(n, [](Sensors &s) { s.unix_time = 1790000000; });
+  r.run(2 * MINUTE);
+  CHECK_EQ(n.state().filter_changed, 1790000000);
 }
 
 SIM_TEST(health_board_v1_selects_the_external_antenna) {

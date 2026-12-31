@@ -13,7 +13,9 @@
 #   3. release      → GitHub Release + OTA Manifeste
 #                     (übersprungen, wenn der Tag v<version.json> schon
 #                     existiert; Überschreiben nur per workflow_dispatch
-#                     mit force_release: true)
+#                     mit force_release: true). The release stays a draft
+#                     (no tag, invisible to the devices) until all assets
+#                     are uploaded, so a failed job can simply be re-run.
 #
 # Fixes gegenüber Originalversion:
 #   - Granulare permissions (read global, write nur im Release-Job)
@@ -410,6 +412,8 @@ jobs:
   # übersprungen statt die Binaries des bestehenden Releases still zu
   # überschreiben — die Geräte würden ohnehin kein Update erkennen.
   # Der Version-Guard (version-guard.yaml) erzwingt den Bump im PR.
+  # A draft has no tag: after a failed upload the re-run is not skipped and
+  # completes the draft.
   # ==================================================================
   release:
     name: Create Release
@@ -585,6 +589,13 @@ jobs:
 
       # ----------------------------------------------------------------
       # Release erstellen oder aktualisieren und alle Assets hochladen.
+      #   new version / leftover draft of a failed run → draft for the built
+      #     commit ($GITHUB_SHA), upload, then publish (creates the tag)
+      #   published release (force_release) → stays published, only the notes
+      #     and assets are replaced, "latest" is not touched
+      # Only the highest version becomes "latest": the devices read their
+      # manifest from releases/latest and are offered any other version, so an
+      # older run that finishes last would offer them a downgrade.
       # gh release create/edit mit --notes-file vermeidet Bash-Escaping-
       # Probleme mit Backticks und Sonderzeichen in Release Notes.
       # --clobber beim Asset-Upload überschreibt existierende Dateien
@@ -596,6 +607,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
           TAG: ${{ steps.version.outputs.tag }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_release }}
           CHANGELOG: ${{ steps.changelog.outputs.changelog }}
         run: |
           set -euo pipefail
@@ -636,19 +648,42 @@ jobs:
           Ein Schlüssel ist nicht nötig, Home Assistant legt ihn beim ersten Verbinden selbst fest.
           NOTES_EOF
 
-          # Release erstellen oder vorhandenen aktualisieren (idempotent)
-          if gh release view "$TAG" &>/dev/null; then
-            echo "⚠️  Release $TAG already exists — updating notes and marking as latest..."
-            gh release edit "$TAG" \
-              --notes-file release_notes.md \
-              --latest
-          else
-            echo "🚀 Creating new release $TAG..."
-            gh release create "$TAG" \
-              --title "VentoSync v${VERSION}" \
-              --notes-file release_notes.md \
-              --latest
-          fi
+          # State of this release (none / draft / published). From the list, not
+          # `gh release view`: there an API error looks like a missing release.
+          list_releases() {
+            gh release list --limit 1000 --json tagName,isDraft,isLatest \
+              --jq '.[] | [.tagName, .isDraft, .isLatest] | @tsv'
+          }
+          RELEASES=$(list_releases)
+          STATE=$(awk -F'\t' -v tag="$TAG" \
+            '$1 == tag { if ($2 == "false") p = 1; else d = 1 } END { print p ? "published" : d ? "draft" : "none" }' \
+            <<< "$RELEASES")
+
+          case "$STATE" in
+            published)
+              if [ "$FORCE" != "true" ]; then
+                echo "::notice::Release ${TAG} was published by another run in the meantime. Skipping."
+                exit 0
+              fi
+              echo "⚠️  Release $TAG is already published — replacing notes and assets..."
+              gh release edit "$TAG" --notes-file release_notes.md
+              ;;
+            draft)
+              echo "♻️  Completing the draft of $TAG left by a failed run..."
+              gh release edit "$TAG" \
+                --target "$GITHUB_SHA" \
+                --title "VentoSync v${VERSION}" \
+                --notes-file release_notes.md
+              ;;
+            *)
+              echo "🚀 Creating draft release $TAG..."
+              gh release create "$TAG" \
+                --draft \
+                --target "$GITHUB_SHA" \
+                --title "VentoSync v${VERSION}" \
+                --notes-file release_notes.md
+              ;;
+          esac
 
           # Alle Binaries und Manifeste hochladen
           # --clobber: überschreibt existierende Assets bei Re-Runs
@@ -661,5 +696,22 @@ jobs:
             gh release upload --clobber "$TAG" "$f"
             UPLOAD_COUNT=$((UPLOAD_COUNT + 1))
           done
+
+          if [ "$UPLOAD_COUNT" -eq 0 ]; then
+            echo "::error::No release assets found."
+            exit 1
+          fi
+
+          # Publish last. The latest release is read again here: another run may
+          # have published in the meantime.
+          if [ "$STATE" != "published" ]; then
+            RELEASES=$(list_releases)
+            CURRENT=$(awk -F'\t' '$3 == "true" { print $1 }' <<< "$RELEASES")
+            HIGHEST=$(printf '%s\n' "$CURRENT" "$TAG" | sort -V | tail -n 1)
+            LATEST=false
+            [ "$HIGHEST" != "$TAG" ] || LATEST=true
+            echo "🏷️  Publishing ${TAG} (current latest: ${CURRENT:-none}, latest=${LATEST})..."
+            gh release edit "$TAG" --draft=false --latest="$LATEST"
+          fi
 
           echo "✅ Release ${TAG} complete — ${UPLOAD_COUNT} assets uploaded"

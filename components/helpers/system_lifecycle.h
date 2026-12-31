@@ -21,11 +21,37 @@
 // Description: System-wide mode orchestration and lifecycle hooks.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 #include <esp_system.h>
 #include "globals.h"
+
+/// Running time not yet added to filter_operating_hours (written every 8 h).
+namespace filter_state {
+  inline uint32_t accumulator_ms = 0;
+}
+
+/// Time stamps before 2019 come from a clock that was not set yet (ESPTime::is_valid()).
+constexpr int MIN_VALID_TIMESTAMP = 1546300800;
+
+/// Filter changed: both counters start over. Without a valid time the date
+/// follows with the first time synchronisation.
+inline void reset_filter_counters() {
+  const auto now = sntp_time->now();
+  filter_state::accumulator_ms = 0;
+  filter_operating_hours->value() = 0.0f;
+  filter_last_change_ts->value() = now.is_valid() ? static_cast<int>(now.timestamp) : 0;
+  ESP_LOGI("filter", "Filter counters reset. Timestamp: %d", filter_last_change_ts->value());
+}
+
+/// True after 365 days of operation or 3 years since the last filter change.
+inline bool is_filter_change_due() {
+  if (filter_operating_hours->value() > 8760.0f) return true;
+  const auto now = sntp_time->now();
+  const int changed = filter_last_change_ts->value();
+  return changed >= MIN_VALID_TIMESTAMP && now.is_valid() && now.timestamp - changed > 94608000;
+}
 
 /**
  * @brief   Tracks operating hours for the ventilation filter.
@@ -47,7 +73,7 @@ inline void update_filter_analytics() {
   if (ventilation_enabled->value()) {
     const uint32_t elapsed_ms = now_ms - last_update_ms;
     // FIXED H-1: Accumulate in uint32_t to avoid float precision loss
-    static uint32_t filter_ms_accumulator = 0;
+    uint32_t &filter_ms_accumulator = filter_state::accumulator_ms;
     filter_ms_accumulator += elapsed_ms;
 
     // Accumulate time. We only add to the float and trigger an NVS save every 8 hours
@@ -62,7 +88,7 @@ inline void update_filter_analytics() {
 
   if (sntp_time == nullptr || filter_last_change_ts == nullptr) return;
   auto now = sntp_time->now();
-  if (filter_last_change_ts->value() == 0 && now.is_valid()) {
+  if (filter_last_change_ts->value() < MIN_VALID_TIMESTAMP && now.is_valid()) {
     filter_last_change_ts->value() = now.timestamp;
     ESP_LOGI("filter", "Initial filter timestamp set: %d", filter_last_change_ts->value());
   }
@@ -134,27 +160,10 @@ inline void cycle_operating_mode(int mode_index) {
     v->set_mode(esphome::MODE_ECO_RECOVERY);
     break;
 
-  case 2: // Ventilation — timer from vent_timer number component
+  case 2: // Ventilation — "Durchlüften Dauer" (minutes, 0 = continuous)
     if (ventilation_enabled != nullptr) ventilation_enabled->value() = true;
-    
-    if (vent_timer != nullptr) {
-      // vent_timer: 0 = continuous (no timer), otherwise 1-1440 min.
-      // FIXED K-1: Clamp before cast and limits defined
-      constexpr float MAX_VENT_MIN = 1440.0f;
-      constexpr float MIN_VENT_MIN = 1.0f;
-
-      uint32_t duration_ms = 0; // continuous
-      if (!std::isnan(vent_timer->state) && vent_timer->state > 0.0f) {
-        const float timer_min = std::clamp(vent_timer->state, MIN_VENT_MIN, MAX_VENT_MIN);
-        if (vent_timer->state != timer_min) {
-          ESP_LOGW("mode", "vent_timer clamped: %.1f -> %.1f min", vent_timer->state, timer_min);
-        }
-        duration_ms = static_cast<uint32_t>(timer_min * 60.0f * 1000.0f);
-      }
-      v->set_mode(esphome::MODE_VENTILATION, duration_ms);
-    } else {
-      v->set_mode(esphome::MODE_VENTILATION);
-    }
+    v->set_mode(esphome::MODE_VENTILATION,
+                static_cast<uint32_t>(std::clamp(vent_timer_val->value(), 0, esphome::VENT_SETTING_MAX_MIN)) * 60000u);
     break;
 
   case 3: // Boost ventilation
@@ -304,6 +313,8 @@ inline void publish_room_settings_from_globals() {
   if (co2_boost_start_val != nullptr) show(co2_boost_start, co2_boost_start_val->value());
   if (co2_boost_target_val != nullptr) show(co2_boost_target, co2_boost_target_val->value());
   if (co2_boost_duration_val != nullptr) show(co2_boost_duration, co2_boost_duration_val->value());
+  if (vent_timer_val != nullptr) show(vent_timer, vent_timer_val->value());
+  if (sync_interval_val != nullptr) show(sync_interval_config, sync_interval_val->value());
   if (max_led_brightness != nullptr) show(led_max_brightness_config, max_led_brightness->value() * 100.0f);
 }
 
@@ -346,19 +357,24 @@ inline void run_system_boot_initialization() {
 
   // 2. Controller & Mode Init
   sync_config_to_controller();
+  // First boot with these globals: take over the values stored by the HA
+  // numbers (sync intervals above the 5 min maximum of older firmware are clamped).
+  if (vent_timer_val->value() < 0) {
+    vent_timer_val->value() = ventosync::settings::VENT_TIMER.clamp(
+        std::isnan(vent_timer->state) ? 0 : std::lround(vent_timer->state));
+  }
+  if (sync_interval_val->value() < 0) {
+    sync_interval_val->value() = ventosync::room::clamp_sync_interval_min(sync_interval_config->state);
+  }
   publish_room_settings_from_globals();
   // "Lüftertyp" is a template select with a lambda: show the stored fan type
   // now instead of after its first poll (HA, dashboard /state, setup wizard).
   id(config_fan_type).publish_state(fan_type_name());
   ESP_LOGI("boot", "Lüftertyp: %s", fan_type_name().c_str());
   apply_fan_pwm_frequency();  // per fan type (both 2 kHz)
-  // The restored "Sync Intervall" never reached the controller (it ran with
-  // 60 s while HA showed the stored value); values above the 5 min maximum of
-  // older firmware are clamped and shown.
-  if (sync_interval_config != nullptr && ventilation_ctrl != nullptr) {
-    const int sync_min = ventosync::room::clamp_sync_interval_min(sync_interval_config->state);
-    ventilation_ctrl->set_sync_interval(static_cast<uint32_t>(sync_min) * 60000u);
-    if (sync_interval_config->state != static_cast<float>(sync_min)) sync_interval_config->publish_state(sync_min);
+  if (ventilation_ctrl != nullptr) {
+    ventilation_ctrl->set_sync_interval(
+        static_cast<uint32_t>(ventosync::room::clamp_sync_interval_min(sync_interval_val->value())) * 60000u);
   }
   // The controller starts with its default level (5) and only learns the
   // level on a change — until then every packet carried 5, so after a Master

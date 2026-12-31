@@ -43,9 +43,9 @@ Tastendruck schaltet die Anzeige wieder ein und führt zugleich die Funktion der
 
 | Anzeige | Bedeutung | Was tun |
 |---|---|---|
-| **4× sehr schnell**, 2 Sekunden Pause | Gerät zu warm (50 bis 60 °C) | Luftwege und Umgebung prüfen |
+| **4× sehr schnell**, 2 Sekunden Pause | Gerät zu warm (ab 50 °C; ab 60 °C steht der Lüfter) | Luftwege und Umgebung prüfen |
 | **1× lang**, 5 Sekunden Pause, gedimmt | Sensor oder Lüfter dieses Geräts ausgefallen; blinkt 1 Stunde, danach nur nach einem Tastendruck | Ursache im Web-Dashboard ablesen, siehe [Alarme](#alarme) |
-| **2× lang**, 5 Sekunden Pause | Ein Gerät des Raums meldet sich seit über 3 Minuten nicht | Stromversorgung und Raumzuordnung prüfen |
+| **2× lang**, 5 Sekunden Pause | Ein Gerät des Raums antwortet seit über 3 Minuten nicht | Stromversorgung und Raumzuordnung prüfen |
 | **3× lang**, 5 Sekunden Pause | Seit über 30 Sekunden kein WLAN | Router prüfen, siehe [Störungen](#stoerungen) |
 | ganz schwaches, langsames Pulsieren (1 s an, 2 s aus) | [Fenstersperre](#fenstersperre) hat gestoppt | Fenster schließen; die Anzeige endet nach etwa 30 Sekunden |
 | leuchtet schwach | Dieses Gerät ist der Master | nichts, Normalzustand |

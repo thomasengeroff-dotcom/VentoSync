@@ -74,9 +74,9 @@ Tritt eine Störung oder ein Sonderzustand auf, signalisiert die **Master-LED** 
 | Muster | Bedeutung / Störung | Beschreibung & Verhalten |
 | :--- | :--- | :--- |
 | **1x Blinken** | Sensor- oder Lüfterausfall | *(seit 1.6.0)* CO2-, VOC- oder Temperatur-/Feuchtesensor liefert seit mindestens 5 min keine Werte, oder der AxiRev 126 steht bzw. ist zu langsam. Blinkt gedimmt (10 %) eine Stunde lang, danach nur noch, solange das Panel nach einem Tastendruck wach ist. |
-| **2x Blinken** | Sync-Fehler | Synchronisierungs-Verlust zwischen Partnergeräten im Raum (> 3 min keine ESP-NOW-Pakete). *(Nur aktiv, wenn Peer-Überwachung aktiv ist.)* |
+| **2x Blinken** | Sync-Fehler | Synchronisierungs-Verlust zwischen Partnergeräten im Raum (> 3 min keine Antwort, bzw. zwei `Sync Intervall` ohne ESP-NOW-Pakete). *(Nur aktiv, wenn Peer-Überwachung aktiv ist.)* |
 | **3x Blinken** | WLAN-Verlust | Verbindung zum WLAN-Router unterbrochen (> 30s dauerhaft, um Roaming-Drops zu unterdrücken). |
-| **4x Blinken** | Hitzewarnung | Gehäuse-Innentemperatur kritisch (50–60°C). Automatische Sicherheitsabschaltung greift ab > 60°C. |
+| **4x Blinken** | Hitzewarnung | Gehäuse-Innentemperatur kritisch (ab 50°C). Ab 60°C stoppt der Lüfter für mindestens 60 Minuten. |
 | **Langsamer Puls** *(1s An, 2s Aus)* | Fenstersperre aktiv | Fenster im Raum geöffnet, Lüfter pausiert. Der Puls beginnt 5s nach dem Greifen der Sperre und stoppt 30s später automatisch zur Vermeidung nächtlicher Lichtstörung. Seit 1.6.0 blinkt sie dabei nur noch ganz schwach (3 %, vorher volle Helligkeit). |
 
 Liegen mehrere Zustände an, gilt seit 1.6.0 die Reihenfolge 4x (Hitze), 1x (Sensor / Lüfter), 2x (Partnergerät), 3x (WLAN), Fenster offen.

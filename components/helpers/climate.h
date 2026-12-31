@@ -21,7 +21,7 @@
 // Description: Helper functions for climate monitoring and NTC filtering.
 // Author:      Thomas Engeroff
 // Created:     2025-03-29
-// Modified:    2026-12-27
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -117,6 +117,20 @@ inline bool update_air_sensor_fault(float value, const char *name) {
   }
   auto_status_state::failed_sensor = fault ? name : nullptr;
   return fault;
+}
+
+/**
+ * @brief   Tracks a failure of the BMP390 (board temperature, overheating protection).
+ * @param[in] temperature  Board temperature (NaN = none).
+ * @return  true once per failure, after 5 min without a value.
+ */
+inline bool board_temperature_lost(float temperature) {
+  static ventosync::auto_status::SensorFault sensor;
+  static bool failed = false;
+  const bool before = failed;
+  failed = sensor.update(!std::isnan(temperature), millis());
+  if (failed != before) ESP_LOGW("safety", "Board temperature sensor %s", failed ? "failed: no overheating protection" : "delivers values again");
+  return failed && !before;
 }
 
 /**

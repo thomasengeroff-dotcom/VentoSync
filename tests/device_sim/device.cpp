@@ -9,7 +9,7 @@
 // Description: One simulated VentoSync device: the real helpers wired like the YAML packages.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 
 /// Stands in for the ESPHome-generated main.cpp: entity objects, include order
@@ -48,6 +48,8 @@ RESTORING(int, auto_override_duration_val, 60);
 RESTORING(int, co2_boost_start_val, ventosync::co2_boost::DEFAULT_START_PPM);
 RESTORING(int, co2_boost_target_val, ventosync::co2_boost::DEFAULT_TARGET_PPM);
 RESTORING(int, co2_boost_duration_val, ventosync::co2_boost::DEFAULT_MAX_DURATION_MIN);
+RESTORING(int, vent_timer_val, -1);
+RESTORING(int, sync_interval_val, -1);
 RESTORING(int, hvac_co2_threshold_val, static_cast<int>(hv::DEFAULT_CO2_THRESHOLD_PPM));
 RESTORING(int, hvac_emergency_co2_val, static_cast<int>(hv::DEFAULT_EMERGENCY_CO2_PPM));
 RESTORING(int, hvac_max_fan_level_val, hv::DEFAULT_MAX_FAN_LEVEL);
@@ -254,7 +256,7 @@ class SimDevice final : public sim::Device {
       set_fan_intensity_user(x);
       id(fan_intensity_display).publish_state(id(fan_intensity_level));
     }, false, fan_intensity_level};
-    numbers_["vent_timer"] = {vent_timer, set_ventilation_timer, true, nullptr, 0.0f};
+    numbers_["vent_timer"] = {vent_timer, set_ventilation_timer, true, nullptr, 30.0f};
     numbers_["sync_interval_config"] = {sync_interval_config, set_sync_interval_handler, true, nullptr, 1.0f};
     using F = ventosync::config::ConfigField;
     numbers_["config_floor_id"] = {config_floor_id, [](float x) { update_config_id(F::FLOOR_ID, x); }, true, nullptr, 1.0f};
@@ -304,7 +306,8 @@ class SimDevice final : public sim::Device {
     flash_leds_child_lock_2x->body = [] { flash_leds(2, 200, 300); };
     ui_timeout_script->body = [this] { ui_timeout_start_ = millis(); ui_timeout_running_ = true; };
     auto_override_remaining->lambda = [] {
-      return static_cast<float>(ventilation_ctrl->level_override.remaining_ms(millis()) / 60000u);
+      const uint32_t ms = id(auto_mode_active) ? ventilation_ctrl->level_override.remaining_ms(millis()) : 0;
+      return static_cast<float>((ms + 59999u) / 60000u);
     };
     ventosync_hrv_fan->on_turn_on = ha_fan_on_turn_on;
     ventosync_hrv_fan->on_turn_off = ha_fan_on_turn_off;
@@ -345,6 +348,7 @@ class SimDevice final : public sim::Device {
     v->set_co2_boost_start_global(co2_boost_start_val);
     v->set_co2_boost_target_global(co2_boost_target_val);
     v->set_co2_boost_duration_global(co2_boost_duration_val);
+    v->set_vent_timer_global(vent_timer_val);
     v->set_device_name_text(device_name);
     setup_dashboard();
   }
@@ -559,6 +563,9 @@ class SimDevice final : public sim::Device {
       s.peer_ids.push_back(p.device_id);
       s.peer_names.emplace_back(p.name.data());
     }
+    s.card_on = ventosync_hrv_fan->state;
+    s.card_speed = ventosync_hrv_fan->speed;
+    s.card_preset = ventosync_hrv_fan->preset;
     s.pushes = pushes_;
     return s;
   }
@@ -585,7 +592,7 @@ class SimDevice final : public sim::Device {
     Number &n = numbers_.at(id);
     n.action(value);
     if (n.restore) {  // optimistic + restore_value
-      n.entity->publish_state(value);
+      if (id != "vent_timer") n.entity->publish_state(value);  // vent_timer: optimistic: false
       esphome::Preference("number." + id).save(&value);
     }
   }
@@ -594,6 +601,7 @@ class SimDevice final : public sim::Device {
     if (id == "hvac_enabled") return hvac_enabled_val->value();
     if (id == "nox_boost") return nox_boost_enabled_val->value();
     if (id == "vacation_mode") return vacation_preset_mode_index_val->value();
+    if (id == "vent_timer") return vent_timer_val->value();
     if (id == "sync_interval") return static_cast<int>(ventilation_ctrl->sync_interval_ms / 60000u);
     if (id == "led_percent") return static_cast<int>(std::lround(max_led_brightness->value() * 100.0f));
     if (id == "child_lock") return child_lock_active->value();
@@ -749,6 +757,7 @@ class SimDevice final : public sim::Device {
     peer_check_switch->write = [](bool on) {
       id(peer_check_enabled) = on;
       id(peer_check_switch).publish_state(on);
+      sync_settings_to_peers();
     };
     setup_done_switch->write = [](bool on) {
       const int done = on;
@@ -767,10 +776,7 @@ class SimDevice final : public sim::Device {
     room_key_text->traits.max = 32;
     room_key_text->control = [this](const std::string &v) { set_room_key(v); };
     d.add_text("room_key", room_key_text);
-    filter_reset_btn->on_press = [] {
-      id(filter_operating_hours) = 0.0f;
-      id(filter_last_change_ts) = id(sntp_time).now().timestamp;
-    };
+    filter_reset_btn->on_press = reset_filter_counters;
     force_restart_button->on_press = esp_restart;
     force_discovery_button->on_press = force_discovery_with_diagnostics;
     d.add_button("filter_reset", filter_reset_btn);
@@ -805,9 +811,7 @@ class SimDevice final : public sim::Device {
     heat_recovery_efficiency->publish_state(mean_efficiency_);
     temp_zuluft_wrg->publish_state(supply_temp_);
     filter_operating_days_sensor->publish_state(id(filter_operating_hours) / 24.0f);
-    const int now = sntp_time->now().timestamp, changed = id(filter_last_change_ts);
-    filter_change_alarm->publish_state(id(filter_operating_hours) > 8760.0f ||
-                                       (changed > 0 && now > 0 && now - changed > 94608000));
+    filter_change_alarm->publish_state(is_filter_change_due());
     auto_override_remaining->update();
   }
   /// Scripts of logic_buttons.yaml: blink, then restore the display.
@@ -872,6 +876,8 @@ class SimDevice final : public sim::Device {
   /// on_value_range of logic_safety.yaml: warning from 50 °C, all-clear below 48 °C.
   void check_board_temperature() {
     temperature->publish_state(sensors_.board_temp);
+    update_thermal_shutdown(sensors_.board_temp);
+    if (board_temperature_lost(sensors_.board_temp)) push("BMP390", "");
     const bool warning = id(thermal_warning_active) ? sensors_.board_temp >= 48.0f : sensors_.board_temp >= 50.0f;
     if (warning == id(thermal_warning_active)) return;
     id(thermal_warning_active) = warning;
@@ -922,7 +928,7 @@ class SimDevice final : public sim::Device {
     ventosync::hrv::Sample sample;
     sample.now_ms = millis();
     sample.supply = ventilation_ctrl->state_machine.get_target_state(sample.now_ms).direction_in;
-    sample.heat_recovery = sm.current_mode == MODE_ECO_RECOVERY;
+    sample.heat_recovery = sm.current_mode == MODE_ECO_RECOVERY && !thermal_shutdown::active;
     sample.phase_ms = sm.cycle_duration_ms;
     sample.t_indoor_ntc = ntc_innen_live->state;
     sample.t_room = temp_abluft->state;

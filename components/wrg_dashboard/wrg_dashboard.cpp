@@ -21,7 +21,7 @@
 // Description: Web server component for the room ventilation dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 
 #include "wrg_dashboard.h"
@@ -824,7 +824,11 @@ std::string WrgDashboard::build_meta_json_() {
  */
 void WrgDashboard::handle_set_(AsyncWebServerRequest *request) {
   if (request->method() != HTTP_POST) {
-    request->send(405, "text/plain", "POST required");
+    // request->send() knows no 405 and would answer 500
+    httpd_req_t *req = *request;
+    httpd_resp_set_status(req, "405 Method Not Allowed");
+    httpd_resp_set_type(req, "text/plain");
+    httpd_resp_send(req, "POST required", HTTPD_RESP_USE_STRLEN);
     return;
   }
   if (!request->hasHeader(CSRF_HEADER)) {

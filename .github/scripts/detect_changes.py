@@ -11,7 +11,7 @@
 #              docs-only changes skip unit tests, firmware builds, the YAML
 #              validation and CodeQL.
 # Created:     2026-10-16
-# Modified:    2026-12-05
+# Modified:    2026-12-31
 # ==========================================================================
 """CI change detection.
 
@@ -89,7 +89,8 @@ def changed_files(event: str) -> list[str] | None:
     else:
         return None
     try:
-        return [line for line in git("diff", "--name-only", rng).splitlines() if line]
+        # --no-renames: a firmware file moved to a docs path must show up as removed
+        return [line for line in git("diff", "--name-only", "--no-renames", rng).splitlines() if line]
     except subprocess.CalledProcessError as err:
         print(f"::warning::git diff {rng} failed ({err.stderr.strip().splitlines()[0]}) — assuming firmware changes.")
         return None

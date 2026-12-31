@@ -77,6 +77,9 @@ esphome upload ventosync.yaml --device <IP>
 > [!NOTE]
 > The pre-built release firmware `ventosync-nosensor-mqtt` is compiled with a placeholder broker (`127.0.0.1`), because broker address and credentials are compile-time values. It therefore never reaches a broker. MQTT needs your own build.
 
+> [!WARNING]
+> Do not install firmware updates from Home Assistant or the web dashboard on a device with your own MQTT build: the update replaces it with the public release firmware, and MQTT stops working (no MQTT at all, or the placeholder broker). Update the repository and repeat step 3 instead.
+
 ---
 
 ## 📡 Example MQTT Topics

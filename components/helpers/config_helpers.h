@@ -24,7 +24,7 @@
 //              peer cache invalidation, and ESP-NOW rediscovery triggers.
 // Author:      Thomas Engeroff
 // Created:     2026-05-16
-// Modified:    2026-12-26
+// Modified:    2026-12-31
 //
 // Dependencies: globals.h (peer_cache, espnow_peers)
 //               VentilationController (ventilation_ctrl)
@@ -82,13 +82,15 @@ enum class ConfigField : uint8_t {
 inline void invalidate_peer_cache_and_rediscover() {
     id(espnow_peers) = "";
     peer_cache.clear();
+    peer_nvs_write_pending = false;
     auto *v = get_controller();
     v->peers.clear();
     v->is_state_synced = false;
     v->restart_state_hold();  // a Master joins the new room's state, too
 
     ESP_LOGI("config", "Peer cache cleared — triggering ESP-NOW rediscovery");
-    send_discovery_broadcast();
+    // The controller already has the new IDs, the HA numbers not yet
+    send_discovery_broadcast(std::make_pair(static_cast<int>(v->floor_id), static_cast<int>(v->room_id)));
     request_peer_status();  // peer cache empty: broadcast, answered by the new room
 }
 

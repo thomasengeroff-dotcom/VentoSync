@@ -21,7 +21,7 @@
 // Description: Unit test runner for core ventilation logic.
 // Author:      Thomas Engeroff
 // Created:     2026-02-15
-// Modified:    2026-12-28
+// Modified:    2026-12-31
 // ==========================================================================
 
 #include "../components/ventilation_logic/ventilation_logic.h"
@@ -2353,6 +2353,25 @@ bool test_peer_state_from_packet() {
   pkt.room_flags2 = esphome::ROOM_FLAG2_CO2_BOOST;
   ventosync::packet::update_peer_state(peer, pkt, mac, 12345u);
   TEST_ASSERT(peer.co2_boost && peer.nox_active);
+
+  // "Durchlüften Dauer" in room_flags2 (1.7.2)
+  for (int minutes = 0; minutes <= 120; minutes += 5) {
+    pkt.room_flags2 = esphome::ROOM_FLAG2_CO2_BOOST | ventosync::packet::vent_setting_flags(minutes);
+    TEST_ASSERT(ventosync::packet::vent_setting_of(pkt) == minutes);
+    TEST_ASSERT(pkt.room_flags2 & esphome::ROOM_FLAG2_CO2_BOOST);
+  }
+  pkt.room_flags2 = ventosync::packet::vent_setting_flags(1000);
+  TEST_ASSERT(ventosync::packet::vent_setting_of(pkt) == 120);
+  pkt.room_flags2 = esphome::ROOM_FLAG2_VENT_SETTING_MASK;  // not a valid code
+  TEST_ASSERT(ventosync::packet::vent_setting_of(pkt) == -1);
+  pkt.room_flags2 = 0;  // older firmware: the running timer
+  pkt.vent_timer_min = 0;
+  TEST_ASSERT(ventosync::packet::vent_setting_of(pkt) == -1);
+  pkt.vent_timer_min = 30;
+  TEST_ASSERT(ventosync::packet::vent_setting_of(pkt) == 30);
+  pkt.vent_timer_min = 0;
+  pkt.current_mode_index = ventosync::packet::MODE_INDEX_VENT;
+  TEST_ASSERT(ventosync::packet::vent_setting_of(pkt) == 0);
   TEST_ASSERT(!peer.hvac_ac_active && !peer.presence && !peer.nox_strong && !peer.phase_b);
   TEST_ASSERT(peer.vacation_pre_mode_index == 0xFF);
 
@@ -3600,6 +3619,35 @@ bool test_auto_level_decide() {
     in.hvac_restrict = false;  // no cap to lift: the override holds
     d = al::decide(in, ramp);
     TEST_ASSERT(!d.override_emergency && d.target_level == 2);
+  }
+  // Same override at the Master: its level counts, also above the override (emergency
+  // latched there only); a local emergency and an unknown override keep the own rule
+  {
+    al::RampState ramp;
+    al::Inputs in = base();
+    in.current_level = 6;
+    in.master_level = 7;
+    in.override_active = true;
+    in.override_level = 2;
+    in.master_has_override = true;
+    al::Decision d = al::decide(in, ramp);
+    TEST_ASSERT(d.target_level == 7 && d.override_emergency);
+    in.master_level = 2;
+    d = al::decide(in, ramp);
+    TEST_ASSERT(d.target_level == 5 && !d.override_emergency);
+    in.master_level = 7;
+    in.master_has_override = false;
+    TEST_ASSERT(al::decide(in, ramp).target_level == 5);
+
+    esphome::PeerState peer{};
+    peer.device_id = 1;
+    peer.last_seen_ms = 1000;
+    peer.auto_override_level = 2;
+    std::vector<esphome::PeerState> peers{peer};
+    TEST_ASSERT(al::master_has_override(peers, 2000, 5000, 1, 2));
+    TEST_ASSERT(!al::master_has_override(peers, 2000, 5000, 1, 3));
+    TEST_ASSERT(!al::master_has_override(peers, 9000, 5000, 1, 2));
+    TEST_ASSERT(!al::master_has_override(peers, 2000, 5000, 4, 2));
   }
   // Level override replaces the automatic, outside its window too
   {

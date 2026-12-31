@@ -21,7 +21,7 @@
 // Description: Processing of physical button and slider interactions.
 // Author:      Thomas Engeroff
 // Created:     2026-03-29
-// Modified:    2026-11-02
+// Modified:    2026-12-31
 // ==========================================================================
 #pragma once
 #include "globals.h"
@@ -47,25 +47,22 @@ inline void set_ventilation_timer(float value) {
   if (std::isnan(value) || ventilation_ctrl == nullptr) return;
   auto *v = ventilation_ctrl;
 
-  // 0 (or less) = continuous operation (no timer); otherwise clamp to a
-  // physically sensible domain before the cast (FIXED K-1).
-  constexpr float MIN_TIMER_MIN = 1.0f;
-  constexpr float MAX_TIMER_MIN = 1440.0f; // 24 hours
-
-  uint32_t ms = 0; // continuous
-  if (value > 0.0f) {
-    if (value < MIN_TIMER_MIN || value > MAX_TIMER_MIN) {
-      ESP_LOGW("input", "Timer value out of range: %.1f min (valid: 0 = continuous, %.0f-%.0f)",
-               value, MIN_TIMER_MIN, MAX_TIMER_MIN);
-      value = std::clamp(value, MIN_TIMER_MIN, MAX_TIMER_MIN);
-    }
-    ms = static_cast<uint32_t>(value) * 60u * 1000u;
-  }
-  if (v->state_machine.ventilation_duration_ms == ms)
+  // 0 (or less) = continuous operation (no timer). Otherwise the slider range in
+  // slider steps: the room can only share these (vent_setting_flags()).
+  constexpr float STEP = static_cast<float>(esphome::VENT_SETTING_STEP_MIN);
+  constexpr float MAX = static_cast<float>(esphome::VENT_SETTING_MAX_MIN);
+  const int minutes = value > 0.0f ? static_cast<int>(std::clamp(std::round(value / STEP) * STEP, STEP, MAX)) : 0;
+  const uint32_t ms = static_cast<uint32_t>(minutes) * 60000u;
+  // A running timer can differ from the setting: Durchlüften joined from a peer.
+  const bool running = current_mode_index->value() == MODE_INDEX_VENT;
+  if (vent_timer_val->value() == minutes && (!running || v->state_machine.ventilation_duration_ms == ms))
     return;
 
-  // Update the duration but keep current mode
-  v->state_machine.ventilation_duration_ms = ms;
+  // Stored before the packet is built. Only the manual Durchlüften runs on this
+  // timer; the one-way phases of Smart-Automatik have none.
+  vent_timer_val->value() = minutes;
+  vent_timer->publish_state(static_cast<float>(minutes));
+  if (running) v->state_machine.ventilation_duration_ms = ms;
   v->trigger_sync();
   sync_settings_to_peers(); // Emit MSG_STATE explicitly to force peers
 }
@@ -93,6 +90,8 @@ inline void set_sync_interval_handler(float value) {
                value, ventosync::room::SYNC_INTERVAL_MIN_MIN, ventosync::room::SYNC_INTERVAL_MAX_MIN);
   }
 
+  sync_interval_val->value() = minutes;
+  sync_interval_config->publish_state(static_cast<float>(minutes));
   v->set_sync_interval(static_cast<uint32_t>(minutes) * 60u * 1000u);
   sync_settings_to_peers(); // Emit MSG_STATE explicitly to force peers
 }
