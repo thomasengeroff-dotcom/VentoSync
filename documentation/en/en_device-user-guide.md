@@ -249,9 +249,9 @@ appear on **every** unit (not only the Master) and regardless of whether the pan
 | Pattern | Meaning | Cause | What to do |
 | :--- | :--- | :--- | :--- |
 | **1× long** (0.5 s), then 5 s pause, dimmed | **Sensor or fan of this unit failed** (since 1.6.0) | The CO2, VOC or temperature / humidity sensor has delivered no values for at least 5 minutes, or the fan (AxiRev 126 only) stands still or is too slow. Blinks for one hour, then only for about 30 seconds after a key press. | The exact cause is shown on the web dashboard and in Home Assistant. Restart the unit once. If the message stays, look for an object in the fan or have the sensor board checked. |
-| **2× long** (0.5 s each), then 5 s pause | **Lost connection to a partner unit** | A unit of the same room has not reported for more than 3 minutes (e.g. no power, defective, out of range). Only active when "ESP-NOW Peerprüfung" (peer check) is switched on in Home Assistant (on by default); at the earliest 3 minutes after start-up. | Check that all units of the room have power (Power LED lit?). Restart the affected unit if necessary (Power > 10 s). If a unit is permanently out of service, switch off the peer check in Home Assistant. |
+| **2× long** (0.5 s each), then 5 s pause | **Lost connection to a partner unit** | A unit of the same room has not answered for more than 3 minutes, or has not reported for two `Sync Intervall` periods (e.g. no power, defective, out of range). Only active when "ESP-NOW Peerprüfung" (peer check) is switched on in Home Assistant (on by default); at the earliest 3 minutes after start-up. | Check that all units of the room have power (Power LED lit?). Restart the affected unit if necessary (Power > 10 s). If a unit is permanently out of service, switch off the peer check in Home Assistant. |
 | **3× long** (0.5 s each), then 5 s pause | **Wi-Fi connection lost** | The unit has been connected to neither Wi-Fi nor Home Assistant for more than 30 seconds. | Check router / Wi-Fi. Ventilation continues, and coordination between the units of the room also works without Wi-Fi. The unit reconnects by itself as soon as the Wi-Fi is back (firmware 1.1.5 to 1.2.1: restart about every 5 minutes while the Wi-Fi is missing). If it cannot rejoin the Wi-Fi at all, it opens its own hotspot for reconfiguration (see [Troubleshooting](#️-troubleshooting)). |
-| **4× very fast** (0.1 s each), then 2 s pause, **full brightness** | **Overheating warning** | The temperature inside the unit is **50–60 °C** (power supply limit range). | Find the heat source (direct sun on the indoor unit, heating, covered vents). The warning clears automatically below 48 °C. **At 60 °C the unit shuts down for protection** (see below). |
+| **4× very fast** (0.1 s each), then 2 s pause, **full brightness** | **Overheating warning** | The temperature inside the unit is **50 °C or more** (power supply limit range). | Find the heat source (direct sun on the indoor unit, heating, covered vents). The warning clears automatically below 48 °C. **At 60 °C the unit stops the fan for protection** (see below). |
 | **Slow, very dim pulse** (1 s on, 2 s off) | **Window open – ventilation paused** | Home Assistant reports an open window in the room; after 5 s all fans of the room stop. The pulse is shown for only about **30 seconds** (then off so it does not disturb at night) – the pause itself continues. | Close the window – ventilation resumes automatically in the selected mode. |
 | **Permanently dim on** | **No error** – this unit is the room's **Master** | – | – |
 | **Off** | **No error** (non-Master unit) | – | – |
@@ -261,12 +261,13 @@ overheating (4×) → sensor or fan (1×) → partner unit (2×) → Wi-Fi (3×)
 
 ### Emergency shutdown on overheating (above 60 °C)
 
-When the temperature inside the unit reaches **60 °C**, the fan is stopped and the unit switches itself
-**completely off for 60 minutes**. During this time **all LEDs are dark** and the buttons do not respond.
-Afterwards the unit restarts on its own (LED self-test). If it is still too hot, the cycle repeats.
+When the temperature inside the unit reaches **60 °C**, the fan stands still for **at least 60 minutes**, whatever
+mode or level is set. The Master LED keeps blinking (4× fast), and Home Assistant shows the reason in
+`Automatik-Status`. The fan starts again once the 60 minutes are over **and** the temperature is below 48 °C.
+The buttons still respond but do not start the fan. (Up to 1.7.1 the unit switched itself off completely.)
 
 > [!WARNING]
-> A unit that repeatedly goes completely dark may be overheating. Remove the cause or consult a qualified
+> If a unit stops repeatedly because of overheating, it is defective or heat builds up. Remove the cause or consult a qualified
 > electrician. **Never open the housing while it is live.**
 
 ---
@@ -332,7 +333,7 @@ on the unit:
 | **Vacation mode** (via Home Assistant) | By default Stoßlüftung at level 1 (right mode LED, level LED 1 dim) | Ended via Home Assistant; the unit then restores the previous mode. |
 | **Air conditioning active** (climate coordination) | Smart-Automatik ventilates at most at level 3 | With very high CO2 or humidity the unit still ramps up. |
 | **NOx boost** (SGP41 sensor board only, off by default) | Smart-Automatik ramps up to its maximum level (factory default 7) | For combustion gases, e.g. from a gas hob; ends on its own after 60 minutes at the latest. |
-| **Overheating** | Master LED 4× fast, or unit completely dark | See [Emergency shutdown](#emergency-shutdown-on-overheating-above-60-c). |
+| **Overheating** | Master LED 4× fast, from 60 °C the fan stands still | See [Emergency shutdown](#emergency-shutdown-on-overheating-above-60-c). |
 
 > The **filter change reminder** (after about 1 year of runtime or 3 years) is **not** shown on the unit; it is
 > reported in Home Assistant.
@@ -344,7 +345,8 @@ on the unit:
 | Problem | Possible cause | Solution |
 | :--- | :--- | :--- |
 | Panel dark, only the Power LED dimly lit | Normal idle state after 30 s | Not a fault. |
-| **All** LEDs dark, including the Power LED | No power, or emergency shutdown due to overheating (up to 60 min) | Check the circuit breaker. If overheated, wait and remove the cause. |
+| **All** LEDs dark, including the Power LED | No power | Check the circuit breaker. |
+| Fan stopped, Master LED blinks 4× fast | Emergency shutdown due to overheating (at least 60 min) | Wait and remove the cause. |
 | Fan stopped, mode LED lit | Stoßlüftung pause, window open, or brief direction change (Wärmerückgewinnung) | Normal. |
 | Fan stopped, both mode LEDs off | Mode **Aus** | Press the Power button briefly. |
 | Mode button does not respond | Pressed too long (longer than a tap, but less than 5 s) or child lock (3× flash) | Tap the button briefly / release the lock. |

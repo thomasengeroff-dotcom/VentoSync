@@ -97,7 +97,8 @@ In diesen Fällen ruft die Firmware selbst eine Home-Assistant-Action auf. Die *
 | Temperatur | Meldung | Reaktion des Geräts |
 | --- | --- | --- |
 | ≥ 50 °C | `<Gerätename>: Achtung: Traco-Netzteil Derating-Grenze erreicht: 52.3°C` | Warn-Blinken der Master-LED |
-| ≥ 60 °C | Titel `WRG NOT-AUS (Überhitzung)`, Text `… KRITISCHE TEMPERATUR (61.0°C)! Not-Abschaltung eingeleitet!` | Not-Abschaltung: Lüfter stoppt, Gerät geht für 60 min in den Tiefschlaf |
+| ≥ 60 °C | Titel `WRG NOT-AUS (Überhitzung)`, Text `… KRITISCHE TEMPERATUR (61.0°C)! Not-Abschaltung eingeleitet!` | Not-Abschaltung: Lüfter steht für mindestens 60 min, bis die Temperatur unter 48 °C liegt |
+| 5 min ohne Messwert | `<Gerätename>: Der Temperatursensor der Platine (BMP390) liefert keine Werte. Der Überhitzungsschutz ist ohne Funktion.` | – |
 | < 48 °C | `<Gerätename>: Entwarnung: Temperatur wieder im sicheren Bereich (47.5°C)` | Warnung aufgehoben |
 
 `<Gerätename>` ist hier die Substitution `friendly_name` der Firmware (Standard `VentoSync - Smart HRV`), nicht der Name aus Home Assistant — ohne eigene Anpassung lautet er bei allen Geräten gleich.

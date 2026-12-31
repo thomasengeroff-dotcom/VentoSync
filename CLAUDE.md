@@ -242,7 +242,8 @@ LED behaviour per mode: `documentation/en/en_operating-modes.md`.
   `copy_device_name()` cuts on a UTF-8 boundary; YAML `max_length: 31` = `DEVICE_NAME_SIZE - 1`);
   v17 added `vent_swapped` / `vent_direction_elapsed_s` / `vent_swap_interval_min`, the direction swap of the frost protection;
   v18 added `co2_boost_start` / `co2_boost_target` / `co2_boost_duration_min`, the room-wide settings of the CO2 intensive
-  ventilation, and `room_flags2`: bit 0 the sender's own CO2 intensive ventilation, bits 1–7 free).
+  ventilation, and `room_flags2`: bit 0 the sender's own CO2 intensive ventilation, bits 1–5 (1.7.2, no bump) the setting
+  `Durchlüften Dauer` (`vent_setting_flags()` / `vent_setting_of()`; `vent_timer_min` is the running timer during one-way operation), bits 6–7 free).
 - **Changing `VentilationPacket`** (`components/ventilation_group/ventilation_packet.h`, with `PeerState`, the room
   flags and `update_peer_state()`): bump `PROTOCOL_VERSION`, keep the `static_assert(sizeof + trailer ≤ 250)`,
   extend the range checks in `ventosync::packet::parse()` and the unit tests T-8a/T-8b,
@@ -559,7 +560,15 @@ substitutions in `packages/base/ventosync_core.yaml` (used by the globals and HA
   (`is_asking_room()`). Never go back to `on_press` / `on_release`: ESPHome skips them for the first state after a boot.
   Followers take the leader's snapshot from the packet (`vacation_adopt_leader_snapshot()`, protocol v11), so a
   device that joins or is promoted mid-vacation still restores the room's pre-vacation mode and level.
-- **`vent_timer` = 0 means continuous** (`ventilation_duration_ms = 0`); only values > 0 are clamped to 1–1440 min.
+- **`vent_timer` = 0 means continuous** (`ventilation_duration_ms = 0`); only values > 0 are clamped to 1–1440 min. The setting lives in
+  the globals `vent_timer_val` / `sync_interval_val` (since 1.7.2): `publish_state()` of a template number is **not** persisted, so never
+  read a room-wide setting back from the number. `ventilation_duration_ms` is the running timer and only follows the setting in Durchlüften.
+- **The PWM output must never stop or restart at 0 %:** 50 % = standstill, 0 / 100 % = full speed. No deep sleep, no `restore_mode` on
+  `lueftung_fan`; `hardware_fan.yaml` writes 50 % right after the output's setup. The overheating stop (≥ 60 °C) is the latch
+  `thermal_shutdown::active` (`update_thermal_shutdown()`), honoured by `set_fan_logic()` in every mode.
+- **`on_boot` in a package must be a list** (`- priority: ...`): ESPHome merges lists, but a mapping replaces the `on_boot` of all other
+  packages (SGP41 variants until 1.7.1). Checked by `ci_config.py check`.
+- **HA fan card:** ESPHome's `FanCall` drops the preset when a speed is set in the same call — `ha_fan_sync_state()` sends them separately.
 - **`static` locals in `inline` header functions** are shared state for the whole firmware — they persist across
   mode switches and are not per-instance. The Smart-Automatik state lives in `auto_mode_state` (`auto_mode.h`:
   held readings, summer re-measure guard, ramp, hold-off); prefer such a named namespace over new hidden `static`s.
@@ -627,7 +636,8 @@ Triggered on push and pull request to `master`:
     job needs all builds. Check names stay `Build <name>` — renaming a variant changes a required check.
   - *Create Release* (push to `master`, or `workflow_dispatch` with `force_release: true`): tag
     `v<version.json>`, `.ota.bin`, `.factory.bin`, `manifest-<variant>.json`; release notes = first section
-    of `CHANGELOG.md`. **Skipped if the tag already exists** (never silently overwrites a release).
+    of `CHANGELOG.md`. **Skipped if the tag already exists** (never silently overwrites a release). The release is a draft on the
+    built commit until all files are uploaded (a re-run completes a leftover draft); only the highest version becomes *latest*.
 - **`lint.yaml`**: `ci_config.py check` (variant list ↔ files / `firmware_variant` / CLAUDE.md table, YAML
   `default_*` substitutions ↔ C++ defaults, `room_settings.h` ranges ↔ YAML sliders; runs on every change), `build_css.sh --check` (dashboard stylesheet up to
   date), the Python tests (`tests/python/`) and `esphome config` validation of **all** variants
@@ -679,7 +689,7 @@ example key.
 - `secrets.yaml` — gitignored, use `secrets_example.yaml` as template
 - `.version_bump_lock` — lockfile managed by `version_bump.py`
 - Build artifacts: `build.log`, `.esphome/`, test binaries (`test_runner`, `simple_test`, `*.exe`,
-  `tests/manual_test_runner`), `print_size`
+  `tests/manual_test_runner`)
 - Backups: `*.bak`, `*.backup`
 
 ---

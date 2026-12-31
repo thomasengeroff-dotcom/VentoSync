@@ -227,7 +227,7 @@ Bleibt der CO2-Wert hoch, obwohl die Automatik schon kräftig lüftet, setzt der
 | `CO2-Intensivlüftung: Startwert` | `co2_boost_start` | `co2_boost_start_val` | 1200 ppm | CO2-Wert, ab dem die Intensivlüftung startet (1000–2000 ppm, Abschnitt 10). |
 | `CO2-Intensivlüftung: Zielwert` | `co2_boost_target` | `co2_boost_target_val` | 800 ppm | CO2-Wert, bei dem sie endet (600–950 ppm). |
 | `CO2-Intensivlüftung: Höchstdauer` | `co2_boost_duration` | `co2_boost_duration_val` | 60 min | Längste Dauer am Stück (30–120 min), danach 30 min Pause. |
-| `Sommerbetrieb` | `sommerbetrieb` | — | (binär) | Jahreszeit-Freigabe aus HA; behält bei HA-Ausfall den letzten Wert; nach einem Neustart ohne HA gilt `false` (Wärmerückgewinnung bleibt aktiv). |
+| `Sommerbetrieb` | `sommerbetrieb` | — | (binär) | Jahreszeit-Freigabe aus HA; behält bei HA-Ausfall 15 min den letzten Wert, danach gilt `false`; nach einem Neustart ohne HA gilt `false` (Wärmerückgewinnung bleibt aktiv). |
 | `Klima-Koordination` | `smart_climate_control` | `hvac_enabled_val` | Aus | Aktiviert den HVAC-Koordinations-Modifikator, raumweit (Abschnitt 6). |
 | `Klima-Koordination: CO2 Grenzwert` | `hvac_co2_threshold` | `hvac_co2_threshold_val` | 1200 ppm | Gelockerter CO2-Sollwert bei aktiver Klimaanlage. |
 | `Klima-Koordination: Max Lüfterstufe` | `hvac_max_fan_level` | `hvac_max_fan_level_val` | 3 | Lüfterstufen-Obergrenze bei aktiver Klimaanlage. |

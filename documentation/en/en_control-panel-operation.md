@@ -74,9 +74,9 @@ When a malfunction or special operational state occurs, the **Master LED** pulse
 | Pattern | Meaning / Error | Description & System Action |
 | :--- | :--- | :--- |
 | **1x Blink** | Sensor or Fan Failure | *(since 1.6.0)* The CO2, VOC or temperature / humidity sensor has delivered no values for at least 5 min, or the AxiRev 126 stands still or is too slow. Blinks dimmed (10 %) for one hour, then only while the panel is awake after a key press. |
-| **2x Blinks** | Peer Sync Lost | Synchronization lost with peer devices in the room group (> 3 minutes without ESP-NOW heartbeat). *(Active when peer monitoring is enabled.)* |
+| **2x Blinks** | Peer Sync Lost | Synchronization lost with peer devices in the room group (> 3 minutes without an answer, or two `Sync Intervall` periods without ESP-NOW packets). *(Active when peer monitoring is enabled.)* |
 | **3x Blinks** | Wi-Fi Disconnected | Connection to the local Wi-Fi router lost (> 30 seconds continuous disconnect to suppress roaming drops). |
-| **4x Blinks** | Overheat Warning | Housing internal temperature is critical (50–60°C). Check air paths; automatic thermal shutdown engages at > 60°C. |
+| **4x Blinks** | Overheat Warning | Housing internal temperature is critical (from 50°C). Check air paths; at 60°C the fan stops for at least 60 minutes. |
 | **Slow Pulse** *(1s ON, 2s OFF)* | Window Guard Active | Room windows are open. Fans are paused; the pulse starts 5 seconds after the lock engages and turns off 30 seconds later to prevent night light pollution. Since 1.6.0 it is very dim (3 %, full brightness before). |
 
 If several states occur at once, the order since 1.6.0 is 4x (overheating), 1x (sensor / fan), 2x (partner unit), 3x (Wi-Fi), window open.

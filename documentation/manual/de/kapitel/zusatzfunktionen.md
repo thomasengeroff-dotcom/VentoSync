@@ -127,8 +127,8 @@ weiße Ader am Anschluss TACHO prüfen lassen.
 | Temperatur an der Platine | Verhalten |
 |---|---|
 | ab 50 °C | Warnung: Master-LED blinkt 4× schnell, bis die Temperatur unter 48 °C sinkt |
-| ab 60 °C | Lüfter und Anzeigen schalten für 60 Minuten ab |
+| ab 60 °C | Der Lüfter steht für mindestens 60 Minuten, bis die Temperatur unter 48 °C liegt; die Warnung blinkt weiter |
 
 !!! vorsicht "VORSICHT"
-    Schaltet ein Gerät wegen Hitze ab, die Ursache suchen: verdeckte Luftwege, direkte Sonne, eine Heizquelle oder ein Defekt.
+    Stoppt ein Gerät wegen Hitze, die Ursache suchen: verdeckte Luftwege, direkte Sonne, eine Heizquelle oder ein Defekt.
     Tritt es erneut auf, Gerät stromlos machen und von einer Elektrofachkraft prüfen lassen.

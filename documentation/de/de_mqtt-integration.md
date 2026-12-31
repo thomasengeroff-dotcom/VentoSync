@@ -76,6 +76,9 @@ esphome upload ventosync.yaml --device <IP>
 > [!NOTE]
 > Die fertige Release-Firmware `ventosync-nosensor-mqtt` ist mit einem Platzhalter-Broker (`127.0.0.1`) kompiliert, denn Broker-Adresse und Zugangsdaten werden beim Kompilieren festgelegt. Sie erreicht daher nie einen Broker. Für MQTT ist ein eigener Build nötig.
 
+> [!WARNING]
+> Auf einem Gerät mit eigenem MQTT-Build keine Firmware-Updates über Home Assistant oder das Web-Dashboard installieren: Das Update ersetzt ihn durch die öffentliche Release-Firmware, und MQTT funktioniert nicht mehr (gar kein MQTT oder nur der Platzhalter-Broker). Stattdessen das Repository aktualisieren und Schritt 3 wiederholen.
+
 ---
 
 ## 📡 Beispiel MQTT-Topics

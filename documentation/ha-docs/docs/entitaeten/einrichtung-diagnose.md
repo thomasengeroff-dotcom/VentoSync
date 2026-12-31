@@ -66,7 +66,7 @@ Die Sensoren werden jede Minute aktualisiert. Sie tragen denselben Namen wie die
 
 - **Sync Intervall** — Abstand der Heartbeats, mit denen der Master den Raum abgleicht. Kürzer = schnellere Anzeige der Peer-Werte im Web-Dashboard, länger = weniger Funkverkehr. Änderungen am Modus oder an Einstellungen werden unabhängig davon sofort übertragen.
 - **ESP-NOW Peers** — die erreichbaren Geräte des eigenen Raums. Leer bleibt die Liste bei einem Einzelgerät oder wenn Stockwerk, Raum oder [Raumschlüssel](../konzepte/raum-und-master.md#raumgruppe) nicht übereinstimmen.
-- **ESP-NOW Peerprüfung** — bei `an` blinkt die Master-LED, wenn ein bekanntes Gerät des Raums länger als 3 Minuten nichts gesendet hat. Bei Einzelgeräten ausschalten.
+- **ESP-NOW Peerprüfung** — bei `an` blinkt die Master-LED, wenn ein bekanntes Gerät des Raums länger als 3 Minuten nicht antwortet oder zwei `Sync Intervall` lang nichts gesendet hat. Bei Einzelgeräten ausschalten.
 - **Force ESPNOW Discovery** — sucht sofort nach Geräten des Raums. Automatisch geschieht das beim Start, nach dem Ändern von Stockwerk oder Raum und jede Minute, solange kein Peer bekannt ist.
 
 ## System
