@@ -78,8 +78,6 @@ bedeutet: gespeichert und geprüft. Betriebsart, Name, Raum, Geräte-ID, Phase, 
 
 ![Einstellungen auf andere Räume übertragen.](documentation/screenshots/settings-transfer-6-progress.png){: style="width:84mm" }
 
-Ohne gemeinsames WLAN hilft eine Datei: *Als Datei sichern* am fertigen Gerät, *Aus Datei* auf der Webseite des nächsten Geräts.
-
 ## Einstellungen ändern {: #dashboard-einstellungen }
 
 Eine Änderung ist erst gültig, wenn unten rechts **„Gespeichert“** erscheint. Bei „Nicht übernommen“ den Wert

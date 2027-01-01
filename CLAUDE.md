@@ -493,9 +493,9 @@ Complex YAML lambda logic is extracted into focused header files:
   **Comfort wizard** (1.9.0): `CW_STEPS`, one function per step (lead, text, rows, `fig()` drawn from the edited values, `hint()`); a new extended
   setting gets a row or step there as well as in `SETTINGS`. Its texts state fixed limits of the firmware (e.g. night 2000 / 1700 ppm,
   CO2 boost 15 min): change them together with the code. Every step has a section and a screenshot in `documentation/en/en_comfort-wizard.md` / `de_`.
-  **Transfer of the settings** (1.10.0, `tr*` functions): file / text with the rows of `SETTINGS`, except `TR_STAYS` and the operating mode. A new
+  **Transfer of the settings** (1.10.0, `tr*` functions; without the file since 1.11.1): the rows of `SETTINGS`, except `TR_STAYS` and the operating mode. A new
   device-specific setting that describes the installation or the hardware (identity, fan, sensor correction, keys) must be added to `TR_STAYS`.
-  A changed meaning of a key needs a new `format`.
+  The other device may run an older or newer firmware: a changed meaning of a key needs a new key.
   **Transfer between devices** (1.11.0, `hs*` functions): `GET /house` (mDNS search in `loop()`) and `/peer` (relay in the httpd task through
   `peer_http.h`, plain sockets, short timeouts). The page talks only to its own device; never add CORS headers, never relay to an address that
   `search_house_()` did not find, and keep `config_*`, texts, buttons and updates out of `/peer`. In the httpd task (4.5 KB stack) no large

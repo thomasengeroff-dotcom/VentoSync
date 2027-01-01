@@ -84,7 +84,7 @@ On a device that was never set up, the dashboard opens a **setup wizard** by its
      *ebm-papst AxiRev 126*; selects the PWM characteristic and the airflow per level
      ([Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)).
    * **Gerätename** *(0.10.60)*: optional readable name (see *Device name* above).
-3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration), *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold) and *CO2-Intensivlüftung* (start value, target, maximum duration; *1.4.0*). If another device is already set up, *Aus Datei übernehmen* takes over its [settings](#-transferring-the-settings-1100) (*1.10.0*).
+3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration), *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold) and *CO2-Intensivlüftung* (start value, target, maximum duration; *1.4.0*). If another device is already set up, *Von anderem Gerät übernehmen* takes over its [settings](#-transferring-the-settings-1110) (*1.11.0*).
 4. **Weitere Funktionen** *(0.10.58)* — *Nachtbetrieb* (switch, highest level, start, end; *1.8.0*), *Klima-Koordination* (switch), *NOx-Stoßlüftung* (switch, only when an SGP41 + SHT45 board is fitted, i.e. `/state` has `nox_index`), *Urlaubsmodus* (operating mode and level of the vacation preset) and *Bedienung am Gerät* (child lock).
 5. **Done** — summary in the same groups (plus *Raum & Gerät*: floor / room, ID, Master, phase, fan type, device name, devices in the room); the flag is set.
 
@@ -137,41 +137,26 @@ The card **Komfort-Assistent → Assistent starten** (German) leads through all 
 
 ---
 
-## 📋 Transferring the Settings *(1.10.0)*
+## 📋 Transferring the Settings *(1.11.0)*
 
 One device is set up and the next one should run the same way? The card **Einstellungen übertragen** (transfer settings) saves you from remembering and retyping.
 
-There are two ways: directly from device to device over Wi-Fi, or with a file.
-
-### Directly from device to device *(1.11.0)*
-
 Tap **Andere Geräte** (other devices). The device searches the Wi-Fi network for all VentoSync devices and lists them by floor and room.
 
-* **Von einem anderen Gerät übernehmen** (take over from another device): choose the device, check the differences with the old and the new value, apply.
+* **Von einem anderen Gerät übernehmen** (take over from another device): choose the device and check the differences with the old and the new value. Deselect what you do not want. After the confirmation the page reads the values back.
 * **Auf andere Geräte übertragen** (transfer to other devices): choose single devices, or all devices of a room with *Ganzer Raum* (whole room). A bar shows the overall progress, and every device is listed with its own state below. The check mark appears only after the values have been read back from the device and match.
 
 <p align="center">
-  <img src="../screenshots/settings-transfer-5-devices.png" alt="Choosing devices and whole rooms" width="48%" />
-  <img src="../screenshots/settings-transfer-6-progress.png" alt="Progress per room and device" width="48%" />
+  <img src="../screenshots/settings-transfer-3-check.png" alt="Checking the changes: old and new values" width="32%" />
+  <img src="../screenshots/settings-transfer-5-devices.png" alt="Choosing devices and whole rooms" width="32%" />
+  <img src="../screenshots/settings-transfer-6-progress.png" alt="Progress per room and device" width="32%" />
 </p>
 
 * If a device cannot be reached, the others are still finished. *Erneut versuchen* (try again) only handles the open ones.
 * *Rückgängig* (undo) restores the previous values on all devices as long as the window is open.
-* All devices must be in the same Wi-Fi network, and the router must not separate them (guest network, "client isolation"). Otherwise use the file.
+* All devices must be in the same Wi-Fi network, and the router must not separate them (guest network, "client isolation").
 * Only the device whose page is open needs version 1.11.0. The others should have at least 1.10.0; settings an older firmware does not know are left out.
 * Give the devices a [name](#-setup-wizard-01056), then they are easier to recognise in the list.
-
-### With a file *(1.10.0)*
-
-1. On the finished device tap **Als Datei sichern** (save as a file) and save the file. On a phone, *Als Text kopieren* (copy as text) works too.
-2. Open the page of the next device, tap **Aus Datei** (from a file) and choose the file or paste the text.
-3. The page lists only the differences, with the old and the new value. Deselect what you do not want.
-4. After the confirmation the page reads the values back from the device. *Rückgängig* (undo) restores the previous values as long as the window is open.
-
-<p align="center">
-  <img src="../screenshots/settings-transfer-1-save.png" alt="Saving the settings" width="48%" />
-  <img src="../screenshots/settings-transfer-3-check.png" alt="Checking the changes: old and new values" width="48%" />
-</p>
 
 ### What is transferred
 
@@ -182,10 +167,9 @@ Tap **Andere Geräte** (other devices). The device searches the Wi-Fi network fo
 | | fan type, outdoor sensor correction, Bluetooth proxy |
 | | room key, Wi-Fi data, key of Home Assistant |
 
-* **RAUMWEIT** applies to all devices of the room at once. With the file one device per room is therefore enough; only the settings tagged **NUR DIESES GERÄT** have to be taken over on every device. *Ganzer Raum* does both.
+* **RAUMWEIT** applies to all devices of the room at once. Settings tagged **NUR DIESES GERÄT** (only this device) are needed on every device. *Ganzer Raum* does both.
 * Settings the device does not have (e.g. NOx without the SGP41 board) are skipped and named.
-* The [setup wizard](#-setup-wizard-01056) offers both ways in step 3, right after room and device ID.
-* The file is also a backup, for example before a device is replaced. It contains no passwords or keys.
+* The [setup wizard](#-setup-wizard-01056) offers taking over the settings of another device in step 3, right after room and device ID.
 
 ---
 
