@@ -331,7 +331,7 @@ wrg_dashboard:
   ventilation_ctrl_id: ventilation_ctrl
   project_version: "${project_version}"
   firmware_variant: "${firmware_variant}"
-  # Factory defaults shown by the setup wizard (same substitutions as the entities)
+  # Factory defaults shown by the setup and comfort wizards (same substitutions as the entities)
   defaults:
     config_floor_id: ${default_floor_id}
     config_room_id: ${default_room_id}
@@ -349,5 +349,10 @@ wrg_dashboard:
     night_level: ${default_night_level}
     night_start: ${default_night_start}             # minutes since midnight
     night_end: ${default_night_end}
+    auto_presence_slider: ${default_auto_presence_offset}
+    humidity_alarm_threshold: ${default_humidity_alarm}
+    hvac_co2_threshold: ${hvac_default_co2_threshold}
+    hvac_max_fan_level: ${hvac_default_max_fan_level}
+    hvac_emergency_co2: ${hvac_default_emergency_co2}
     vacation_intensity: ${default_vacation_level}
     vacation_mode: ${default_vacation_mode_index}   # option index (MODE_NAMES order)

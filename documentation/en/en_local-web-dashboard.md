@@ -110,6 +110,33 @@ Only values that differ from the device's current ones are sent, through the sam
 
 ---
 
+## 🛋️ Comfort Wizard *(1.9.0)*
+
+The card **Komfort-Assistent → Assistent starten** (German) leads through all extended settings, one function per step. Every step says in one sentence what the function is good for, then explains it in more detail and shows it in a picture (chart or flow chart). The settings are below it; the picture follows them while you change them.
+
+👉 All screens with explanations: **[Comfort wizard in detail](en_comfort-wizard.md)**
+
+| Group | Functions |
+| :--- | :--- |
+| Luft nach Bedarf | fan levels, CO2 threshold, humidity protection, CO2 intensive ventilation, NOx boost (SGP41 board only) |
+| Ruhe und Bedienung | night mode, level by hand (override), presence, `Durchlüften` with timer, child lock |
+| Sommer, Klima und Fenster | summer cooling, Klima-Koordination, window guard |
+| Abwesenheit | vacation mode |
+
+* The **overview** at the beginning and at the end shows the state of all functions. A click leads straight to the function.
+* **Weiter** skips a step, **Speichern & weiter** sends the changed values. Leaving a step with unsaved changes asks first. "Standard" enters the factory value.
+* **RAUMWEIT** applies to all devices of the room, **NUR DIESES GERÄT** is set on each device separately.
+* A note appears when a function currently has no effect: because the room does not run in Smart-Automatik (one click switches it) or a sensor is missing.
+* The wizard never starts by itself. Room, device ID and phase are still set by the setup wizard.
+
+<p align="center">
+  <img src="../screenshots/comfort-wizard-overview.png" alt="Comfort wizard: overview" width="32%" />
+  <img src="../screenshots/comfort-wizard-night.png" alt="Comfort wizard: night mode with chart" width="32%" />
+  <img src="../screenshots/comfort-wizard-summer.png" alt="Comfort wizard: summer cooling with flow chart" width="32%" />
+</p>
+
+---
+
 ## 📸 Interface Preview
 
 ### VentoSync Dashboard (Tailwind CSS UI)
@@ -165,4 +192,4 @@ The dashboard dynamically scans and lists all active ESP-NOW ventilation units i
 > [!IMPORTANT]
 > **Only the charts need internet**: All ventilation logic, PID control and sensor telemetry run 100 % locally on the ESP32-C6. Since *0.10.57* the dashboard's styling (**Tailwind CSS**) is built into the firmware too, so the page is complete without internet access — e.g. in the fallback hotspot. Only **Chart.js** is still loaded from a CDN (`cdn.jsdelivr.net`, ~70 KB compressed, too large for the flash of the Bluetooth proxy variant); without internet the page shows a note instead of the three charts. Since *1.1.6* the page loads a fixed version (4.6.4) with a Subresource Integrity hash: the browser refuses a changed file, and a new Chart.js release cannot break the charts.
 
-The page itself (`components/wrg_dashboard/dashboard.html`) is gzip-compressed at build time (*0.10.49*) and served with `Content-Encoding: gzip`. Since *0.10.57* the build first inlines the generated stylesheet `dashboard.css` (only the Tailwind classes the page uses, ~4 KB compressed), ~159 KB → ~46 KB in flash (1.5.0). After changing classes in `dashboard.html`, regenerate it with `components/wrg_dashboard/tailwind/build_css.sh` (pinned Tailwind standalone CLI, no Node.js) and commit the result; CI (`lint.yaml`) fails while it is outdated.
+The page itself (`components/wrg_dashboard/dashboard.html`) is gzip-compressed at build time (*0.10.49*) and served with `Content-Encoding: gzip`. Since *0.10.57* the build first inlines the generated stylesheet `dashboard.css` (only the Tailwind classes the page uses, ~4 KB compressed), ~225 KB → ~62 KB in flash (1.9.0). After changing classes in `dashboard.html`, regenerate it with `components/wrg_dashboard/tailwind/build_css.sh` (pinned Tailwind standalone CLI, no Node.js) and commit the result; CI (`lint.yaml`) fails while it is outdated.

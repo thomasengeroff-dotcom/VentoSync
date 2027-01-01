@@ -2,6 +2,8 @@
 
 **Smarte Steuerung für dezentrale Lüftungsgeräte der VentoMaxx V-WRG Serie: neue Platine rein, Original-Gehäuse, Lüfter und Bedienpanel bleiben.**
 
+**Viel Technik, einfach bedient:** Ein Assistent erklärt jede Funktion in klaren Worten und mit Bildern. Du stellst nur ein, was du brauchst.
+
 [![Language: EN](https://img.shields.io/badge/Language-EN-red.svg)](Readme.md)
 [![Build Status](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml/badge.svg)](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml)
 [![GitHub Release](https://img.shields.io/github/v/release/thomasengeroff-dotcom/VentoSync?color=blue&logo=github)](https://github.com/thomasengeroff-dotcom/VentoSync/releases)
@@ -9,7 +11,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Integration-green?logo=home-assistant)](https://www.home-assistant.io/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-[Passt das zu mir?](#passt-das-zu-meiner-lüftung) · [Funktionen](#was-kann-ventosync) · [Sensoren](#welcher-sensor-für-welchen-raum) · [Loslegen](#so-gehts-los) · [Häufige Fragen](#häufige-fragen) · [Alle Anleitungen](#alle-anleitungen)
+[Passt das zu mir?](#passt-das-zu-meiner-lüftung) · [Einfach bedient](#viele-funktionen-einfach-bedient) · [Funktionen](#was-kann-ventosync) · [Sensoren](#welcher-sensor-für-welchen-raum) · [Loslegen](#so-gehts-los) · [Häufige Fragen](#häufige-fragen) · [Alle Anleitungen](#alle-anleitungen)
 
 <p align="center">
   <a href="documentation/video/VentoSync-Erklaervideo.mp4"><img src="documentation/video/VentoSync-Erklaervideo.jpg" width="48%" alt="Erklärvideo abspielen: VentoSync in gut zwei Minuten" /></a>
@@ -32,6 +34,25 @@
 VentoSync ersetzt die Steuerung der VentoMaxx V-WRG Lüftungsgeräte durch eine eigens entwickelte Platine mit ESP32-C6 und eine Open-Source-Firmware auf Basis von [ESPHome](https://esphome.io/). Die Lüftung regelt sich damit nach der tatsächlichen Luftqualität, die Geräte eines Raums stimmen sich per Funk ab, und du bedienst alles am Gerät, im Browser oder in Home Assistant.
 
 > ⚠️ **VentoSync ist ein unabhängiges Community-Projekt und steht in keiner Verbindung zur VentoMaxx GmbH.**
+
+## Viele Funktionen, einfach bedient
+
+Gute Lüftung ist kompliziert: CO2, Feuchte, Wärmerückgewinnung, Nachtruhe, Sommerhitze. **Die Bedienung ist es nicht.** VentoSync regelt ab Werk selbst, und wer mehr will, wird vom **Komfort-Assistenten** im Browser durch alle erweiterten Einstellungen geführt:
+
+- **Eine Funktion je Schritt**, erklärt in einem Satz und dann etwas genauer, ohne Fachbegriffe.
+- **Ein Bild zeigt die Wirkung** und ändert sich sofort mit, wenn du einen Regler verschiebst.
+- **Sinnvolle Standardwerte überall.** Was dir egal ist, überspringst du mit „Weiter“.
+
+<p align="center">
+  <a href="documentation/de/de_comfort-wizard.md"><img src="documentation/screenshots/comfort-wizard-levels.png" alt="Komfort-Assistent: Lüfterstufen der Automatik festlegen" width="32%" /></a>
+  <a href="documentation/de/de_comfort-wizard.md"><img src="documentation/screenshots/comfort-wizard-night.png" alt="Komfort-Assistent: Nachtbetrieb mit Tagesverlauf" width="32%" /></a>
+  <a href="documentation/de/de_comfort-wizard.md"><img src="documentation/screenshots/comfort-wizard-summer.png" alt="Komfort-Assistent: Sommerkühlung als Ablauf" width="32%" /></a>
+</p>
+<p align="center">
+  <em>Drei der 14 Funktionen: Lüfterstufen (links), Nachtbetrieb (Mitte) und Sommerkühlung (rechts).</em>
+</p>
+
+👉 Alle Masken im Bild: **[Komfort-Assistent](documentation/de/de_comfort-wizard.md)**
 
 ## Passt das zu meiner Lüftung?
 
@@ -86,7 +107,7 @@ Er ist rund und passt nicht auf die vorhandenen Schraublöcher, deshalb gibt es 
 | Lüfterstufen | 5 | 10 |
 | Luftqualität | feste Feuchte-Schwellen, optional VOC | CO2 oder VOC / NOx je Raum, Feuchte mit Außenluft-Prüfung |
 | Abstimmung der Geräte | über die Stromleitung | per Funk (ESP-NOW) |
-| Einrichtung | DIP-Schalter auf der Platine | Einrichtungs-Assistent im Browser |
+| Einrichtung | DIP-Schalter auf der Platine | Assistenten im Browser, für die Einrichtung und für alle [Komfortfunktionen](documentation/de/de_comfort-wizard.md) |
 | Smart Home und Dashboard | ❌ | ✅ |
 | Updates | Gerät einschicken | über WLAN (OTA) |
 | Frostschutz | durch den Richtungswechsel, laut Hersteller bis −20 °C | gleiches Prinzip, dazu [Frostschutz](documentation/de/de_comfort-and-safety-features.md#️-frostschutz) für Durchlüften und Stoßlüftung |
@@ -152,7 +173,7 @@ VentoSync läuft auch ganz ohne Sensoren. Für die Regelung nach Luftqualität b
 1. **Die Platine.** Meine Platine ist ein privater Prototyp und wird derzeit **nicht verkauft**. Dein **[Interesse an der Platine](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml)** kannst du mir auf GitHub mitteilen (öffentlich, keine Bestellung). Ob die Produktionsdaten der Platine offengelegt werden, ist noch nicht entschieden; Layout-PDF und Stückliste der PCB v1.0 liegen in [`EasyEDA-Pro/`](EasyEDA-Pro/).
 2. **Firmware installieren.** Bei abgeschalteter Netzspannung die Platine per USB-C an den Computer anschließen, den **[VentoSync Web-Installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** in Chrome oder Edge öffnen, Platine und Sensoren auswählen und das WLAN eintragen. Kompilieren ist nicht nötig.
 3. **Einbauen lassen.** Die Elektrofachkraft setzt die Platine in das Originalgehäuse und schließt Lüfter, Bedienpanel und Netz an.
-4. **Einrichten.** Im Browser `http://<geräte-ip>/` öffnen. Der Einrichtungs-Assistent führt durch Raum, Geräte-ID, Richtung und Automatik.
+4. **Einrichten.** Im Browser `http://<geräte-ip>/` öffnen. Der Einrichtungs-Assistent führt durch Raum, Geräte-ID, Richtung und Automatik. Die übrigen Funktionen erklärt danach der [Komfort-Assistent](documentation/de/de_comfort-wizard.md).
 5. **Optional: Home Assistant.** Das Gerät wird automatisch erkannt, einen Schlüssel musst du nicht eintippen.
 
 <p align="center">
@@ -239,6 +260,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 | [Bedienung am Lüftungsgerät](documentation/de/de_control-panel-operation.md) | LED-Logik und Tastenfunktionen im Detail |
 | [Bedienung & Einstellungen](documentation/de/de_control-and-settings.md) | Modi, Steuerungen in Home Assistant, Lüfterstufen mit PWM und Drehzahl |
 | [Lokales Web-Dashboard](documentation/de/de_local-web-dashboard.md) | Dashboard und Einrichtungs-Assistent |
+| [Komfort-Assistent](documentation/de/de_comfort-wizard.md) | Alle erweiterten Einstellungen einfach erklärt, mit Bildern aller Masken |
 | [Funktionen im Detail](documentation/de/de_features-in-detail.md) | Alle Funktionen ausführlich, Stromverbrauch, Motivation |
 | [Betriebsmodi & Programmlogik](documentation/de/de_operating-modes.md) | Ablauf der Modi mit Zeitbeispielen |
 | [Komfort- & Sicherheitsfunktionen](documentation/de/de_comfort-and-safety-features.md) | Sanftanlauf, Kindersicherung, Urlaubsmodus |

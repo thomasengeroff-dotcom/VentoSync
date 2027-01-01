@@ -852,3 +852,124 @@ test('wizard: single device, defaults and failures', async () => {
   assert.equal(await title(), 'Betrieb & Smart-Automatik');
   assert.deepEqual(device.sets.slice(2), [['luefter_modus', 'Smart-Automatik'], ['auto_co2_threshold', '1000']]);
 });
+
+// --- Comfort wizard --------------------------------------------------------------
+
+const cwText = id => text('cw_' + id);
+const cwNext = () => page.locator('#cw_next').click();
+const cwSlide = (key, value) => page.locator('#cw_v_' + key).fill(String(value));
+const cwStart = async state => {
+  await open(state);
+  await page.getByRole('button', {name: 'Assistent starten'}).click();
+};
+const cwJump = title => page.locator('#cw_body').getByRole('button', {name: title}).click();
+
+test('comfort wizard: every step explains, shows and sets its function', async () => {
+  await cwStart();
+  assert.equal(await cwText('title'), 'Komfortfunktionen einrichten');
+  assert.match(await cwText('body'), /Lüfterstufen\s+Stufe 2 bis 7/);
+  await cwNext();
+  const seen = new Set();
+  for (let i = 1; await visible('cw_fig'); i++) {
+    seen.add(await cwText('title'));
+    assert.match(await cwText('progress'), new RegExp(`${i} von 14$`));
+    assert.ok(await page.locator('#cw_fig svg').count() > 0);
+    assert.ok(await page.locator('#cw_body [data-cw-row]').count() > 0);
+    assert.doesNotMatch(await cwText('body') + await page.locator('#cw_fig').innerHTML(), /undefined|NaN|null/, await cwText('title'));
+    assert.equal(await cwText('next'), 'Weiter');
+    await cwNext();
+  }
+  assert.equal(seen.size, 14);
+  assert.equal(await cwText('title'), 'Fertig, alles eingestellt');
+  assert.deepEqual(device.sets, []);  // nothing touched, nothing sent
+  await cwNext();
+  assert.ok(!await visible('cw'));
+});
+
+test('comfort wizard: night mode', async () => {
+  await cwStart();
+  await cwJump('Nachtbetrieb');
+  assert.ok(!await page.locator('#cw_v_night_level').isVisible());  // the details follow the switch
+  await page.locator('#cw_v_night_enabled').check();
+  await page.locator('#cw_v_night_end').fill('07:00');
+  await cwSlide('night_level', 2);
+  assert.match(await page.locator('#cw_fig').textContent(), /höchstens Stufe 2/);
+  device.update({room_co2: 900});  // a new state keeps the edited values
+  await eventually(() => text('val_room_co2'), '900');
+  assert.equal(await cwText('v_night_level_out'), '2');
+  await page.locator('#cw_v_night_end').fill('22:00');
+  assert.match(await cwText('hint'), /ohne Wirkung/);
+  await page.locator('#cw_v_night_end').fill('');
+  await cwNext();
+  await toast('bitte eine Uhrzeit eingeben');
+  assert.equal(await cwText('title'), 'Nachtbetrieb');  // nothing is skipped silently
+  await page.locator('#cw_v_night_end').fill('07:00');
+  assert.equal(await cwText('next'), 'Speichern & weiter');
+  await cwNext();
+  await eventually(() => cwText('title'), 'Stufe von Hand wählen');
+  assert.deepEqual(device.sets.sort(), [['night_enabled', '1'], ['night_end', '07:00'], ['night_level', '2']]);
+  await page.locator('#cw_home').click();
+  assert.match(await cwText('body'), /Nachtbetrieb geändert\s+22:00 bis 07:00 Uhr, höchstens Stufe 2/);
+});
+
+test('comfort wizard: buttons, default value, unsaved changes', async () => {
+  await cwStart({auto_co2_threshold: 800});
+  await cwJump('Frische Luft nach CO2');
+  await page.getByRole('button', {name: 'CO2-Grenzwert erhöhen'}).click();
+  assert.equal(await cwText('v_auto_co2_threshold_out'), '801 ppm');
+  await page.getByRole('button', {name: 'CO2-Grenzwert verringern'}).click();
+  assert.equal(await cwText('next'), 'Weiter');  // back at the value of the device
+  await page.getByRole('button', {name: 'Standard: 1000 ppm'}).click();
+  assert.equal(await page.locator('#cw_v_auto_co2_threshold').inputValue(), '1000');
+  const asked = [];
+  let accept = false;
+  page.on('dialog', d => { asked.push(d.message()); return accept ? d.accept() : d.dismiss(); });
+  await page.keyboard.press('Escape');
+  assert.ok(await visible('cw'));
+  accept = true;
+  await page.locator('#cw_back').click();
+  assert.equal(await cwText('title'), 'Lüfterstufen');
+  assert.equal(asked.length, 2);
+  await page.keyboard.press('Escape');
+  assert.ok(!await visible('cw'));
+  assert.deepEqual(device.sets, []);
+});
+
+test('comfort wizard: hints for the mode, missing sensors and odd values', async () => {
+  await cwStart({luefter_modus: 'Aus', auto_room_co2: null, hvac_enabled: true, child_lock: true, vent_timer: 0,
+                 ignore_window_guard: true, auto_presence_slider: -1, co2_boost_start: 1000});
+  await cwJump('CO2-Intensivlüftung');
+  assert.match(await cwText('hint'), /nur in der Smart-Automatik. Gerade läuft: Aus[^]*Startwert liegt nicht über/);
+  await page.getByRole('button', {name: 'Smart-Automatik einschalten'}).click();
+  await eventually(async () => /Gerade läuft/.test(await cwText('hint')), false);
+  assert.match(await cwText('hint'), /kein Gerät einen CO2-Wert/);
+  assert.deepEqual(device.sets, [['luefter_modus', 'Smart-Automatik']]);
+  await page.locator('#cw_home').click();
+  assert.match(await cwText('body'), /−1 Stufe\s[^]*ohne Zeitbegrenzung[^]*dieses Gerät läuft weiter/);
+  await cwJump('Klima-Koordination');
+  await cwSlide('hvac_emergency_co2', 1200);
+  assert.match(await cwText('hint'), /mindestens 100 ppm/);
+  await cwSlide('hvac_emergency_co2', 1500);
+  assert.equal(await cwText('hint'), '');
+  for (const [title, picture] of [['Durchlüften mit Timer', /Du schaltest um/], ['Kindersicherung', /Gesperrt/], ['Fenstersperre', /Dieses Gerät läuft weiter/]]) {
+    await page.locator('#cw_home').click();
+    await cwJump(title);
+    assert.match(await cwText('fig'), picture);
+  }
+  await cwNext();
+  await page.locator('#cw_v_vacation_mode').selectOption('Aus');
+  assert.match(await cwText('hint'), /gar nicht gelüftet/);
+});
+
+test('comfort wizard: fits a small phone, leaves out what the device does not have', async () => {
+  await page.setViewportSize({width: 340, height: 700});
+  delete device.state.nox_index;
+  delete device.state.night_enabled;
+  for (const key of ['night_start', 'night_end', 'night_level', 'humidity_alarm_threshold']) delete device.state[key];
+  await cwStart();
+  for (let i = await page.evaluate(() => cwSteps().length); i >= 0; i--) {
+    await page.evaluate(n => cwGo(n), i);
+    assert.doesNotMatch(await cwText('title'), /NOx|Nacht/);
+    assert.ok(await page.evaluate(() => { const el = document.getElementById('cw'); return el.scrollWidth <= el.clientWidth; }), await cwText('title'));
+  }
+});

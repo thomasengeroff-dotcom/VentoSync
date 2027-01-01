@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2027-01-01
+
+### Added
+
+- **Comfort wizard on the web dashboard (`Komfort-Assistent`, German):** leads through the extended settings one function at a time. Every
+  step says in one sentence what the function does, explains it, shows it in a chart or flow chart that follows the values
+  while they are changed, and has the settings below it. Functions: fan levels, CO2, humidity, CO2 intensive ventilation, NOx boost
+  (SGP41 board only), night mode, level by hand, presence, `Durchlüften` timer, child lock, summer cooling, Klima-Koordination, window guard
+  and vacation mode. It says when a function has no effect because of the mode or a missing sensor. Each function can also be opened
+  directly from the overview. The setup wizard and the settings list are unchanged.
+  Guide with pictures of every screen: `documentation/en/en_comfort-wizard.md` (German: `documentation/de/de_comfort-wizard.md`).
+- `/meta` also lists the factory defaults of the presence offset, the humidity warning and the Klima-Koordination.
+
 ## [1.8.0] - 2026-12-31
 
 **Flash all devices of a room together:** the ESP-NOW protocol is now v19, devices with an older version do not

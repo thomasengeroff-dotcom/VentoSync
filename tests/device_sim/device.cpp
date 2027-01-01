@@ -844,6 +844,8 @@ class SimDevice final : public sim::Device {
              {"auto_summer_cooling_threshold", 22}, {"auto_override_duration", 60},
              {"co2_boost_start", 1200}, {"co2_boost_target", 800}, {"co2_boost_duration", 60},
              {"night_level", 3}, {"night_start", 1320}, {"night_end", 360},
+             {"auto_presence_slider", 0}, {"humidity_alarm_threshold", 70},
+             {"hvac_co2_threshold", 1200}, {"hvac_max_fan_level", 3}, {"hvac_emergency_co2", 1500},
              {"vacation_intensity", df::VACATION_LEVEL}, {"vacation_mode", df::VACATION_MODE_INDEX}}) {
       d.add_default(key, static_cast<float>(value));
     }
