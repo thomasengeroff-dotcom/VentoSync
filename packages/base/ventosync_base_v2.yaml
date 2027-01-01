@@ -22,10 +22,10 @@
 #              antenna without RF switch, buttons on native GPIOs, no MCP23017).
 #              Used by the ventosync_v2_*.yaml variants.
 #              Board-independent logic lives in ventosync_core.yaml.
-#              Pinout: VentoSyncPCB/docs/Bring-Up.md
+#              Pinout: packages/board/pcb_v2.yaml
 # Author:      Thomas Engeroff
 # Created:     2026-10-01
-# Modified:    2026-10-01
+# Modified:    2027-01-01
 # ==========================================================================
 
 packages:

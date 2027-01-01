@@ -152,6 +152,36 @@ All expansion connectors of PCB v2.0 are **JST SH** (1.0 mm pitch, vertical, SMD
 - **I²C addresses already in use:** 0x40 (PCA9685), 0x76 (BMP390 / BMP388) and the sensor board at H2 (SCD43 0x62 or SGP41 0x59 + SHT45 0x44). An external sensor needs a free address and its own ESPHome configuration — the firmware variants do not include one.
 - **GPB0–GPB3** (U36) are IO4, IO5, IO14 and IO15. IO4, IO5 and IO15 are ESP32-C6 strapping pins: external circuitry must not force a fixed level on them during reset.
 
+### 🔍 Test Points & First Power-Up (PCB v2.0)
+
+For a newly manufactured board that has never been powered. A board that already runs does not need these steps.
+
+> [!CAUTION]
+> **The board carries 230 V mains.** Do all first checks **without mains**, only with USB or a current-limited 12 V bench supply. Values with mains connected may only be measured by a qualified electrician.
+
+| Test point | Purpose | Expected value |
+| :--- | :--- | :--- |
+| **GND** | Reference | – |
+| **12V** | Output of the Traco power supply | ≈ 12 V (not on USB power alone) |
+| **5V** | Supply of the radar | ≈ 5.0 V (not on USB power alone) |
+| **3V** | Supply of the ESP32 and the sensors | ≈ 3.3 V |
+| **VIN_3V3** | Input of the 3.3 V regulator | ≈ 11.5 V with mains, ≈ 4.5 V on USB alone |
+| **USBV5** | 5 V from the USB-C connector | ≈ 5 V with the USB cable plugged in |
+| **EN** | Reset of the ESP32 | 3.3 V during operation, 0 V while **RESET** is pressed |
+| **BOOT** | Download mode (IO9) | 3.3 V, 0 V while **BOOT** is pressed |
+| **SDA / SCL** | I²C bus | 3.3 V when idle |
+| **FAN_PWM / FAN_TACHO** | Fan control | PWM signal / tacho pulses |
+
+**Sequence:**
+
+1. **Visual check:** polarity of the diodes and electrolytic capacitors, orientation of the ESP32 module, USB protection chip and voltage regulators.
+2. **Short-circuit check, unpowered:** 12V, 5V, 3V and USBV5 must not be shorted to GND.
+3. **Connect USB-C only:** USBV5 ≈ 5 V, VIN_3V3 ≈ 4.5 V, 3V ≈ 3.3 V. Fan and radar stay off, which is correct.
+4. **Install the firmware** with the [web installer](en_installation-and-setup.md#install-in-the-browser-recommended). If no USB port shows up, use [rescue flashing via CN5](en_installation-and-setup.md#rescue-flashing-via-cn5-pcb-v20).
+5. **Check the I²C devices:** the ESPHome log must show 0x40 (PCA9685) and 0x76 (BMP388), plus the sensor board if fitted (SCD43 0x62 or SGP41 0x59 + SHT45 0x44).
+6. **12 V from the bench supply** (current limit about 500 mA) on the low-voltage side: check 5V, then the PWM and tacho signals of the fan.
+7. **Mains last**, and only with the board installed and nothing on the mains side touchable, ideally through an isolation transformer or an RCD.
+
 ### 🖱️ On-Device Control Panel
 
 | Component | Description | Documentation |
