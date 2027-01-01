@@ -2,6 +2,8 @@
 
 **Smart control for decentralized ventilation units of the VentoMaxx V-WRG series: swap the circuit board, keep the original housing, fan and control panel.**
 
+**A lot of technology, simple to use:** a wizard explains every function in plain words and pictures. You only set what you need.
+
 [![Sprache: DE](https://img.shields.io/badge/Sprache-DE-red.svg)](Readme_de.md)
 [![Build Status](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml/badge.svg)](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml)
 [![GitHub Release](https://img.shields.io/github/v/release/thomasengeroff-dotcom/VentoSync?color=blue&logo=github)](https://github.com/thomasengeroff-dotcom/VentoSync/releases)
@@ -9,7 +11,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Integration-green?logo=home-assistant)](https://www.home-assistant.io/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-[Does it fit?](#does-it-fit-my-ventilation) · [Features](#what-can-ventosync-do) · [Sensors](#which-sensor-for-which-room) · [Get started](#getting-started) · [FAQ](#frequently-asked-questions) · [All guides](#all-guides)
+[Does it fit?](#does-it-fit-my-ventilation) · [Simple to use](#many-functions-simple-to-use) · [Features](#what-can-ventosync-do) · [Sensors](#which-sensor-for-which-room) · [Get started](#getting-started) · [FAQ](#frequently-asked-questions) · [All guides](#all-guides)
 
 <p align="center">
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB.jpg" width="48%" alt="VentoSync PCB in VentoMaxx V-WRG housing" />
@@ -24,6 +26,25 @@
 VentoSync replaces the control unit of VentoMaxx V-WRG heat recovery ventilation (HRV) units with a custom circuit board based on the ESP32-C6 and open-source firmware built on [ESPHome](https://esphome.io/). The ventilation then follows the actual air quality, the units of a room coordinate by radio, and you control everything on the unit, in the browser or in Home Assistant.
 
 > ⚠️ **VentoSync is an independent community project and NOT affiliated with VentoMaxx GmbH.**
+
+## Many functions, simple to use
+
+Good ventilation is complicated: CO2, humidity, heat recovery, quiet nights, summer heat. **Using it is not.** VentoSync regulates itself out of the box, and if you want more, the **comfort wizard** in the browser leads you through all extended settings:
+
+- **One function per step**, explained in one sentence and then in a little more detail, without jargon.
+- **A picture shows the effect** and follows at once when you move a slider.
+- **Sensible defaults everywhere.** Skip whatever you do not care about.
+
+<p align="center">
+  <a href="documentation/en/en_comfort-wizard.md"><img src="documentation/screenshots/comfort-wizard-levels.png" alt="Comfort wizard: fan levels of the automatic mode" width="32%" /></a>
+  <a href="documentation/en/en_comfort-wizard.md"><img src="documentation/screenshots/comfort-wizard-night.png" alt="Comfort wizard: night mode over the day" width="32%" /></a>
+  <a href="documentation/en/en_comfort-wizard.md"><img src="documentation/screenshots/comfort-wizard-summer.png" alt="Comfort wizard: summer cooling as a flow chart" width="32%" /></a>
+</p>
+<p align="center">
+  <em>Three of the 14 functions: fan levels (left), night mode (middle) and summer cooling (right). The user interface is in German.</em>
+</p>
+
+👉 Pictures of all screens: **[Comfort wizard](documentation/en/en_comfort-wizard.md)**
 
 ## Does it fit my ventilation?
 
@@ -78,7 +99,7 @@ It is round and does not fit the existing screw holes, so there is a 3D-printed 
 | Fan levels | 5 | 10 |
 | Air quality | fixed humidity thresholds, optional VOC | CO2 or VOC / NOx per room, humidity with outdoor-air check |
 | Coordination of the units | over the power line | by radio (ESP-NOW) |
-| Setup | DIP switches on the board | setup wizard in the browser |
+| Setup | DIP switches on the board | wizards in the browser, for the setup and for all [comfort functions](documentation/en/en_comfort-wizard.md) |
 | Smart home and dashboard | ❌ | ✅ |
 | Updates | unit must be sent in | over Wi-Fi (OTA) |
 | Frost protection | by reversing the airflow, down to −20 °C according to the manufacturer | same principle, plus [frost protection](documentation/en/en_comfort-and-safety-features.md#️-frost-protection) for cross and boost ventilation |
@@ -144,7 +165,7 @@ VentoSync also works without any sensors. For air-quality control, each room get
 1. **The board.** My PCB is a private prototype and is currently **not for sale**. You can tell me about your **[interest in the PCB](https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml)** on GitHub (public, not an order). Whether the production files of the board will be published is not decided yet; layout PDF and bill of materials of PCB v1.0 are in [`EasyEDA-Pro/`](EasyEDA-Pro/).
 2. **Install the firmware.** With the mains switched off, connect the board to a computer by USB-C, open the **[VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSync/install/)** in Chrome or Edge, choose board and sensors and enter your Wi-Fi. Nothing to compile.
 3. **Have it installed.** The electrician fits the board into the original housing and connects fan, control panel and mains.
-4. **Set it up.** Open `http://<device-ip>/` in the browser. The setup wizard guides you through room, device ID, direction and automatic mode.
+4. **Set it up.** Open `http://<device-ip>/` in the browser. The setup wizard guides you through room, device ID, direction and automatic mode. Afterwards the [comfort wizard](documentation/en/en_comfort-wizard.md) explains all other functions.
 5. **Optional: Home Assistant.** The unit is discovered automatically, there is no key to type in.
 
 <p align="center">
@@ -230,7 +251,8 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 | [User guide for residents](documentation/en/en_device-user-guide.md) | Buttons, LEDs and error codes without prior knowledge |
 | [Control Panel Operation](documentation/en/en_control-panel-operation.md) | LED logic and button functions in detail |
 | [Operation & Settings](documentation/en/en_control-and-settings.md) | Modes, controls in Home Assistant, fan levels with PWM and speed |
-| [Local Web Dashboard](documentation/en/en_local-web-dashboard.md) | Dashboard, setup and comfort wizard |
+| [Local Web Dashboard](documentation/en/en_local-web-dashboard.md) | Dashboard and setup wizard |
+| [Comfort Wizard](documentation/en/en_comfort-wizard.md) | All extended settings simply explained, with pictures of every screen |
 | [Features in Detail](documentation/en/en_features-in-detail.md) | Every feature at length, power consumption, motivation |
 | [Operating Modes & Logic](documentation/en/en_operating-modes.md) | How the modes run, with timing examples |
 | [Comfort & Safety Features](documentation/en/en_comfort-and-safety-features.md) | Soft start, child lock, vacation mode |

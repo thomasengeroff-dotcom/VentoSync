@@ -114,6 +114,8 @@ Only values that differ from the device's current ones are sent, through the sam
 
 The card **Komfort-Assistent → Assistent starten** (German) leads through all extended settings, one function per step. Every step says in one sentence what the function is good for, then explains it in more detail and shows it in a picture (chart or flow chart). The settings are below it; the picture follows them while you change them.
 
+👉 All screens with explanations: **[Comfort wizard in detail](en_comfort-wizard.md)**
+
 | Group | Functions |
 | :--- | :--- |
 | Luft nach Bedarf | fan levels, CO2 threshold, humidity protection, CO2 intensive ventilation, NOx boost (SGP41 board only) |

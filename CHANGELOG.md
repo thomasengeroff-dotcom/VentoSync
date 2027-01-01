@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.9.0] - 2026-12-31
+## [1.9.0] - 2027-01-01
 
 ### Added
 
@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (SGP41 board only), night mode, level by hand, presence, `Durchlüften` timer, child lock, summer cooling, Klima-Koordination, window guard
   and vacation mode. It says when a function has no effect because of the mode or a missing sensor. Each function can also be opened
   directly from the overview. The setup wizard and the settings list are unchanged.
+  Guide with pictures of every screen: `documentation/en/en_comfort-wizard.md` (German: `documentation/de/de_comfort-wizard.md`).
 - `/meta` also lists the factory defaults of the presence offset, the humidity warning and the Klima-Koordination.
 
 ## [1.8.0] - 2026-12-31

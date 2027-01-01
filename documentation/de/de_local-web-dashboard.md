@@ -115,6 +115,8 @@ Gesendet werden nur Werte, die vom aktuellen Stand des Geräts abweichen — üb
 
 Die Kachel **Komfort-Assistent → Assistent starten** führt durch alle erweiterten Einstellungen, eine Funktion je Schritt. Jeder Schritt sagt in einem Satz, was die Funktion bringt, erklärt sie dann genauer und zeigt sie in einem Bild (Diagramm oder Ablauf). Darunter stehen die Einstellungen; das Bild ändert sich mit, während du sie verstellst.
 
+👉 Alle Masken mit Erklärung: **[Komfort-Assistent im Detail](de_comfort-wizard.md)**
+
 | Bereich | Funktionen |
 | :--- | :--- |
 | Luft nach Bedarf | Lüfterstufen, CO2-Grenzwert, Schutz vor Feuchte, CO2-Intensivlüftung, NOx-Stoßlüftung (nur mit SGP41-Board) |
