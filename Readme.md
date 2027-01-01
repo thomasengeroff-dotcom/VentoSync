@@ -236,6 +236,7 @@ The conversion may void the warranty of the ventilation unit, see the [legal dis
 
 | Guide | Content |
 | :--- | :--- |
+| 🧭 [Start page for new users](https://thomasengeroff-dotcom.github.io/VentoSync/) | Six guided steps with room planner, board explorer and videos (German) |
 | 📕 [Quick guide (PDF, German)](documentation/manual/VentoSync-Kurzanleitung.pdf) | Wiring, mounting and commissioning of PCB v2.0, illustrated, for printing (draft) |
 | [Installation & Setup](documentation/en/en_installation-and-setup.md) | Mounting, fan connection, web installer, Wi-Fi, updates, security |
 | [Dynamic Device Configuration](documentation/en/en_dynamic-configuration.md) | Floor, room, device ID and phase, with an example house |

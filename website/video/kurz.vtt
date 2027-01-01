@@ -1,0 +1,161 @@
+WEBVTT
+
+1
+00:00:00.900 --> 00:00:03.256
+Deine Wohnraumlüftung läuft Tag und Nacht.
+
+2
+00:00:03.506 --> 00:00:06.690
+Aber weiß sie eigentlich, wie gut
+die Luft in deinem Zimmer ist?
+
+3
+00:00:07.190 --> 00:00:10.423
+Mit einer festen Stufe lüftet
+sie nachts im Schlafzimmer
+
+4
+00:00:10.423 --> 00:00:13.540
+vielleicht zu wenig, und im
+leeren Wohnzimmer zu viel.
+
+5
+00:00:15.940 --> 00:00:17.506
+Genau hier setzt VentoSync an.
+
+6
+00:00:17.806 --> 00:00:21.851
+VentoSync ist eine neue
+Steuerplatine für die Lüftungsgeräte
+
+7
+00:00:21.851 --> 00:00:23.873
+der Serie V-WRG von VentoMaxx.
+
+8
+00:00:24.173 --> 00:00:29.015
+Gehäuse, Lüfter und Bedienpanel bleiben.
+Nur das Gehirn wird ausgetauscht.
+
+9
+00:00:29.915 --> 00:00:33.837
+Das Prinzip des Geräts ist einfach:
+Warme Raumluft strömt nach
+
+10
+00:00:33.837 --> 00:00:37.380
+draußen und gibt ihre Wärme
+an einen Keramikspeicher ab.
+
+11
+00:00:37.680 --> 00:00:40.398
+Nach etwa einer Minute dreht der Lüfter um,
+
+12
+00:00:40.398 --> 00:00:43.874
+und die frische Luft nimmt
+die Wärme wieder mit hinein.
+
+13
+00:00:44.224 --> 00:00:48.655
+So bleiben laut Hersteller bis
+zu 85 Prozent der Wärme im Haus.
+
+14
+00:00:49.555 --> 00:00:53.858
+Wie stark gelüftet wird, entscheidet
+bei VentoSync die Smart-Automatik.
+
+15
+00:00:54.108 --> 00:00:59.500
+Ein Sensor misst das CO2 im Raum. Steigt
+der Wert, lüftet das Gerät stärker.
+
+16
+00:00:59.800 --> 00:01:02.591
+Ist die Luft wieder frisch,
+wird es von selbst leiser.
+
+17
+00:01:03.041 --> 00:01:06.319
+Zusammen mit Home Assistant
+prüft es vor dem Entfeuchten
+
+18
+00:01:06.319 --> 00:01:09.246
+sogar, ob die Luft draußen
+wirklich trockener ist.
+
+19
+00:01:10.146 --> 00:01:12.811
+Mehrere Geräte in einem
+Raum arbeiten als Team.
+
+20
+00:01:13.111 --> 00:01:15.798
+Sie sprechen per Funk direkt miteinander:
+
+21
+00:01:15.798 --> 00:01:18.943
+Während das eine ausatmet,
+atmet das andere ein.
+
+22
+00:01:19.293 --> 00:01:22.713
+Dafür braucht es keine
+Steuerleitung und keine Zentrale,
+
+23
+00:01:22.713 --> 00:01:25.828
+und ein einziger Sensor
+genügt für den ganzen Raum.
+
+24
+00:01:26.728 --> 00:01:30.385
+Bedienen kannst du alles wie
+gewohnt am Gerät, oder im Browser.
+
+25
+00:01:30.685 --> 00:01:35.715
+Dort siehst du die aktuellen Werte und
+den Verlauf der letzten 24 Stunden.
+
+26
+00:01:36.015 --> 00:01:39.899
+Und wenn du Home Assistant nutzt,
+bindest du die Lüftung einfach mit ein.
+
+27
+00:01:40.799 --> 00:01:44.887
+So kommt VentoSync in dein Gerät:
+Du schließt die Platine per
+
+28
+00:01:44.887 --> 00:01:48.572
+USB an und installierst die
+Firmware direkt im Browser.
+
+29
+00:01:48.872 --> 00:01:53.912
+Den Einbau übernimmt eine Elektrofachkraft,
+denn hier liegen 230 Volt an.
+
+30
+00:01:54.212 --> 00:01:58.091
+Danach führt dich ein Assistent Schritt
+für Schritt durch die Einrichtung.
+
+31
+00:01:58.991 --> 00:02:02.025
+VentoSync ist ein unabhängiges
+Open-Source-Projekt.
+
+32
+00:02:02.325 --> 00:02:06.188
+Alle Anleitungen und die Firmware
+findest du kostenlos auf GitHub.
+
+33
+00:02:06.638 --> 00:02:10.127
+VentoSync. Frische Luft, genau
+dann, wenn du sie brauchst.
