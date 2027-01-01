@@ -212,9 +212,9 @@
       <div class="card p-5 md:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-lg font-semibold text-white">Einstellungen übertragen</h2>
-          <p class="text-sm text-gray-400 mt-1">Dieses Gerät als Vorlage sichern oder die Einstellungen eines anderen Geräts übernehmen.</p>
+          <p class="text-sm text-gray-400 mt-1">Andere Geräte oder ganze Räume genauso einstellen, direkt über das WLAN oder mit einer Datei.</p>
         </div>
-        <div class="flex flex-wrap gap-2"><button id="btn_tr_export" onclick="trExport()" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Sichern</button><button id="btn_tr_import" onclick="trImport()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Übernehmen</button></div>
+        <div class="flex flex-wrap gap-2"><button id="btn_tr_export" onclick="trExport()" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Als Datei sichern</button><button id="btn_tr_import" onclick="trImport()" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Aus Datei</button><button id="btn_hs" onclick="hsOpen()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Andere Geräte</button></div>
       </div>
 
       <!-- Controls: rows are rendered from SETTINGS (below) and shown only when /state has the key.
@@ -1998,7 +1998,8 @@
           }).join(''))).join('');
         const defaults = step === 3 || groups.some(g => g.rows.some(r => wizDefault(r) !== undefined));
         return `${step === 3 ? wizHint(`<span class="flex flex-wrap items-center justify-between gap-2"><span>Ein anderes Gerät ist schon fertig eingestellt? Dann übernimm seine Einstellungen.</span>
-            <button id="wiz_import" onclick="trImport()" class="text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Aus Datei übernehmen</button></span>`) : ''}
+            <span class="flex flex-wrap gap-2"><button id="wiz_import" onclick="trImport()" class="text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Aus Datei übernehmen</button>
+            <button id="wiz_house" onclick="hsOpen(1)" class="text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Von anderem Gerät übernehmen</button></span></span>`) : ''}
           <div id="wiz_role"></div>${html}
           ${defaults ? '<button onclick="wizDefaults()" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Standardwerte eintragen</button>' : ''}`;
       }
@@ -2555,7 +2556,7 @@
 
     // ---------- Transfer of the settings ----------
     // Saves the settings as a file (or text) and applies such a file to this device, through /set like every other
-    // change. The rows come from SETTINGS. Identity, equipment and keys never leave the device, and the operating
+    // change. hs…: the same directly from / to the other devices of the house. The rows come from SETTINGS. Identity, equipment and keys never leave the device, and the operating
     // mode is not a setting.
     const TR_STAYS = ['device_name', 'config_floor_id', 'config_room_id', 'config_device_id', 'config_phase', 'fan_type', 'outdoor_sensor_share', 'bt_proxy'];
     const TR_TITLES = {grp_auto: 'Smart-Automatik', grp_night: 'Nachtbetrieb', grp_hvac: 'Klima-Koordination', grp_nox: 'NOx-Stoßlüftung',
@@ -2569,7 +2570,7 @@
     const trLabel = r => r[2].replace(' (dieses Gerät)', '');
     const trShow = ([t, , , unit], v) => t === 't' ? (v ? 'an' : 'aus') : fmtTxt(String(v)) + (t === 'n' && unit ? ' ' + unit.replace(/ \(.*/, '') : '');
     const trSame = (a, b) => typeof a === 'number' ? same(a, b) : a === b;
-    const trRead = () => Object.fromEntries(TR_ROWS.filter(([, k]) => STATE[k] !== undefined && STATE[k] !== null).map(([, k]) => [k, STATE[k]]));
+    const trRead = (s = STATE) => Object.fromEntries(TR_ROWS.filter(([, k]) => s[k] !== undefined && s[k] !== null).map(([, k]) => [k, s[k]]));
     const trText = () => JSON.stringify({ventosync: 'settings', format: 1, name: trName(), firmware: (STATE.sys || {}).version,
                                          date: localDate(), settings: trRead()}, null, 1);
 
@@ -2624,24 +2625,25 @@
         ${wizHint('Es wird noch nichts geändert. Zuerst siehst du, was sich ändern würde.')}`,
         trBtn('cancel', 'trClose()', 'Abbrechen') + trBtn('next', "trLoad(wizEl('tr_text').value)", 'Weiter', 1));
     }
-    function trLoad(text) {
+    function trLoad(text, back = 'trImport()') {
       let f = null;
       try { f = JSON.parse(text); } catch (e) { /* reported below */ }
       if (!f || f.ventosync !== 'settings' || !f.settings || typeof f.settings !== 'object') { toast('Das sind keine VentoSync-Einstellungen.', 'err'); return; }
       if (f.format !== 1) { toast('Die Datei stammt von einer neueren Firmware. Bitte zuerst dieses Gerät aktualisieren.', 'err'); return; }
       TR.file = f;
+      TR.back = back;
       TR.off.clear();
       trPreview();
     }
-    // True if this device has the setting and would take the value
-    function trValid([t, k], v) {
-      if (STATE[k] === undefined || STATE[k] === null) return false;
+    // True if the device (this one by default) has the setting and would take the value
+    function trValid([t, k], v, s = STATE, m = META) {
+      if (s[k] === undefined || s[k] === null) return false;
       if (t === 'n') {
-        const [min, max, step] = (META.numbers || {})[k] || [1, 0, 1], n = (v - min) / step;
+        const [min, max, step] = (m.numbers || {})[k] || [1, 0, 1], n = (v - min) / step;
         return typeof v === 'number' && v >= min && v <= max && same(n, Math.round(n));
       }
       if (t === 't') return typeof v === 'boolean';
-      return t === 'c' ? /^([01]\d|2[0-3]):[0-5]\d$/.test(v) : ((META.selects || {})[k] || []).includes(v);
+      return t === 'c' ? /^([01]\d|2[0-3]):[0-5]\d$/.test(v) : ((m.selects || {})[k] || []).includes(v);
     }
     const trChanges = () => TR_GROUPS.map(([title, rows]) => [title, rows.filter(r => {
       const v = TR.file.settings[r[1]];
@@ -2661,7 +2663,7 @@
         (wide && units > 1 ? wizHint(`RAUMWEIT gilt sofort für ${units === 2 ? 'beide' : 'alle ' + units} Geräte dieses Raums.`, 'accent') : '') +
         `<p class="text-xs text-gray-400">${equal} ${equal === 1 ? 'Einstellung ist' : 'Einstellungen sind'} schon gleich.${skipped.length
           ? ' Übersprungen, weil dieses Gerät sie nicht hat oder den Wert nicht annimmt: ' + TR_GROUPS.flatMap(([title, rows]) => rows.filter(r => skipped.includes(r)).map(r => `${title} (${trLabel(r)})`)).join(', ') + '.' : ''}</p>`,
-        groups.length ? trBtn('back', 'trImport()', 'Zurück') + trBtn('go', 'trApply()', '', 1) : trBtn('done', 'trClose()', 'Schließen', 1));
+        groups.length ? trBtn('back', TR.back, 'Zurück') + trBtn('go', 'trApply()', '', 1) : trBtn('done', 'trClose()', 'Schließen', 1));
       if (groups.length) trCount();
     }
     const trChosen = () => trChanges().flatMap(([, rows]) => rows).filter(([, k]) => !TR.off.has(k));
@@ -2693,13 +2695,167 @@
       trOpen(missing.length ? 'Nicht alles übernommen' : 'Einstellungen übernommen',
         `<p>${n - missing.length} von ${n} ${n === 1 ? 'Einstellung' : 'Einstellungen'} auf <b class="text-white">${sanitizeHTML(trName())}</b> gespeichert und geprüft.</p>` +
         (missing.length ? wizHint('Nicht übernommen: ' + missing.map(trLabel).join(', '), 'warn') : '') +
-        '<p>Noch ein Gerät? Öffne dessen Webseite und wähle dort dieselbe Datei aus.</p>',
+        '<p>Noch mehr Geräte? Unter „Andere Geräte“ überträgst du die Einstellungen direkt auf sie.</p>',
         trBtn('undo', 'trUndo()', 'Rückgängig') + trBtn('done', 'trClose()', 'Fertig', 1));
     }
     async function trUndo() {
       const missing = await trWrite(TR.rows, TR.before);
       toast(missing.length ? 'Nicht zurückgesetzt: ' + missing.map(trLabel).join(', ') : 'Vorherige Werte wiederhergestellt', missing.length ? 'warn' : 'ok');
       if (!missing.length) trClose();
+    }
+
+    // The page only talks to its own device: GET /house lists the others (mDNS), /peer passes a request on to one of them.
+    const HS = {list: [], silent: [], sel: new Set(), job: [], wizard: false};
+    const HS_ERR = {401: 'verlangt eine Anmeldung', 504: 'nicht erreichbar'};
+    const hsWait = ms => new Promise(done => setTimeout(done, ms));
+    async function hsApi(d, query, opts) {  // answers 503 while it is busy or builds its first /state
+      for (let tries = 8; ; tries--) {
+        const r = await fetchT('/peer?ip=' + encodeURIComponent(d.ip) + query, opts, 8000).catch(() => ({status: 504}));
+        if (r.ok) return r;
+        if (r.status !== 503 || !tries) throw new Error(HS_ERR[r.status] || 'Fehler ' + r.status);
+        await hsWait(300);
+      }
+    }
+    const hsGet = async (d, path) => (await hsApi(d, '&path=' + path)).json();
+    const hsName = d => sanitizeHTML(deviceName(d.name) || 'Gerät ' + d.id);
+    const hsDevice = (d, s) => Object.assign(d, {name: s.device_name, floor: Number(s.config_floor_id), room: Number(s.config_room_id), id: Number(s.config_device_id)});
+    const hsRoom = d => d.floor + '/' + d.room;
+    const hsRooms = list => [...new Set(list.map(hsRoom))].map(r => list.filter(d => hsRoom(d) === r));
+    const hsTitle = ds => `Stockwerk ${ds[0].floor} · Raum ${ds[0].room}`;
+    const hsBar = (percent, color) => `<div class="h-2 bg-gray-700 rounded-lg overflow-hidden"><div class="h-2 rounded-lg" style="width:${percent}%;background:${color}"></div></div>`;
+    const hsPlural = n => n === 1 ? '1 Gerät' : n + ' Geräte';
+
+    async function hsOpen(wizard) {
+      if (!STATE || !META) return;
+      HS.wizard = !!wizard;
+      trOpen('Andere Geräte', `<p class="flex items-center gap-2"><span class="inline-block w-2 h-2 rounded-full bg-warn animate-pulse"></span><span id="hs_search">Suche VentoSync-Geräte im WLAN …</span></p>`, trBtn('cancel', 'trClose()', 'Abbrechen'));
+      const search = wizEl('hs_search'), gone = () => !search.isConnected || !TR.open;
+      const found = [];
+      HS.silent = [];
+      try {
+        let h;
+        for (const until = Date.now() + 10000; ; await hsWait(500)) {
+          h = await (await fetchT('/house', {}, 6000)).json();
+          if (!h.searching || Date.now() > until) break;
+        }
+        for (const d of h.devices) {
+          if (gone()) return;
+          search.textContent = `${hsPlural(h.devices.length)} gefunden, lese ${found.length + HS.silent.length + 1} von ${h.devices.length} …`;
+          try { found.push(hsDevice(d, await hsGet(d, 'state'))); } catch (e) { HS.silent.push(d.host); }
+        }
+      } catch (e) { toast('Die Suche ist fehlgeschlagen. Bitte noch einmal versuchen.', 'err'); }
+      if (gone()) return;
+      HS.list = [hsDevice({ip: '', self: true}, STATE), ...found].sort((a, b) => a.floor - b.floor || a.room - b.room || a.id - b.id);
+      if (HS.wizard && found.length) hsFrom(); else hsMenu();
+    }
+    const hsSilent = () => HS.silent.length ? wizHint('Gefunden, antwortet aber nicht: ' + HS.silent.map(sanitizeHTML).join(', '), 'warn') : '';
+    function hsMenu() {
+      const n = HS.list.length - 1;
+      const tile = (id, fn, icon, title, text) => `<button id="hs_${id}" onclick="${fn}" class="w-full text-left rounded-xl border border-gray-600 hover:border-accent bg-gray-800/50 p-4 transition-colors flex items-center gap-3">
+        <span class="text-accent text-2xl">${icon}</span><span class="min-w-0"><span class="block text-white font-semibold">${title}</span><span class="block text-xs text-gray-400 mt-1">${text}</span></span></button>`;
+      trOpen('Andere Geräte', n ? `<p>Gefunden: <b class="text-white">${hsPlural(n)}</b> in ${hsRooms(HS.list.filter(d => !d.self)).length === 1 ? '1 Raum' : hsRooms(HS.list.filter(d => !d.self)).length + ' Räumen'}.</p>` +
+          tile('from', 'hsFrom()', '↓', 'Von einem anderen Gerät übernehmen', `${sanitizeHTML(trName())} bekommt die Einstellungen eines anderen Geräts.`) +
+          tile('to', 'hsTo()', '↑', 'Auf andere Geräte übertragen', `Die Einstellungen von ${sanitizeHTML(trName())} gehen an einzelne Geräte oder ganze Räume.`) + hsSilent()
+        : `<p>Kein anderes VentoSync-Gerät gefunden.</p>${hsSilent()}${wizHint('Die Geräte müssen eingeschaltet und im selben WLAN sein. Sonst hilft der Weg über die Datei.')}`,
+        trBtn('again', 'hsOpen(HS.wizard)', 'Neu suchen') + trBtn('done', 'trClose()', 'Schließen'));
+    }
+    const hsRow = (d, control) => `<label class="flex items-center gap-3 ${d.self ? 'opacity-40' : 'cursor-pointer'}">${control}<span class="flex-1 min-w-0 text-white">${hsName(d)}</span>
+      <span class="text-xs text-gray-400 whitespace-nowrap">${d.self ? 'dieses Gerät' : d.id === 1 ? 'Master' : 'Gerät ' + d.id}</span></label>`;
+    const hsBack = () => HS.wizard ? trBtn('back', 'trClose()', 'Abbrechen') : trBtn('back', 'hsMenu()', 'Zurück');
+    function hsFrom() {
+      trOpen('Von welchem Gerät?', hsRooms(HS.list).map(ds => wizGroup(hsTitle(ds), ds.map(d =>
+          hsRow(d, `<input type="radio" name="hs_src" value="${sanitizeHTML(d.ip)}" ${d.self ? 'disabled' : ''} onchange="wizEl('tr_go').disabled = false" class="shrink-0">`)).join(''))).join('') +
+        wizHint('Es wird noch nichts geändert. Zuerst siehst du, was sich ändern würde.'), hsBack() + trBtn('go', 'hsFetch()', 'Weiter', 1));
+      wizEl('tr_go').disabled = true;
+    }
+    async function hsFetch() {
+      const d = HS.list.find(x => x.ip === document.querySelector('[name=hs_src]:checked').value);
+      wizEl('tr_go').disabled = true;
+      try {
+        const s = await hsGet(d, 'state');
+        if (TR.open) trLoad(JSON.stringify({ventosync: 'settings', format: 1, name: deviceName(d.name) || 'Gerät ' + d.id, settings: trRead(s)}), 'hsFrom()');
+      } catch (e) {
+        toast(`${deviceName(d.name) || 'Gerät ' + d.id}: ${e.message}`, 'err');
+        wizEl('tr_go').disabled = false;
+      }
+    }
+
+    function hsTo() {
+      HS.sel.clear();
+      trOpen('Auf welche Geräte?', `<p>Vorlage: <b class="text-white">${sanitizeHTML(trName())}</b></p>` + hsRooms(HS.list).map((ds, i) => {
+        const others = ds.filter(d => !d.self).length;
+        return wizGroup(hsTitle(ds), (others > 1 ? `<label class="flex items-center gap-3 cursor-pointer"><input type="checkbox" data-hs-room="${hsRoom(ds[0])}" onchange="hsPick(d => hsRoom(d) === '${hsRoom(ds[0])}', this.checked)" class="shrink-0"><span class="text-accent font-semibold">Ganzer Raum (${hsPlural(others)})</span></label>` : '') +
+          ds.map(d => hsRow(d, `<input type="checkbox" data-hs="${sanitizeHTML(d.ip)}" ${d.self ? 'disabled' : ''} onchange="hsPick(d => d.ip === this.dataset.hs, this.checked)" class="shrink-0">`)).join(''));
+      }).join('') + wizHint(`${CW_SCOPE[1]} Diese Einstellungen gelten immer für alle Geräte eines Raums, auch wenn du nur eines auswählst.`) +
+        wizHint('Betriebsmodus, Name, Raum, Geräte-ID, Phase, Lüftertyp und Raumschlüssel der anderen Geräte bleiben, wie sie sind.'),
+        hsBack() + trBtn('go', 'hsSend()', '', 1));
+      hsPick(() => false);
+    }
+    function hsPick(match, on) {
+      HS.list.filter(d => !d.self && match(d)).forEach(d => HS.sel[on ? 'add' : 'delete'](d.ip));
+      document.querySelectorAll('[data-hs]').forEach(el => { el.checked = HS.sel.has(el.dataset.hs); });
+      document.querySelectorAll('[data-hs-room]').forEach(el => { el.checked = HS.list.every(d => d.self || hsRoom(d) !== el.dataset.hsRoom || HS.sel.has(d.ip)); });
+      wizEl('tr_go').disabled = !HS.sel.size;
+      wizEl('tr_go').textContent = `Auf ${hsPlural(HS.sel.size)} übertragen`;
+    }
+
+    const HS_ICON = {wait: ['text-gray-500', '○'], run: ['text-accent animate-pulse', '●'], ok: ['text-accent', '✓'], err: ['text-danger', '✕']};
+    function hsDraw(end) {
+      const done = HS.job.filter(j => j.st === 'ok').length, n = HS.job.length, bad = end && done < n;
+      const part = j => j.st === 'ok' || j.st === 'err' ? 1 : j.all ? .9 * j.n / j.all : 0;
+      const info = j => j.st === 'wait' ? 'wartet' : j.st === 'err' ? sanitizeHTML(j.error) : j.st === 'run' ? (j.all && j.n === j.all ? 'wird geprüft' : j.all ? `${j.n} von ${j.all}` : 'liest')
+        : (j.all ? `${j.all} ${j.all === 1 ? 'Einstellung' : 'Einstellungen'} gespeichert und geprüft` : 'war schon gleich') + (j.skipped ? `, ${j.skipped} nicht vorhanden` : '');
+      trOpen(!end ? (HS.undo ? 'Vorherige Werte werden wiederhergestellt' : 'Einstellungen werden übertragen') : bad ? 'Nicht alles übertragen' : HS.undo ? 'Vorherige Werte wiederhergestellt' : 'Alles übertragen',
+        `<div class="space-y-2"><div class="flex justify-between gap-3"><span>${HS.undo ? 'Rückgängig' : sanitizeHTML(trName()) + ' → ' + hsPlural(n)}</span><b id="hs_done" class="text-white whitespace-nowrap">${done} von ${n} fertig</b></div>
+          ${hsBar(Math.round(100 * HS.job.reduce((sum, j) => sum + part(j), 0) / n), bad ? '#f2b84b' : '#03dac6')}</div>` +
+        hsRooms(HS.job.map(j => j.d)).map(ds => wizGroup(hsTitle(ds), HS.job.filter(j => ds.includes(j.d)).map(j => `<div class="flex items-start gap-3" data-job="${j.st}">
+          <span class="w-5 text-center shrink-0 ${HS_ICON[j.st][0]}">${HS_ICON[j.st][1]}</span><div class="flex-1 min-w-0 space-y-1"><div class="flex flex-wrap justify-between gap-x-3"><span class="text-white">${hsName(j.d)}</span><span class="text-xs text-gray-400">${info(j)}</span></div>
+          ${j.st === 'run' && j.all ? hsBar(Math.round(100 * j.n / j.all), '#03dac6') : ''}</div></div>`).join(''))).join(''),
+        !end ? '' : (!HS.undo && HS.job.some(j => j.before) ? trBtn('undo', 'hsUndo()', 'Rückgängig') : '') + (bad ? trBtn('retry', 'hsRun()', 'Erneut versuchen') : '') + trBtn('done', 'trClose()', 'Fertig', 1));
+    }
+    function hsSend() {
+      const want = trRead();
+      HS.undo = false;
+      HS.job = HS.list.filter(d => HS.sel.has(d.ip)).map(d => ({d, want}));
+      return hsRun();
+    }
+    function hsUndo() {
+      HS.undo = true;
+      HS.job = HS.job.filter(j => j.before).map(j => ({d: j.d, want: j.before}));
+      return hsRun();
+    }
+    // One device after the other. Room-wide values travel to the rest of its room over ESP-NOW, so the next device of the room needs only its own.
+    async function hsRun() {
+      const jobs = HS.job.filter(j => j.st !== 'ok');
+      TR.busy = true;
+      jobs.forEach(j => Object.assign(j, {st: 'wait', n: 0, all: 0}));
+      hsDraw();
+      // All old values first: the transfer to one device changes the others of its room
+      for (const j of jobs) if (!j.before && !HS.undo) try { j.before = trRead(await hsGet(j.d, 'state')); } catch (e) { /* reported below */ }
+      for (const j of jobs) {
+        try {
+          j.st = 'run';
+          hsDraw();
+          const m = await hsGet(j.d, 'meta'), s = await hsGet(j.d, 'state'), rows = TR_ROWS.filter(([, k]) => k in j.want);
+          const fits = rows.filter(r => trValid(r, j.want[r[1]], s, m)), todo = fits.filter(([, k]) => !trSame(s[k], j.want[k]));
+          Object.assign(j, {all: todo.length, skipped: rows.length - fits.length});
+          for (const [t, k] of todo) {
+            await hsApi(j.d, '', {method: 'POST', headers: {'X-VentoSync': '1'}, body: new URLSearchParams({id: k, val: String(t === 't' ? (j.want[k] ? 1 : 0) : j.want[k])})});
+            j.n++;
+            hsDraw();
+          }
+          for (const until = Date.now() + VERIFY_MS; todo.length;) {
+            const now = await hsGet(j.d, 'state'), open = todo.filter(([, k]) => !trSame(now[k], j.want[k]));
+            if (!open.length) break;
+            if (Date.now() > until) throw new Error('nicht übernommen: ' + open.map(trLabel).join(', '));
+            await hsWait(400);
+          }
+          j.st = 'ok';
+        } catch (e) { Object.assign(j, {st: 'err', error: e.message}); }
+        hsDraw();
+      }
+      TR.busy = false;
+      hsDraw(true);
     }
 
     setRange(RANGE === 'live' || RANGE === 6 || RANGE === 24 ? RANGE : 'live');

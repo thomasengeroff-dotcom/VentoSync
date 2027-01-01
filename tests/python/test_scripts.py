@@ -579,9 +579,9 @@ class DashboardBuild(unittest.TestCase):
         page = self.module.build_page().decode("utf-8")
         self.assertNotIn(self.module.CSS_LINK, page)
         self.assertIn("<style>", page)
-        # Flash budget, 40 KB until 1.4, 50 KB until 1.8 (comfort wizard), 65 KB until 1.9 (transfer of the settings): the tightest image (Bluetooth proxy) had
+        # Flash budget, 40 KB until 1.4, 50 KB until 1.8 (comfort wizard), 65 KB until 1.9 (transfer of the settings), 70 KB until 1.10 (transfer between devices): the tightest image (Bluetooth proxy) had
         # ~90 KB left with the 46 KB page of 1.5.0
-        self.assertLess(len(gzip.compress(page.encode(), 9)), 70_000)
+        self.assertLess(len(gzip.compress(page.encode(), 9)), 75_000)
         external = set(re.findall(r'(?:src|href)="(https?://[^"$]+)"', page))
         self.assertTrue(all(url.startswith("https://cdn.jsdelivr.net/npm/chart.js@") for url in external), external)
 

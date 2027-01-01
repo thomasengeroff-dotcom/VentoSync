@@ -142,8 +142,30 @@ Die Kachel **Komfort-Assistent → Assistent starten** führt durch alle erweite
 
 Ein Gerät ist fertig eingestellt, das nächste soll genauso laufen? Die Kachel **Einstellungen übertragen** nimmt dir das Merken und Abtippen ab.
 
-1. Am fertigen Gerät **Sichern** antippen und die Datei speichern. Am Handy geht auch *Als Text kopieren*.
-2. Die Webseite des nächsten Geräts öffnen, **Übernehmen** antippen und die Datei auswählen oder den Text einfügen.
+Dafür gibt es zwei Wege: direkt von Gerät zu Gerät über das WLAN oder mit einer Datei.
+
+### Direkt von Gerät zu Gerät *(1.11.0)*
+
+**Andere Geräte** antippen. Das Gerät sucht alle VentoSync-Geräte im WLAN und zeigt sie nach Stockwerk und Raum sortiert.
+
+* **Von einem anderen Gerät übernehmen:** Gerät auswählen, die Unterschiede mit altem und neuem Wert prüfen, übernehmen.
+* **Auf andere Geräte übertragen:** einzelne Geräte oder mit *Ganzer Raum* alle Geräte eines Raums auswählen. Ein Balken zeigt den Gesamtstand, darunter steht jedes Gerät mit seinem eigenen Stand. Ein Haken erscheint erst, wenn die Werte vom Gerät zurückgelesen wurden und stimmen.
+
+<p align="center">
+  <img src="../screenshots/settings-transfer-5-devices.png" alt="Geräte und ganze Räume auswählen" width="48%" />
+  <img src="../screenshots/settings-transfer-6-progress.png" alt="Fortschritt je Raum und Gerät" width="48%" />
+</p>
+
+* Ist ein Gerät nicht erreichbar, werden die anderen trotzdem fertig. *Erneut versuchen* nimmt sich nur die offenen Geräte vor.
+* *Rückgängig* stellt auf allen Geräten die vorherigen Werte wieder her, solange das Fenster offen ist.
+* Alle Geräte müssen im selben WLAN sein, und der Router darf sie nicht voneinander trennen (Gäste-WLAN, „Client-Isolation“). Sonst hilft die Datei.
+* Nur das Gerät, dessen Webseite offen ist, braucht Version 1.11.0. Die anderen sollten mindestens 1.10.0 haben; Einstellungen, die eine ältere Firmware nicht kennt, werden ausgelassen.
+* Gib den Geräten einen [Namen](#-einrichtungs-assistent-01056), dann erkennst du sie in der Liste leichter.
+
+### Mit einer Datei *(1.10.0)*
+
+1. Am fertigen Gerät **Als Datei sichern** antippen und die Datei speichern. Am Handy geht auch *Als Text kopieren*.
+2. Die Webseite des nächsten Geräts öffnen, **Aus Datei** antippen und die Datei auswählen oder den Text einfügen.
 3. Die Seite zeigt nur die Unterschiede, mit altem und neuem Wert. Was nicht passt, wählst du ab.
 4. Nach der Bestätigung liest die Seite die Werte vom Gerät zurück. *Rückgängig* stellt die vorherigen Werte wieder her, solange das Fenster offen ist.
 
@@ -152,16 +174,18 @@ Ein Gerät ist fertig eingestellt, das nächste soll genauso laufen? Die Kachel 
   <img src="../screenshots/settings-transfer-3-check.png" alt="Änderungen prüfen: alte und neue Werte" width="48%" />
 </p>
 
-| In der Datei | Nicht in der Datei |
+### Was übertragen wird
+
+| Wird übertragen | Wird nie übertragen |
 | :--- | :--- |
 | alle raumweiten Einstellungen: Automatik, Nachtbetrieb, Klima-Koordination, NOx-Stoßlüftung, Urlaub, Durchlüften-Dauer, LED-Helligkeit, Sync-Intervall | Betriebsmodus |
 | Einstellungen des einzelnen Geräts: Kindersicherung, Feuchte-Warnung, NOx-Schwelle, Fenstersperre ignorieren, Peerprüfung | Name, Stockwerk, Raum, Geräte-ID, Phase |
 | | Lüftertyp, Außenfühler-Korrektur, Bluetooth Proxy |
 | | Raumschlüssel, WLAN-Daten, Schlüssel von Home Assistant |
 
-* **RAUMWEIT** gilt sofort für alle Geräte des Raums. Für einen weiteren Raum genügt also ein Gerät; nur die Einstellungen mit **NUR DIESES GERÄT** übernimmst du auf jedem Gerät einzeln.
+* **RAUMWEIT** gilt sofort für alle Geräte des Raums. Mit der Datei genügt dafür ein Gerät je Raum; nur die Einstellungen mit **NUR DIESES GERÄT** übernimmst du auf jedem Gerät einzeln. *Ganzer Raum* erledigt beides.
 * Einstellungen, die das Gerät nicht hat (zum Beispiel NOx ohne SGP41-Board), werden übersprungen und genannt.
-* Der [Einrichtungs-Assistent](#-einrichtungs-assistent-01056) bietet die Datei in Schritt 3 an, direkt nach Raum und Geräte-ID.
+* Der [Einrichtungs-Assistent](#-einrichtungs-assistent-01056) bietet beide Wege in Schritt 3 an, direkt nach Raum und Geräte-ID.
 * Die Datei eignet sich auch als Sicherung, zum Beispiel vor einem Gerätetausch. Sie enthält keine Passwörter oder Schlüssel.
 
 ---
@@ -205,12 +229,13 @@ Das Web-Dashboard scannt und visualisiert alle aktiven Lüftungsgeräte im selbe
 
 ## 🔒 Zugriff & Sicherheit
 
-* **Standardmäßig ohne Login** — `/`, `/ui`, `/state`, `/stream`, `/history`, `/log`, `/meta` und `/set` für jeden Client im Netzwerk offen. Betreibe die Geräte in einem vertrauenswürdigen Netz (oder einem eigenen VLAN).
+* **Standardmäßig ohne Login** — `/`, `/ui`, `/state`, `/stream`, `/history`, `/log`, `/meta`, `/set`, `/house` und `/peer` für jeden Client im Netzwerk offen. Betreibe die Geräte in einem vertrauenswürdigen Netz (oder einem eigenen VLAN).
 * **Optionaler Login** — im eigenen Build `auth:` unter `web_server:` in `packages/base/esp32c6_common.yaml` aktivieren (Zugangsdaten `webuser` / `webpw` in `secrets.yaml`). Das Dashboard registriert sich über `web_server_base::add_handler()`, daher schützt derselbe Login alle Endpunkte.
 * **Keine Änderungen von fremden Seiten** *(0.10.48)* — `/set` nimmt nur `POST` mit dem Header `X-VentoSync` an (sonst `405` / `403`), und zwar nur von der Seite des Geräts selbst: Anfragen mit fremdem `Origin` werden mit `403` abgelehnt, auch bei `/state`, `/stream`, `/history`, `/log` und `/meta` (dieselbe Regel wie beim ESPHome-Webserver). Eine Webseite, die du im selben Netz öffnest, kann die Lüftung also nicht mehr über einen versteckten Link oder ein Formular umschalten. Skripte ohne Browser (`curl`) funktionieren weiter: `curl -X POST -H 'X-VentoSync: 1' -d 'id=luefter_modus&val=Aus' http://<ip>/set`.
 * **Grenzen für `/set`** — nur die Schlüssel der im Dashboard gezeigten Einstellungen werden angenommen, Werte sind auf 64 Byte begrenzt (`400 Value too long`), Zahlen müssen numerisch sein (`400 Invalid value`), und höchstens 16 Änderungen warten auf die Hauptschleife (`503 Busy`, wenn voll; das Gerät loggt pro Abarbeitung eine zusammenfassende Warnung). Eine Zahl außerhalb des Bereichs der Entität wird trotzdem mit `200` beantwortet, von der Entität aber abgelehnt (Warnung im Geräte-Log, Wert unverändert) — Skripte sollten den Wert aus `/state` zurücklesen.
 * **`/state` entsteht in der Hauptschleife** (einmal pro Sekunde, solange eine Seite abfragt oder streamt) und wird vom Webserver-Task nur kopiert — der Webserver liest die Peer-Liste also nie, während ESP-NOW sie ändert. Die erste Anfrage nach einer Pause antwortet ~100 ms lang mit `503`; die Seite wiederholt automatisch.
 * **Server-Sent Events statt Abfrage** *(0.10.49)* — die Seite öffnet `GET /stream` (`text/event-stream`), das Gerät schickt das `/state`-JSON alle 2 s und sofort nach einer Änderung als Ereignis `state`; keine Anfrage pro Aktualisierung. Höchstens 3 Streams gleichzeitig (weitere erhalten `503`), ein Client, der 20 s lang keine Daten annimmt, wird getrennt. Liefert der Stream 5 s lang nichts (abgelehnt, Neuverbindung, ältere Firmware), fragt die Seite stattdessen alle 2 s `/state` ab und versucht den Stream nach 30 s erneut.
+* **`GET /house`**, **`/peer`** *(1.11.0)* — `/house` sucht die anderen VentoSync-Geräte im WLAN (mDNS, rund 3 s; `searching` ist so lange `true`) und liefert `host`, `ip` und `version`. `GET /peer?ip=…&path=state` (oder `meta`) liest die Werte eines dieser Geräte, `POST /peer` mit `ip`, `id`, `val` ändert dort eine Einstellung (Header `X-VentoSync` nötig). Weitergereicht wird nur an selbst gefundene Geräte und nie an Name, Raum, Geräte-ID, Phase, Raumschlüssel, Tasten oder Updates. Antwortet das andere Gerät nicht, kommt `504`.
 * **`GET /history`** — `{"interval_s":300,"age_s":42,"scale":{"co2":1,"t":10,…},"series":{"co2":[612,…],…}}`: ältester Wert zuerst, Festkomma (durch `scale` teilen), `null` = keine Daten; der neueste Wert endete vor `age_s` Sekunden. Kanäle: `co2`, `t`, `rh`, `level`, `demand` (0–1), `eff`, `t_out`, `t_in`, `t_sup` (Zuluft nach WRG, *0.10.51*).
 * **`GET /log`** *(1.5.0)* — `{"now_s":…,"total":…,"events":[{"t":…,"k":"reason","v":"co2","l":5,"m":1150},…]}`: ältestes Ereignis zuerst, `t` und `now_s` in Sekunden seit dem Gerätestart. Die Seite lädt das Protokoll nur neu, wenn sich `log_total` in `/state` ändert.
 

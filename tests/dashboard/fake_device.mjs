@@ -5,7 +5,7 @@
 // File:        fake_device.mjs
 // Description: A device for the page tests: serves dashboard.html and answers like components/wrg_dashboard.
 // Created:     2026-12-26
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -34,6 +34,9 @@ export class FakeDevice {
   sets = [];            // [key, value] of every accepted /set
   requests = [];        // paths
   onSet = () => {};
+  house = [];           // other FakeDevices that the search finds; `host` and `version` as announced
+  searches = 0;         // GET /house answers that still say "searching"
+  busy = 0;             // answers 503 to this many requests of other devices
   #clients = new Set();
 
   async start() {
@@ -57,6 +60,22 @@ export class FakeDevice {
   #push(res) {
     res.write(`event: state\ndata: ${JSON.stringify(this.state)}\n\n`);
   }
+  /// Passes the request on like the firmware (handle_peer_), here to an object instead of an address.
+  #peer(req, send) {
+    const query = new URL(req.url, this.url).searchParams, other = this.house.find(d => d.ip === query.get('ip'));
+    let body = '';
+    req.on('data', chunk => { body += chunk; }).on('end', async () => {
+      if (!other) return send(404, 'text/plain', '');
+      if (!other.online) return send(504, 'text/plain', 'No answer');
+      if (other.status) return send(other.status, 'text/plain', '');
+      if (other.busy-- > 0) return send(503, 'text/plain', 'Busy');
+      const write = req.method === 'POST';
+      if (write && req.headers['x-ventosync'] === undefined) return send(403, 'text/plain', '');
+      const answer = await fetch(other.url + (write ? 'set' : query.get('path')),
+        write ? {method: 'POST', headers: {'X-VentoSync': '1', 'Content-Type': 'application/x-www-form-urlencoded'}, body} : {});
+      send(answer.status, 'application/json', await answer.text());
+    });
+  }
   #handle(req, res) {
     this.requests.push(req.url);
     if (!this.online) return req.socket.destroy();
@@ -66,6 +85,11 @@ export class FakeDevice {
     if (req.url === '/') return send(200, 'text/html', PAGE);
     if (req.url === '/state') return json(this.state);
     if (req.url === '/meta') return this.meta ? json(this.meta) : send(503, 'text/plain', 'Not ready');
+    if (req.url === '/house') {
+      const devices = this.house.map(d => ({host: d.host, ip: d.ip, version: '1.11.0'}));
+      return json(this.searches-- > 0 ? {searching: true, devices: []} : {searching: false, devices});
+    }
+    if (req.url.startsWith('/peer?')) return this.#peer(req, send);
     if (req.url === '/history') return json(this.history);
     if (req.url === '/log') return json(this.log);
     if (req.url === '/stream') {

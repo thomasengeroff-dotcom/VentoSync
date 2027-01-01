@@ -141,8 +141,30 @@ The card **Komfort-Assistent → Assistent starten** (German) leads through all 
 
 One device is set up and the next one should run the same way? The card **Einstellungen übertragen** (transfer settings) saves you from remembering and retyping.
 
-1. On the finished device tap **Sichern** (save) and save the file. On a phone, *Als Text kopieren* (copy as text) works too.
-2. Open the page of the next device, tap **Übernehmen** (take over) and choose the file or paste the text.
+There are two ways: directly from device to device over Wi-Fi, or with a file.
+
+### Directly from device to device *(1.11.0)*
+
+Tap **Andere Geräte** (other devices). The device searches the Wi-Fi network for all VentoSync devices and lists them by floor and room.
+
+* **Von einem anderen Gerät übernehmen** (take over from another device): choose the device, check the differences with the old and the new value, apply.
+* **Auf andere Geräte übertragen** (transfer to other devices): choose single devices, or all devices of a room with *Ganzer Raum* (whole room). A bar shows the overall progress, and every device is listed with its own state below. The check mark appears only after the values have been read back from the device and match.
+
+<p align="center">
+  <img src="../screenshots/settings-transfer-5-devices.png" alt="Choosing devices and whole rooms" width="48%" />
+  <img src="../screenshots/settings-transfer-6-progress.png" alt="Progress per room and device" width="48%" />
+</p>
+
+* If a device cannot be reached, the others are still finished. *Erneut versuchen* (try again) only handles the open ones.
+* *Rückgängig* (undo) restores the previous values on all devices as long as the window is open.
+* All devices must be in the same Wi-Fi network, and the router must not separate them (guest network, "client isolation"). Otherwise use the file.
+* Only the device whose page is open needs version 1.11.0. The others should have at least 1.10.0; settings an older firmware does not know are left out.
+* Give the devices a [name](#-setup-wizard-01056), then they are easier to recognise in the list.
+
+### With a file *(1.10.0)*
+
+1. On the finished device tap **Als Datei sichern** (save as a file) and save the file. On a phone, *Als Text kopieren* (copy as text) works too.
+2. Open the page of the next device, tap **Aus Datei** (from a file) and choose the file or paste the text.
 3. The page lists only the differences, with the old and the new value. Deselect what you do not want.
 4. After the confirmation the page reads the values back from the device. *Rückgängig* (undo) restores the previous values as long as the window is open.
 
@@ -151,16 +173,18 @@ One device is set up and the next one should run the same way? The card **Einste
   <img src="../screenshots/settings-transfer-3-check.png" alt="Checking the changes: old and new values" width="48%" />
 </p>
 
-| In the file | Not in the file |
+### What is transferred
+
+| Transferred | Never transferred |
 | :--- | :--- |
 | all room-wide settings: automatic, night mode, Klima-Koordination, NOx boost, vacation, Durchlüften duration, LED brightness, sync interval | operating mode |
 | settings of the single device: child lock, humidity warning, NOx threshold, ignore window guard, peer check | name, floor, room, device ID, phase |
 | | fan type, outdoor sensor correction, Bluetooth proxy |
 | | room key, Wi-Fi data, key of Home Assistant |
 
-* **RAUMWEIT** applies to all devices of the room at once. One device is therefore enough for another room; only the settings tagged **NUR DIESES GERÄT** have to be taken over on every device.
+* **RAUMWEIT** applies to all devices of the room at once. With the file one device per room is therefore enough; only the settings tagged **NUR DIESES GERÄT** have to be taken over on every device. *Ganzer Raum* does both.
 * Settings the device does not have (e.g. NOx without the SGP41 board) are skipped and named.
-* The [setup wizard](#-setup-wizard-01056) offers the file in step 3, right after room and device ID.
+* The [setup wizard](#-setup-wizard-01056) offers both ways in step 3, right after room and device ID.
 * The file is also a backup, for example before a device is replaced. It contains no passwords or keys.
 
 ---
@@ -204,12 +228,13 @@ The dashboard dynamically scans and lists all active ESP-NOW ventilation units i
 
 ## 🔒 Access & Security
 
-* **No login by default** — `/`, `/ui`, `/state`, `/stream`, `/history`, `/log`, `/meta` and `/set` are open to every client in the network. Keep the devices in a trusted network (or a separate VLAN).
+* **No login by default** — `/`, `/ui`, `/state`, `/stream`, `/history`, `/log`, `/meta`, `/set`, `/house` and `/peer` are open to every client in the network. Keep the devices in a trusted network (or a separate VLAN).
 * **Optional login** — enable `auth:` under `web_server:` in `packages/base/esp32c6_common.yaml` (credentials `webuser` / `webpw` in `secrets.yaml`) in your own build. The dashboard registers through `web_server_base::add_handler()`, so the same login protects all endpoints.
 * **No cross-site changes** *(0.10.48)* — `/set` only accepts `POST` with the header `X-VentoSync` (`405` / `403` otherwise) from the device's own page: requests carrying a foreign `Origin` are rejected with `403`, on `/state`, `/stream`, `/history`, `/log` and `/meta` too (same rule as ESPHome's own web server). A web page you visit in the same network can therefore no longer switch the ventilation via a hidden link or form. Scripts without a browser (`curl`) keep working: `curl -X POST -H 'X-VentoSync: 1' -d 'id=luefter_modus&val=Aus' http://<ip>/set`.
 * **`/set` limits** — only the keys of the settings shown in the dashboard are accepted, values are limited to 64 bytes (`400 Value too long`), numbers must be numeric (`400 Invalid value`), and at most 16 changes wait for the main loop (`503 Busy` when full; the device logs one summary warning per drain). A number outside the entity's range is still answered with `200`, but the entity rejects it (warning in the device log, value unchanged) — scripts should read the value back from `/state`.
 * **`/state` is built in the main loop** (once per second while a page polls or streams) and only copied by the web server task, so the server never reads the peer list while ESP-NOW changes it. The first request after a pause answers `503` for ~100 ms; the page retries automatically.
 * **Server-Sent Events instead of polling** *(0.10.49)* — the page opens `GET /stream` (`text/event-stream`), and the device pushes the `/state` JSON as event `state` every 2 s and right after a change; no request per update. Up to 3 streams at a time (more get `503`), a client that takes no data for 20 s is disconnected. Whenever the stream delivers nothing for 5 s (refused, reconnecting, older firmware) the page polls `/state` every 2 s instead and retries the stream after 30 s.
+* **`GET /house`**, **`/peer`** *(1.11.0)* — `/house` searches the Wi-Fi network for the other VentoSync devices (mDNS, about 3 s; `searching` is `true` meanwhile) and returns `host`, `ip` and `version`. `GET /peer?ip=…&path=state` (or `meta`) reads the values of one of them, `POST /peer` with `ip`, `id`, `val` changes a setting there (header `X-VentoSync` required). Requests are only passed on to devices it has found itself, and never for the name, room, device ID, phase, room key, buttons or updates. `504` if the other device does not answer.
 * **`GET /history`** — `{"interval_s":300,"age_s":42,"scale":{"co2":1,"t":10,…},"series":{"co2":[612,…],…}}`: oldest bucket first, values in fixed point (divide by `scale`), `null` = no data; the newest bucket ended `age_s` seconds ago. Channels: `co2`, `t`, `rh`, `level`, `demand` (0–1), `eff`, `t_out`, `t_in`, `t_sup` (supply air after heat recovery, *0.10.51*).
 * **`GET /log`** *(1.5.0)* — `{"now_s":…,"total":…,"events":[{"t":…,"k":"reason","v":"co2","l":5,"m":1150},…]}`: oldest event first, `t` and `now_s` in seconds since the device started. The page reloads the log only when `log_total` in `/state` changes.
 
