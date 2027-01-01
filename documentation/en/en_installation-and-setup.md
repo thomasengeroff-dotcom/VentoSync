@@ -112,10 +112,28 @@ The **[VentoSync web installer](https://thomasengeroff-dotcom.github.io/VentoSyn
 
 | Problem | Solution |
 | :--- | :--- |
-| No port is shown | Try another USB-C cable, many only charge. On PCB v1.0 you can also hold the **BOOT** button of the XIAO module, plug in the cable and release it. |
+| No port is shown | Try another USB-C cable, many only charge. On PCB v1.0 you can also hold the **BOOT** button of the XIAO module, plug in the cable and release it. On PCB v2.0 hold **BOOT**, briefly press **RESET** and release **BOOT**. If the port still does not show up, see [rescue flashing via CN5](#rescue-flashing-via-cn5-pcb-v20). |
 | “This browser cannot access USB devices” | Open the page in Chrome or Edge on a computer. |
 | Error message that the port is not ready | Close other programs that use the port (e.g. ESPHome logs or a serial terminal) and connect again. |
 | The Wi-Fi could not be entered in the dialog | The unit opens its own hotspot “ventosync Hotspot” (password `ventosync`), see *Initial Provisioning (Captive Portal)* below. |
+
+### Rescue Flashing via CN5 (PCB v2.0)
+
+Only needed when the board can no longer be reached over USB-C at all, for example because the USB connector is broken. The firmware then goes to the ESP32 through the radar connector **CN5** (JST SH, 4-pin: 5V · GND · TX · RX). Keep the mains switched off.
+
+**You need:** a USB-UART adapter with **3.3 V logic**, a cable from JST SH (4-pin) to the adapter and [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`).
+
+1. **Unplug the radar**, otherwise it disturbs the transfer.
+2. Connect the adapter. CN5 is labelled from the radar's point of view and the adapter takes its place: **TX to TX, RX to RX, GND to GND**. **Do not connect 5V.**
+3. Power the board: over USB-C (this also works if only the data lines are broken) or with 12 V from a bench supply.
+4. Hold **BOOT**, briefly press **RESET**, release **BOOT**.
+5. Download the matching `ventosync-v2-….factory.bin` from the [latest release](https://github.com/thomasengeroff-dotcom/VentoSync/releases/latest) and write it (adjust the port, e.g. `/dev/ttyUSB0` on Linux):
+
+   ```bash
+   esptool --chip esp32c6 --port COM5 write-flash 0x0 ventosync-v2-nosensor.factory.bin
+   ```
+
+6. Press **RESET**, unplug the adapter and plug the radar back in.
 
 ### With your own build
 

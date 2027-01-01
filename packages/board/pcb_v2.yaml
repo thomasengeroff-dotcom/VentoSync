@@ -22,10 +22,10 @@
 #              U.FL antenna directly on the module (no RF switch), front panel
 #              buttons on native GPIOs, no MCP23017.
 #              Included by packages/base/ventosync_base_v2.yaml.
-#              Hardware docs: VentoSyncPCB/docs/Bring-Up.md
+#              Hardware docs: documentation/en/en_hardware-and-wiring.md
 # Author:      Thomas Engeroff
 # Created:     2026-10-01
-# Modified:    2026-10-01
+# Modified:    2027-01-01
 # ==========================================================================
 #
 # GPIO map PCB v2.0 (module pin in brackets)

@@ -154,6 +154,36 @@ Alle Erweiterungsanschlüsse der PCB v2.0 sind **JST SH** (1,0 mm Rastermaß, st
 - **Belegte I²C-Adressen:** 0x40 (PCA9685), 0x76 (BMP390 / BMP388) und das Sensorboard an H2 (SCD43 0x62 bzw. SGP41 0x59 + SHT45 0x44). Ein externer Sensor braucht eine freie Adresse und eine eigene ESPHome-Konfiguration — die Firmware-Varianten enthalten keine.
 - **GPB0–GPB3** (U36) sind IO4, IO5, IO14 und IO15. IO4, IO5 und IO15 sind Strapping-Pins des ESP32-C6: Externe Beschaltung darf beim Reset keinen festen Pegel erzwingen.
 
+### 🔍 Testpunkte & erste Inbetriebnahme (PCB v2.0)
+
+Für eine neu gefertigte, noch nie eingeschaltete Platine. Eine Platine, die schon läuft, braucht diese Schritte nicht.
+
+> [!CAUTION]
+> **Auf der Platine liegen 230 V an.** Alle ersten Prüfungen **ohne Netzspannung** machen, nur mit USB oder einem strombegrenzten 12-V-Labornetzteil. Die Messwerte mit Netzspannung darf nur eine Elektrofachkraft aufnehmen.
+
+| Testpunkt | Zweck | Sollwert |
+| :--- | :--- | :--- |
+| **GND** | Bezugspunkt | – |
+| **12V** | Ausgang des Traco-Netzteils | ≈ 12 V (nicht bei reiner USB-Versorgung) |
+| **5V** | Versorgung des Radars | ≈ 5,0 V (nicht bei reiner USB-Versorgung) |
+| **3V** | Versorgung von ESP32 und Sensoren | ≈ 3,3 V |
+| **VIN_3V3** | Eingang des 3,3-V-Reglers | ≈ 11,5 V mit Netzspannung, ≈ 4,5 V nur mit USB |
+| **USBV5** | 5 V vom USB-C-Anschluss | ≈ 5 V bei eingestecktem USB-Kabel |
+| **EN** | Reset des ESP32 | 3,3 V im Betrieb, 0 V bei gedrückter Taste **RESET** |
+| **BOOT** | Download-Modus (IO9) | 3,3 V, 0 V bei gedrückter Taste **BOOT** |
+| **SDA / SCL** | I²C-Bus | 3,3 V im Ruhezustand |
+| **FAN_PWM / FAN_TACHO** | Lüftersteuerung | PWM-Signal bzw. Drehzahlimpulse |
+
+**Reihenfolge:**
+
+1. **Sichtprüfung:** Polung der Dioden und Elkos, Lage von ESP32-Modul, USB-Schutzbaustein und Spannungsreglern.
+2. **Kurzschlussprüfung ohne Strom:** 12V, 5V, 3V und USBV5 dürfen keinen Kurzschluss gegen GND haben.
+3. **Nur USB-C anschließen:** USBV5 ≈ 5 V, VIN_3V3 ≈ 4,5 V, 3V ≈ 3,3 V. Lüfter und Radar bleiben dabei aus, das ist richtig so.
+4. **Firmware aufspielen** mit dem [Web-Installer](de_installation-and-setup.md#im-browser-installieren-empfohlen). Ist kein USB-Anschluss zu sehen, hilft das [Rettungs-Flashen über CN5](de_installation-and-setup.md#rettungs-flashen-über-cn5-pcb-v20).
+5. **I²C-Geräte prüfen:** Im ESPHome-Log müssen 0x40 (PCA9685) und 0x76 (BMP388) erscheinen, dazu das Sensorboard, falls vorhanden (SCD43 0x62 bzw. SGP41 0x59 + SHT45 0x44).
+6. **12 V vom Labornetzteil** (Strombegrenzung etwa 500 mA) auf der Niederspannungsseite: 5V prüfen, dann PWM und Drehzahlsignal des Lüfters.
+7. **Netzspannung zuletzt** und nur, wenn die Platine eingebaut ist und auf der Netzseite nichts berührt werden kann, am besten über einen Trenntransformator oder FI-Schutzschalter.
+
 ### 🖱️ Bedienpanel am Gerät
 
 | Komponente | Beschreibung | Dokumentation |
