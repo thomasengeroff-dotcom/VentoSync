@@ -26,6 +26,8 @@ und nur dieses Home Assistant hat Zugriff.
 | *Lüftermodus* | Betriebsart |
 | *Lüfter Intensität* | Lüfterstufe |
 | *Automatik-Status* | Grund für die aktuelle Stufe |
+| *Nachtbetrieb*, *Nacht Stufe*, *Nacht Beginn*, *Nacht Ende* | [leise Automatik in der Nacht](#nachtbetrieb) |
+| *Filter bald fällig* | Filterwechsel in den nächsten 14 Tagen |
 | *Filterwechsel Alarm* | Filter wechseln |
 | *Lüfter Störung*, *Lüfter Status* | AxiRev 126 steht oder läuft zu langsam, mit Befund im Klartext |
 | *CO2-Sensor Störung* oder *VOC-Sensor Störung* | Sensorplatine liefert seit mindestens 5 Minuten keine Werte |
@@ -49,6 +51,8 @@ Diese Entitäten liest VentoSync. Sie müssen genau so heißen und gelten für a
 | `sensor.outdoor_temperature` | Außentemperatur in °C, empfohlen. Ohne sie nimmt das Gerät seinen Außenfühler, siehe [Außentemperatur abgleichen](#aussentemperatur) |
 | `binary_sensor.sommerbetrieb` | Freigabe der Sommerkühlung |
 | `input_boolean.ventosync_vacation_mode` | Urlaubsmodus |
+
+Fällt Home Assistant aus, gelten Außenfeuchte und Sommerbetrieb noch 15 Minuten.
 
 Beispiel für die `configuration.yaml`:
 
@@ -128,7 +132,7 @@ automation:
 
 ## Push-Nachrichten einrichten {: #ha-push .neue-seite }
 
-Bei [Alarmen](#alarme) schickt das Gerät selbst eine Nachricht über `notify.notify`. Dafür braucht es **je Gerät einmal** eine Freigabe:
+Bei [Alarmen](#alarme) und 14 Tage vor dem Filterwechsel schickt das Gerät selbst eine Nachricht über `notify.notify`. Dafür braucht es **je Gerät einmal** eine Freigabe:
 *Einstellungen → Geräte & Dienste → ESPHome → Gerät → Konfigurieren* und dort *Erlaube dem Gerät, Home Assistant-Aktionen
 auszuführen* einschalten. Auf dem Smartphone muss die App von Home Assistant eingerichtet sein.
 

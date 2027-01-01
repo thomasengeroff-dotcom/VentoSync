@@ -54,7 +54,7 @@ Stufe*, auch wenn der CO₂-Wert über dem Grenzwert liegt. Alle vier Einstellun
 
 - **Sehr schlechte Luft:** Ab 2000 ppm CO₂ lüftet die Automatik wieder stärker, bis der Wert auf 1700 ppm gefallen ist.
 - **Von Hand gewählte Stufe:** Sie gilt auch nachts. Andere Betriebsarten werden nicht begrenzt.
-- **Uhrzeit:** Sie kommt aus Home Assistant oder aus dem Internet. Ohne Uhrzeit gibt es keine Begrenzung.
+- **Uhrzeit:** Sie kommt aus Home Assistant oder aus dem Internet. Ohne Uhrzeit und bei gleichem Beginn und Ende gibt es keine Begrenzung.
 
 !!! hinweis "HINWEIS"
     Die Funktion ist in der Simulation geprüft, aber noch nicht an echten Geräten.
@@ -99,7 +99,7 @@ den Raum. Das geschieht nur, wenn alle Bedingungen erfüllt sind:
 
 Der **Master** entscheidet für den ganzen Raum. Er muss deshalb mit Home Assistant verbunden sein.
 
-## Luftwerte verstehen {: #luftwerte }
+## Luftwerte verstehen {: #luftwerte .neue-seite }
 
 | CO₂-Wert | Bewertung im Dashboard |
 |---|---|

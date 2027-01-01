@@ -47,7 +47,8 @@ beginnen, das Master werden soll.
 2. **Gerät im Raum:** Der Assistent sucht 8 Sekunden lang nach anderen Geräten und schlägt Geräte-ID und Phase vor.
    Hier auch den **Lüftertyp** wählen und auf Wunsch einen Namen vergeben.
 3. **Betrieb und Smart-Automatik:** Betriebsart, Lüfterstufen und Grenzwerte. Die Werkseinstellungen passen für den Anfang.
-4. **Weitere Funktionen:** Klima-Koordination, NOx-Stoßlüftung, Urlaubsmodus, Kindersicherung.
+   Ist ein anderes Gerät schon eingestellt, übernimmt *Von anderem Gerät übernehmen* dessen Werte.
+4. **Weitere Funktionen:** Nachtbetrieb, Klima-Koordination, NOx-Stoßlüftung, Urlaubsmodus, Kindersicherung.
 5. **Fertig:** Die Zusammenfassung prüfen.
 
 Werte mit **RAUMWEIT** gelten für alle Geräte des Raums. Werte mit **PRÜFEN** gelten nur für dieses Gerät.

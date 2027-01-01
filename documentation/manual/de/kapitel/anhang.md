@@ -29,7 +29,7 @@
 | NOx-Stoßlüftung: Schwelle | 20 | 20 bis 100 | Gerät |
 | Urlaubsmodus Betriebsmodus | Stoßlüftung | Betriebsart | Raum |
 | Urlaubsmodus Intensität | 1 | 1 bis 10 | Raum |
-| Maximale LED Helligkeit | 80 % | 5 bis 100, nur in Home Assistant | Raum |
+| Maximale LED Helligkeit | 80 % | 5 bis 100 | Raum |
 | Sync Intervall | 1 min | 1 bis 5 | Raum |
 | Feuchte-Warnung ab | 70 % | 60 bis 85, nur mit Sensorplatine | Gerät |
 | Außenfühler Wärmeeinfluss | 0 % | 0 bis 60, 0 = keine Korrektur | Gerät |

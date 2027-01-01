@@ -29,16 +29,12 @@ Wärme wird dabei nicht zurückgewonnen.
 
 Nach **30 Minuten** kehrt der Raum in die vorherige Betriebsart zurück, zum Beispiel in die Smart-Automatik. Betriebsarten, die
 mit der Modus-Taste nur kurz übersprungen wurden, zählen dabei nicht. Die Dauer ist unter *Durchlüften Dauer (min)* einstellbar,
-von 5 bis 120 Minuten. {{raumweit}}
+von 5 bis 120 Minuten. {{raumweit}} **Dauerhaft durchlüften:** den Wert auf **0** stellen.
 
-**Dauerhaft durchlüften:** *Durchlüften Dauer (min)* auf **0** stellen. Der Raum lüftet dann ohne Zeitbegrenzung, bis eine andere
-Betriebsart gewählt wird.
-
-## Stoßlüftung {: #ba-stoss }
+## Stoßlüftung {: #ba-stoss .neue-seite }
 
 Die Geräte lüften **15 Minuten** in eine Richtung und pausieren dann **105 Minuten**. Beim nächsten Mal ist die
-Richtung umgekehrt. Während der Pause steht der Lüfter, das ist keine Störung.
-Bei Kälte greift beim Durchlüften und bei der Stoßlüftung der [Frostschutz](#frostschutz) ein.
+Richtung umgekehrt. Während der Pause steht der Lüfter, das ist keine Störung. Bei Kälte greift beim Durchlüften und bei der Stoßlüftung der [Frostschutz](#frostschutz) ein.
 
 ## Aus {: #ba-aus }
 

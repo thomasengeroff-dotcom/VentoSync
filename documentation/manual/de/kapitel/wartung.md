@@ -12,7 +12,7 @@
 ## Filter wechseln {: #filterwechsel }
 
 VentoSync meldet den Filterwechsel nach **365 Betriebstagen**, spätestens nach **3 Jahren**. 14 Tage
-vorher kommt eine Erinnerung (ab Firmware 1.8.0). Als Betriebszeit zählt jede
+vorher kommt einmal eine Erinnerung, auch als [Push-Nachricht](#ha-push). Als Betriebszeit zählt jede
 Betriebsart außer *Aus*. In staubiger Umgebung früher wechseln. Die Meldung erscheint im Web-Dashboard und in Home Assistant, nicht
 am Bedienfeld.
 
@@ -37,7 +37,7 @@ am Bedienfeld.
     zu Firmware 1.2.0 oder älter zurückkehrt, muss Raum, Geräte-ID und Einstellungen neu eintragen.
 
 Alle Geräte eines Raums **direkt nacheinander** aktualisieren. Mit unterschiedlichen Versionen verstehen sich die Geräte unter
-Umständen nicht. Geräte ab Firmware 1.4.0 und ältere Geräte ignorieren sich, bis alle aktualisiert sind.
+Umständen nicht. Geräte ab Firmware 1.8.0 und ältere Geräte ignorieren sich, bis alle aktualisiert sind.
 
 !!! hinweis "Selbst gebaute Firmware"
     Mit `esphome run <Variante>.yaml --device <IP-Adresse>` übertragen. Ein Update aus dem Dashboard oder aus Home Assistant ersetzt
