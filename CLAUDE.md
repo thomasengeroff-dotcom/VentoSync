@@ -493,6 +493,9 @@ Complex YAML lambda logic is extracted into focused header files:
   **Comfort wizard** (1.9.0): `CW_STEPS`, one function per step (lead, text, rows, `fig()` drawn from the edited values, `hint()`); a new extended
   setting gets a row or step there as well as in `SETTINGS`. Its texts state fixed limits of the firmware (e.g. night 2000 / 1700 ppm,
   CO2 boost 15 min): change them together with the code. Every step has a section and a screenshot in `documentation/en/en_comfort-wizard.md` / `de_`.
+  **Transfer of the settings** (1.10.0, `tr*` functions): file / text with the rows of `SETTINGS`, except `TR_STAYS` and the operating mode. A new
+  device-specific setting that describes the installation or the hardware (identity, fan, sensor correction, keys) must be added to `TR_STAYS`.
+  A changed meaning of a key needs a new `format`.
   **Room view / Excel** (1.5.0): canvas scene drawn from `/state` only (`swap_s` / `swap_left_s` = countdown to the change of
   direction); the `.xlsx` export is built in the page without a library.
   **Firmware update** (1.2.0): `/state` `update` (`firmware_update_id`), `/set` keys `firmware_check` / `firmware_install`

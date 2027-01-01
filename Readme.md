@@ -41,7 +41,7 @@ Good ventilation is complicated: CO2, humidity, heat recovery, quiet nights, sum
   <a href="documentation/en/en_comfort-wizard.md"><img src="documentation/screenshots/comfort-wizard-summer.png" alt="Comfort wizard: summer cooling as a flow chart" width="32%" /></a>
 </p>
 <p align="center">
-  <em>Three of the 14 functions: fan levels (left), night mode (middle) and summer cooling (right). The user interface is in German.</em>
+  <em>Three of the 15 functions: fan levels (left), night mode (middle) and summer cooling (right). The user interface is in German.</em>
 </p>
 
 👉 Pictures of all screens: **[Comfort wizard](documentation/en/en_comfort-wizard.md)**
@@ -84,7 +84,7 @@ It is round and does not fit the existing screw holes, so there is a 3D-printed 
 - 💧 **Keeps moisture out:** before dehumidifying it checks whether the outdoor air really is drier (absolute humidity).
 - 🔥 **Recovers heat:** the fan reverses every 50 to 70 seconds, with up to 85 % heat recovery (manufacturer figure). The actual efficiency is calculated continuously.
 - 📡 **Units find each other:** all units of a room run in sync by radio (ESP-NOW), without a control cable, central unit or Wi-Fi router in between.
-- 📊 **Built-in web dashboard:** live animated air flow, 24 h history with Excel download, event log, settings and updates in the browser, no app and no smart home server required.
+- 📊 **Built-in web dashboard:** live animated air flow, 24 h history with Excel download, event log, settings ([transferable](documentation/en/en_local-web-dashboard.md#-transferring-the-settings-1100) to other devices) and updates in the browser, no app and no smart home server required.
 - 🏠 **Home Assistant:** discovered automatically, and shows what the ventilation is doing and why. [MQTT](documentation/en/en_mqtt-integration.md) is optional, a [Bluetooth proxy](documentation/en/en_bluetooth-proxy.md) is experimental.
 - 🪟 **Thinks ahead:** [window guard](documentation/en/en_window-guard-ha-setup.md), [coordination with the air conditioner](documentation/en/en_smart-climate-control.md), summer night cooling, [vacation mode](documentation/en/en_vacation-mode-ha-setup.md), [filter change alarm](documentation/en/en_filter-change-alarm-ha-setup.md) and child lock.
 - 🌙 **Quiet and economical:** 10 finely graded fan levels, gentle direction changes, LEDs that dim by themselves at night. Measured at about 2.7 to 6 W per unit, roughly €7 to €8.50 of electricity per year in automatic mode (€0.30/kWh).

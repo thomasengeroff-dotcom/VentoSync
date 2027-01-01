@@ -151,7 +151,7 @@ You do not need a smart home server to use VentoSync: Each ventilation unit host
   <img src="../screenshots/wrg-dashboard2.png" alt="WRG Dashboard: devices in the room, event log and 24 h history" width="48%" />
 </p>
 
-Since 1.9.0 the **[comfort wizard](en_comfort-wizard.md)** explains all extended settings step by step, with pictures that follow the chosen values.
+Since 1.9.0 the **[comfort wizard](en_comfort-wizard.md)** explains all extended settings step by step, with pictures that follow the chosen values. Since 1.10.0 the settings of a device can be saved as a file and [taken over on other devices](en_local-web-dashboard.md#-transferring-the-settings-1100).
 
 > 👉 *The dashboard is the device's web page at `http://<device-ip>/` (since 0.10.55 it replaces the native ESPHome page; the "Visit" link in Home Assistant opens it). The page is fully styled without internet access, e.g. in the fallback hotspot (since 0.10.57); only the charts need internet (Chart.js, a fixed version checked by its integrity hash since 1.1.6). For all dashboard features and the ESP-NOW live visualization, see [📄 Local Web Dashboard Guide](en_local-web-dashboard.md).*
 

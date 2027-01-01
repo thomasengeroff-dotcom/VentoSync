@@ -9,7 +9,7 @@
 // Description: One simulated VentoSync device: the real helpers wired like the YAML packages.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 // ==========================================================================
 
 /// Stands in for the ESPHome-generated main.cpp: entity objects, include order
@@ -782,7 +782,7 @@ class SimDevice final : public sim::Device {
       d.add_number(key, entity);
     };
     for (const auto &s : st::ROOM_SETTINGS) {
-      if (s.kind == st::Kind::NUMBER && s.key != "led_max_brightness") number(s.key.data(), s.yaml_id.data(), s.range);
+      if (s.kind == st::Kind::NUMBER) number(s.key.data(), s.yaml_id.data(), s.range);
     }
     number("fan_intensity_display", "fan_intensity_display", {1, 10});
     number("nox_boost_threshold", "nox_boost_threshold", {20, 100});
@@ -846,7 +846,7 @@ class SimDevice final : public sim::Device {
              {"night_level", 3}, {"night_start", 1320}, {"night_end", 360},
              {"auto_presence_slider", 0}, {"humidity_alarm_threshold", 70},
              {"hvac_co2_threshold", 1200}, {"hvac_max_fan_level", 3}, {"hvac_emergency_co2", 1500},
-             {"vacation_intensity", df::VACATION_LEVEL}, {"vacation_mode", df::VACATION_MODE_INDEX}}) {
+             {"vacation_intensity", df::VACATION_LEVEL}, {"led_max_brightness", df::LED_MAX_BRIGHTNESS_PCT}, {"vacation_mode", df::VACATION_MODE_INDEX}}) {
       d.add_default(key, static_cast<float>(value));
     }
   }

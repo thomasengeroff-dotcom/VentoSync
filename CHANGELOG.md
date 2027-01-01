@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2027-01-01
+
+### Added
+
+- **Transfer the settings to other devices (`Einstellungen übertragen`, web dashboard):** *Sichern* saves the settings of a device as a file
+  (or copies them as text), *Übernehmen* takes them over on another device. Before anything changes, the page lists the differences with the
+  old and the new value, and every line can be deselected. Afterwards it reads the values back and can undo the change. Settings a device
+  does not have are skipped and named. The file never contains the operating mode, name, floor, room, device ID, phase, fan type, outdoor
+  sensor correction, room key or Wi-Fi data. The setup wizard offers the file as well (step 3). Works in the browser only: no change to the
+  ESP-NOW protocol, and only the devices whose page is used need this version. Not tested on real hardware yet.
+- **LED brightness on the web dashboard:** `Maximale LED Helligkeit` was only available in Home Assistant. It is now in the settings and a step
+  of the comfort wizard (`Helligkeit der Anzeigen`), so it is part of the transfer too.
+
+### Changed
+
+- The setup wizard and the transfer repeat a request up to five times while the device is busy, instead of giving up at once.
+
 ## [1.9.0] - 2027-01-01
 
 ### Added

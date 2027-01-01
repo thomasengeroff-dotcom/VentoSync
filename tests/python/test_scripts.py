@@ -5,7 +5,7 @@
 # File:        test_scripts.py
 # Description: Tests of the CI scripts, version_bump.py and the dashboard's build step.
 # Created:     2026-12-26
-# Modified:    2026-12-31
+# Modified:    2027-01-01
 """Run from the repository root: python3 -m unittest discover tests/python
 
 The git commands run against real throw-away repositories."""
@@ -579,9 +579,9 @@ class DashboardBuild(unittest.TestCase):
         page = self.module.build_page().decode("utf-8")
         self.assertNotIn(self.module.CSS_LINK, page)
         self.assertIn("<style>", page)
-        # Flash budget, 40 KB until 1.4, 50 KB until 1.8 (comfort wizard): the tightest image (Bluetooth proxy) had
+        # Flash budget, 40 KB until 1.4, 50 KB until 1.8 (comfort wizard), 65 KB until 1.9 (transfer of the settings): the tightest image (Bluetooth proxy) had
         # ~90 KB left with the 46 KB page of 1.5.0
-        self.assertLess(len(gzip.compress(page.encode(), 9)), 65_000)
+        self.assertLess(len(gzip.compress(page.encode(), 9)), 70_000)
         external = set(re.findall(r'(?:src|href)="(https?://[^"$]+)"', page))
         self.assertTrue(all(url.startswith("https://cdn.jsdelivr.net/npm/chart.js@") for url in external), external)
 

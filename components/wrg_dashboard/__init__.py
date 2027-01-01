@@ -110,6 +110,7 @@ NUMBERS = {
     "hvac_max_fan_level_id": "hvac_max_fan_level",
     "hvac_emergency_co2_id": "hvac_emergency_co2",
     "vacation_intensity_id": "vacation_intensity",
+    "led_max_brightness_config_id": "led_max_brightness",
     # Only set by packages/sensors/sensor_SGP41_SHT45.yaml
     "nox_boost_threshold_id": "nox_boost_threshold",
     # Room heat in the outdoor NTC reading, per device (sensor_outdoor_temp.yaml)
