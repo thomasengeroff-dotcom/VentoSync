@@ -8,7 +8,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Problem | Mögliche Ursache | Abhilfe |
 |---|---|---|
 | Alle LEDs dunkel, Dashboard nicht erreichbar | kein Strom | Leitungsschutzschalter prüfen; Sicherung FH1 von einer Elektrofachkraft prüfen lassen |
-| Alle LEDs dunkel, auch Power, Dashboard erreichbar | Schutzabschaltung wegen Hitze | 60 Minuten warten, Ursache suchen, siehe [Schutz vor Überhitzung](#hitze) |
+| Lüfter steht, Master-LED blinkt 4× schnell | Schutzabschaltung wegen Hitze | mindestens 60 Minuten warten, Ursache suchen, siehe [Schutz vor Überhitzung](#hitze) |
 | Lüfter steht, Anzeige normal | *Aus*, Pause der Stoßlüftung oder Fenstersperre | *Automatik-Status* im Dashboard lesen |
 | Lüfter steht, Platine nur über USB versorgt | Lüfter braucht Netzspannung | normal, kein Fehler |
 | Lüfter läuft zu schnell oder zu langsam | falscher Lüftertyp eingestellt | *Lüftertyp* unter *Gerätekonfiguration* prüfen |
@@ -31,6 +31,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Dashboard nicht erreichbar | IP-Adresse im Router nachsehen. Smartphone und Gerät müssen im selben Netz sein, nicht im Gäste-WLAN. |
 | Diagramme fehlen | Der Browser braucht dafür Internetzugang. Alles andere funktioniert ohne. |
 | Raumansicht bewegt sich nicht | Steht der Lüfter, steht auch die Luft im Bild. Sonst im Betriebssystem „Bewegung reduzieren“ ausschalten. |
+| *Andere Geräte* findet ein Gerät nicht | Beide müssen im selben WLAN sein, nicht im Gäste-WLAN. Der Router darf Geräte nicht voneinander trennen („Client-Isolation“). |
 | Home Assistant ohne Backup neu eingerichtet, Gerät lehnt ab | Im Web-Dashboard unter *Gerätekonfiguration* auf *Home-Assistant-Schlüssel zurücksetzen* klicken, dann neu einbinden. |
 
 ## Mehrere Geräte {: #st-raum }
@@ -51,6 +52,7 @@ starten: Power-Taste länger als 10 Sekunden halten und loslassen.
 | Problem | Abhilfe |
 |---|---|
 | Automatik bleibt auf der Mindeststufe | Luft ist gut, oder es gibt im Raum keinen Sensorwert. Kachel *Luftqualität* prüfen. |
+| Automatik bleibt nachts auf niedriger Stufe | Der [Nachtbetrieb](#nachtbetrieb) begrenzt sie. |
 | Entfeuchtung startet nicht | `sensor.outdoor_humidity` fehlt in Home Assistant, oder die Außenluft ist feuchter. |
 | Sommerkühlung startet nicht | Bedingungen unter [Sommerkühlung](#sommerkuehlung) prüfen. Ist der Master mit Home Assistant verbunden? |
 | „CO2-Sensor ausgefallen“ oder „VOC-Sensor ausgefallen“, Master-LED blinkt 1× | Gerät neu starten. Bleibt die Meldung, die Sensorplatine von einer Elektrofachkraft prüfen lassen. Ohne Sensorplatine passt die Firmware-Variante nicht. |

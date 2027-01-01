@@ -62,19 +62,24 @@ Filterwechsel, Alarme, WLAN-Ausfall und Geräte des Raums, die ausfallen oder zu
 5 Minuten. Sie enthält auch Statistik, Ereignisse und Gerätedaten. Der Verlauf beginnt nach einem Neustart neu. Für längere Zeiträume
 eignet sich Home Assistant.
 
-## Komfort-Assistent {: #komfort-assistent }
+## Komfort-Assistent {: #komfort-assistent .neue-seite }
 
 *Assistent starten* führt durch alle erweiterten Einstellungen, zum Beispiel Lüfterstufen, Nachtbetrieb, Sommerkühlung und Urlaub. Jeder
 Schritt erklärt eine Funktion, zeigt sie in einem Bild und enthält darunter die Einstellungen. *Speichern & weiter* übernimmt die Werte,
 *Weiter* überspringt den Schritt. Über die Übersicht lässt sich jede Funktion direkt öffnen.
 
-![Komfort-Assistent: Nachtbetrieb.](documentation/screenshots/comfort-wizard-night.png){: style="width:58mm" }
+![Komfort-Assistent: Nachtbetrieb.](documentation/screenshots/comfort-wizard-night.png){: style="width:60mm" }
 
-## Einstellungen übertragen {: #einstellungen-uebertragen }
+## Einstellungen übertragen {: #einstellungen-uebertragen .neue-seite }
 
-*Andere Geräte* sucht alle VentoSync-Geräte im selben WLAN und bietet zwei Richtungen an: die Einstellungen eines anderen Geräts übernehmen
-oder die eigenen auf einzelne Geräte oder ganze Räume übertragen. Beim Übertragen steht jedes Gerät mit seinem Stand in der Liste; der Haken
-bedeutet: gespeichert und geprüft. Betriebsart, Name, Raum, Geräte-ID, Phase, Lüftertyp und Schlüssel werden nie übertragen.
+*Andere Geräte* sucht alle VentoSync-Geräte im selben WLAN. Danach gibt es zwei Richtungen:
+
+- **Übernehmen:** die Einstellungen eines anderen Geräts holen. Vorher zeigt eine Liste alte und neue Werte, einzelne lassen sich abwählen.
+- **Übertragen:** die eigenen Einstellungen auf einzelne Geräte oder ganze Räume schicken. Der Haken bedeutet: gespeichert und geprüft.
+
+*Erneut versuchen* wiederholt nicht erreichbare Geräte. *Rückgängig* stellt die alten Werte wieder her, solange das Fenster offen ist.
+Die anderen Geräte sollten mindestens Firmware 1.10.0 haben. Betriebsart, Name, Raum, Geräte-ID, Phase, Lüftertyp und Schlüssel werden nie übertragen.
+Die Übertragung ist in der Simulation geprüft, aber noch nicht zwischen echten Geräten.
 
 ![Einstellungen auf andere Räume übertragen.](documentation/screenshots/settings-transfer-6-progress.png){: style="width:84mm" }
 

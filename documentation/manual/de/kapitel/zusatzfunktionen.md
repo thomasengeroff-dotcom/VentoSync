@@ -104,7 +104,7 @@ rechnen damit.
 | **Lüfter-Störung** | Lüfter steht (nach etwa 2 bis 3 Minuten) oder läuft mit weniger als 60 % der Solldrehzahl | Lüfter [AxiRev 126](#axirev) |
 | **Sensorausfall** | seit mindestens 5 Minuten keine Werte | Sensorplatine |
 | **Hohe Luftfeuchtigkeit** | 2 Stunden lang ab 70 %, unter 5 °C Außentemperatur schon ab 65 % | Sensorplatine |
-| **Überhitzung** | Platine ab 50 °C, siehe [Schutz vor Überhitzung](#hitze) | keine |
+| **Überhitzung** | Platine ab 50 °C, oder ihr Temperatursensor ist ausgefallen, siehe [Schutz vor Überhitzung](#hitze) | keine |
 
 - **Web-Dashboard:** Hinweis ganz oben. Lüfter, Sensoren und Feuchte stehen auch im [Ereignisprotokoll](#ereignisprotokoll).
 - **Smartphone:** Home Assistant schickt eine Push-Nachricht und meldet auch die Entwarnung, siehe
@@ -122,12 +122,15 @@ weiße Ader am Anschluss TACHO prüfen lassen.
     Der Original-Lüfter meldet keine Drehzahl und wird **nicht überwacht**. Die Meldungen zu Lüfter, Sensor und Feuchte sind in der
     Simulation geprüft, aber noch nicht an echten Störungen.
 
-## Schutz vor Überhitzung {: #hitze }
+## Schutz vor Überhitzung {: #hitze .neue-seite }
 
 | Temperatur an der Platine | Verhalten |
 |---|---|
 | ab 50 °C | Warnung: Master-LED blinkt 4× schnell, bis die Temperatur unter 48 °C sinkt |
 | ab 60 °C | Der Lüfter steht für mindestens 60 Minuten, bis die Temperatur unter 48 °C liegt; die Warnung blinkt weiter |
+
+Liefert der Temperatursensor der Platine 5 Minuten lang keine Werte, wirkt dieser Schutz nicht. Dann kommt eine
+[Push-Nachricht](#ha-push).
 
 !!! vorsicht "VORSICHT"
     Stoppt ein Gerät wegen Hitze, die Ursache suchen: verdeckte Luftwege, direkte Sonne, eine Heizquelle oder ein Defekt.

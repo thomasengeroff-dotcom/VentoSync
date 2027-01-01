@@ -14,12 +14,12 @@ durch den warmen Speicher in den Raum. Zwei Geräte arbeiten im Gegentakt, damit
 
 | Funktion | Voraussetzung |
 |---|---|
-| Fünf Betriebsarten, zehn Lüfterstufen | keine |
+| Fünf Betriebsarten, zehn Lüfterstufen, Nachtbetrieb | keine |
 | Regelung nach CO₂, CO₂-Intensivlüftung | Sensorplatine SCD43 oder SGP41 + SHT45 in einem Gerät des Raums |
 | Regelung nach Luftfeuchte | Sensorplatine und Außenfeuchte aus Home Assistant |
 | Sommerkühlung | Temperaturwerte und Freigabe aus Home Assistant |
 | Abstimmung mehrerer Geräte per Funk | gleiche Stockwerk-ID und Raum-ID |
-| Web-Dashboard im Browser mit Excel-Download, Updates ohne Ausbau | WLAN |
+| Web-Dashboard mit Komfort-Assistent, Excel-Download und Updates, Einstellungen auf andere Geräte übertragen | WLAN |
 | Messung der Wärmerückgewinnung | zwei Temperaturfühler |
 | Frostschutz | Temperaturfühler oder Home Assistant |
 | Alarme für Lüfter, Sensoren und Feuchte | Lüfter AxiRev 126, Sensorplatine |
