@@ -469,7 +469,7 @@ Complex YAML lambda logic is extracted into focused header files:
 - **`ventilation_group/ventilation_packet.h`** (pure, unit-tested): wire format (`VentilationPacket`, `MessageType`,
   `ROOM_FLAG_*`, `PROTOCOL_VERSION`), `PeerState`, `ventosync::packet::parse()` and `update_peer_state()`.
 - **`wrg_dashboard`** (`WrgDashboard`): async web server hosting the local SPA (`/`, alias `/ui`, `/state`, `/stream`,
-  `/history`, `/log`, `/meta`, `POST /set`). Since 0.10.55 it answers `/` instead of the native ESPHome page: its setup priority
+  `/history`, `/log`, `/meta`, `POST /set`, `/house`, `/peer`). Since 0.10.55 it answers `/` instead of the native ESPHome page: its setup priority
   (`WIFI - 0.5`) is above `web_server`'s (`WIFI - 1.0`), so its handler is registered first. Keep `web_server:`
   (`local: false`, `log: false`, `ota: false`) — without it the device reports no web port and Home Assistant drops the
   device page's "Visit" link (`configuration_url`). The page is `dashboard.html` — gzipped into flash by `__init__.py` at build time, edit it directly.
@@ -496,6 +496,10 @@ Complex YAML lambda logic is extracted into focused header files:
   **Transfer of the settings** (1.10.0, `tr*` functions): file / text with the rows of `SETTINGS`, except `TR_STAYS` and the operating mode. A new
   device-specific setting that describes the installation or the hardware (identity, fan, sensor correction, keys) must be added to `TR_STAYS`.
   A changed meaning of a key needs a new `format`.
+  **Transfer between devices** (1.11.0, `hs*` functions): `GET /house` (mDNS search in `loop()`) and `/peer` (relay in the httpd task through
+  `peer_http.h`, plain sockets, short timeouts). The page talks only to its own device; never add CORS headers, never relay to an address that
+  `search_house_()` did not find, and keep `config_*`, texts, buttons and updates out of `/peer`. In the httpd task (4.5 KB stack) no large
+  buffers and no `esp_http_client`.
   **Room view / Excel** (1.5.0): canvas scene drawn from `/state` only (`swap_s` / `swap_left_s` = countdown to the change of
   direction); the `.xlsx` export is built in the page without a library.
   **Firmware update** (1.2.0): `/state` `update` (`firmware_update_id`), `/set` keys `firmware_check` / `firmware_install`

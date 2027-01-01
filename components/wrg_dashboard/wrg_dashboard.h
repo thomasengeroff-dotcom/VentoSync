@@ -21,7 +21,7 @@
 // Description: Web server component definitions for the dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 // ==========================================================================
 
 #pragma once
@@ -54,6 +54,9 @@
 #ifdef USE_ESP32
 #include <esp_http_server.h>
 #endif
+#if defined(USE_ESP32) && defined(USE_MDNS)
+#include <mdns.h>
+#endif
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -75,6 +78,14 @@ struct DashboardAction {
 template<typename T> struct KeyedEntity {
   const char *key;
   T *entity;
+};
+
+/// Another VentoSync device in the same network, found over mDNS.
+struct HouseDevice {
+  std::string host;     ///< mDNS host name without ".local"
+  std::string ip;
+  std::string version;  ///< Firmware version
+  uint32_t seen_ms;
 };
 
 #ifdef USE_ESP32
@@ -120,6 +131,16 @@ public:
   static constexpr uint8_t MAX_STREAMS = 3;
   /// A /stream client that accepts no data for this long is disconnected.
   static constexpr uint32_t STREAM_STALL_MS = 20000;
+  /// Search for the other devices of the house (GET /house): duration, and how long a result is used.
+  static constexpr uint32_t HOUSE_SEARCH_MS = 2500;
+  static constexpr uint32_t HOUSE_REUSE_MS = 15000;
+  /// A device that no search has found for this long is dropped (one search can miss a device).
+  static constexpr uint32_t HOUSE_KEEP_MS = 10 * 60 * 1000;
+  /// Every ESPHome device answers the search; only the VentoSync devices are kept.
+  static constexpr size_t HOUSE_MAX_ANSWERS = 64;
+  static constexpr const char *HOUSE_PROJECT = "thomasengeroff.ventosync";
+  /// Port of the other devices' dashboards (changed by the simulation only).
+  static inline uint16_t peer_port = 80;
 
   /**
    * @brief   Initializes the web server handler.
@@ -196,7 +217,7 @@ public:
   /**
    * @brief   Checks if the request can be handled by this component.
    * @param[in] request  The incoming AsyncWebServerRequest.
-   * @return  true for GET /, /ui, /state, /meta, /history, /log, /stream and POST /set.
+   * @return  true for GET /, /ui, /state, /meta, /history, /log, /stream, /house, /peer and POST /set.
    */
   bool canHandle(AsyncWebServerRequest *request) const override;
   /**
@@ -216,6 +237,10 @@ protected:
   void handle_set_(AsyncWebServerRequest *request);
   void handle_history_(AsyncWebServerRequest *request);
   void handle_log_(AsyncWebServerRequest *request);
+  void handle_house_(AsyncWebServerRequest *request);
+  void handle_peer_(AsyncWebServerRequest *request);
+  void search_house_(uint32_t now);
+  bool is_setting_key_(const std::string &key) const;
   bool is_writable_key_(const std::string &key) const;
   bool is_text_key_(const std::string &key) const;
   bool is_time_key_(const std::string &key) const;
@@ -251,6 +276,15 @@ protected:
   // request handler — both under mutex_.
   ventosync::history::Recorder history_;       ///< Guarded by mutex_.
   uint32_t last_sample_ms_{0};
+
+  // Other devices of the house (GET /house): searched in loop() on request
+  std::vector<HouseDevice> house_;             ///< Guarded by mutex_.
+  bool house_searching_{false};                ///< Guarded by mutex_, requested or running.
+  bool house_searched_{false};                 ///< Guarded by mutex_, house_done_ms_ is valid.
+  uint32_t house_done_ms_{0};                  ///< Guarded by mutex_.
+#if defined(USE_ESP32) && defined(USE_MDNS)
+  mdns_search_once_t *house_search_{nullptr};  ///< Main loop only.
+#endif
 
   // Event log (GET /log): fed by loop() every EVENT_CHECK_MS.
   ventosync::events::Log log_;                 ///< Guarded by mutex_.

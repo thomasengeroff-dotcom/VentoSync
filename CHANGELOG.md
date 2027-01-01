@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2027-01-01
+
+### Added
+
+- **Transfer the settings directly between devices (`Einstellungen übertragen` → `Andere Geräte`, web dashboard):** the device finds the other
+  VentoSync devices in the Wi-Fi network and lists them by floor and room. It can take over the settings of one of them (with the known
+  preview of old and new values) or transfer its own to single devices or whole rooms. The progress is shown per device, a device counts as
+  finished only after its values were read back, unreachable devices can be repeated, and the transfer can be undone. The setup wizard offers
+  it as well (step 3). The file of 1.10.0 stays available; operating mode, name, room, device ID, phase, fan type and keys are never transferred.
+  Only the device whose page is used needs this version. Not tested on real hardware yet.
+- Web server: `GET /house` (the other devices, found over mDNS) and `/peer` (passes `/state`, `/meta` and single settings on to one of them).
+  Requests go only to devices the search has found, other web sites stay locked out as before. No change to the ESP-NOW protocol.
+
+### Changed
+
+- The buttons of `Einstellungen übertragen` are now called *Als Datei sichern*, *Aus Datei* and *Andere Geräte*.
+
 ## [1.10.0] - 2027-01-01
 
 ### Added

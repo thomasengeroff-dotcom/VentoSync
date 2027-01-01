@@ -33,7 +33,7 @@ Mitte die Wand mit bis zu sechs Geräten, rechts das Zimmer.
 | [Ereignisprotokoll](#ereignisprotokoll) | was zuletzt passiert ist, mit Uhrzeit |
 | Verlauf | Diagramme live, über 6 oder 24 Stunden; [Download für Excel](#excel) |
 | [Komfort-Assistent](#komfort-assistent) | erklärt alle erweiterten Einstellungen Schritt für Schritt |
-| [Einstellungen übertragen](#einstellungen-uebertragen) | Einstellungen sichern und auf anderen Geräten übernehmen |
+| [Einstellungen übertragen](#einstellungen-uebertragen) | andere Geräte oder ganze Räume genauso einstellen |
 | Einstellungen | zugeklappt; ein Klick auf die Überschrift öffnet sie |
 
 Nur für die Diagramme braucht der Browser Internetzugang.
@@ -72,9 +72,13 @@ Schritt erklärt eine Funktion, zeigt sie in einem Bild und enthält darunter di
 
 ## Einstellungen übertragen {: #einstellungen-uebertragen }
 
-*Sichern* speichert die Einstellungen eines fertig eingestellten Geräts als Datei. Auf der Webseite des nächsten Geräts *Übernehmen* antippen
-und die Datei auswählen. Die Seite zeigt zuerst alte und neue Werte; erst die Bestätigung ändert etwas. Betriebsart, Name, Raum, Geräte-ID,
-Phase, Lüftertyp und Schlüssel sind nicht enthalten. {{raumweit}} gilt für alle Geräte des Raums, daher genügt dafür ein Gerät je Raum.
+*Andere Geräte* sucht alle VentoSync-Geräte im selben WLAN und bietet zwei Richtungen an: die Einstellungen eines anderen Geräts übernehmen
+oder die eigenen auf einzelne Geräte oder ganze Räume übertragen. Beim Übertragen steht jedes Gerät mit seinem Stand in der Liste; der Haken
+bedeutet: gespeichert und geprüft. Betriebsart, Name, Raum, Geräte-ID, Phase, Lüftertyp und Schlüssel werden nie übertragen.
+
+![Einstellungen auf andere Räume übertragen.](documentation/screenshots/settings-transfer-6-progress.png){: style="width:84mm" }
+
+Ohne gemeinsames WLAN hilft eine Datei: *Als Datei sichern* am fertigen Gerät, *Aus Datei* auf der Webseite des nächsten Geräts.
 
 ## Einstellungen ändern {: #dashboard-einstellungen }
 

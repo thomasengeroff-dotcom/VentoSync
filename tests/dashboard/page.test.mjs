@@ -1082,3 +1082,180 @@ test('transfer: from the setup wizard, on a small phone', async () => {
   assert.ok(await visible('wiz'));
   assert.equal(await page.locator('#wiz_auto_co2_threshold').inputValue(), '850');
 });
+
+// --- Transfer between the devices of the house -------------------------------------
+
+let others = [];
+/// Three more devices: one in the room of `device`, two in another room (they share their room-wide settings).
+async function openHouse(state = {}) {
+  others = [];
+  for (const [host, name, floor, room, id] of [['ventosync-00000a', 'Küche', 1, 2, 1], ['ventosync-00000b', '<b>Diele</b>', 1, 2, 2], ['ventosync-00000c', '', 1, 1, 2]]) {
+    const d = new FakeDevice();
+    Object.assign(d.state, {device_name: name, config_floor_id: floor, config_room_id: room, config_device_id: id});
+    Object.assign(d, {host, ip: '192.168.1.1' + others.length});
+    await d.start();
+    others.push(d);
+  }
+  const [a, b] = others;
+  for (const [from, to] of [[a, b], [b, a]]) from.onSet = k => { if (from.meta.room_wide.includes(k)) to.update({[k]: from.state[k]}); };
+  device.house = [...others].reverse();
+  await open({device_name: 'Schlafzimmer', config_floor_id: 1, config_room_id: 1, config_device_id: 1, auto_co2_threshold: 900, child_lock: true, ...state});
+}
+const stopOthers = () => others.splice(0).forEach(d => d.stop());
+const trTitle = expected => page.locator(`#tr_title:text-is("${expected}")`).waitFor({timeout: 15000});
+
+test('house: take over the settings of a device in another room', async t => {
+  t.after(stopOthers);
+  device.searches = 1;
+  await openHouse();
+  others[0].busy = 2;
+  Object.assign(others[0].state, {auto_co2_threshold: 1200, child_lock: false, luefter_modus: 'Aus'});
+  await page.locator('#btn_hs').click();
+  await eventually(() => text('hs_search'), 'Suche VentoSync-Geräte im WLAN …');
+  await page.locator('#hs_from').waitFor();
+  assert.match(await trText('body'), /3 Geräte in 2 Räumen/);
+  await page.locator('#hs_from').click();
+  const body = await trText('body');
+  assert.match(body, /Stockwerk 1 · Raum 1[^]*Schlafzimmer[^]*dieses Gerät[^]*Gerät 2[^]*Stockwerk 1 · Raum 2[^]*Küche[^]*Master[^]*<b>Diele<\/b>/);
+  assert.ok(await page.locator('#tr_go').isDisabled());
+  await page.locator('[name=hs_src]').nth(2).check();
+  await page.locator('#tr_go').click();
+  await trTitle('Änderungen prüfen');
+  assert.match(await trText('body'), /Vorlage Küche → Schlafzimmer[^]*900 ppm → 1200 ppm/);
+  await page.locator('#tr_back').click();
+  await trTitle('Von welchem Gerät?');
+  await page.locator('[name=hs_src]').nth(2).check();
+  await page.locator('#tr_go').click();
+  await trTitle('Änderungen prüfen');
+  await page.locator('#tr_go').click();
+  await trTitle('Einstellungen übernommen');
+  assert.deepEqual(device.sets, [['auto_co2_threshold', '1200'], ['child_lock', '0']]);
+  assert.deepEqual(others.flatMap(d => d.sets), []);
+});
+
+test('house: transfer to a whole room with progress, undo', async t => {
+  t.after(stopOthers);
+  await openHouse();
+  const [a, b, mate] = others;
+  Object.assign(a.state, {auto_co2_threshold: 1000, child_lock: false});
+  Object.assign(b.state, {auto_co2_threshold: 1000, child_lock: false});
+  delete b.state.nox_boost_threshold;  // without an SGP41 board
+  const before = [{...a.state}, {...b.state}];
+  await page.locator('#btn_hs').click();
+  await page.locator('#hs_to').click();
+  assert.ok(await page.locator('#tr_go').isDisabled());
+  assert.ok(await page.locator('[data-hs]').first().isDisabled());  // this device
+  assert.equal(await page.locator('[data-hs-room]').count(), 1);
+  await page.locator('[data-hs-room="1/2"]').check();
+  assert.equal(await trText('go'), 'Auf 2 Geräte übertragen');
+  await page.locator('[data-hs="192.168.1.11"]').uncheck();
+  assert.ok(!await page.locator('[data-hs-room]').isChecked());
+  assert.equal(await trText('go'), 'Auf 1 Gerät übertragen');
+  await page.locator('[data-hs="192.168.1.11"]').check();
+  assert.ok(await page.locator('[data-hs-room]').isChecked());
+  a.busy = 1;
+  await page.evaluate(() => {
+    window.SEEN = new Set();
+    new MutationObserver(() => SEEN.add(document.getElementById('tr_body').innerText)).observe(document.getElementById('tr_body'), {childList: true});
+  });
+  await page.locator('#tr_go').click();
+  await trTitle('Einstellungen werden übertragen');
+  await page.keyboard.press('Escape');
+  assert.ok(await visible('tr'));  // stays open while it writes
+  await trTitle('Alles übertragen');
+  const seen = await page.evaluate(() => [...SEEN].join('|'));
+  for (const step of [/wartet/, /liest/, /1 von 2/, /wird geprüft/, /0 von 2 fertig/, /1 von 2 fertig/, /2 von 2 fertig/]) assert.match(seen, step);
+  assert.match(await trText('body'), /Küche\s+2 Einstellungen gespeichert und geprüft[^]*<b>Diele<\/b>\s+1 Einstellung gespeichert und geprüft, 1 nicht vorhanden/);
+  assert.deepEqual(a.sets, [['auto_co2_threshold', '900'], ['child_lock', '1']]);
+  assert.deepEqual(b.sets, [['child_lock', '1']]);  // the room-wide value came from its room
+  assert.deepEqual([mate.sets, device.sets], [[], []]);
+  await page.locator('#tr_undo').click();
+  await trTitle('Vorherige Werte wiederhergestellt');
+  assert.deepEqual([a.state, b.state], before);
+  await page.locator('#tr_done').click();
+  assert.ok(!await visible('tr'));
+});
+
+test('house: a device that is off, one that refuses a value, repeat', async t => {
+  t.after(stopOthers);
+  await openHouse({auto_co2_threshold: 950});
+  const [a, b, mate] = others;
+  await page.locator('#btn_hs').click();
+  await page.locator('#hs_to').click();
+  for (const el of await page.locator('[data-hs]:enabled').all()) await el.check();
+  a.goOffline();
+  Object.assign(mate.state, {child_lock: false, auto_co2_threshold: 950});
+  mate.ignoreSets = true;
+  await page.locator('#tr_go').click();
+  await trTitle('Nicht alles übertragen');
+  const body = await trText('body');
+  assert.match(body, /1 von 3 fertig/);
+  assert.match(body, /Küche\s+nicht erreichbar/);
+  assert.match(body, /Gerät 2\s+nicht übernommen: Kindersicherung/);
+  const sent = b.sets.length;
+  a.online = true;
+  mate.ignoreSets = false;
+  await page.locator('#tr_retry').click();
+  await trTitle('Alles übertragen');
+  assert.match(await trText('body'), /3 von 3 fertig/);
+  assert.equal(b.sets.length, sent);  // finished devices are left alone
+  assert.ok(mate.state.child_lock && a.state.auto_co2_threshold === 950);
+});
+
+test('house: nobody there, silent devices, search fails', async t => {
+  t.after(stopOthers);
+  await openHouse();
+  others[0].goOffline();
+  others[1].status = 401;  // own build with a web login
+  device.house = others.slice(0, 2);
+  await page.locator('#btn_hs').click();
+  await page.locator('#tr_body').getByText('Kein anderes VentoSync-Gerät gefunden').waitFor();
+  assert.match(await trText('body'), /antwortet aber nicht: ventosync-00000a, ventosync-00000b[^]*Weg über die Datei/);
+  device.house = [others[2]];
+  await page.locator('#tr_again').click();
+  await page.locator('#hs_from').click();
+  await page.locator('[name=hs_src]:enabled').check();
+  others[2].goOffline();
+  await page.locator('#tr_go').click();
+  await toast('Gerät 2: nicht erreichbar');
+  assert.ok(await page.locator('#tr_go').isEnabled());
+  await page.locator('#tr_back').click();
+  await page.locator('#tr_done').click();
+  await page.route('**/house', route => route.abort());
+  await page.locator('#btn_hs').click();
+  await toast('Die Suche ist fehlgeschlagen');
+});
+
+test('house: closing the dialog ends the search', async t => {
+  t.after(stopOthers);
+  await openHouse();
+  device.searches = 1;
+  await page.locator('#btn_hs').click();
+  await page.locator('#tr_cancel').click();
+  await page.waitForTimeout(900);
+  assert.ok(!await visible('tr'));
+});
+
+test('house: from the setup wizard, on a small phone', async t => {
+  t.after(stopOthers);
+  await page.setViewportSize({width: 340, height: 700});
+  device.state = fixture('state_new');
+  await openHouse({device_name: '', auto_co2_threshold: 1000});
+  others[0].state.auto_co2_threshold = 850;
+  await page.evaluate(() => wizGo(3));
+  await page.locator('#wiz_house').click();
+  await trTitle('Von welchem Gerät?');
+  const fits = () => page.evaluate(() => { const el = document.getElementById('tr'); return el.scrollWidth <= el.clientWidth; });
+  assert.ok(await fits());
+  await page.locator('[name=hs_src]:enabled').nth(1).check();
+  await page.locator('#tr_go').click();
+  await trTitle('Änderungen prüfen');
+  await page.locator('#tr_go').click();
+  await trTitle('Einstellungen übernommen');
+  await page.keyboard.press('Escape');
+  assert.ok(await visible('wiz'));
+  assert.equal(await page.locator('#wiz_auto_co2_threshold').inputValue(), '850');
+  await page.evaluate(() => { hsOpen(); });  // the other direction fits as well
+  await page.locator('#hs_to').click();
+  assert.ok(await fits());
+});

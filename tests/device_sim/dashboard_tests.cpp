@@ -12,12 +12,14 @@
 // Modified:    2027-01-01
 // ==========================================================================
 
+#include <arpa/inet.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include <filesystem>
 #include <fstream>
 #include <set>
+#include <thread>
 
 #include "room.h"
 
@@ -169,7 +171,7 @@ SIM_TEST(web_rejects_requests_of_other_sites) {
   Node &n = r.master();
   state(r, n);
   const std::string host = "ventosync-000001.local";
-  for (const char *path : {"/state", "/meta", "/history", "/log"}) {
+  for (const char *path : {"/state", "/meta", "/history", "/log", "/house"}) {
     CHECK_EQ(get(n, path, {{"Host", host}, {"Origin", "http://" + host}}).status, 200);
     CHECK_EQ(get(n, path, {{"Host", host}, {"Origin", ""}}).status, 200);
     for (const char *origin : {"http://evil.example", "http://ventosync-000001.local.evil.example", "null", "ventosync-000001.local"}) {
@@ -927,6 +929,186 @@ SIM_TEST(web_stream_client_gone_before_the_first_event) {
   Stream client(n);
   r.run(SECOND);
   CHECK(!events(client.read()).empty());
+}
+
+// === Other devices of the house =================================================
+
+namespace {
+/// Web server of another device on a local port: answers every connection with `answer(request)`.
+class PeerServer {
+ public:
+  explicit PeerServer(std::function<std::string(const std::string &)> answer) {
+    fd_ = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    socklen_t len = sizeof(addr);
+    CHECK(bind(fd_, reinterpret_cast<sockaddr *>(&addr), len) == 0 && listen(fd_, 4) == 0);
+    getsockname(fd_, reinterpret_cast<sockaddr *>(&addr), &len);
+    port = ntohs(addr.sin_port);
+    thread_ = std::thread([this, answer = std::move(answer)] {
+      for (int c; (c = accept(fd_, nullptr, nullptr)) >= 0; close(c)) {
+        std::string request;
+        char buffer[2048];
+        const ssize_t n = recv(c, buffer, sizeof(buffer), 0);
+        if (n > 0) request.assign(buffer, static_cast<size_t>(n));
+        const std::string out = answer(request);
+        for (size_t i = 0; i < out.size(); i += 700) {  // arrives in pieces
+          send(c, out.data() + i, std::min<size_t>(700, out.size() - i), MSG_NOSIGNAL);
+        }
+      }
+    });
+  }
+  ~PeerServer() {
+    shutdown(fd_, SHUT_RDWR);
+    thread_.join();
+    close(fd_);
+  }
+  uint16_t port = 0;
+
+ private:
+  int fd_;
+  std::thread thread_;
+};
+std::string http_answer(int status, const std::string &body) {
+  return "HTTP/1.1 " + std::to_string(status) + " X\r\nContent-Type: text/plain\r\nContent-Length: " + std::to_string(body.size()) +
+         "\r\nAccept-Ranges: none\r\n\r\n" + body;
+}
+/// GET /house until the search is over.
+Json house(Room &r, Node &n) {
+  CHECK_EQ(get(n, "/house").status, 200);
+  r.run(4 * SECOND);
+  return Json(get(n, "/house").body);
+}
+HttpResponse peer_get(Node &n, const std::string &ip, const std::string &path) {
+  return n->http({"GET", "/peer", {}, {{"ip", ip}, {"path", path}}});
+}
+HttpResponse peer_set(Node &n, const std::string &ip, const std::string &id, const std::string &value) {
+  return n->http({"POST", "/peer", {{"X-VentoSync", "1"}}, {{"ip", ip}, {"id", id}, {"val", value}}});
+}
+}  // namespace
+
+SIM_TEST(web_house_lists_the_other_ventosync_devices) {
+  Room r(1);
+  Node &n = r.master();
+  CHECK_EQ(n->mdns_searches(), 0);  // never without a request
+  n->set_mdns({{"ventosync-000001", "192.168.1.11"},  // this device
+               {"ventosync-00000a", "192.168.1.20", "thomasengeroff.ventosync", "1.10.0"},
+               {"ventosync-00000b", "192.168.1.21"},
+               {"kitchen-light", "192.168.1.30", "someone.light"},
+               {"ventosync-00000c", ""},  // no address (yet)
+               {"", "192.168.1.31"}}, true, 80);
+  Json first(get(n, "/house").body);
+  CHECK(first.at("searching") == "true");
+  CHECK(first.keys("devices").empty());
+  const Json h = house(r, n);
+  CHECK(h.at("searching") == "false");
+  CHECK_EQ(h.keys("devices").size(), 2u);
+  std::map<std::string, std::string> found;
+  for (const auto &i : h.keys("devices")) found[h.at("devices." + i + ".host")] = h.at("devices." + i + ".ip") + " " + h.at("devices." + i + ".version");
+  CHECK(found.at("ventosync-00000a") == "192.168.1.20 1.10.0");
+  CHECK(found.at("ventosync-00000b") == "192.168.1.21 1.11.0");
+  CHECK_EQ(n->mdns_searches(), 1);  // a fresh result is used again
+  CHECK_EQ(n->mdns_open(), 0);
+
+  // One search misses a device, another one got a new address
+  r.run(20 * SECOND);
+  n->set_mdns({{"ventosync-00000b", "192.168.1.99"}}, true, 80);
+  const Json again = house(r, n);
+  CHECK_EQ(n->mdns_searches(), 2);
+  CHECK_EQ(again.keys("devices").size(), 2u);
+  CHECK(again.at("devices.0.ip") == "192.168.1.99");
+  CHECK(again.at("devices.1.host") == "ventosync-00000a");
+  r.run(11 * MINUTE);
+  CHECK_EQ(house(r, n).keys("devices").size(), 1u);  // gone for good
+
+  r.run(11 * MINUTE);
+  n->set_mdns({}, false, 80);  // no network: an empty list, not an endless search
+  const Json none = house(r, n);
+  CHECK(none.at("searching") == "false");
+  CHECK(none.keys("devices").empty());
+}
+
+SIM_TEST(web_peer_reads_and_changes_another_room) {
+  // Two devices of different rooms: device 1 passes the requests on to device 2's web server
+  Room r(1);
+  Room other(1, 2);
+  Node &n = r.master(), &target = other.master();
+  std::vector<std::string> requests;
+  PeerServer server([&](const std::string &request) {
+    requests.push_back(request);
+    HttpRequest q{request.substr(0, request.find(' ')), "", {}, {}};
+    const size_t start = request.find(' ') + 1;
+    q.path = request.substr(start, request.find(' ', start) - start);
+    if (request.find("X-VentoSync: 1") != std::string::npos) q.headers["X-VentoSync"] = "1";
+    if (q.method == "POST") {
+      const std::string form = request.substr(request.find("\r\n\r\n") + 4);
+      const size_t amp = form.find("&val=");
+      q.params = {{"id", form.substr(3, amp - 3)}, {"val", form.substr(amp + 5)}};
+    }
+    const auto response = target->http(q);
+    return http_answer(response.status, response.body);
+  });
+  n->set_mdns({{"ventosync-00000a", "127.0.0.1"}}, true, server.port);
+  CHECK_EQ(peer_get(n, "127.0.0.1", "state").status, 404);  // not found yet: never contacted
+  house(r, n);
+  CHECK(requests.empty());
+
+  CHECK_EQ(peer_get(n, "127.0.0.1", "state").status, 503);  // passed on: no fresh /state yet
+  other.run(SECOND);
+  const auto state = peer_get(n, "127.0.0.1", "state");
+  CHECK_EQ(state.status, 200);
+  CHECK(state.type == "application/json");
+  CHECK(Json(state.body).has("auto_co2_threshold"));
+  CHECK_EQ(Json(peer_get(n, "127.0.0.1", "meta").body).keys("numbers").size(), meta(target).keys("numbers").size());
+
+  CHECK_EQ(peer_set(n, "127.0.0.1", "auto_co2_threshold", "850").status, 200);
+  other.run(SECOND);
+  CHECK(shows(target->number("auto_co2_threshold"), 850));
+  CHECK(!shows(n->number("auto_co2_threshold"), 850));
+  peer_set(n, "127.0.0.1", "vacation_mode", "Wärmerückgewinnung");
+  CHECK(requests.back().find("val=W%C3%A4rmer%C3%BCckgewinnung") != std::string::npos);
+  CHECK(requests.back().find("Origin") == std::string::npos);
+
+  // Not through this way: unknown addresses, other pages, identity, keys, buttons, updates
+  const size_t count = requests.size();
+  CHECK_EQ(peer_get(n, "192.168.1.1", "state").status, 404);
+  CHECK_EQ(peer_get(n, "", "state").status, 404);
+  for (const char *path : {"", "/", "set", "history", "state HTTP/1.1"}) CHECK_EQ(peer_get(n, "127.0.0.1", path).status, 400);
+  for (const char *id : {"device_name", "room_key", "restart", "api_key_reset", "firmware_install", "config_room_id", "config_device_id", "config_phase", "no_such_key", ""})
+    CHECK_MSG(peer_set(n, "127.0.0.1", id, "1").status == 400, id);
+  CHECK_EQ(peer_set(n, "127.0.0.1", "night_level", "").status, 400);
+  CHECK_EQ(peer_set(n, "127.0.0.1", "night_level", std::string(65, '1')).status, 400);
+  CHECK_EQ(n->http({"POST", "/peer", {}, {{"ip", "127.0.0.1"}, {"id", "night_level"}, {"val", "2"}}}).status, 403);
+  CHECK_EQ(n->http({"POST", "/peer", {{"X-VentoSync", "1"}, {"Host", "a"}, {"Origin", "http://evil.example"}},
+                    {{"ip", "127.0.0.1"}, {"id", "night_level"}, {"val", "2"}}}).status, 403);
+  CHECK_EQ(requests.size(), count);
+}
+
+SIM_TEST(web_peer_without_a_usable_answer) {
+  Room r(1);
+  Node &n = r.master();
+  std::string answer;
+  uint16_t closed_port = 0;
+  {
+    PeerServer server([&](const std::string &) { return answer; });
+    closed_port = server.port;
+    n->set_mdns({{"ventosync-00000a", "127.0.0.1"}}, true, server.port);
+    house(r, n);
+    for (const std::string &bad : {std::string(), std::string("nonsense\r\n\r\n"), std::string("HTTP/1.1 200 OK\r\n"),
+                                  std::string("HTTP/1.1 200 OK\r\n\r\nno length"), std::string("HTTP/1.1 99 X\r\nContent-Length: 0\r\n\r\n"),
+                                  std::string("HTTP/1.1 200 OK\r\nContent-Length: 99999\r\n\r\n"),
+                                  std::string("HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\ncut off"), std::string(40000, 'x')}) {
+      answer = bad;
+      CHECK_MSG(peer_get(n, "127.0.0.1", "state").status == 504, bad.substr(0, 60));
+    }
+    answer = "HTTP/1.1 200 OK\r\ncontent-LENGTH: 2\r\n\r\n{}";
+    CHECK(peer_get(n, "127.0.0.1", "state").body == "{}");
+    answer = http_answer(401, "Login Required");  // own build with a web login
+    CHECK_EQ(peer_get(n, "127.0.0.1", "state").status, 401);
+  }
+  n->set_mdns({}, true, closed_port);
+  CHECK_EQ(peer_get(n, "127.0.0.1", "state").status, 504);  // switched off
 }
 
 // === Input for the page tests (tests/dashboard/) =================================
