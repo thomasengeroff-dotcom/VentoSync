@@ -37,7 +37,7 @@ Die Bilder auf dieser Seite zeigen ein simuliertes Gerät mit SGP41-Board. Einig
 | Bereich | Funktionen |
 | :--- | :--- |
 | Luft nach Bedarf | [Lüfterstufen](#lüfterstufen) · [Frische Luft nach CO2](#frische-luft-nach-co2) · [Schutz vor Feuchte](#schutz-vor-feuchte) · [CO2-Intensivlüftung](#co2-intensivlüftung) · [NOx-Stoßlüftung](#nox-stoßlüftung) |
-| Ruhe und Bedienung | [Nachtbetrieb](#nachtbetrieb) · [Stufe von Hand wählen](#stufe-von-hand-wählen) · [Mehr Luft bei Anwesenheit](#mehr-luft-bei-anwesenheit) · [Durchlüften mit Timer](#durchlüften-mit-timer) · [Kindersicherung](#kindersicherung) |
+| Ruhe und Bedienung | [Nachtbetrieb](#nachtbetrieb) · [Stufe von Hand wählen](#stufe-von-hand-wählen) · [Mehr Luft bei Anwesenheit](#mehr-luft-bei-anwesenheit) · [Durchlüften mit Timer](#durchlüften-mit-timer) · [Kindersicherung](#kindersicherung) · [Helligkeit der Anzeigen](#helligkeit-der-anzeigen) |
 | Sommer, Klima und Fenster | [Sommerkühlung](#sommerkühlung) · [Klima-Koordination](#klima-koordination) · [Fenstersperre](#fenstersperre) |
 | Abwesenheit | [Urlaubsmodus](#urlaubsmodus) |
 
@@ -267,6 +267,25 @@ Browser und Home Assistant bedienen das Gerät weiterhin. Am Gerät schaltest du
 - **Tasten sperren:** an oder aus, Standard aus (nur dieses Gerät)
 
 Mehr dazu: [Kindersicherung](de_child-lock-implementation.md)
+
+</td>
+</tr>
+</table>
+
+### Helligkeit der Anzeigen
+
+<table>
+<tr>
+<td width="42%" valign="top"><img src="../screenshots/comfort-wizard-led-brightness.png" alt="Maske Helligkeit der Anzeigen" width="100%" /></td>
+<td valign="top">
+
+**Wie hell die Anzeigen am Gerät höchstens leuchten.**
+
+Die Leuchten am Bedienfeld zeigen Stufe und Betriebsart. Im Schlafzimmer stört das Licht schnell, im Flur darf es heller sein. Der Schritt ist seit Version 1.10.0 dabei.
+
+**Einstellungen**
+
+- **Helligkeit:** 5 bis 100 %, Standard 80 % (raumweit)
 
 </td>
 </tr>

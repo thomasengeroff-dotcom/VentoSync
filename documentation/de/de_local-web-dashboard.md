@@ -30,8 +30,8 @@ Das **VentoSync Lokale Web-Dashboard** ist eine eigenständige, browserbasierte 
 * **Rückmeldung bei Änderungen** *(0.10.49)*: Eine Änderung gilt erst als bestätigt, wenn das Gerät den neuen Wert meldet (**„Gespeichert: …“**). Übernimmt das Gerät den Wert nicht innerhalb von 5 s, erscheint **„Nicht übernommen: … (aktuell …)“**; bei einer abgelehnten Anfrage der Grund (ungültiger Wert, Sicherheitsprüfung, Gerät ausgelastet, keine Verbindung), bei einer Zahl außerhalb des Gerätebereichs „Wert außerhalb min–max“. Die Meldungen erscheinen unten rechts; das Bedienelement wird wie bisher türkis / rot umrandet.
 * **Gerätename** *(0.10.60)*: Ist ein `Gerätename` gesetzt (z. B. „VentoSync - DG Büro“), ersetzt er den Titel „WRG Lüftung Dashboard“ und den Titel des Browser-Tabs und steht über der Karte dieses Geräts sowie — per ESP-NOW übertragen (Protokoll v16) — über seiner Karte in den Dashboards der anderen Geräte des Raums (mit der Geräte-ID daneben); auch die Geräteliste des Einrichtungs-Assistenten zeigt ihn. Ohne Namen steht wie bisher „Gerät <ID>“. Einstellbar unter *Gerätekonfiguration* (oder in Schritt 2 des Assistenten) oder in Home Assistant (`text.geratename`); bis zu 31 Byte (Umlaute zählen doppelt). Den Namen aus der Geräteverwaltung von Home Assistant kann das Gerät nicht lesen — einmal hier oder in HA eintragen.
 * **Gerät & System**: Gerätename, Geräte-ID (mit **MASTER**-Kennzeichnung bei Gerät 1), Floor / Raum, Phase, Firmware-Version und -Variante, mDNS-Hostname (*0.10.49*), Laufzeit, Ursache des letzten Neustarts (Einschalten, Software-Neustart, Absturz, Watchdog, Unterspannung …), WLAN-Signal, freier RAM (und das Minimum seit dem Start). Name, IDs und Phase werden in der Einstellungsgruppe *Gerätekonfiguration* eingestellt (*0.10.55*, Name *0.10.60*).
-* **Einstellungen** — die Einstellungen des Geräts, gruppiert wie in HA (nur `Maximale LED Helligkeit` gibt es allein in HA); **RAUMWEIT** kennzeichnet raumweite Einstellungen (per ESP-NOW verteilt; das Gerät meldet sie seit *1.1.6* in `/meta` `room_wide`). Seit *1.0.0* ist die Kachel **standardmäßig zugeklappt** — ein Klick auf die Überschrift *Einstellungen* oder den runden Pfeil-Button rechts (seit *1.0.1* größer) öffnet sie; der Browser merkt sich den Zustand je Gerät (lokaler Speicher):
-  * *Steuerung*: Modus, Lüfterstufe, Durchlüften-Dauer (0 = unbegrenzt), Kindersicherung, Bluetooth Proxy (nur `ventosync_nosensor_btproxy`).
+* **Einstellungen** — die Einstellungen des Geräts, gruppiert wie in HA; **RAUMWEIT** kennzeichnet raumweite Einstellungen (per ESP-NOW verteilt; das Gerät meldet sie seit *1.1.6* in `/meta` `room_wide`). Seit *1.0.0* ist die Kachel **standardmäßig zugeklappt** — ein Klick auf die Überschrift *Einstellungen* oder den runden Pfeil-Button rechts (seit *1.0.1* größer) öffnet sie; der Browser merkt sich den Zustand je Gerät (lokaler Speicher):
+  * *Steuerung*: Modus, Lüfterstufe, Durchlüften-Dauer (0 = unbegrenzt), Kindersicherung, LED-Helligkeit (*1.10.0*), Bluetooth Proxy (nur `ventosync_nosensor_btproxy`).
   * *Smart-Automatik*: Min-/Max-Stufe, CO2- und Feuchte-Grenzwert, Anwesenheits-Anpassung, Übersteuerungsdauer, Sommerkühlung-Schwelle, Start-, Zielwert und Höchstdauer der CO2-Intensivlüftung (*1.4.0*).
   * *Nachtbetrieb* *(1.8.0)*: Schalter, höchste Stufe, Beginn und Ende.
   * *Klima-Koordination*: Schalter, CO2-Grenzwert, Max-Stufe, CO2-Notfallgrenze.
@@ -85,7 +85,7 @@ Auf einem noch nicht eingerichteten Gerät öffnet das Dashboard von selbst eine
      *ebm-papst AxiRev 126*; bestimmt die PWM-Kennlinie und die Luftmenge je Stufe
      ([Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp)).
    * **Gerätename** *(0.10.60)*: optionaler, sprechender Name (siehe *Gerätename* oben).
-3. **Betrieb & Smart-Automatik** — gruppiert in *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (Min./Max. Stufe, Übersteuerungsdauer), *Grenzwerte der Smart-Automatik* (CO2- und Feuchte-Grenzwert, Sommerkühlung-Schwelle) und *CO2-Intensivlüftung* (Startwert, Zielwert, Höchstdauer; *1.4.0*).
+3. **Betrieb & Smart-Automatik** — gruppiert in *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (Min./Max. Stufe, Übersteuerungsdauer), *Grenzwerte der Smart-Automatik* (CO2- und Feuchte-Grenzwert, Sommerkühlung-Schwelle) und *CO2-Intensivlüftung* (Startwert, Zielwert, Höchstdauer; *1.4.0*). Ist ein anderes Gerät schon fertig eingestellt, übernimmt *Aus Datei übernehmen* dessen [Einstellungen](#-einstellungen-übertragen-1100) (*1.10.0*).
 4. **Weitere Funktionen** *(0.10.58)* — *Nachtbetrieb* (Schalter, höchste Stufe, Beginn, Ende; *1.8.0*), *Klima-Koordination* (Schalter), *NOx-Stoßlüftung* (Schalter, nur wenn ein SGP41 + SHT45 Board verbaut ist, d. h. `/state` enthält `nox_index`), *Urlaubsmodus* (Betriebsmodus und Intensität der Urlaubsvorgabe) und *Bedienung am Gerät* (Kindersicherung).
 5. **Fertig** — Zusammenfassung in denselben Gruppen (plus *Raum & Gerät*: Stockwerk/Raum, ID, Master, Phase, Lüftertyp, Gerätename, Geräte im Raum); das Merkmal wird gesetzt.
 
@@ -120,7 +120,7 @@ Die Kachel **Komfort-Assistent → Assistent starten** führt durch alle erweite
 | Bereich | Funktionen |
 | :--- | :--- |
 | Luft nach Bedarf | Lüfterstufen, CO2-Grenzwert, Schutz vor Feuchte, CO2-Intensivlüftung, NOx-Stoßlüftung (nur mit SGP41-Board) |
-| Ruhe und Bedienung | Nachtbetrieb, Stufe von Hand wählen (Übersteuerung), Anwesenheit, Durchlüften mit Timer, Kindersicherung |
+| Ruhe und Bedienung | Nachtbetrieb, Stufe von Hand wählen (Übersteuerung), Anwesenheit, Durchlüften mit Timer, Kindersicherung, Helligkeit der Anzeigen |
 | Sommer, Klima und Fenster | Sommerkühlung, Klima-Koordination, Fenstersperre |
 | Abwesenheit | Urlaubsmodus |
 
@@ -135,6 +135,34 @@ Die Kachel **Komfort-Assistent → Assistent starten** führt durch alle erweite
   <img src="../screenshots/comfort-wizard-night.png" alt="Komfort-Assistent: Nachtbetrieb mit Diagramm" width="32%" />
   <img src="../screenshots/comfort-wizard-summer.png" alt="Komfort-Assistent: Sommerkühlung mit Ablauf" width="32%" />
 </p>
+
+---
+
+## 📋 Einstellungen übertragen *(1.10.0)*
+
+Ein Gerät ist fertig eingestellt, das nächste soll genauso laufen? Die Kachel **Einstellungen übertragen** nimmt dir das Merken und Abtippen ab.
+
+1. Am fertigen Gerät **Sichern** antippen und die Datei speichern. Am Handy geht auch *Als Text kopieren*.
+2. Die Webseite des nächsten Geräts öffnen, **Übernehmen** antippen und die Datei auswählen oder den Text einfügen.
+3. Die Seite zeigt nur die Unterschiede, mit altem und neuem Wert. Was nicht passt, wählst du ab.
+4. Nach der Bestätigung liest die Seite die Werte vom Gerät zurück. *Rückgängig* stellt die vorherigen Werte wieder her, solange das Fenster offen ist.
+
+<p align="center">
+  <img src="../screenshots/settings-transfer-1-save.png" alt="Einstellungen sichern" width="48%" />
+  <img src="../screenshots/settings-transfer-3-check.png" alt="Änderungen prüfen: alte und neue Werte" width="48%" />
+</p>
+
+| In der Datei | Nicht in der Datei |
+| :--- | :--- |
+| alle raumweiten Einstellungen: Automatik, Nachtbetrieb, Klima-Koordination, NOx-Stoßlüftung, Urlaub, Durchlüften-Dauer, LED-Helligkeit, Sync-Intervall | Betriebsmodus |
+| Einstellungen des einzelnen Geräts: Kindersicherung, Feuchte-Warnung, NOx-Schwelle, Fenstersperre ignorieren, Peerprüfung | Name, Stockwerk, Raum, Geräte-ID, Phase |
+| | Lüftertyp, Außenfühler-Korrektur, Bluetooth Proxy |
+| | Raumschlüssel, WLAN-Daten, Schlüssel von Home Assistant |
+
+* **RAUMWEIT** gilt sofort für alle Geräte des Raums. Für einen weiteren Raum genügt also ein Gerät; nur die Einstellungen mit **NUR DIESES GERÄT** übernimmst du auf jedem Gerät einzeln.
+* Einstellungen, die das Gerät nicht hat (zum Beispiel NOx ohne SGP41-Board), werden übersprungen und genannt.
+* Der [Einrichtungs-Assistent](#-einrichtungs-assistent-01056) bietet die Datei in Schritt 3 an, direkt nach Raum und Geräte-ID.
+* Die Datei eignet sich auch als Sicherung, zum Beispiel vor einem Gerätetausch. Sie enthält keine Passwörter oder Schlüssel.
 
 ---
 

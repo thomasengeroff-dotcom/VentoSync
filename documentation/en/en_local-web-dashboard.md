@@ -30,8 +30,8 @@ The **VentoSync Local Web Dashboard** is a standalone, browser-based management 
 * **Feedback for changes** *(0.10.49)*: a change is confirmed only when the device reports the new value (**"Gespeichert: …"**); a value the device did not take within 5 s shows **"Nicht übernommen: … (aktuell …)"**, a rejected request the reason (invalid value, security check, device busy, no connection), a number outside the device's range "Wert außerhalb min–max". Messages appear bottom right; the control is outlined teal / red as before.
 * **Device name** *(0.10.60)*: once a `Gerätename` is set (e.g. "VentoSync - DG Büro"), it replaces the title "WRG Lüftung Dashboard" and the browser tab title, and it heads this device's card and — sent over ESP-NOW (protocol v16) — its card on the dashboards of the other devices of the room (with the device ID beside it); the setup wizard's device list shows it as well. Without a name everything shows "Gerät <ID>" as before. Set it in *Gerätekonfiguration* (or in the wizard's step 2) or in Home Assistant (`text.geratename`); up to 31 bytes (umlauts count twice). The device cannot read the name you gave it in Home Assistant's device registry — enter it once here or in HA.
 * **Device & system info**: device name, Device ID (with a **MASTER** badge on device 1), floor / room, phase, firmware version and variant, mDNS host name (*0.10.49*), uptime, cause of the last restart (power-on, software restart, crash, watchdog, brown-out …), Wi-Fi signal, free RAM (and the minimum since boot). Name, IDs and phase are set in the settings group *Gerätekonfiguration* (*0.10.55*, name *0.10.60*).
-* **Settings** — the settings of the device, grouped like in HA (only `Maximale LED Helligkeit` is available in HA alone); a **RAUMWEIT** tag marks room-wide settings (shared over ESP-NOW; the device lists them in `/meta` `room_wide`, since *1.1.6*). Since *1.0.0* the card is **collapsed by default** — click the heading *Einstellungen* or the round arrow button on the right (larger since *1.0.1*) to open it; the browser remembers the state per device (local storage):
-  * *Steuerung*: mode, fan level, Durchlüften duration (0 = continuous), child lock, Bluetooth proxy (only `ventosync_nosensor_btproxy`).
+* **Settings** — the settings of the device, grouped like in HA; a **RAUMWEIT** tag marks room-wide settings (shared over ESP-NOW; the device lists them in `/meta` `room_wide`, since *1.1.6*). Since *1.0.0* the card is **collapsed by default** — click the heading *Einstellungen* or the round arrow button on the right (larger since *1.0.1*) to open it; the browser remembers the state per device (local storage):
+  * *Steuerung*: mode, fan level, Durchlüften duration (0 = continuous), child lock, LED brightness (*1.10.0*), Bluetooth proxy (only `ventosync_nosensor_btproxy`).
   * *Smart-Automatik*: min / max level, CO2 and humidity thresholds, presence offset, override duration, summer cooling threshold, start value, target and maximum duration of the CO2 intensive ventilation (*1.4.0*).
   * *Nachtbetrieb* (night mode, *1.8.0*): switch, highest level, start and end time.
   * *Klima-Koordination*: switch, CO2 threshold, max level, CO2 emergency limit.
@@ -84,7 +84,7 @@ On a device that was never set up, the dashboard opens a **setup wizard** by its
      *ebm-papst AxiRev 126*; selects the PWM characteristic and the airflow per level
      ([Fan types](en_hardware-and-wiring.md#fan-types-lüftertyp)).
    * **Gerätename** *(0.10.60)*: optional readable name (see *Device name* above).
-3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration), *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold) and *CO2-Intensivlüftung* (start value, target, maximum duration; *1.4.0*).
+3. **Betrieb & Smart-Automatik** — grouped into *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (min / max level, override duration), *Grenzwerte der Smart-Automatik* (CO2 and humidity threshold, summer cooling threshold) and *CO2-Intensivlüftung* (start value, target, maximum duration; *1.4.0*). If another device is already set up, *Aus Datei übernehmen* takes over its [settings](#-transferring-the-settings-1100) (*1.10.0*).
 4. **Weitere Funktionen** *(0.10.58)* — *Nachtbetrieb* (switch, highest level, start, end; *1.8.0*), *Klima-Koordination* (switch), *NOx-Stoßlüftung* (switch, only when an SGP41 + SHT45 board is fitted, i.e. `/state` has `nox_index`), *Urlaubsmodus* (operating mode and level of the vacation preset) and *Bedienung am Gerät* (child lock).
 5. **Done** — summary in the same groups (plus *Raum & Gerät*: floor / room, ID, Master, phase, fan type, device name, devices in the room); the flag is set.
 
@@ -119,7 +119,7 @@ The card **Komfort-Assistent → Assistent starten** (German) leads through all 
 | Group | Functions |
 | :--- | :--- |
 | Luft nach Bedarf | fan levels, CO2 threshold, humidity protection, CO2 intensive ventilation, NOx boost (SGP41 board only) |
-| Ruhe und Bedienung | night mode, level by hand (override), presence, `Durchlüften` with timer, child lock |
+| Ruhe und Bedienung | night mode, level by hand (override), presence, `Durchlüften` with timer, child lock, LED brightness |
 | Sommer, Klima und Fenster | summer cooling, Klima-Koordination, window guard |
 | Abwesenheit | vacation mode |
 
@@ -134,6 +134,34 @@ The card **Komfort-Assistent → Assistent starten** (German) leads through all 
   <img src="../screenshots/comfort-wizard-night.png" alt="Comfort wizard: night mode with chart" width="32%" />
   <img src="../screenshots/comfort-wizard-summer.png" alt="Comfort wizard: summer cooling with flow chart" width="32%" />
 </p>
+
+---
+
+## 📋 Transferring the Settings *(1.10.0)*
+
+One device is set up and the next one should run the same way? The card **Einstellungen übertragen** (transfer settings) saves you from remembering and retyping.
+
+1. On the finished device tap **Sichern** (save) and save the file. On a phone, *Als Text kopieren* (copy as text) works too.
+2. Open the page of the next device, tap **Übernehmen** (take over) and choose the file or paste the text.
+3. The page lists only the differences, with the old and the new value. Deselect what you do not want.
+4. After the confirmation the page reads the values back from the device. *Rückgängig* (undo) restores the previous values as long as the window is open.
+
+<p align="center">
+  <img src="../screenshots/settings-transfer-1-save.png" alt="Saving the settings" width="48%" />
+  <img src="../screenshots/settings-transfer-3-check.png" alt="Checking the changes: old and new values" width="48%" />
+</p>
+
+| In the file | Not in the file |
+| :--- | :--- |
+| all room-wide settings: automatic, night mode, Klima-Koordination, NOx boost, vacation, Durchlüften duration, LED brightness, sync interval | operating mode |
+| settings of the single device: child lock, humidity warning, NOx threshold, ignore window guard, peer check | name, floor, room, device ID, phase |
+| | fan type, outdoor sensor correction, Bluetooth proxy |
+| | room key, Wi-Fi data, key of Home Assistant |
+
+* **RAUMWEIT** applies to all devices of the room at once. One device is therefore enough for another room; only the settings tagged **NUR DIESES GERÄT** have to be taken over on every device.
+* Settings the device does not have (e.g. NOx without the SGP41 board) are skipped and named.
+* The [setup wizard](#-setup-wizard-01056) offers the file in step 3, right after room and device ID.
+* The file is also a backup, for example before a device is replaced. It contains no passwords or keys.
 
 ---
 

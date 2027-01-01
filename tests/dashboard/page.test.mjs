@@ -5,7 +5,7 @@
 // File:        page.test.mjs
 // Description: Tests of the web dashboard page (dashboard.html) in a real browser.
 // Created:     2026-12-26
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -872,14 +872,14 @@ test('comfort wizard: every step explains, shows and sets its function', async (
   const seen = new Set();
   for (let i = 1; await visible('cw_fig'); i++) {
     seen.add(await cwText('title'));
-    assert.match(await cwText('progress'), new RegExp(`${i} von 14$`));
+    assert.match(await cwText('progress'), new RegExp(`${i} von 15$`));
     assert.ok(await page.locator('#cw_fig svg').count() > 0);
     assert.ok(await page.locator('#cw_body [data-cw-row]').count() > 0);
     assert.doesNotMatch(await cwText('body') + await page.locator('#cw_fig').innerHTML(), /undefined|NaN|null/, await cwText('title'));
     assert.equal(await cwText('next'), 'Weiter');
     await cwNext();
   }
-  assert.equal(seen.size, 14);
+  assert.equal(seen.size, 15);
   assert.equal(await cwText('title'), 'Fertig, alles eingestellt');
   assert.deepEqual(device.sets, []);  // nothing touched, nothing sent
   await cwNext();
@@ -972,4 +972,113 @@ test('comfort wizard: fits a small phone, leaves out what the device does not ha
     assert.doesNotMatch(await cwText('title'), /NOx|Nacht/);
     assert.ok(await page.evaluate(() => { const el = document.getElementById('cw'); return el.scrollWidth <= el.clientWidth; }), await cwText('title'));
   }
+});
+
+// --- Transfer of the settings ----------------------------------------------------
+
+const trText = id => text('tr_' + id);
+const trOpenFile = async (content, name = 'x.json') => {
+  await page.locator('#btn_tr_import').click();
+  await page.locator('#tr_file').setInputFiles({name, mimeType: 'application/json', buffer: Buffer.from(typeof content === 'string' ? content : JSON.stringify(content))});
+};
+const trFile = (settings, more) => ({ventosync: 'settings', format: 1, name: 'Schlafzimmer', settings, ...more});
+
+test('transfer: the file holds the settings, never identity, equipment, mode or keys', async () => {
+  await open({device_name: 'Schlafzimmer/Nord'});
+  await page.locator('#btn_tr_export').click();
+  assert.match(await trText('body'), /Smart-Automatik 11[^]*Nachtbetrieb 4/);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#tr_save').click()]);
+  assert.match(download.suggestedFilename(), /^VentoSync Einstellungen SchlafzimmerNord \d{4}-\d\d-\d\d\.json$/);
+  const file = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+  assert.equal(file.name, 'Schlafzimmer/Nord');
+  for (const key of device.meta.room_wide) assert.equal(key in file.settings, key !== 'luefter_modus', key);  // nothing room-wide is forgotten
+  for (const key of ['child_lock', 'humidity_alarm_threshold', 'nox_boost_threshold', 'ignore_window_guard', 'peer_check']) assert.ok(key in file.settings, key);
+  for (const key of Object.keys(file.settings)) assert.doesNotMatch(key, /^config_|name|fan_type|outdoor|key|bt_proxy|modus/);
+  await page.locator('#tr_copy').click();
+  await toast(/Text kopiert|Kopieren nicht möglich/);
+  await page.keyboard.press('Escape');
+  assert.ok(!await visible('tr'));
+  assert.deepEqual(device.sets, []);
+});
+
+test('transfer: check, choose, apply, undo', async () => {
+  delete device.state.nox_boost_threshold;
+  await open({device_name: 'Kinderzimmer', child_lock: true, auto_co2_threshold: 1000, night_start: '22:00', night_enabled: false});
+  await trOpenFile(trFile({auto_co2_threshold: 900, child_lock: false, night_enabled: true, night_start: '21:30', night_end: device.state.night_end,
+                           vacation_mode: 'Gibt es nicht', nox_boost_threshold: 30, automatik_max_luefterstufe: 99, luefter_modus: 'Aus', config_device_id: 9}));
+  await eventually(() => trText('title'), 'Änderungen prüfen');
+  const body = await trText('body');
+  assert.match(body, /CO2-Grenzwert RAUMWEIT\s+1000 ppm → 900 ppm/);
+  assert.match(body, /NUR DIESES GERÄT\s+an → aus/);
+  assert.match(body, /beide Geräte dieses Raums/);
+  assert.match(body, /1 Einstellung ist schon gleich\. Übersprungen[^]*Max\. Stufe[^]*Schwelle[^]*Urlaubsmodus/);
+  assert.doesNotMatch(body, /Geräte-ID|Lüfter Modus/);
+  assert.equal(await trText('go'), '4 Einstellungen übernehmen');
+  assert.deepEqual(device.sets, []);  // nothing happens before the confirmation
+  await page.locator('[data-tr=child_lock]').uncheck();
+  assert.equal(await trText('go'), '3 Einstellungen übernehmen');
+  await page.locator('#tr_go').click();
+  await eventually(() => trText('title'), 'Einstellungen übernommen');
+  assert.match(await trText('body'), /3 von 3 Einstellungen auf Kinderzimmer/);
+  assert.deepEqual(device.sets, [['auto_co2_threshold', '900'], ['night_enabled', '1'], ['night_start', '21:30']]);
+  await page.locator('#tr_undo').click();
+  await toast('Vorherige Werte wiederhergestellt');
+  assert.deepEqual(device.sets.slice(3), [['auto_co2_threshold', '1000'], ['night_enabled', '0'], ['night_start', '22:00']]);
+  assert.ok(!await visible('tr'));
+});
+
+test('transfer: wrong files, pasted text, nothing to change', async () => {
+  await open({device_name: ''});
+  for (const wrong of ['kein JSON', 'null', '{"a": 1}', {ventosync: 'settings', format: 1}]) {
+    await trOpenFile(wrong);
+    await toast('Das sind keine VentoSync-Einstellungen');
+    await page.evaluate(() => { document.getElementById('toasts').innerHTML = ''; });
+    await page.locator('#tr_cancel').click();
+  }
+  await trOpenFile(trFile({}, {format: 2}));
+  await toast('neueren Firmware');
+  await page.locator('#tr_text').fill(JSON.stringify(trFile({auto_co2_threshold: device.state.auto_co2_threshold}, {name: '<img src=x onerror=alert(1)>'})));
+  await page.locator('#tr_next').click();
+  await eventually(() => trText('title'), 'Nichts zu ändern');
+  assert.match(await trText('body'), /<img src=x/);  // shown as text
+  await page.locator('#tr_done').click();
+  assert.deepEqual(device.sets, []);
+});
+
+test('transfer: busy device and values it does not take', async () => {
+  await open({auto_co2_threshold: 1000, night_level: 3});
+  await trOpenFile(trFile({auto_co2_threshold: 900, night_level: 2}));
+  device.setStatus = 503;  // queue full: asked again
+  await page.locator('#tr_go').click();
+  await eventually(async () => device.requests.filter(r => r === '/set').length > 1, true);
+  await page.keyboard.press('Escape');
+  assert.ok(await visible('tr'));  // stays open while it writes
+  device.setStatus = 200;
+  await eventually(() => trText('title'), 'Einstellungen übernommen');
+  assert.equal(device.sets.length, 2);
+  device.ignoreSets = true;
+  await page.locator('#tr_undo').click();
+  await page.locator('#toasts').getByText('Nicht zurückgesetzt').waitFor({timeout: 9000});
+  await page.locator('#tr_done').click();
+  await trOpenFile(trFile({auto_co2_threshold: 1100}));
+  await page.locator('#tr_go').click();
+  await page.locator('#tr_title').getByText('Nicht alles übernommen').waitFor({timeout: 9000});
+  assert.match(await trText('body'), /0 von 1 Einstellung[^]*Nicht übernommen: CO2-Grenzwert/);
+});
+
+test('transfer: from the setup wizard, on a small phone', async () => {
+  await page.setViewportSize({width: 340, height: 700});
+  await openNew({auto_co2_threshold: 1000});
+  await page.evaluate(() => wizGo(3));
+  await page.locator('#wiz_import').click();
+  await page.locator('#tr_file').setInputFiles({name: 'x.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(trFile({auto_co2_threshold: 850, co2_boost_start: 1900, vacation_mode: 'Wärmerückgewinnung'})))});
+  await eventually(() => trText('title'), 'Änderungen prüfen');
+  assert.ok(await page.evaluate(() => { const el = document.getElementById('tr'); return el.scrollWidth <= el.clientWidth; }));
+  await page.locator('#tr_go').click();
+  await eventually(() => trText('title'), 'Einstellungen übernommen');
+  await page.keyboard.press('Escape');  // closes the transfer, not the wizard
+  assert.ok(!await visible('tr'));
+  assert.ok(await visible('wiz'));
+  assert.equal(await page.locator('#wiz_auto_co2_threshold').inputValue(), '850');
 });

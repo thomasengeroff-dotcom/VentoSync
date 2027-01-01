@@ -33,6 +33,7 @@ Mitte die Wand mit bis zu sechs Geräten, rechts das Zimmer.
 | [Ereignisprotokoll](#ereignisprotokoll) | was zuletzt passiert ist, mit Uhrzeit |
 | Verlauf | Diagramme live, über 6 oder 24 Stunden; [Download für Excel](#excel) |
 | [Komfort-Assistent](#komfort-assistent) | erklärt alle erweiterten Einstellungen Schritt für Schritt |
+| [Einstellungen übertragen](#einstellungen-uebertragen) | Einstellungen sichern und auf anderen Geräten übernehmen |
 | Einstellungen | zugeklappt; ein Klick auf die Überschrift öffnet sie |
 
 Nur für die Diagramme braucht der Browser Internetzugang.
@@ -67,7 +68,13 @@ eignet sich Home Assistant.
 Schritt erklärt eine Funktion, zeigt sie in einem Bild und enthält darunter die Einstellungen. *Speichern & weiter* übernimmt die Werte,
 *Weiter* überspringt den Schritt. Über die Übersicht lässt sich jede Funktion direkt öffnen.
 
-![Komfort-Assistent: Nachtbetrieb.](documentation/screenshots/comfort-wizard-night.png){: style="width:70mm" }
+![Komfort-Assistent: Nachtbetrieb.](documentation/screenshots/comfort-wizard-night.png){: style="width:58mm" }
+
+## Einstellungen übertragen {: #einstellungen-uebertragen }
+
+*Sichern* speichert die Einstellungen eines fertig eingestellten Geräts als Datei. Auf der Webseite des nächsten Geräts *Übernehmen* antippen
+und die Datei auswählen. Die Seite zeigt zuerst alte und neue Werte; erst die Bestätigung ändert etwas. Betriebsart, Name, Raum, Geräte-ID,
+Phase, Lüftertyp und Schlüssel sind nicht enthalten. {{raumweit}} gilt für alle Geräte des Raums, daher genügt dafür ein Gerät je Raum.
 
 ## Einstellungen ändern {: #dashboard-einstellungen }
 

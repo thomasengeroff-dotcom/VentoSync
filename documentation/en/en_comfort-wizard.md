@@ -37,7 +37,7 @@ The pictures on this page show a simulated unit with the SGP41 board. Some funct
 | Group | Functions |
 | :--- | :--- |
 | Air on demand | [Fan levels](#fan-levels) · [Fresh air by CO2](#fresh-air-by-co2) · [Protection against humidity](#protection-against-humidity) · [CO2 intensive ventilation](#co2-intensive-ventilation) · [NOx boost](#nox-boost) |
-| Quiet and operation | [Night mode](#night-mode) · [Choosing a level by hand](#choosing-a-level-by-hand) · [More air when someone is there](#more-air-when-someone-is-there) · [Cross-ventilation with a timer](#cross-ventilation-with-a-timer) · [Child lock](#child-lock) |
+| Quiet and operation | [Night mode](#night-mode) · [Choosing a level by hand](#choosing-a-level-by-hand) · [More air when someone is there](#more-air-when-someone-is-there) · [Cross-ventilation with a timer](#cross-ventilation-with-a-timer) · [Child lock](#child-lock) · [Brightness of the LEDs](#brightness-of-the-leds) |
 | Summer, air conditioning and windows | [Summer cooling](#summer-cooling) · [Coordination with the air conditioner](#coordination-with-the-air-conditioner) · [Window guard](#window-guard) |
 | Absence | [Vacation mode](#vacation-mode) |
 
@@ -287,6 +287,27 @@ Name in the wizard: `Kindersicherung`
 - **Tasten sperren** (lock buttons): on or off, default off (this device only)
 
 More: [Child lock](en_child-lock-implementation.md)
+
+</td>
+</tr>
+</table>
+
+### Brightness of the LEDs
+
+<table>
+<tr>
+<td width="42%" valign="top"><img src="../screenshots/comfort-wizard-led-brightness.png" alt="Screen: Brightness of the LEDs" width="100%" /></td>
+<td valign="top">
+
+**How bright the LEDs on the unit may be at most.**
+
+The LEDs on the panel show the level and the operating mode. In a bedroom the light is quickly annoying, in a hallway it may be brighter. Part of the wizard since version 1.10.0.
+
+Name in the wizard: `Helligkeit der Anzeigen`
+
+**Settings**
+
+- **Helligkeit** (brightness): 5 to 100 %, default 80 % (room-wide)
 
 </td>
 </tr>

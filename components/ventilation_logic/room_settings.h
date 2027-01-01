@@ -24,7 +24,7 @@
 //              the CI check against the YAML sliders. No ESPHome dependencies.
 // Author:      Thomas Engeroff
 // Created:     2026-12-20
-// Modified:    2026-12-27
+// Modified:    2027-01-01
 // ==========================================================================
 #pragma once
 
@@ -108,7 +108,7 @@ inline constexpr RoomSetting ROOM_SETTINGS[] = {
     {"vacation_mode", "vacation_mode_select", Kind::SELECT, {0, 0}},
     {"vacation_intensity", "vacation_intensity_number", Kind::NUMBER, {1, 10}},
     {"sync_interval_config", "sync_interval_config", Kind::NUMBER, {1, 5}},
-    // Not on the dashboard (HA only): percent of full brightness.
+    // Percent of full brightness.
     {"led_max_brightness", "led_max_brightness_config", Kind::NUMBER, {5, 100}},
 };
 

@@ -9,7 +9,7 @@
 // Description: Tests of the web dashboard server (components/wrg_dashboard) over its HTTP interface.
 // Author:      Thomas Engeroff
 // Created:     2026-12-26
-// Modified:    2026-12-27
+// Modified:    2027-01-01
 // ==========================================================================
 
 #include <sys/socket.h>
@@ -198,7 +198,7 @@ SIM_TEST(web_rejects_invalid_values) {
   CHECK_EQ(post({{"id", "vent_timer"}}), 400);
   CHECK_EQ(post({{"val", "5"}}), 400);
   CHECK_EQ(set(n, "room_co2", "400").status, 400);  // read-only
-  CHECK_EQ(set(n, "led_max_brightness", "50").status, 400);
+  CHECK_EQ(set(n, "max_led_brightness", "50").status, 400);
   CHECK_EQ(set(n, "", "1").status, 400);
   for (const char *value : {"", "abc", "nan", "inf", "-inf"}) {
     CHECK_MSG(set(n, "auto_co2_threshold", value).status == 400, value);

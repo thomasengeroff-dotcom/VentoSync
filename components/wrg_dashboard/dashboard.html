@@ -10,7 +10,7 @@
                edit this file directly, then run tailwind/build_css.sh.
   Author:      Thomas Engeroff
   Created:     2026-03-09
-  Modified:    2026-12-31
+  Modified:    2027-01-01
 -->
 <html lang="de" class="dark">
 <head>
@@ -208,6 +208,15 @@
         <button onclick="cwOpen()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors">Assistent starten</button>
       </div>
 
+      <!-- Transfer of the settings to other devices -->
+      <div class="card p-5 md:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-lg font-semibold text-white">Einstellungen übertragen</h2>
+          <p class="text-sm text-gray-400 mt-1">Dieses Gerät als Vorlage sichern oder die Einstellungen eines anderen Geräts übernehmen.</p>
+        </div>
+        <div class="flex flex-wrap gap-2"><button id="btn_tr_export" onclick="trExport()" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Sichern</button><button id="btn_tr_import" onclick="trImport()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Übernehmen</button></div>
+      </div>
+
       <!-- Controls: rows are rendered from SETTINGS (below) and shown only when /state has the key.
            Collapsed by default: the status cards above are what the page is opened for -->
       <details id="settings_card" data-remember="vs_card_settings" class="group/card card p-5 space-y-4 md:col-span-2 lg:col-span-3">
@@ -357,6 +366,20 @@
   <!-- Feedback for changes (saved / rejected / not applied) -->
   <div id="toasts" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
 
+  <!-- Transfer of the settings: save, choose a file, check the changes, result -->
+  <div id="tr" role="dialog" aria-modal="true" aria-labelledby="tr_title" class="hidden fixed inset-0 z-40 bg-black/70 overflow-y-auto">
+    <div class="min-h-full flex items-center justify-center p-2 sm:p-4">
+      <div class="bg-card border border-gray-700 rounded-xl shadow-2xl w-full max-w-2xl p-4 sm:p-6">
+        <div class="flex justify-between items-center gap-3 mb-4">
+          <h2 id="tr_title" class="text-xl font-semibold text-white"></h2>
+          <button onclick="trClose()" class="text-gray-500 hover:text-gray-300 text-2xl leading-none px-1" title="Schließen" aria-label="Schließen">&times;</button>
+        </div>
+        <div id="tr_body" class="space-y-4 text-sm text-gray-300"></div>
+        <div id="tr_foot" class="flex flex-wrap justify-end gap-2 mt-6"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     function sanitizeHTML(str) {
         if (typeof str !== 'string') return str;
@@ -400,6 +423,7 @@
     const SETTINGS = {
       grp_control: [['n', 'vent_timer', 'Durchlüften-Dauer', 'min (0 = unbegrenzt)'],
                     ['t', 'child_lock', 'Kindersicherung (Tasten sperren)', ''],
+                    ['n', 'led_max_brightness', 'LED-Helligkeit (Anzeigen am Gerät)', '%'],
                     ['t', 'bt_proxy', 'Bluetooth Proxy (experimentell)', '']],
       grp_auto: [['n', 'automatik_min_luefterstufe', 'Min. Stufe', ''],
                  ['n', 'automatik_max_luefterstufe', 'Max. Stufe', ''],
@@ -1192,6 +1216,18 @@
       });
       return zipFiles(files);
     }
+    // Download; the name in plain ASCII: umlauts written out, other special characters dropped
+    function saveFile(blob, name, type) {
+      const plain = name.replace(/[äöüÄÖÜß]/g, c => ({ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss'})[c]).replace(/[^\w -]+/g, '').trim();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `VentoSync ${plain} ${localDate()}.${type}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    const localDate = () => { const now = new Date(), two = n => String(n).padStart(2, '0'); return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`; };
     async function exportXlsx() {
       await loadHistory();
       if (!HIST.length) {
@@ -1215,16 +1251,7 @@
          rows: [['Gerät', name], ['Geräte-ID', String(d.device_id || '')], ['Stockwerk / Raum', `${d.floor_id || ''} / ${d.room_id || ''}`],
                 ['Firmware', `${sys.version || ''} ${sys.variant || ''}`], ['Exportiert am', excelDate(Date.now())],
                 ['Messwerte', 'Mittelwerte über je 5 Minuten, höchstens die letzten 24 Stunden seit dem Start des Geräts']]}]);
-      // File name in plain ASCII: umlauts written out, other special characters dropped
-      const plain = name.replace(/[äöüÄÖÜß]/g, c => ({ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss'})[c]).replace(/[^\w -]+/g, '').trim();
-      const now = new Date(), two = n => String(n).padStart(2, '0');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `VentoSync ${plain} ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      saveFile(blob, name, 'xlsx');
       toast('Excel-Datei erstellt', 'ok');
     }
 
@@ -1647,7 +1674,7 @@
     }
 
     // POST + X-VentoSync header: the device rejects /set without it (CSRF protection).
-    // Returns true when the device accepted the request; `quiet` skips the success message.
+    // Returns true when the device accepted the request; `quiet` skips the success message and repeats while the device is busy.
     async function sendSet(id, val, el, quiet) {
       const label = LABELS[id] || id;
       const lim = META && META.numbers && META.numbers[id];
@@ -1671,8 +1698,13 @@
 
       let accepted = false;
       try {
-        const res = await fetchT('/set', {method: 'POST', headers: {'X-VentoSync': '1'},
-                                          body: new URLSearchParams({id: id, val: String(val)})});
+        let res;
+        for (let tries = quiet ? 5 : 1; tries > 0; tries--) {
+          res = await fetchT('/set', {method: 'POST', headers: {'X-VentoSync': '1'},
+                                      body: new URLSearchParams({id: id, val: String(val)})});
+          if (res.status !== 503 || tries === 1) break;
+          await new Promise(done => setTimeout(done, 300));  // the device takes at most 16 changes at a time
+        }
         accepted = res.ok;
         if (!res.ok) {
           flash(el, false);
@@ -1811,7 +1843,7 @@
       wizEl('wiz').classList.add('hidden');
       document.body.classList.remove('overflow-hidden');
     }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && WIZ.open) wizClose(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && WIZ.open && !TR.open) wizClose(); });
     function wizError(msg) {
       wizEl('wiz_err').textContent = msg || '';
       wizEl('wiz_err').classList.toggle('hidden', !msg);
@@ -1965,7 +1997,9 @@
               ? ` <span class="text-gray-400">Standard: ${sanitizeHTML(String(df))}${r[0] === 'n' && r[3] ? ' ' + r[3] : ''}.</span>` : ''), roomWide(r[1]));
           }).join(''))).join('');
         const defaults = step === 3 || groups.some(g => g.rows.some(r => wizDefault(r) !== undefined));
-        return `<div id="wiz_role"></div>${html}
+        return `${step === 3 ? wizHint(`<span class="flex flex-wrap items-center justify-between gap-2"><span>Ein anderes Gerät ist schon fertig eingestellt? Dann übernimm seine Einstellungen.</span>
+            <button id="wiz_import" onclick="trImport()" class="text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Aus Datei übernehmen</button></span>`) : ''}
+          <div id="wiz_role"></div>${html}
           ${defaults ? '<button onclick="wizDefaults()" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Standardwerte eintragen</button>' : ''}`;
       }
       return `<div id="wiz_summary" class="space-y-4"></div>
@@ -2344,6 +2378,12 @@
        sum: () => cwOn('child_lock') ? 'an' : 'aus',
        fig: () => cwOn('child_lock') ? cwFlow(['hand', 'Taste am Gerät', 'kurz gedrückt'], ['lock', 'Gesperrt', 'die Anzeigen blinken dreimal', 'warn'], ['phone', 'Browser und Home Assistant', 'funktionieren weiter', 'acc'])
          : cwFlow(['hand', 'Taste am Gerät', 'kurz gedrückt'], ['fan', 'Lüftung reagiert', 'Stufe oder Betriebsart ändert sich', 'acc'])},
+      {group: 'Ruhe und Bedienung', title: 'Helligkeit der Anzeigen',
+       lead: 'Wie hell die Anzeigen am Gerät höchstens leuchten.',
+       text: 'Die Leuchten am Bedienfeld zeigen Stufe und Betriebsart. Im Schlafzimmer stört das Licht schnell, im Flur darf es heller sein.',
+       rows: [['n', 'led_max_brightness', 'Helligkeit', '%', 'Schlafzimmer eher 20 %, sonst 80 %.']],
+       sum: () => `höchstens ${cwNum('led_max_brightness')} %`,
+       fig: w => cwSvg(w, 70, [...Array(5)].map((_, i) => `<circle cx="${w * (i + 1) / 6}" cy="35" r="16" fill="${CWC.low}"/><circle cx="${w * (i + 1) / 6}" cy="35" r="16" fill="${CWC.hi}" opacity="${cwNum('led_max_brightness') / 100}"/>`).join(''))},
       {group: 'Sommer, Klima und Fenster', title: 'Sommerkühlung', auto: 1,
        lead: 'Holt an warmen Tagen kühle Nachtluft in den Raum.',
        text: 'Normalerweise hält die Lüftung die Wärme im Raum. Im Sommer ist das nachts unerwünscht. Ist es innen zu warm und draußen kühler, lässt die Automatik die Wärmerückgewinnung weg und die Luft strömt direkt durch. Home Assistant muss dafür melden, dass Sommer ist (<i>binary_sensor.sommerbetrieb</i>).',
@@ -2511,6 +2551,155 @@
       }
       CW.busy = false;
       if (ok && CW.open) cwGo(CW.i + 1); else cwRefresh();
+    }
+
+    // ---------- Transfer of the settings ----------
+    // Saves the settings as a file (or text) and applies such a file to this device, through /set like every other
+    // change. The rows come from SETTINGS. Identity, equipment and keys never leave the device, and the operating
+    // mode is not a setting.
+    const TR_STAYS = ['device_name', 'config_floor_id', 'config_room_id', 'config_device_id', 'config_phase', 'fan_type', 'outdoor_sensor_share', 'bt_proxy'];
+    const TR_TITLES = {grp_auto: 'Smart-Automatik', grp_night: 'Nachtbetrieb', grp_hvac: 'Klima-Koordination', grp_nox: 'NOx-Stoßlüftung',
+                       grp_vac: 'Urlaubsmodus', grp_control: 'Bedienung', grp_net: 'Netzwerk', grp_device: 'Gerät'};
+    const TR = {open: false, busy: false, file: null, off: new Set(), rows: [], before: null};
+    const TR_GROUPS = Object.entries(TR_TITLES).map(([g, title]) => [title, SETTINGS[g].filter(([, k]) => !TR_STAYS.includes(k))]);
+    const TR_ROWS = TR_GROUPS.flatMap(([, rows]) => rows);
+    const TR_BTN = 'text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors', TR_BTN1 = 'text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+    const trBtn = (id, fn, label, main) => `<button id="tr_${id}" onclick="${fn}" class="${main ? TR_BTN1 : TR_BTN}">${label}</button>`;
+    const trName = () => deviceName(STATE.device_name) || 'Gerät ' + Number(STATE.config_device_id);
+    const trLabel = r => r[2].replace(' (dieses Gerät)', '');
+    const trShow = ([t, , , unit], v) => t === 't' ? (v ? 'an' : 'aus') : fmtTxt(String(v)) + (t === 'n' && unit ? ' ' + unit.replace(/ \(.*/, '') : '');
+    const trSame = (a, b) => typeof a === 'number' ? same(a, b) : a === b;
+    const trRead = () => Object.fromEntries(TR_ROWS.filter(([, k]) => STATE[k] !== undefined && STATE[k] !== null).map(([, k]) => [k, STATE[k]]));
+    const trText = () => JSON.stringify({ventosync: 'settings', format: 1, name: trName(), firmware: (STATE.sys || {}).version,
+                                         date: localDate(), settings: trRead()}, null, 1);
+
+    function trOpen(title, body, foot) {
+      TR.open = true;
+      wizEl('tr').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      wizEl('tr_title').textContent = title;
+      wizEl('tr_body').innerHTML = body;
+      wizEl('tr_foot').innerHTML = foot;
+    }
+    function trClose() {
+      if (TR.busy) return;
+      TR.open = false;
+      wizEl('tr').classList.add('hidden');
+      document.body.classList.toggle('overflow-hidden', WIZ.open);
+      if (WIZ.open) wizGo(WIZ.step);  // shows the values just taken over
+    }
+    // Registered after the wizard's listener, which leaves the key to this dialog while it is open
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && TR.open) trClose(); });
+
+    function trExport() {
+      if (!STATE || !META) return;
+      const s = trRead();
+      trOpen('Einstellungen sichern', `<p>${Object.keys(s).length} Einstellungen von <b class="text-white">${sanitizeHTML(trName())}</b> werden gesichert:</p>
+        <div class="flex flex-wrap gap-2">${TR_GROUPS.map(([title, rows]) => [title, rows.filter(([, k]) => k in s).length]).filter(([, n]) => n)
+          .map(([title, n]) => `<span class="bg-gray-800/50 border border-gray-700/50 rounded-lg px-3 py-1.5">${title} <span class="text-accent font-semibold">${n}</span></span>`).join('')}</div>
+        ${wizHint('Nicht enthalten: Betriebsmodus, Name, Stockwerk, Raum, Geräte-ID, Phase, Lüftertyp, Außenfühler-Korrektur, Raumschlüssel und WLAN.')}`,
+        trBtn('copy', 'trCopy()', 'Als Text kopieren') + trBtn('save', 'trSave()', 'Datei speichern', 1));
+    }
+    function trSave() {
+      saveFile(new Blob([trText()], {type: 'application/json'}), 'Einstellungen ' + trName(), 'json');
+      toast('Datei gespeichert', 'ok');
+    }
+    function trCopy() {  // navigator.clipboard needs https
+      const el = document.createElement('textarea');
+      el.value = trText();
+      wizEl('tr_body').appendChild(el);
+      el.select();
+      const ok = document.execCommand('copy');
+      el.remove();
+      toast(ok ? 'Text kopiert' : 'Kopieren nicht möglich, bitte die Datei speichern', ok ? 'ok' : 'err');
+    }
+
+    function trImport() {
+      if (!STATE || !META) return;
+      trOpen('Einstellungen übernehmen', `<label class="block cursor-pointer text-center rounded-xl border-2 border-dashed border-gray-600 hover:border-accent bg-gray-800/50 p-6 transition-colors">
+          <span class="block text-white font-semibold">Datei auswählen</span><span class="block text-xs text-gray-400 mt-1">VentoSync Einstellungen … .json</span>
+          <input type="file" id="tr_file" accept=".json,application/json" class="sr-only" onchange="this.files[0] && this.files[0].text().then(trLoad)"></label>
+        <label class="block"><span class="block text-xs text-gray-400 mb-1">oder den kopierten Text einfügen</span>
+          <textarea id="tr_text" rows="2" spellcheck="false" class="${INPUT_CLS} w-full"></textarea></label>
+        ${wizHint('Es wird noch nichts geändert. Zuerst siehst du, was sich ändern würde.')}`,
+        trBtn('cancel', 'trClose()', 'Abbrechen') + trBtn('next', "trLoad(wizEl('tr_text').value)", 'Weiter', 1));
+    }
+    function trLoad(text) {
+      let f = null;
+      try { f = JSON.parse(text); } catch (e) { /* reported below */ }
+      if (!f || f.ventosync !== 'settings' || !f.settings || typeof f.settings !== 'object') { toast('Das sind keine VentoSync-Einstellungen.', 'err'); return; }
+      if (f.format !== 1) { toast('Die Datei stammt von einer neueren Firmware. Bitte zuerst dieses Gerät aktualisieren.', 'err'); return; }
+      TR.file = f;
+      TR.off.clear();
+      trPreview();
+    }
+    // True if this device has the setting and would take the value
+    function trValid([t, k], v) {
+      if (STATE[k] === undefined || STATE[k] === null) return false;
+      if (t === 'n') {
+        const [min, max, step] = (META.numbers || {})[k] || [1, 0, 1], n = (v - min) / step;
+        return typeof v === 'number' && v >= min && v <= max && same(n, Math.round(n));
+      }
+      if (t === 't') return typeof v === 'boolean';
+      return t === 'c' ? /^([01]\d|2[0-3]):[0-5]\d$/.test(v) : ((META.selects || {})[k] || []).includes(v);
+    }
+    const trChanges = () => TR_GROUPS.map(([title, rows]) => [title, rows.filter(r => {
+      const v = TR.file.settings[r[1]];
+      return v !== undefined && trValid(r, v) && !trSame(STATE[r[1]], v);
+    })]).filter(([, rows]) => rows.length);
+
+    function trPreview() {
+      const s = TR.file.settings, groups = trChanges(), units = wizPeers().length + 1;
+      const inFile = TR_ROWS.filter(([, k]) => k in s), skipped = inFile.filter(r => !trValid(r, s[r[1]]));
+      const equal = inFile.length - skipped.length - groups.flatMap(([, rows]) => rows).length;
+      const wide = groups.some(([, rows]) => rows.some(([, k]) => roomWide(k)));
+      trOpen(groups.length ? 'Änderungen prüfen' : 'Nichts zu ändern', `<p>Vorlage <b class="text-white">${sanitizeHTML(String(TR.file.name || '--'))}</b> → <b class="text-white">${sanitizeHTML(trName())}</b></p>` +
+        groups.map(([title, rows]) => wizGroup(title, rows.map(r => `<label class="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" data-tr="${r[1]}" checked onchange="trToggle('${r[1]}', this.checked)" class="cursor-pointer shrink-0">
+            <span class="flex-1 min-w-0">${trLabel(r)} ${CW_SCOPE[roomWide(r[1])]}</span>
+            <span class="text-right"><span class="text-gray-400">${trShow(r, STATE[r[1]])}</span> → <b class="text-accent">${trShow(r, s[r[1]])}</b></span></label>`).join(''))).join('') +
+        (wide && units > 1 ? wizHint(`RAUMWEIT gilt sofort für ${units === 2 ? 'beide' : 'alle ' + units} Geräte dieses Raums.`, 'accent') : '') +
+        `<p class="text-xs text-gray-400">${equal} ${equal === 1 ? 'Einstellung ist' : 'Einstellungen sind'} schon gleich.${skipped.length
+          ? ' Übersprungen, weil dieses Gerät sie nicht hat oder den Wert nicht annimmt: ' + TR_GROUPS.flatMap(([title, rows]) => rows.filter(r => skipped.includes(r)).map(r => `${title} (${trLabel(r)})`)).join(', ') + '.' : ''}</p>`,
+        groups.length ? trBtn('back', 'trImport()', 'Zurück') + trBtn('go', 'trApply()', '', 1) : trBtn('done', 'trClose()', 'Schließen', 1));
+      if (groups.length) trCount();
+    }
+    const trChosen = () => trChanges().flatMap(([, rows]) => rows).filter(([, k]) => !TR.off.has(k));
+    function trCount() {
+      const n = trChosen().length;
+      wizEl('tr_go').textContent = n === 1 ? '1 Einstellung übernehmen' : `${n} Einstellungen übernehmen`;
+      wizEl('tr_go').disabled = !n;
+    }
+    function trToggle(k, on) {
+      if (on) TR.off.delete(k); else TR.off.add(k);
+      trCount();
+    }
+
+    // Sends the values one after the other, then waits until the device reports them. Returns the rows it did not take.
+    async function trWrite(rows, values) {
+      TR.busy = true;
+      document.querySelectorAll('#tr button, #tr input').forEach(el => { el.disabled = true; });
+      for (const [t, k] of rows) if (!await sendSet(k, t === 't' ? (values[k] ? 1 : 0) : values[k], null, true)) break;
+      const open = () => rows.filter(([, k]) => !trSame(STATE[k], values[k]));
+      for (const until = Date.now() + VERIFY_MS; open().length && Date.now() < until;) await new Promise(done => setTimeout(done, 100));
+      TR.busy = false;
+      document.querySelectorAll('#tr button, #tr input').forEach(el => { el.disabled = false; });
+      return open();
+    }
+    async function trApply() {
+      TR.rows = trChosen();
+      TR.before = trRead();
+      const missing = await trWrite(TR.rows, TR.file.settings), n = TR.rows.length;
+      trOpen(missing.length ? 'Nicht alles übernommen' : 'Einstellungen übernommen',
+        `<p>${n - missing.length} von ${n} ${n === 1 ? 'Einstellung' : 'Einstellungen'} auf <b class="text-white">${sanitizeHTML(trName())}</b> gespeichert und geprüft.</p>` +
+        (missing.length ? wizHint('Nicht übernommen: ' + missing.map(trLabel).join(', '), 'warn') : '') +
+        '<p>Noch ein Gerät? Öffne dessen Webseite und wähle dort dieselbe Datei aus.</p>',
+        trBtn('undo', 'trUndo()', 'Rückgängig') + trBtn('done', 'trClose()', 'Fertig', 1));
+    }
+    async function trUndo() {
+      const missing = await trWrite(TR.rows, TR.before);
+      toast(missing.length ? 'Nicht zurückgesetzt: ' + missing.map(trLabel).join(', ') : 'Vorherige Werte wiederhergestellt', missing.length ? 'warn' : 'ok');
+      if (!missing.length) trClose();
     }
 
     setRange(RANGE === 'live' || RANGE === 6 || RANGE === 24 ? RANGE : 'live');
