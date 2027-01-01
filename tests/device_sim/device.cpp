@@ -695,6 +695,13 @@ class SimDevice final : public sim::Device {
     if (send_buffer > 0 && fd != -1) fake::connections[ends[0]].max_send = static_cast<size_t>(send_buffer);
     return response;
   }
+  void set_mdns(const std::vector<sim::MdnsAnswer> &answers, bool running, uint16_t port) override {
+    fake::mdns_answers = answers;
+    fake::mdns_running = running;
+    esphome::wrg_dashboard::WrgDashboard::peer_port = port;
+  }
+  int mdns_searches() override { return fake::mdns_searches; }
+  int mdns_open() override { return fake::mdns_open; }
   sim::Bytes build_packet(int type) override {
     return build_and_populate_packet(static_cast<esphome::MessageType>(type));
   }

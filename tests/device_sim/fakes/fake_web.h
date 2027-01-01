@@ -9,12 +9,13 @@
 // Description: ESPHome web server, httpd and ArduinoJson replacements for the web dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-12-26
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 // ==========================================================================
 #pragma once
 
 /// Included by fake_esphome.h. Only what components/wrg_dashboard uses.
 
+#include <arpa/inet.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -172,6 +173,59 @@ inline int httpd_socket_send(httpd_handle_t hd, int fd, const char *data, size_t
   return it->second.send(hd, fd, data, std::min(size, it->second.max_send), flags | MSG_NOSIGNAL);
 }
 inline esp_err_t httpd_sess_trigger_close(httpd_handle_t, int fd) { fake::closing.push_back(fd); return ESP_OK; }
+
+// --- mDNS (espressif/mdns 1.16) ------------------------------------------------
+enum { ESP_IPADDR_TYPE_V4 = 0, ESP_IPADDR_TYPE_V6 = 6 };
+constexpr uint16_t MDNS_TYPE_PTR = 0x000C;
+struct mdns_ip_addr_t {
+  struct { struct { struct { uint32_t addr; } ip4; } u_addr; int type; } addr;
+  mdns_ip_addr_t *next;
+};
+struct mdns_txt_item_t { const char *key, *value; };
+struct mdns_result_t {
+  mdns_result_t *next;
+  const char *hostname;
+  mdns_txt_item_t *txt;
+  size_t txt_count;
+  mdns_ip_addr_t *addr;
+};
+struct mdns_search_once_t { uint32_t start, timeout; };
+namespace fake {
+inline std::vector<sim::MdnsAnswer> mdns_answers;
+inline bool mdns_running = true;
+inline int mdns_searches = 0, mdns_open = 0;  ///< Started / not freed (searches and results)
+}  // namespace fake
+inline mdns_search_once_t *mdns_query_async_new(const char *, const char *service, const char *proto, uint16_t type,
+                                                uint32_t timeout, size_t max_results, void *) {
+  if (!fake::mdns_running || std::string(service) + proto != "_esphomelib_tcp" || type != MDNS_TYPE_PTR || max_results == 0) return nullptr;
+  fake::mdns_searches++;
+  fake::mdns_open++;
+  return new mdns_search_once_t{fake::host->millis(), timeout};
+}
+inline bool mdns_query_async_get_results(mdns_search_once_t *search, uint32_t, mdns_result_t **results, uint8_t *) {
+  if (fake::host->millis() - search->start < search->timeout) return false;
+  *results = nullptr;
+  for (const auto &a : fake::mdns_answers) {
+    auto *r = new mdns_result_t{*results, a.host.empty() ? nullptr : a.host.c_str(), new mdns_txt_item_t[3], 3, nullptr};
+    r->txt[0] = {"project_name", a.project.c_str()};
+    r->txt[1] = {"project_version", a.version.c_str()};
+    r->txt[2] = {"flag", nullptr};
+    if (!a.ip.empty()) r->addr = new mdns_ip_addr_t{{{{inet_addr(a.ip.c_str())}}, ESP_IPADDR_TYPE_V4}, nullptr};
+    r->addr = new mdns_ip_addr_t{{{{0}}, ESP_IPADDR_TYPE_V6}, r->addr};
+    *results = r;
+  }
+  return true;
+}
+inline void mdns_query_async_delete(mdns_search_once_t *search) { delete search; fake::mdns_open--; }
+inline void mdns_query_results_free(mdns_result_t *results) {
+  while (results != nullptr) {
+    mdns_result_t *next = results->next;
+    for (auto *a = results->addr; a != nullptr;) { auto *n = a->next; delete a; a = n; }
+    delete[] results->txt;
+    delete results;
+    results = next;
+  }
+}
 
 // --- ESPHome web server --------------------------------------------------------
 namespace fake {

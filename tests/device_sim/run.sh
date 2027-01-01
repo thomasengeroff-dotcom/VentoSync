@@ -20,7 +20,7 @@ mkdir -p "$OUT/tmp"
 
 # Every ESPHome / ESP-IDF header the firmware includes resolves to the fakes,
 # the project's own components to the real files.
-grep -hoE '#include ["<](ArduinoJson\.h|esp[^">]*|driver/[^">]*|freertos/[^">]*)[">]' \
+grep -hoE '#include ["<](ArduinoJson\.h|mdns\.h|esp[^">]*|driver/[^">]*|freertos/[^">]*)[">]' \
     components/helpers/*.h components/ventilation_group/*.h components/wrg_dashboard/*.{h,cpp} | sed -E 's/#include ["<]//; s/[">]$//' | sort -u |
 while read -r header; do
   case "$header" in

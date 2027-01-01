@@ -9,7 +9,7 @@
 // Description: Interface between the test process and one simulated VentoSync device.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 // ==========================================================================
 #pragma once
 
@@ -42,6 +42,11 @@ class Host {
   virtual bool nvs_load(const std::string &key, Bytes &value) = 0;
   virtual void nvs_save(const std::string &key, const Bytes &value) = 0;
   virtual void log(char level, const char *tag, const std::string &text) = 0;
+};
+
+/// One ESPHome device that answers an mDNS search for _esphomelib._tcp.
+struct MdnsAnswer {
+  std::string host, ip, project = "thomasengeroff.ventosync", version = "1.11.0";
 };
 
 /// One front panel LED as the user sees it.
@@ -181,6 +186,11 @@ class Device {
   /// Like http(); `fd` is the client's end of the connection, -1 if the server did not keep it open.
   /// `send_buffer` limits how many bytes the device can send at once (0 = no limit).
   virtual HttpResponse http_stream(const HttpRequest &request, int &fd, int send_buffer) = 0;
+
+  /// What the next searches find; `running` false = no network. `port` = where the other devices' dashboards listen.
+  virtual void set_mdns(const std::vector<MdnsAnswer> &answers, bool running, uint16_t port) = 0;
+  virtual int mdns_searches() = 0;
+  virtual int mdns_open() = 0;  ///< Searches not freed
 
   // Wire access for forged / damaged packets
   virtual Bytes build_packet(int type) = 0;  ///< Unsealed VentilationPacket

@@ -9,7 +9,7 @@
 // Description: Minimal ESPHome / ESP-IDF stand-ins for the native device simulation.
 // Author:      Thomas Engeroff
 // Created:     2026-12-25
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 // ==========================================================================
 #pragma once
 
@@ -42,6 +42,7 @@
 #define USE_UPDATE
 #define USE_API_NOISE
 #define USE_ESP32
+#define USE_MDNS
 #define USE_WIFI
 
 namespace fake {

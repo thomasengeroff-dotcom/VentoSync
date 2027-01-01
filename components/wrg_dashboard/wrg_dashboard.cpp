@@ -21,10 +21,11 @@
 // Description: Web server component for the room ventilation dashboard.
 // Author:      Thomas Engeroff
 // Created:     2026-03-09
-// Modified:    2026-12-31
+// Modified:    2027-01-01
 // ==========================================================================
 
 #include "wrg_dashboard.h"
+#include "peer_http.h"
 #include "esphome/components/ventilation_group/ventilation_group.h"
 #include "esphome/components/ventilation_logic/room_fusion.h"
 #include "esphome/components/ventilation_logic/room_settings.h"
@@ -42,6 +43,7 @@
 #include <cerrno>
 #endif
 #include <ArduinoJson.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -137,11 +139,12 @@ static bool origin_allowed(AsyncWebServerRequest *request) {
 bool WrgDashboard::canHandle(AsyncWebServerRequest *request) const {
   char url_buf[AsyncWebServerRequest::URL_BUF_SIZE];
   auto url = request->url_to(url_buf);
-  if (url == "/set") {
+  if (url == "/set" || url == "/peer") {
     return true;  // any method: handle_set_() answers 405 for non-POST
   }
   return request->method() == HTTP_GET &&
-         (url == "/" || url == "/ui" || url == "/state" || url == "/meta" || url == "/history" || url == "/log"
+         (url == "/" || url == "/ui" || url == "/state" || url == "/meta" || url == "/history" || url == "/log" ||
+          url == "/house"
 #ifdef USE_ESP32
           || url == "/stream"
 #endif
@@ -235,6 +238,8 @@ void WrgDashboard::loop() {
     this->last_event_check_ms_ = now;
     this->watch_events_(now);
   }
+
+  this->search_house_(now);
 
   // Serialize /state only while a client polls or streams; a change from
   // /set is reflected at once (pushed, or re-read by the UI after 500 ms).
@@ -402,18 +407,23 @@ void WrgDashboard::flush_stream_(StreamSession *s, uint32_t now) {
 #endif
 
 bool WrgDashboard::is_writable_key_(const std::string &key) const {
-  for (const auto &e : this->numbers_) if (key == e.key) return true;
-  for (const auto &e : this->selects_) if (key == e.key) return true;
-#ifdef USE_SWITCH
-  for (const auto &e : this->switches_) if (key == e.key) return true;
-#endif
 #ifdef USE_BUTTON
   for (const auto &e : this->buttons_) if (key == e.key) return true;
 #endif
 #ifdef USE_UPDATE
   if (this->firmware_update_ != nullptr && key == FIRMWARE_INSTALL_KEY) return true;
 #endif
-  return this->is_time_key_(key) || this->is_text_key_(key);
+  return this->is_setting_key_(key) || this->is_text_key_(key);
+}
+
+/// A value the user sets: no text (name, room key), no button and no firmware installation.
+bool WrgDashboard::is_setting_key_(const std::string &key) const {
+  for (const auto &e : this->numbers_) if (key == e.key) return true;
+  for (const auto &e : this->selects_) if (key == e.key) return true;
+#ifdef USE_SWITCH
+  for (const auto &e : this->switches_) if (key == e.key) return true;
+#endif
+  return this->is_time_key_(key);
 }
 
 bool WrgDashboard::is_time_key_(const std::string &key) const {
@@ -527,6 +537,10 @@ void WrgDashboard::handleRequest(AsyncWebServerRequest *request) {
   } else if (url == "/stream") {
     this->handle_stream_(request);
 #endif
+  } else if (url == "/house") {
+    this->handle_house_(request);
+  } else if (url == "/peer") {
+    this->handle_peer_(request);
   } else if (url == "/set") {
     this->handle_set_(request);
   }
@@ -840,6 +854,145 @@ std::string WrgDashboard::build_meta_json_() {
   std::string out;
   serializeJson(doc, out);
   return out;
+}
+
+/**
+ * @brief   Searches the network for other VentoSync devices when a client asked for them (runs in loop()).
+ * @details mDNS instead of ESP-NOW: the radio only reaches devices in range, on the same Wi-Fi channel and
+ *          with the same room key. Every ESPHome device announces _esphomelib._tcp with its project name.
+ */
+void WrgDashboard::search_house_(uint32_t now) {
+#if defined(USE_ESP32) && defined(USE_MDNS)
+  std::vector<HouseDevice> found;
+  if (this->house_search_ == nullptr) {
+    {
+      std::lock_guard<std::mutex> lock(this->mutex_);
+      if (!this->house_searching_) return;
+    }
+    this->house_search_ = mdns_query_async_new(nullptr, "_esphomelib", "_tcp", MDNS_TYPE_PTR, HOUSE_SEARCH_MS,
+                                               HOUSE_MAX_ANSWERS, nullptr);
+    if (this->house_search_ != nullptr) return;  // else: no network, answered with what is known
+  } else {
+    mdns_result_t *results = nullptr;
+    if (!mdns_query_async_get_results(this->house_search_, 0, &results, nullptr)) return;  // still running
+    const std::string own = App.get_name().str();
+    for (const mdns_result_t *r = results; r != nullptr; r = r->next) {
+      HouseDevice d{r->hostname != nullptr ? r->hostname : "", "", "", now};
+      bool ours = false;
+      for (size_t i = 0; i < r->txt_count; i++) {
+        if (r->txt[i].key == nullptr || r->txt[i].value == nullptr) continue;
+        if (std::strcmp(r->txt[i].key, "project_name") == 0) ours = std::strcmp(r->txt[i].value, HOUSE_PROJECT) == 0;
+        if (std::strcmp(r->txt[i].key, "project_version") == 0) d.version = r->txt[i].value;
+      }
+      for (const mdns_ip_addr_t *a = r->addr; a != nullptr && d.ip.empty(); a = a->next) {
+        if (a->addr.type != ESP_IPADDR_TYPE_V4) continue;
+        uint8_t b[4];
+        std::memcpy(b, &a->addr.u_addr.ip4.addr, sizeof(b));  // network byte order
+        char ip[16];
+        std::snprintf(ip, sizeof(ip), "%u.%u.%u.%u", b[0], b[1], b[2], b[3]);
+        d.ip = ip;
+      }
+      if (ours && !d.host.empty() && !d.ip.empty() && d.host != own) found.push_back(std::move(d));
+    }
+    mdns_query_results_free(results);
+    mdns_query_async_delete(this->house_search_);
+    this->house_search_ = nullptr;
+  }
+
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  for (auto &d : this->house_) {
+    // Found again, or its address now belongs to another device: the new entry replaces it
+    const bool replaced = std::any_of(found.begin(), found.end(),
+                                      [&d](const HouseDevice &f) { return f.host == d.host || f.ip == d.ip; });
+    if (!replaced && now - d.seen_ms < HOUSE_KEEP_MS) found.push_back(std::move(d));
+  }
+  this->house_ = std::move(found);
+  this->house_searching_ = false;
+  this->house_searched_ = true;
+  this->house_done_ms_ = now;
+#endif
+}
+
+/**
+ * @brief   Serves the other devices of the house (GET /house) and starts a search if the last one is too old.
+ * @details `searching` is true until the result is complete; the page asks again meanwhile.
+ */
+void WrgDashboard::handle_house_(AsyncWebServerRequest *request) {
+  JsonDocument doc;
+  {
+    std::lock_guard<std::mutex> lock(this->mutex_);
+#if defined(USE_ESP32) && defined(USE_MDNS)
+    if (!this->house_searched_ || millis() - this->house_done_ms_ >= HOUSE_REUSE_MS) this->house_searching_ = true;
+#endif
+    doc["searching"] = this->house_searching_;
+    JsonArray devices = doc["devices"].to<JsonArray>();
+    for (const auto &d : this->house_) {
+      JsonObject o = devices.add<JsonObject>();
+      o["host"] = d.host;
+      o["ip"] = d.ip;
+      o["version"] = d.version;
+    }
+  }
+  std::string out;
+  serializeJson(doc, out);
+  request->send(200, "application/json", out.c_str());
+}
+
+/**
+ * @brief   Passes a request on to another device of the house.
+ * @details GET /peer?ip=…&path=state|meta reads its values, POST /peer (ip, id, val) changes a setting. The page
+ *          only ever talks to its own device, so the protection against other web sites stays complete on
+ *          every device. Only addresses found by search_house_() are contacted, and only settings are
+ *          written (never names, room, device ID, keys, buttons or updates). Answers the other device's status, 504 if it is silent.
+ */
+void WrgDashboard::handle_peer_(AsyncWebServerRequest *request) {
+  const bool write = request->method() == HTTP_POST;
+  if (write && !request->hasHeader(CSRF_HEADER)) {
+    request->send(403, "text/plain", "Missing X-VentoSync header");
+    return;
+  }
+  const auto param = [request](const char *name) {
+    return request->hasParam(name) ? std::string(request->getParam(name)->value().c_str()) : std::string();
+  };
+  const std::string ip = param("ip");
+  bool known = false;
+  {
+    std::lock_guard<std::mutex> lock(this->mutex_);
+    for (const auto &d : this->house_) known = known || d.ip == ip;
+  }
+  if (!known) {
+    request->send(404, "text/plain", "Unknown device");
+    return;
+  }
+  const char *path = "/set";
+  std::string form;
+  if (write) {
+    const std::string id = param("id"), val = param("val");
+    if (!this->is_setting_key_(id) || id.rfind("config_", 0) == 0 || val.empty() || val.size() > MAX_VALUE_LEN) {
+      request->send(400, "text/plain", "Invalid parameter");
+      return;
+    }
+    form = "id=" + id + "&val=" + ventosync::peer_http::url_encode(val);
+  } else {
+    const std::string what = param("path");
+    if (what != "state" && what != "meta") {
+      request->send(400, "text/plain", "Invalid parameter");
+      return;
+    }
+    path = what == "state" ? "/state" : "/meta";
+  }
+
+  std::string body;
+  const int status = ventosync::peer_http::request(ip, peer_port, path, form, body);
+  if (status == 0) {
+    httpd_req_t *req = *request;
+    httpd_resp_set_status(req, "504 Gateway Timeout");  // request->send() knows no 504
+    httpd_resp_set_type(req, "text/plain");
+    httpd_resp_send(req, "No answer", HTTPD_RESP_USE_STRLEN);
+    return;
+  }
+  const bool json = status == 200 && !write;
+  request->send(status, json ? "application/json" : "text/plain", body.c_str());
 }
 
 /**
