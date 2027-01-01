@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.1] - 2027-01-01
+
+### Removed
+
+- **Settings file of the web dashboard:** the buttons *Als Datei sichern* and *Aus Datei* (with *Als Text kopieren*) and *Aus Datei übernehmen* in
+  step 3 of the setup wizard are gone. Since 1.11.0 the settings are transferred directly between the devices (*Andere Geräte*), so the file of
+  1.10.0 is no longer needed. Saved files can no longer be read. No change to the web endpoints or the ESP-NOW protocol.
+
 ## [1.11.0] - 2027-01-01
 
 ### Added

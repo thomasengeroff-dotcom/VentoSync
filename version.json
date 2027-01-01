@@ -1,5 +1,5 @@
 {
-    "project_version": "1.11.0",
+    "project_version": "1.11.1",
     "project_date": "2027-01-01",
-    "project_description": "Web dashboard: transfer the settings directly to other devices and whole rooms."
+    "project_description": "Web dashboard: settings are only transferred directly between devices, the settings file is removed."
 }

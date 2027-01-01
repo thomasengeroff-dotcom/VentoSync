@@ -85,7 +85,7 @@ Auf einem noch nicht eingerichteten Gerät öffnet das Dashboard von selbst eine
      *ebm-papst AxiRev 126*; bestimmt die PWM-Kennlinie und die Luftmenge je Stufe
      ([Lüftertypen](de_hardware-and-wiring.md#lüftertypen-lüftertyp)).
    * **Gerätename** *(0.10.60)*: optionaler, sprechender Name (siehe *Gerätename* oben).
-3. **Betrieb & Smart-Automatik** — gruppiert in *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (Min./Max. Stufe, Übersteuerungsdauer), *Grenzwerte der Smart-Automatik* (CO2- und Feuchte-Grenzwert, Sommerkühlung-Schwelle) und *CO2-Intensivlüftung* (Startwert, Zielwert, Höchstdauer; *1.4.0*). Ist ein anderes Gerät schon fertig eingestellt, übernimmt *Aus Datei übernehmen* dessen [Einstellungen](#-einstellungen-übertragen-1100) (*1.10.0*).
+3. **Betrieb & Smart-Automatik** — gruppiert in *Betriebsmodus*, *Lüfterstufen der Smart-Automatik* (Min./Max. Stufe, Übersteuerungsdauer), *Grenzwerte der Smart-Automatik* (CO2- und Feuchte-Grenzwert, Sommerkühlung-Schwelle) und *CO2-Intensivlüftung* (Startwert, Zielwert, Höchstdauer; *1.4.0*). Ist ein anderes Gerät schon fertig eingestellt, übernimmt *Von anderem Gerät übernehmen* dessen [Einstellungen](#-einstellungen-übertragen-1110) (*1.11.0*).
 4. **Weitere Funktionen** *(0.10.58)* — *Nachtbetrieb* (Schalter, höchste Stufe, Beginn, Ende; *1.8.0*), *Klima-Koordination* (Schalter), *NOx-Stoßlüftung* (Schalter, nur wenn ein SGP41 + SHT45 Board verbaut ist, d. h. `/state` enthält `nox_index`), *Urlaubsmodus* (Betriebsmodus und Intensität der Urlaubsvorgabe) und *Bedienung am Gerät* (Kindersicherung).
 5. **Fertig** — Zusammenfassung in denselben Gruppen (plus *Raum & Gerät*: Stockwerk/Raum, ID, Master, Phase, Lüftertyp, Gerätename, Geräte im Raum); das Merkmal wird gesetzt.
 
@@ -138,41 +138,26 @@ Die Kachel **Komfort-Assistent → Assistent starten** führt durch alle erweite
 
 ---
 
-## 📋 Einstellungen übertragen *(1.10.0)*
+## 📋 Einstellungen übertragen *(1.11.0)*
 
 Ein Gerät ist fertig eingestellt, das nächste soll genauso laufen? Die Kachel **Einstellungen übertragen** nimmt dir das Merken und Abtippen ab.
 
-Dafür gibt es zwei Wege: direkt von Gerät zu Gerät über das WLAN oder mit einer Datei.
+Tippe dort auf **Andere Geräte**. Das Gerät sucht alle VentoSync-Geräte im WLAN und zeigt sie nach Stockwerk und Raum sortiert.
 
-### Direkt von Gerät zu Gerät *(1.11.0)*
-
-**Andere Geräte** antippen. Das Gerät sucht alle VentoSync-Geräte im WLAN und zeigt sie nach Stockwerk und Raum sortiert.
-
-* **Von einem anderen Gerät übernehmen:** Gerät auswählen, die Unterschiede mit altem und neuem Wert prüfen, übernehmen.
+* **Von einem anderen Gerät übernehmen:** Gerät auswählen und die Unterschiede mit altem und neuem Wert prüfen. Was nicht passt, wählst du ab. Nach der Bestätigung liest die Seite die Werte zurück.
 * **Auf andere Geräte übertragen:** einzelne Geräte oder mit *Ganzer Raum* alle Geräte eines Raums auswählen. Ein Balken zeigt den Gesamtstand, darunter steht jedes Gerät mit seinem eigenen Stand. Ein Haken erscheint erst, wenn die Werte vom Gerät zurückgelesen wurden und stimmen.
 
 <p align="center">
-  <img src="../screenshots/settings-transfer-5-devices.png" alt="Geräte und ganze Räume auswählen" width="48%" />
-  <img src="../screenshots/settings-transfer-6-progress.png" alt="Fortschritt je Raum und Gerät" width="48%" />
+  <img src="../screenshots/settings-transfer-3-check.png" alt="Änderungen prüfen: alte und neue Werte" width="32%" />
+  <img src="../screenshots/settings-transfer-5-devices.png" alt="Geräte und ganze Räume auswählen" width="32%" />
+  <img src="../screenshots/settings-transfer-6-progress.png" alt="Fortschritt je Raum und Gerät" width="32%" />
 </p>
 
 * Ist ein Gerät nicht erreichbar, werden die anderen trotzdem fertig. *Erneut versuchen* nimmt sich nur die offenen Geräte vor.
 * *Rückgängig* stellt auf allen Geräten die vorherigen Werte wieder her, solange das Fenster offen ist.
-* Alle Geräte müssen im selben WLAN sein, und der Router darf sie nicht voneinander trennen (Gäste-WLAN, „Client-Isolation“). Sonst hilft die Datei.
+* Alle Geräte müssen im selben WLAN sein, und der Router darf sie nicht voneinander trennen (Gäste-WLAN, „Client-Isolation“).
 * Nur das Gerät, dessen Webseite offen ist, braucht Version 1.11.0. Die anderen sollten mindestens 1.10.0 haben; Einstellungen, die eine ältere Firmware nicht kennt, werden ausgelassen.
 * Gib den Geräten einen [Namen](#-einrichtungs-assistent-01056), dann erkennst du sie in der Liste leichter.
-
-### Mit einer Datei *(1.10.0)*
-
-1. Am fertigen Gerät **Als Datei sichern** antippen und die Datei speichern. Am Handy geht auch *Als Text kopieren*.
-2. Die Webseite des nächsten Geräts öffnen, **Aus Datei** antippen und die Datei auswählen oder den Text einfügen.
-3. Die Seite zeigt nur die Unterschiede, mit altem und neuem Wert. Was nicht passt, wählst du ab.
-4. Nach der Bestätigung liest die Seite die Werte vom Gerät zurück. *Rückgängig* stellt die vorherigen Werte wieder her, solange das Fenster offen ist.
-
-<p align="center">
-  <img src="../screenshots/settings-transfer-1-save.png" alt="Einstellungen sichern" width="48%" />
-  <img src="../screenshots/settings-transfer-3-check.png" alt="Änderungen prüfen: alte und neue Werte" width="48%" />
-</p>
 
 ### Was übertragen wird
 
@@ -183,10 +168,9 @@ Dafür gibt es zwei Wege: direkt von Gerät zu Gerät über das WLAN oder mit ei
 | | Lüftertyp, Außenfühler-Korrektur, Bluetooth Proxy |
 | | Raumschlüssel, WLAN-Daten, Schlüssel von Home Assistant |
 
-* **RAUMWEIT** gilt sofort für alle Geräte des Raums. Mit der Datei genügt dafür ein Gerät je Raum; nur die Einstellungen mit **NUR DIESES GERÄT** übernimmst du auf jedem Gerät einzeln. *Ganzer Raum* erledigt beides.
+* **RAUMWEIT** gilt sofort für alle Geräte des Raums. Einstellungen mit **NUR DIESES GERÄT** braucht jedes Gerät einzeln. *Ganzer Raum* erledigt beides.
 * Einstellungen, die das Gerät nicht hat (zum Beispiel NOx ohne SGP41-Board), werden übersprungen und genannt.
-* Der [Einrichtungs-Assistent](#-einrichtungs-assistent-01056) bietet beide Wege in Schritt 3 an, direkt nach Raum und Geräte-ID.
-* Die Datei eignet sich auch als Sicherung, zum Beispiel vor einem Gerätetausch. Sie enthält keine Passwörter oder Schlüssel.
+* Der [Einrichtungs-Assistent](#-einrichtungs-assistent-01056) bietet das Übernehmen von einem anderen Gerät in Schritt 3 an, direkt nach Raum und Geräte-ID.
 
 ---
 

@@ -212,9 +212,9 @@
       <div class="card p-5 md:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-lg font-semibold text-white">Einstellungen übertragen</h2>
-          <p class="text-sm text-gray-400 mt-1">Andere Geräte oder ganze Räume genauso einstellen, direkt über das WLAN oder mit einer Datei.</p>
+          <p class="text-sm text-gray-400 mt-1">Andere Geräte oder ganze Räume genauso einstellen, direkt über das WLAN.</p>
         </div>
-        <div class="flex flex-wrap gap-2"><button id="btn_tr_export" onclick="trExport()" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Als Datei sichern</button><button id="btn_tr_import" onclick="trImport()" class="text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors">Aus Datei</button><button id="btn_hs" onclick="hsOpen()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Andere Geräte</button></div>
+        <button id="btn_hs" onclick="hsOpen()" class="text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Andere Geräte</button>
       </div>
 
       <!-- Controls: rows are rendered from SETTINGS (below) and shown only when /state has the key.
@@ -1998,8 +1998,7 @@
           }).join(''))).join('');
         const defaults = step === 3 || groups.some(g => g.rows.some(r => wizDefault(r) !== undefined));
         return `${step === 3 ? wizHint(`<span class="flex flex-wrap items-center justify-between gap-2"><span>Ein anderes Gerät ist schon fertig eingestellt? Dann übernimm seine Einstellungen.</span>
-            <span class="flex flex-wrap gap-2"><button id="wiz_import" onclick="trImport()" class="text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Aus Datei übernehmen</button>
-            <button id="wiz_house" onclick="hsOpen(1)" class="text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Von anderem Gerät übernehmen</button></span></span>`) : ''}
+            <button id="wiz_house" onclick="hsOpen(1)" class="text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Von anderem Gerät übernehmen</button></span>`) : ''}
           <div id="wiz_role"></div>${html}
           ${defaults ? '<button onclick="wizDefaults()" class="text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-3 py-1.5 transition-colors">Standardwerte eintragen</button>' : ''}`;
       }
@@ -2555,13 +2554,13 @@
     }
 
     // ---------- Transfer of the settings ----------
-    // Saves the settings as a file (or text) and applies such a file to this device, through /set like every other
-    // change. hs…: the same directly from / to the other devices of the house. The rows come from SETTINGS. Identity, equipment and keys never leave the device, and the operating
-    // mode is not a setting.
+    // tr…: the dialog, and taking over the settings of another device on this one, through /set like every other change.
+    // hs…: finding the devices of the house and transferring to them. The rows come from SETTINGS. Identity, equipment and
+    // keys never leave the device, and the operating mode is not a setting.
     const TR_STAYS = ['device_name', 'config_floor_id', 'config_room_id', 'config_device_id', 'config_phase', 'fan_type', 'outdoor_sensor_share', 'bt_proxy'];
     const TR_TITLES = {grp_auto: 'Smart-Automatik', grp_night: 'Nachtbetrieb', grp_hvac: 'Klima-Koordination', grp_nox: 'NOx-Stoßlüftung',
                        grp_vac: 'Urlaubsmodus', grp_control: 'Bedienung', grp_net: 'Netzwerk', grp_device: 'Gerät'};
-    const TR = {open: false, busy: false, file: null, off: new Set(), rows: [], before: null};
+    const TR = {open: false, busy: false, name: '', from: {}, off: new Set(), rows: [], before: null};
     const TR_GROUPS = Object.entries(TR_TITLES).map(([g, title]) => [title, SETTINGS[g].filter(([, k]) => !TR_STAYS.includes(k))]);
     const TR_ROWS = TR_GROUPS.flatMap(([, rows]) => rows);
     const TR_BTN = 'text-sm font-medium bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 transition-colors', TR_BTN1 = 'text-sm font-semibold bg-accent hover:bg-accentHover text-black rounded-lg px-4 py-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
@@ -2571,8 +2570,6 @@
     const trShow = ([t, , , unit], v) => t === 't' ? (v ? 'an' : 'aus') : fmtTxt(String(v)) + (t === 'n' && unit ? ' ' + unit.replace(/ \(.*/, '') : '');
     const trSame = (a, b) => typeof a === 'number' ? same(a, b) : a === b;
     const trRead = (s = STATE) => Object.fromEntries(TR_ROWS.filter(([, k]) => s[k] !== undefined && s[k] !== null).map(([, k]) => [k, s[k]]));
-    const trText = () => JSON.stringify({ventosync: 'settings', format: 1, name: trName(), firmware: (STATE.sys || {}).version,
-                                         date: localDate(), settings: trRead()}, null, 1);
 
     function trOpen(title, body, foot) {
       TR.open = true;
@@ -2592,46 +2589,8 @@
     // Registered after the wizard's listener, which leaves the key to this dialog while it is open
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && TR.open) trClose(); });
 
-    function trExport() {
-      if (!STATE || !META) return;
-      const s = trRead();
-      trOpen('Einstellungen sichern', `<p>${Object.keys(s).length} Einstellungen von <b class="text-white">${sanitizeHTML(trName())}</b> werden gesichert:</p>
-        <div class="flex flex-wrap gap-2">${TR_GROUPS.map(([title, rows]) => [title, rows.filter(([, k]) => k in s).length]).filter(([, n]) => n)
-          .map(([title, n]) => `<span class="bg-gray-800/50 border border-gray-700/50 rounded-lg px-3 py-1.5">${title} <span class="text-accent font-semibold">${n}</span></span>`).join('')}</div>
-        ${wizHint('Nicht enthalten: Betriebsmodus, Name, Stockwerk, Raum, Geräte-ID, Phase, Lüftertyp, Außenfühler-Korrektur, Raumschlüssel und WLAN.')}`,
-        trBtn('copy', 'trCopy()', 'Als Text kopieren') + trBtn('save', 'trSave()', 'Datei speichern', 1));
-    }
-    function trSave() {
-      saveFile(new Blob([trText()], {type: 'application/json'}), 'Einstellungen ' + trName(), 'json');
-      toast('Datei gespeichert', 'ok');
-    }
-    function trCopy() {  // navigator.clipboard needs https
-      const el = document.createElement('textarea');
-      el.value = trText();
-      wizEl('tr_body').appendChild(el);
-      el.select();
-      const ok = document.execCommand('copy');
-      el.remove();
-      toast(ok ? 'Text kopiert' : 'Kopieren nicht möglich, bitte die Datei speichern', ok ? 'ok' : 'err');
-    }
-
-    function trImport() {
-      if (!STATE || !META) return;
-      trOpen('Einstellungen übernehmen', `<label class="block cursor-pointer text-center rounded-xl border-2 border-dashed border-gray-600 hover:border-accent bg-gray-800/50 p-6 transition-colors">
-          <span class="block text-white font-semibold">Datei auswählen</span><span class="block text-xs text-gray-400 mt-1">VentoSync Einstellungen … .json</span>
-          <input type="file" id="tr_file" accept=".json,application/json" class="sr-only" onchange="this.files[0] && this.files[0].text().then(trLoad)"></label>
-        <label class="block"><span class="block text-xs text-gray-400 mb-1">oder den kopierten Text einfügen</span>
-          <textarea id="tr_text" rows="2" spellcheck="false" class="${INPUT_CLS} w-full"></textarea></label>
-        ${wizHint('Es wird noch nichts geändert. Zuerst siehst du, was sich ändern würde.')}`,
-        trBtn('cancel', 'trClose()', 'Abbrechen') + trBtn('next', "trLoad(wizEl('tr_text').value)", 'Weiter', 1));
-    }
-    function trLoad(text, back = 'trImport()') {
-      let f = null;
-      try { f = JSON.parse(text); } catch (e) { /* reported below */ }
-      if (!f || f.ventosync !== 'settings' || !f.settings || typeof f.settings !== 'object') { toast('Das sind keine VentoSync-Einstellungen.', 'err'); return; }
-      if (f.format !== 1) { toast('Die Datei stammt von einer neueren Firmware. Bitte zuerst dieses Gerät aktualisieren.', 'err'); return; }
-      TR.file = f;
-      TR.back = back;
+    function trLoad(name, settings) {
+      Object.assign(TR, {name, from: settings});
       TR.off.clear();
       trPreview();
     }
@@ -2646,16 +2605,16 @@
       return t === 'c' ? /^([01]\d|2[0-3]):[0-5]\d$/.test(v) : ((m.selects || {})[k] || []).includes(v);
     }
     const trChanges = () => TR_GROUPS.map(([title, rows]) => [title, rows.filter(r => {
-      const v = TR.file.settings[r[1]];
+      const v = TR.from[r[1]];
       return v !== undefined && trValid(r, v) && !trSame(STATE[r[1]], v);
     })]).filter(([, rows]) => rows.length);
 
     function trPreview() {
-      const s = TR.file.settings, groups = trChanges(), units = wizPeers().length + 1;
-      const inFile = TR_ROWS.filter(([, k]) => k in s), skipped = inFile.filter(r => !trValid(r, s[r[1]]));
-      const equal = inFile.length - skipped.length - groups.flatMap(([, rows]) => rows).length;
+      const s = TR.from, groups = trChanges(), units = wizPeers().length + 1;
+      const sent = TR_ROWS.filter(([, k]) => k in s), skipped = sent.filter(r => !trValid(r, s[r[1]]));
+      const equal = sent.length - skipped.length - groups.flatMap(([, rows]) => rows).length;
       const wide = groups.some(([, rows]) => rows.some(([, k]) => roomWide(k)));
-      trOpen(groups.length ? 'Änderungen prüfen' : 'Nichts zu ändern', `<p>Vorlage <b class="text-white">${sanitizeHTML(String(TR.file.name || '--'))}</b> → <b class="text-white">${sanitizeHTML(trName())}</b></p>` +
+      trOpen(groups.length ? 'Änderungen prüfen' : 'Nichts zu ändern', `<p>Vorlage <b class="text-white">${sanitizeHTML(TR.name)}</b> → <b class="text-white">${sanitizeHTML(trName())}</b></p>` +
         groups.map(([title, rows]) => wizGroup(title, rows.map(r => `<label class="flex items-center gap-3 cursor-pointer">
             <input type="checkbox" data-tr="${r[1]}" checked onchange="trToggle('${r[1]}', this.checked)" class="cursor-pointer shrink-0">
             <span class="flex-1 min-w-0">${trLabel(r)} ${CW_SCOPE[roomWide(r[1])]}</span>
@@ -2663,7 +2622,7 @@
         (wide && units > 1 ? wizHint(`RAUMWEIT gilt sofort für ${units === 2 ? 'beide' : 'alle ' + units} Geräte dieses Raums.`, 'accent') : '') +
         `<p class="text-xs text-gray-400">${equal} ${equal === 1 ? 'Einstellung ist' : 'Einstellungen sind'} schon gleich.${skipped.length
           ? ' Übersprungen, weil dieses Gerät sie nicht hat oder den Wert nicht annimmt: ' + TR_GROUPS.flatMap(([title, rows]) => rows.filter(r => skipped.includes(r)).map(r => `${title} (${trLabel(r)})`)).join(', ') + '.' : ''}</p>`,
-        groups.length ? trBtn('back', TR.back, 'Zurück') + trBtn('go', 'trApply()', '', 1) : trBtn('done', 'trClose()', 'Schließen', 1));
+        groups.length ? trBtn('back', 'hsFrom()', 'Zurück') + trBtn('go', 'trApply()', '', 1) : trBtn('done', 'trClose()', 'Schließen', 1));
       if (groups.length) trCount();
     }
     const trChosen = () => trChanges().flatMap(([, rows]) => rows).filter(([, k]) => !TR.off.has(k));
@@ -2691,7 +2650,7 @@
     async function trApply() {
       TR.rows = trChosen();
       TR.before = trRead();
-      const missing = await trWrite(TR.rows, TR.file.settings), n = TR.rows.length;
+      const missing = await trWrite(TR.rows, TR.from), n = TR.rows.length;
       trOpen(missing.length ? 'Nicht alles übernommen' : 'Einstellungen übernommen',
         `<p>${n - missing.length} von ${n} ${n === 1 ? 'Einstellung' : 'Einstellungen'} auf <b class="text-white">${sanitizeHTML(trName())}</b> gespeichert und geprüft.</p>` +
         (missing.length ? wizHint('Nicht übernommen: ' + missing.map(trLabel).join(', '), 'warn') : '') +
@@ -2756,7 +2715,7 @@
       trOpen('Andere Geräte', n ? `<p>Gefunden: <b class="text-white">${hsPlural(n)}</b> in ${hsRooms(HS.list.filter(d => !d.self)).length === 1 ? '1 Raum' : hsRooms(HS.list.filter(d => !d.self)).length + ' Räumen'}.</p>` +
           tile('from', 'hsFrom()', '↓', 'Von einem anderen Gerät übernehmen', `${sanitizeHTML(trName())} bekommt die Einstellungen eines anderen Geräts.`) +
           tile('to', 'hsTo()', '↑', 'Auf andere Geräte übertragen', `Die Einstellungen von ${sanitizeHTML(trName())} gehen an einzelne Geräte oder ganze Räume.`) + hsSilent()
-        : `<p>Kein anderes VentoSync-Gerät gefunden.</p>${hsSilent()}${wizHint('Die Geräte müssen eingeschaltet und im selben WLAN sein. Sonst hilft der Weg über die Datei.')}`,
+        : `<p>Kein anderes VentoSync-Gerät gefunden.</p>${hsSilent()}${wizHint('Die Geräte müssen eingeschaltet und im selben WLAN sein, und der Router darf sie nicht voneinander trennen (zum Beispiel im Gäste-WLAN).')}`,
         trBtn('again', 'hsOpen(HS.wizard)', 'Neu suchen') + trBtn('done', 'trClose()', 'Schließen'));
     }
     const hsRow = (d, control) => `<label class="flex items-center gap-3 ${d.self ? 'opacity-40' : 'cursor-pointer'}">${control}<span class="flex-1 min-w-0 text-white">${hsName(d)}</span>
@@ -2773,7 +2732,7 @@
       wizEl('tr_go').disabled = true;
       try {
         const s = await hsGet(d, 'state');
-        if (TR.open) trLoad(JSON.stringify({ventosync: 'settings', format: 1, name: deviceName(d.name) || 'Gerät ' + d.id, settings: trRead(s)}), 'hsFrom()');
+        if (TR.open) trLoad(deviceName(d.name) || 'Gerät ' + d.id, trRead(s));
       } catch (e) {
         toast(`${deviceName(d.name) || 'Gerät ' + d.id}: ${e.message}`, 'err');
         wizEl('tr_go').disabled = false;
