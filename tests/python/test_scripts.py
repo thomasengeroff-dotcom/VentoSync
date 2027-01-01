@@ -523,10 +523,50 @@ class WebInstaller(InTempDir):
     def build(self):
         return self.run_main(lambda: self.main(["firmware", "v1.2.3", "tools", "site"]))
 
+    def test_start_page(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        page = Path("site/index.html").read_text(encoding="utf-8")
+        script = Path("site/app.js").read_text(encoding="utf-8")
+        self.assertNotIn("../", page.split("-->", 1)[1])
+        # Every local file the page or its script uses is part of the site, every #step exists
+        ids = set(re.findall(r'\bid="([^"]+)"', page))
+        for ref in re.findall(r'(?:src|href|poster)="([^"]+)"', page) + re.findall(r"'((?:media|video)/[^']+)'", script):
+            if ref.startswith("#"):
+                self.assertIn(ref[1:], ids)
+            elif not ref.startswith("https://"):
+                path = Path("site") / ref
+                self.assertTrue((path / "index.html" if ref.endswith("/") else path).is_file(), ref)
+
+    def test_start_page_links_to_existing_guides(self):
+        page = (ROOT / "website/index.html").read_text(encoding="utf-8")
+        links = set(re.findall(r'https://github\.com/thomasengeroff-dotcom/VentoSync/blob/master/([^"#]+)(?:#([^"]+))?"', page))
+        self.assertGreater(len(links), 30)
+        for path, anchor in links:
+            with self.subTest(path, anchor=anchor):
+                self.assertTrue((ROOT / path).is_file())
+                if anchor:  # GitHub: lower case, punctuation and emoji dropped, spaces to hyphens
+                    heads = re.findall(r"^#+ (.+)$", (ROOT / path).read_text(encoding="utf-8"), re.M)
+                    self.assertIn(anchor, [re.sub(r"[^\w\- \ufe0f]", "", h.lower()).replace(" ", "-") for h in heads])
+
+    def test_start_page_names_every_german_guide(self):
+        page = (ROOT / "website/index.html").read_text(encoding="utf-8")
+        library = page[page.index('id="dokumente"'):page.index('id="fragen"')]
+        for guide in sorted((ROOT / "documentation/de").glob("*.md")):
+            self.assertIn(f"documentation/de/{guide.name}", library)
+
+    def test_missing_file_of_the_start_page(self):
+        module = load("web_installer/build.py")
+        self.write("web/index.html", '<img src="../images/nowhere.png">')
+        self.write("web/app.js", "")
+        module.WEBSITE = Path("web")
+        code, out = self.run_main(lambda: module.main(["firmware", "v1.2.3", "tools", "site"]))
+        self.assertEqual(code, 1)
+        self.assertIn("images/nowhere.png", out)
+
     def test_site(self):
         code, out = self.build()
         self.assertEqual(code, 0, out)
-        self.assertIn("url=install/", Path("site/index.html").read_text(encoding="utf-8"))
         site = Path("site/install")
         listing = json.loads((site / "variants.json").read_text(encoding="utf-8"))
         self.assertEqual(listing["version"], "1.2.3")

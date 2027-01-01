@@ -2,7 +2,7 @@
 
 [![Language: EN](https://img.shields.io/badge/Language-EN-red.svg)](../en/en_installation-and-setup.md)
 
-Vom Einbau der Platine über die Firmware-Installation im Browser bis zu Home Assistant, Updates und Sicherheit. Wer die Firmware selbst kompilieren möchte, liest zusätzlich [Firmware selbst bauen & Entwicklung](de_build-from-source.md).
+Vom Einbau der Platine über die Firmware-Installation im Browser bis zu Home Assistant, Updates und Sicherheit. Lieber geführt, mit Bildern und zum Abhaken? Dann nimm die [Startseite für neue Nutzer](https://thomasengeroff-dotcom.github.io/VentoSync/). Wer die Firmware selbst kompilieren möchte, liest zusätzlich [Firmware selbst bauen & Entwicklung](de_build-from-source.md).
 
 ## 📑 Inhalt
 

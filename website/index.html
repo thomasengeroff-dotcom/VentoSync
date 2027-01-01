@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<!--
+  VentoSync HRV – https://github.com/thomasengeroff-dotcom/VentoSync
+  Copyright (c) 2027 Thomas Engeroff
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  File:        website/index.html
+  Description: Start page for new users (GitHub Pages): plan, flash, fit, set up, use, extend.
+               Paths starting with ../ are files of the repository; web_installer/build.py copies them into the site.
+  Created:     2027-01-01
+  Modified:    2027-01-01
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VentoSync: Anleitung von der Platine bis zur frischen Luft</title>
+<meta name="description" content="Schritt für Schritt zur smarten Lüftung: VentoSync planen, Firmware aufspielen, einbauen, einrichten und bedienen. Mit Erklärvideos, Raumplaner und allen Anleitungen.">
+<meta property="og:title" content="VentoSync: Schritt für Schritt zur smarten Lüftung">
+<meta property="og:description" content="Planen, Firmware aufspielen, einbauen, einrichten, bedienen. Mit Erklärvideos und allen Anleitungen.">
+<meta property="og:image" content="https://thomasengeroff-dotcom.github.io/VentoSync/media/documentation/video/VentoSync-Erklaervideo.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b2e33">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="font/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#anleitung">Direkt zur Anleitung</a>
+
+<header class="top">
+  <a class="brand" href="#start">Vento<span>Sync</span></a>
+  <nav aria-label="Hauptnavigation">
+    <a href="#anleitung">Anleitung</a>
+    <a href="#videos">Videos</a>
+    <a href="#dokumente">Dokumente</a>
+    <a class="wide-only" href="#fragen">Hilfe</a>
+    <a class="wide-only" href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/Readme.md" lang="en">English</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="start">
+  <canvas id="luft" role="img" aria-label="Schnitt durch eine Hauswand mit zwei Lüftungsgeräten: Während eines kalte Luft von draußen hereinholt und am Keramikspeicher erwärmt, bläst das andere warme Raumluft hinaus. Dann tauschen beide die Richtung."></canvas>
+  <div class="hero-text">
+    <h1>Deine Lüftung lernt mitzudenken</h1>
+    <p>VentoSync ist die neue Steuerung für <span class="nb">VentoMaxx V-WRG</span>. Diese Seite führt dich in sechs Schritten vom ersten Plan bis zur laufenden Lüftung.</p>
+    <p class="actions">
+      <a class="btn" id="weiter" href="#planen">Mit Schritt 1 beginnen</a>
+      <button class="btn quiet" type="button" data-video="kurz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Video ansehen, 2 Minuten</button>
+    </p>
+  </div>
+  <p class="raffer"><button type="button" id="pause" aria-pressed="false">Animation anhalten</button><span>Im Zeitraffer. In Wirklichkeit wechselt die Richtung alle 50 bis 70 Sekunden.</span></p>
+</section>
+
+<section class="where" aria-labelledby="wo">
+  <h2 id="wo">Wo stehst du gerade?</h2>
+  <ul>
+    <li><a href="#planen"><b>Ich informiere mich noch</b><span>Passt es zu meiner Lüftung, und was brauche ich?</span></a></li>
+    <li><a href="#firmware"><b>Die Platine liegt vor mir</b><span>Firmware im Browser aufspielen, dann einbauen lassen.</span></a></li>
+    <li><a href="#einrichtung"><b>Das Gerät ist eingebaut</b><span>WLAN verbinden und Räume einrichten.</span></a></li>
+    <li><a href="#bedienung"><b>Es läuft schon</b><span>Tasten, LEDs und Betriebsarten verstehen.</span></a></li>
+  </ul>
+</section>
+
+<section class="guide" id="anleitung" aria-label="Anleitung in sechs Schritten">
+  <nav class="rail" aria-label="Schritte">
+    <ol>
+      <li><a href="#planen"><i>1</i><span>Planen</span></a></li>
+      <li><a href="#firmware"><i>2</i><span>Firmware</span></a></li>
+      <li><a href="#einbau"><i>3</i><span>Einbau</span></a></li>
+      <li><a href="#einrichtung"><i>4</i><span>Einrichtung</span></a></li>
+      <li><a href="#bedienung"><i>5</i><span>Bedienung</span></a></li>
+      <li><a href="#erweitern"><i>6</i><span>Erweitern</span></a></li>
+    </ol>
+    <p class="saved">Deine Haken und dein Raumplan bleiben in diesem Browser gespeichert. <button type="button" id="reset">Von vorn beginnen</button></p>
+  </nav>
+
+  <div class="steps">
+
+  <!-- 1 -->
+  <article class="step" id="planen">
+    <header>
+      <h2 tabindex="-1">Planen</h2>
+      <p class="lead">Prüfe, ob VentoSync zu deiner Lüftung passt, und lege fest, welches Gerät in welchen Raum gehört. Danach weißt du genau, was du brauchst.</p>
+      <p class="who">Das machst du selbst.</p>
+    </header>
+
+    <h3>Passt es zu deiner Lüftung?</h3>
+    <div class="fit" role="group" aria-label="Deine Lüftung">
+      <button type="button" data-fit="ja" aria-pressed="false">VentoMaxx V-WRG</button>
+      <button type="button" data-fit="nein" aria-pressed="false">VentoMaxx ZR-WRG</button>
+      <button type="button" data-fit="viel" aria-pressed="false">Anderes Gerät</button>
+    </div>
+    <div aria-live="polite">
+      <p class="answer good" data-answer="ja"><b>Ja, das passt.</b> Platine und Firmware sind dafür entwickelt. Gehäuse, Lüfter, Keramikspeicher, Filter und Bedienpanel bleiben, nur die Steuerplatine wird getauscht.</p>
+      <p class="answer bad" data-answer="nein"><b>Nein, derzeit nicht.</b> Diese Serie nutzt eine zentrale Steuereinheit. Eine Anpassung wäre möglich, ist aber nicht umgesetzt.</p>
+      <p class="answer" data-answer="viel"><b>Nur mit eigener Anpassung.</b> Bei dezentralen Geräten mit reversierbarem 12-V-Lüfter (3-Pin oder 4-Pin PWM) geht es im Prinzip, Platinenmaße und Bedienpanel passen aber nicht ohne Weiteres.</p>
+    </div>
+
+    <h3>Dein Raumplan</h3>
+    <p>Trage deine Räume ein. Der Plan sagt dir, welche Sensorplatine passt und welche Nummern du bei der Einrichtung eingibst. In Schritt 4 zeigt dir diese Seite den Plan noch einmal.</p>
+    <div id="planer" class="planer">
+      <noscript><p>Der Raumplaner braucht JavaScript. Ein Beispielhaus findest du unter <a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_dynamic-configuration.md">Dynamische Geräte-Konfiguration</a>.</p></noscript>
+    </div>
+    <div class="plan" data-plan></div>
+    <details>
+      <summary>Was bedeuten diese Nummern?</summary>
+      <ul>
+        <li>Geräte mit gleicher <b>Stockwerk-ID</b> und <b>Raum-ID</b> bilden einen Raum. Sie laufen im selben Takt und teilen ihre Messwerte per Funk.</li>
+        <li><b>Geräte-ID 1</b> ist der Master. Jeder Raum braucht genau einen. Er gibt den Takt vor.</li>
+        <li><b>Phase A</b> beginnt mit Zuluft, <b>Phase B</b> mit Abluft. Ein Paar braucht je eines davon, damit gleich viel Luft hinein- wie hinausströmt.</li>
+      </ul>
+      <p><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_dynamic-configuration.md">Alle Regeln mit Beispielhaus</a></p>
+    </details>
+
+    <h3>Welche Sensorplatine in welchen Raum?</h3>
+    <div class="sensors">
+      <div>
+        <h4>SCD43</h4>
+        <p>Misst echtes CO2, Temperatur und Feuchte. Richtig, wo Menschen sich länger aufhalten: Schlafzimmer, Wohnzimmer, Kinderzimmer, Büro.</p>
+      </div>
+      <div>
+        <h4>SGP41 + SHT45</h4>
+        <p>Erkennt Gerüche und Verbrennungsgase, dazu Temperatur und Feuchte. Richtig für Küche, Bad und Räume mit Kamin oder Ofen.</p>
+      </div>
+      <div>
+        <h4>Keine</h4>
+        <p>Ein Gerät mit Sensorplatine je Raum genügt. Die anderen Geräte im Raum richten sich nach ihm.</p>
+      </div>
+    </div>
+    <p><button class="link" type="button" data-video="alle" data-t="41">Im Video: beide Sensorplatinen</button></p>
+
+    <h3>Das brauchst du</h3>
+    <div class="split">
+    <ul class="tasks" data-tasks="teile">
+      <li>Eine VentoSync-Platine je Lüftungsgerät</li>
+      <li>Je Platine eine Feinsicherung 5 × 20 mm, 1,6 A träge, 250 V</li>
+      <li>Je Platine eine externe WLAN-Antenne mit Stecker MHF III / W.FL</li>
+      <li>Eine Sensorplatine je Raum (empfohlen)</li>
+      <li>Je Gerät mit Sensorplatine zwei Temperaturfühler NTC 10 kΩ, Typ ENTC-EI-10K9777-02</li>
+      <li>Computer mit Chrome oder Edge und ein USB-C-Kabel, das auch Daten überträgt</li>
+      <li>WLAN mit 2,4 GHz und WPA2</li>
+      <li>Eine Elektrofachkraft für den Einbau</li>
+    </ul>
+    <figure><img loading="lazy" width="1200" height="901" src="img/platine-foto.webp" alt="Bestückte VentoSync-Platine v2.0 mit Netzteil, USB-C-Kabel und eingelöteter Sensorplatine"><figcaption>PCB v2.0 mit eingelöteter Sensorplatine SCD43, vorn links</figcaption></figure>
+    </div>
+    <div class="note">
+      <p><b>Woher kommt die Platine?</b> Sie ist ein privater Prototyp und wird derzeit nicht verkauft. Dein Interesse kannst du auf GitHub mitteilen. Der Eintrag ist öffentlich und keine Bestellung.</p>
+      <p><a href="https://github.com/thomasengeroff-dotcom/VentoSync/issues/new?template=pcb_interest.yml">Interesse an der Platine mitteilen</a></p>
+    </div>
+
+    <div class="docs">
+      <h3>Zum Nachlesen</h3>
+      <ul>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_pcb-and-sensor-boards.md">Platine und Sensorboards</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_hardware-and-wiring.md">Stückliste und Schaltbilder</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_ventomaxx-comparison.md">Vergleich mit der Original-Steuerung</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_axirev126-adapter.md">Anderer Lüfter: AxiRev 126 mit 3D-Druck-Adapter</a></li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- 2 -->
+  <article class="step" id="firmware">
+    <header>
+      <h2 tabindex="-1">Firmware aufspielen</h2>
+      <p class="lead">Die Platine bekommt ihre Software direkt aus dem Browser. Am einfachsten geht das auf dem Tisch, vor dem Einbau.</p>
+      <p class="who">Das machst du selbst, am Computer.</p>
+    </header>
+
+    <div class="danger">
+      <p><b>Nie gleichzeitig USB und 230 V.</b> Schließe das USB-Kabel nur an, solange die Platine nicht mit dem Stromnetz verbunden ist. Der Strom aus dem USB-Anschluss reicht.</p>
+    </div>
+
+    <div class="cta">
+      <a class="btn" href="install/">Web-Installer öffnen</a>
+      <p>Nur in Chrome oder Edge am Computer, nicht am Handy.</p>
+    </div>
+
+    <ol class="tasks" data-tasks="firmware">
+      <li>Platine per USB-C mit dem Computer verbinden.</li>
+      <li>Im Web-Installer die Platine und die Sensorplatine auswählen. Was zu welchem Gerät gehört, steht in deinem <a href="#planen">Raumplan</a>.</li>
+      <li><em>Verbinden und installieren</em> anklicken und den Anschluss <em>USB JTAG/serial debug unit</em> bestätigen.</li>
+      <li><em>Install VentoSync</em> wählen, den Haken bei <em>Erase device</em> setzen, dann <em>Next</em> und <em>Install</em>. Das dauert etwa zwei Minuten.</li>
+      <li>Nach <em>Installation complete!</em> dein WLAN auswählen und das Passwort eingeben.</li>
+      <li>USB-Kabel abziehen und die Platine beschriften, zum Beispiel „Wohnzimmer 1“.</li>
+    </ol>
+    <div class="shots">
+      <figure><img loading="lazy" src="../documentation/screenshots/web-installer-dialog-2-erase.png" alt="Dialog des Installers mit dem Haken bei Erase device"><figcaption>Beim ersten Mal den Haken setzen</figcaption></figure>
+      <figure><img loading="lazy" src="../documentation/screenshots/web-installer-dialog-3-progress.png" alt="Dialog des Installers mit Fortschrittsanzeige"><figcaption>Seite sichtbar lassen, Kabel stecken lassen</figcaption></figure>
+      <figure><img loading="lazy" src="../documentation/screenshots/web-installer-dialog-4-wifi.png" alt="Dialog des Installers mit WLAN-Auswahl und Passwortfeld"><figcaption>WLAN gleich hier eintragen</figcaption></figure>
+    </div>
+
+    <h3>Wenn es hakt</h3>
+    <details><summary>Es erscheint kein Anschluss</summary>
+      <p>Probiere zuerst ein anderes USB-C-Kabel, viele Kabel laden nur. Hilft das nicht:</p>
+      <ul><li><b>PCB v2.0:</b> BOOT gedrückt halten, RESET kurz drücken, BOOT loslassen.</li>
+      <li><b>PCB v1.0:</b> BOOT auf dem kleinen Modul gedrückt halten, Kabel einstecken, loslassen.</li></ul>
+    </details>
+    <details><summary>Der Anschluss ist nicht bereit</summary>
+      <p>Ein anderes Programm benutzt ihn. Schließe zum Beispiel ESPHome-Logs oder ein serielles Terminal und verbinde neu.</p>
+    </details>
+    <details><summary>Das WLAN ließ sich nicht eintragen</summary>
+      <p>Kein Problem, das holst du in <a href="#einrichtung">Schritt 4</a> über den eigenen Hotspot des Geräts nach.</p>
+    </details>
+    <details><summary>Auf dem Gerät läuft schon VentoSync</summary>
+      <p>Dann brauchst du den Installer nicht. Er löscht alle Einstellungen. Updates installierst du <a href="#update">über das Dashboard oder Home Assistant</a>.</p>
+    </details>
+
+    <div class="docs">
+      <h3>Zum Nachlesen</h3>
+      <ul>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_installation-and-setup.md#-erstmaliges-flashen--inbetriebnahme">Installation im Browser, alle Schritte mit Bildern</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_build-from-source.md">Firmware selbst bauen</a></li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- 3 -->
+  <article class="step" id="einbau">
+    <header>
+      <h2 tabindex="-1">Einbau</h2>
+      <p class="lead">Die alte Steuerplatine kommt heraus, die neue an denselben Platz. Öffne diese Seite auf dem Handy oder drucke die Kurzanleitung für die Fachkraft aus.</p>
+      <p class="who">Das macht eine Elektrofachkraft.</p>
+    </header>
+
+    <div class="danger">
+      <p><b>Lebensgefahr durch 230 V.</b> Einbau und Anschluss dürfen ausschließlich von einer Elektrofachkraft ausgeführt werden. Vor dem Öffnen den Leitungsschutzschalter ausschalten, gegen Wiedereinschalten sichern und die Spannungsfreiheit prüfen.</p>
+    </div>
+
+    <div class="cta">
+      <a class="btn" href="../documentation/manual/VentoSync-Kurzanleitung.pdf">Kurzanleitung als PDF öffnen</a>
+      <p>Anschluss, Montage und Inbetriebnahme der PCB v2.0 zum Ausdrucken. Die Anleitung ist ein Entwurf.</p>
+    </div>
+
+    <h3>Alte Steuerung ausbauen</h3>
+    <div class="split">
+      <ol class="tasks" data-tasks="ausbau">
+        <li>Blendendeckel abnehmen: Lasche unten in der Mitte drücken und den Deckel aushängen.</li>
+        <li>Abdeckung des Anschlussfachs mit einem Schraubendreher am Schlitz lösen.</li>
+        <li>Die Verkabelung fotografieren.</li>
+        <li>Netzadern lösen und den Stecker zum Lüfter trennen.</li>
+        <li>Das Flachbandkabel des Bedienfelds vorsichtig aus der Buchse ziehen. Es wird wieder gebraucht.</li>
+        <li>Schrauben lösen, alte Platine herausnehmen und aufbewahren.</li>
+      </ol>
+      <figure><img loading="lazy" width="1200" height="904" src="img/alte-steuerung.webp" alt="Original-Steuerung mit braunem Flachbandkabel des Bedienfelds, roten DIP-Schaltern und Befestigungsschraube"><figcaption>Original-Steuerung mit dem Flachbandkabel des Bedienfelds</figcaption></figure>
+    </div>
+
+    <h3>Was gehört wohin?</h3>
+    <p>Tippe auf einen Anschluss. Die Reihenfolge entspricht dem Einbau.</p>
+    <div class="board" id="platine">
+      <div class="board-scroll"><div class="board-pic"><img loading="lazy" width="1600" height="450" src="img/platine.webp" alt="VentoSync-Platine PCB v2.0 mit allen Anschlüssen"></div></div>
+      <ol class="ports">
+        <li data-x="12.2" data-y="93"><b>Sensorplatine, H2</b><p>Die Stifte werden eingelötet. Stift 1 (GND, eckige Lötfläche) der Sensorplatine gehört auf Stift 1 von H2. Verkehrt herum sind Masse und Versorgung vertauscht, deshalb vor dem Löten mit dem Aufdruck beider Platinen vergleichen.</p></li>
+        <li data-x="13.5" data-y="27"><b>Sicherung, FH1</b><p>Feinsicherung 5 × 20 mm, 1,6 A träge, 250 V. Die Angabe „10 A“ in der Stückliste ist der Nennwert des Halters, nicht der Sicherung.</p></li>
+        <li data-x="77.2" data-y="22"><b>Antenne, Funkmodul</b><p>Der kleine Stecker rastet hörbar ein, nicht verkanten. Die Antenne im Gehäuse seitlich nach oben führen und frei von Metall ankleben. Die Firmware nutzt nur diese externe Antenne, ohne sie gibt es kaum Funkverbindung. Danach die Platine in das Anschlussfach schieben und an den vorhandenen Punkten verschrauben.</p></li>
+        <li data-x="90" data-y="75"><b>Bedienfeld, U8</b><p>Das 14-polige Flachbandkabel gerade einstecken und die Buchse verriegeln.</p></li>
+        <li data-x="63.8" data-y="82"><b>Temperaturfühler innen, U17</b><p>Der Fühler auf der Raumseite des Keramikspeichers. Die Polung ist beliebig.</p></li>
+        <li data-x="70.8" data-y="82"><b>Temperaturfühler außen, U18</b><p>Der Fühler auf der Außenseite des Keramikspeichers. Sind innen und außen vertauscht, stimmen Temperaturen und Wirkungsgrad nicht.</p></li>
+        <li data-x="50.6" data-y="25"><b>Lüfter, CN1</b><p>Nach dem Aufdruck auf der Platine anschließen. Die Farben stehen in der Tabelle darunter.</p></li>
+        <li data-x="4.5" data-y="62"><b>Netz 230 V, AC_L und AC_N</b><p>Außenleiter L (schwarz oder braun) an AC_L, Neutralleiter N (blau) an AC_N. Der Schutzleiter (grün-gelb) kommt nicht an die Platine, sondern isoliert in eine eigene Klemme.</p></li>
+      </ol>
+    </div>
+
+    <h3>Lüfterkabel</h3>
+    <div class="split">
+      <div class="scroll"><table>
+        <thead><tr><th>Aufdruck</th><th>Original-Lüfter</th><th>AxiRev 126</th></tr></thead>
+        <tbody>
+          <tr><th>GND</th><td><i class="wire" style="--w:#3c9a4b"></i>Grün</td><td><i class="wire" style="--w:#2f6fc4"></i>Blau</td></tr>
+          <tr><th>VCC (12 V)</th><td><i class="wire" style="--w:#7a4a2b"></i>Braun</td><td><i class="wire" style="--w:#cf3430"></i>Rot</td></tr>
+          <tr><th>TACHO</th><td>bleibt frei</td><td><i class="wire" style="--w:#fff"></i>Weiß</td></tr>
+          <tr><th>PWM</th><td><i class="wire" style="--w:#fff"></i>Weiß</td><td><i class="wire" style="--w:#8a4fb5"></i>Violett</td></tr>
+        </tbody>
+      </table>
+      <p><b>Achtung bei Weiß:</b> Beim Original-Lüfter ist es PWM, beim AxiRev 126 TACHO.</p></div>
+      <figure><img loading="lazy" width="1200" height="904" src="img/luefterklemme.webp" alt="Grüne Schraubklemme mit grüner, brauner und weißer Ader des Original-Lüfters"><figcaption>Original-Lüfter an der Klemme. Foto: PCB v1.0, die Belegung ist bei v2.0 gleich</figcaption></figure>
+    </div>
+
+    <h3>Prüfen und schließen</h3>
+    <div class="split">
+      <ol class="tasks" data-tasks="einbau">
+        <li>An jeder Ader leicht ziehen und so den festen Sitz prüfen.</li>
+        <li>Kabel so verlegen, dass nichts gequetscht wird und kein Niederspannungskabel an der Netzklemme anliegt.</li>
+        <li>Abdeckung des Anschlussfachs einhaken und einrasten.</li>
+        <li>Filter einsetzen, Blendendeckel oben einhängen und unten einrasten.</li>
+        <li>Lüftungsauslass öffnen.</li>
+        <li>Erst jetzt den Leitungsschutzschalter einschalten.</li>
+      </ol>
+      <figure><img loading="lazy" width="1000" height="1219" src="img/antenne.webp" alt="Geöffnetes Gehäuse mit Platine unten, Lüfterkabel und rechts am Rand aufgeklebter Antenne"><figcaption>Platine unten, Antenne rechts am Rand. Foto: PCB v1.0</figcaption></figure>
+    </div>
+
+    <div class="docs">
+      <h3>Zum Nachlesen</h3>
+      <ul>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_installation-and-setup.md#-pcb-montage--lüfter-verdrahtung">Montage und Lüfter-Verdrahtung</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_hardware-and-wiring.md">Hardware, Pinbelegung und Schaltbilder</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_axirev126-adapter.md">AxiRev 126 mit Adapter einbauen</a></li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- 4 -->
+  <article class="step" id="einrichtung">
+    <header>
+      <h2 tabindex="-1">Einrichtung</h2>
+      <p class="lead">Jedes Gerät hat eine eigene Seite im Browser. Ein Assistent fragt dort alles ab, was die Lüftung wissen muss.</p>
+      <p class="who">Das machst du selbst, am Handy oder Computer.</p>
+    </header>
+
+    <h3>Mit dem WLAN verbinden</h3>
+    <p>Hast du das WLAN schon beim Aufspielen eingetragen, leuchten nach dem Einschalten alle LEDs etwa drei Sekunden hell. Dann geht es gleich mit dem Assistenten weiter.</p>
+    <details><summary>Das WLAN ist noch nicht eingetragen</summary>
+      <ol class="tasks" data-tasks="wlan">
+        <li>Etwa zwei Minuten nach dem Einschalten am Handy das WLAN <b>ventosync Hotspot</b> wählen.</li>
+        <li>Passwort: <code>ventosync</code></li>
+        <li>Es öffnet sich eine Seite. Falls nicht, im Browser <code>192.168.4.1</code> aufrufen.</li>
+        <li>Dein WLAN wählen und das Passwort eingeben.</li>
+      </ol>
+      <p>Bei mehreren Geräten eines nach dem anderen verbinden, weil alle Hotspots gleich heißen.</p>
+    </details>
+
+    <h3>Die Seite des Geräts öffnen</h3>
+    <p>Öffne die Geräteliste deines Routers und suche einen Namen, der mit <code>ventosync</code> beginnt. Tippe die IP-Adresse daneben in die Adresszeile des Browsers, zum Beispiel <code>192.168.178.50</code>. Gib dem Gerät im Router am besten eine feste IP-Adresse, dann bleibt sie gleich.</p>
+
+    <h3>Den Assistenten durchlaufen</h3>
+    <p>Auf einem neuen Gerät startet er von selbst. Beginne in jedem Raum mit Gerät 1, dem Master.</p>
+    <div class="plan" data-plan="kurz"></div>
+    <div class="split tall">
+      <ol class="tasks" data-tasks="assistent">
+        <li><b>Raum zuordnen.</b> Stockwerk-ID und Raum-ID aus deinem Plan eintragen.</li>
+        <li><b>Raumschlüssel festlegen.</b> Auf <em>Erzeugen</em> tippen und den Schlüssel notieren, er wird nicht wieder angezeigt. Alle Geräte des Raums bekommen denselben. Wichtig, wenn Nachbarn auch VentoSync nutzen könnten.</li>
+        <li><b>Gerät im Raum.</b> Geräte-ID, Phase und den eingebauten Lüftertyp prüfen. Der Assistent sucht die anderen Geräte und macht einen Vorschlag.</li>
+        <li><b>Betrieb und Smart-Automatik.</b> Die Werkseinstellungen passen für den Anfang.</li>
+        <li><b>Weitere Funktionen.</b> Kannst du überspringen und später nachholen.</li>
+        <li><b>Nächstes Gerät.</b> Wiederhole das für jedes Gerät. Werte mit dem Zeichen RAUMWEIT übernimmt es vom Master.</li>
+      </ol>
+      <figure><img loading="lazy" src="../documentation/screenshots/setup-wizard-1-room.png" alt="Einrichtungs-Assistent, Schritt 1: Stockwerk-ID, Raum-ID und Raumschlüssel"><figcaption>Schritt 1 des Assistenten</figcaption></figure>
+    </div>
+
+    <h3>Läuft alles?</h3>
+    <ul class="tasks" data-tasks="pruefen">
+      <li>In der Smart-Automatik pulsiert die linke Modus-LED langsam.</li>
+      <li>Ein Blatt Papier vor dem Luftauslass zeigt: Die Richtung wechselt etwa jede Minute.</li>
+      <li>Bei einem Paar bläst ein Gerät hinein, während das andere hinausbläst.</li>
+      <li>Im Dashboard stehen unter <em>Verbundene Geräte</em> alle Geräte des Raums.</li>
+      <li>Änderst du die Stufe an einem Gerät, leuchten alle im Raum auf und übernehmen sie.</li>
+    </ul>
+    <details><summary>Ein Gerät findet die anderen nicht</summary>
+      <p>Prüfe drei Dinge: Stockwerk-ID und Raum-ID sind auf allen Geräten gleich und nicht 0. Der Raumschlüssel ist überall derselbe. Alle Geräte haben dieselbe Firmware-Version.</p>
+    </details>
+    <details><summary>Die Luftrichtung stimmt nicht mit der Anzeige überein</summary>
+      <p>Dann sitzt der Lüfter verkehrt herum. Er muss umgedreht werden, im spannungsfreien Zustand. Ändere nicht die Phase, sonst stimmen Anzeige und Temperaturmessung nicht.</p>
+    </details>
+
+    <div class="docs">
+      <h3>Zum Nachlesen</h3>
+      <ul>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_local-web-dashboard.md">Web-Dashboard und Einrichtungs-Assistent</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_dynamic-configuration.md">Räume, Geräte-ID und Phase</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_installation-and-setup.md#-esp-now-sicherheit-authentifiziert-nicht-verschlüsselt">Raumschlüssel und Sicherheit im Netzwerk</a></li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- 5 -->
+  <article class="step" id="bedienung">
+    <header>
+      <h2 tabindex="-1">Bedienung</h2>
+      <p class="lead">Im Alltag musst du nichts tun, die Smart-Automatik regelt selbst. Wenn du doch eingreifen willst, reichen drei Tasten.</p>
+      <p class="who">Für alle, die in der Wohnung leben.</p>
+    </header>
+
+    <h3>Probier das Bedienfeld aus</h3>
+    <p>Drück die Tasten wie am echten Gerät. Jede Änderung gilt dort für den ganzen Raum.</p>
+    <div class="sim" id="sim">
+      <div class="panel">
+        <div class="key"><button type="button" data-key="mode" aria-label="Modus-Taste (Progr.)">Progr.</button><div class="leds"><i data-led="wrg"></i><i data-led="ven"></i></div></div>
+        <div class="key level"><button type="button" data-key="level" aria-label="Stufen-Taste (Keil)"><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M3 16h33V5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button><div class="leds"><i data-led="l1"></i><i data-led="l2"></i><i data-led="l3"></i><i data-led="l4"></i><i data-led="l5"></i></div></div>
+        <div class="key power"><button type="button" data-key="power" aria-label="Power-Taste (ON/OFF)">ON/<br>OFF</button><div class="leds"><i data-led="power"></i></div></div>
+        <div class="key master"><div class="leds"><i data-led="master"></i></div><span>Master</span></div>
+      </div>
+      <div class="display" aria-live="polite"><h4 id="sim-titel">Smart-Automatik, Stufe 2</h4><p id="sim-text">Lüftet mit Wärmerückgewinnung und wählt die Stufe selbst, nach CO2 oder VOC und Feuchte. Die linke Modus-LED pulsiert langsam.</p></div>
+    </div>
+    <p>Am echten Gerät wird das Feld 30 Sekunden nach dem letzten Tastendruck dunkel, damit es nachts nicht stört. Die Lüftung läuft weiter.</p>
+
+    <h3>Die fünf Betriebsarten</h3>
+    <dl class="modes">
+      <div><dt>Smart-Automatik</dt><dd>Regelt sich selbst. Die richtige Wahl für jeden Tag.</dd></div>
+      <div><dt>Wärmerückgewinnung</dt><dd>Wechselt laufend die Richtung und hält die Wärme im Haus, auf der Stufe, die du vorgibst.</dd></div>
+      <div><dt>Durchlüften</dt><dd>Dauerhafter Luftstrom in eine Richtung, zum Beispiel an kühlen Sommerabenden. Endet ab Werk nach 30 Minuten.</dd></div>
+      <div><dt>Stoßlüftung</dt><dd>15 Minuten kräftig lüften, 105 Minuten Pause. Dass der Lüfter dabei meist steht, ist normal.</dd></div>
+      <div><dt>Aus</dt><dd>Die Lüfter im Raum stehen, die Sensoren messen weiter.</dd></div>
+    </dl>
+    <p><button class="link" type="button" data-video="alle" data-t="84">Im Video: die Betriebsarten</button></p>
+
+    <h3>Gut zu wissen</h3>
+    <ul class="plain">
+      <li><b>Kurz mehr oder weniger Luft:</b> In der Smart-Automatik gilt eine gewählte Stufe 60 Minuten, danach regelt die Automatik weiter.</li>
+      <li><b>Kindersicherung:</b> Modus-Taste etwa 5 Sekunden halten, bis alle LEDs zweimal blinken. Genauso wieder lösen.</li>
+      <li><b>Neustart:</b> Power-Taste länger als 10 Sekunden halten, dann loslassen. Alle Einstellungen bleiben.</li>
+    </ul>
+
+    <h3>Die Master-LED blinkt?</h3>
+    <p>Wähle das Muster, das du am Gerät siehst.</p>
+    <div class="blink" id="blink">
+      <div class="fit" role="group" aria-label="Blinkmuster">
+        <button type="button" data-blink="1" aria-pressed="false"><i></i>1 × lang, gedimmt</button>
+        <button type="button" data-blink="2" aria-pressed="false"><i></i>2 × lang</button>
+        <button type="button" data-blink="3" aria-pressed="false"><i></i>3 × lang</button>
+        <button type="button" data-blink="4" aria-pressed="false"><i></i>4 × schnell</button>
+        <button type="button" data-blink="5" aria-pressed="false"><i></i>Ganz schwaches Pulsieren</button>
+        <button type="button" data-blink="6" aria-pressed="false"><i></i>Dauerhaft schwach an</button>
+      </div>
+      <div aria-live="polite">
+        <p class="answer" data-answer="1"><b>Ein Sensor oder der Lüfter dieses Geräts ist ausgefallen.</b> Die genaue Ursache steht im Dashboard. Starte das Gerät einmal neu. Bleibt die Meldung, den Lüfter auf Fremdkörper prüfen oder die Sensorplatine prüfen lassen.</p>
+        <p class="answer" data-answer="2"><b>Ein anderes Gerät im Raum meldet sich nicht.</b> Prüfe, ob alle Geräte Strom haben, und starte das betroffene neu.</p>
+        <p class="answer" data-answer="3"><b>Kein WLAN.</b> Prüfe den Router. Die Lüftung läuft weiter, auch die Abstimmung im Raum. Hat sich dein WLAN geändert, trage es über den <a href="#einrichtung">Hotspot des Geräts</a> neu ein.</p>
+        <p class="answer bad" data-answer="4"><b>Das Gerät wird zu heiß, 50 °C oder mehr.</b> Suche nach direkter Sonne, einer Heizung oder verdeckten Öffnungen. Ab 60 °C stoppt der Lüfter für mindestens eine Stunde. Passiert das öfter, hol eine Elektrofachkraft.</p>
+        <p class="answer" data-answer="5"><b>Ein Fenster ist offen, die Lüftung macht Pause.</b> Schließ das Fenster, dann läuft sie von selbst weiter.</p>
+        <p class="answer good" data-answer="6"><b>Alles in Ordnung.</b> So erkennst du den Master des Raums, also Gerät 1.</p>
+      </div>
+    </div>
+
+    <h3>Im Browser siehst du mehr</h3>
+    <figure class="wide"><img loading="lazy" width="1240" height="650" src="../documentation/screenshots/dashboard-room-view.png" alt="Web-Dashboard: Schnitt durch den Raum mit zwei Geräten, Luftstrom, Temperaturen, CO2 und Lüfterstufe"><figcaption>Das Dashboard jedes Geräts zeigt, wie die Luft gerade strömt und warum die Automatik diese Stufe wählt.</figcaption></figure>
+
+    <div class="docs">
+      <h3>Zum Nachlesen</h3>
+      <ul>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_device-user-guide.md">Bedienungsanleitung für Bewohner</a></li>
+        <li><a href="../documentation/manual/VentoSync-Benutzerhandbuch.pdf">Benutzerhandbuch als PDF (Entwurf)</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_operating-modes.md">Betriebsmodi im Detail</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_control-and-settings.md">Alle Einstellungen</a></li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- 6 -->
+  <article class="step" id="erweitern">
+    <header>
+      <h2 tabindex="-1">Erweitern und pflegen</h2>
+      <p class="lead">Die Lüftung läuft. Alles Weitere ist freiwillig: feiner einstellen, mit Home Assistant verbinden und ab und zu den Filter wechseln.</p>
+      <p class="who">Das machst du selbst, wann du willst.</p>
+    </header>
+
+    <h3>Feiner einstellen mit dem Komfort-Assistenten</h3>
+    <div class="split tall">
+      <div>
+        <p>Er erklärt jede Funktion einzeln, mit einem Bild, das sich beim Verstellen mitbewegt. Du findest ihn im Dashboard unter <em>Komfort-Assistent</em>. Was dir egal ist, überspringst du mit <em>Weiter</em>.</p>
+        <p>Ein guter Anfang:</p>
+        <ul class="plain">
+          <li><b>Nachtbetrieb</b> begrenzt die Stufe in der Nacht.</li>
+          <li><b>Lüfterstufen</b> legen fest, wie leise und wie kräftig die Automatik werden darf.</li>
+          <li><b>CO2-Intensivlüftung</b> hilft, wenn viele Gäste da sind.</li>
+        </ul>
+        <p><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_comfort-wizard.md">Alle Funktionen mit Bildern</a></p>
+      </div>
+      <figure><img loading="lazy" src="../documentation/screenshots/comfort-wizard-night.png" alt="Komfort-Assistent: Nachtbetrieb mit Tagesverlauf und Reglern"><figcaption>Nachtbetrieb im Komfort-Assistenten</figcaption></figure>
+    </div>
+
+    <h3>Mit Home Assistant verbinden</h3>
+    <p>Home Assistant ist nicht nötig, bringt aber Funktionen, die Daten von außen brauchen. Du brauchst Version 2026.9.0 oder neuer.</p>
+    <ol class="tasks" data-tasks="ha">
+      <li><em>Einstellungen → Geräte &amp; Dienste</em> öffnen. Das Gerät erscheint meist von selbst.</li>
+      <li>Hinzufügen und einem Bereich zuordnen. Ein Schlüssel wird nicht abgefragt.</li>
+      <li>Für Push-Nachrichten bei Störungen je Gerät einmal <em>Erlaube dem Gerät, Home Assistant-Aktionen auszuführen</em> einschalten.</li>
+    </ol>
+    <p>Danach kannst du einrichten, was du brauchst:</p>
+    <ul class="ha">
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_window-guard-ha-setup.md"><b>Fenstersperre</b><span>Fenster auf, Lüftung macht Pause</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_smart-climate-control.md"><b>Klima-Koordination</b><span>Weniger lüften, solange die Klimaanlage läuft</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_vacation-mode-ha-setup.md"><b>Urlaubsmodus</b><span>Sparsam lüften, solange niemand da ist</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_filter-change-alarm-ha-setup.md"><b>Filterwechsel-Alarm</b><span>Nachricht aufs Handy, wenn es so weit ist</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_ha-lovelace-dashboard.md"><b>Dashboard-Vorlage</b><span>Fertige Ansicht für Home Assistant</span></a></li>
+    </ul>
+    <p><button class="link" type="button" data-video="alle" data-t="150">Im Video: Funktionen mit Home Assistant</button></p>
+
+    <h3>Filter wechseln</h3>
+    <p>VentoSync meldet sich nach 365 Betriebstagen, spätestens nach drei Jahren, im Dashboard und in Home Assistant. Am Bedienfeld siehst du davon nichts.</p>
+    <ol class="tasks" data-tasks="filter">
+      <li>Raum mit der Power-Taste ausschalten, dann den Leitungsschutzschalter ausschalten.</li>
+      <li>Lasche unten in der Mitte drücken und den Blendendeckel abnehmen. Die Abdeckung des Anschlussfachs bleibt zu, dahinter liegt Netzspannung.</li>
+      <li>Beide Rastungen am Filter drücken und ihn an der mittleren Lasche herausziehen.</li>
+      <li>Neuen Filter gleicher Bauart einsetzen, Deckel einrasten, Strom einschalten.</li>
+      <li>Im Dashboard <em>Filterwechsel bestätigen</em> drücken, an jedem Gerät einzeln.</li>
+    </ol>
+
+    <h3 id="update">Updates installieren</h3>
+    <p>Neue Versionen zeigt das Dashboard unter <em>Gerät &amp; System</em> und Home Assistant bei <em>Firmware Update</em>. Sie installieren sich nie von selbst. Aktualisiere alle Geräte eines Raums direkt nacheinander, denn mit unterschiedlichen Versionen verstehen sie sich unter Umständen nicht. Deine Einstellungen bleiben erhalten.</p>
+    <p><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/CHANGELOG.md">Was ist neu?</a></p>
+
+    <div class="docs">
+      <h3>Zum Nachlesen</h3>
+      <ul>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/ha-docs/docs/intro.md">Home-Assistant-Dokumentation</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_features-in-detail.md">Alle Funktionen im Detail</a></li>
+        <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_installation-and-setup.md#-ota-updates--home-assistant-integration">Updates und Sicherheit</a></li>
+      </ul>
+    </div>
+  </article>
+
+  <p class="pager"><a class="btn quiet" id="zurueck" href="#planen">Zurück</a><a class="btn" id="naechster" href="#firmware">Weiter</a></p>
+  </div>
+</section>
+
+<section class="videos" id="videos" aria-labelledby="v-titel">
+  <h2 id="v-titel">Lieber erst zuschauen?</h2>
+  <div class="video-tabs" role="group" aria-label="Video wählen">
+    <button type="button" data-pick="kurz" aria-pressed="true"><b>VentoSync kurz erklärt</b><span>2:13 Minuten</span></button>
+    <button type="button" data-pick="alle" aria-pressed="false"><b>Alle Funktionen und Sensorplatinen</b><span>4:09 Minuten</span></button>
+  </div>
+  <div class="player">
+    <video id="video" controls playsinline preload="none" poster="../documentation/video/VentoSync-Erklaervideo.jpg" src="../documentation/video/VentoSync-Erklaervideo.mp4"><track kind="captions" srclang="de" label="Deutsch" src="video/kurz.vtt"></video>
+    <div><h3>Springe zu</h3><ol id="kapitel"></ol></div>
+  </div>
+</section>
+
+<section class="library" id="dokumente" aria-labelledby="d-titel">
+  <h2 id="d-titel">Alle Dokumente</h2>
+  <p class="search"><label for="suche">Dokument finden</label><input id="suche" type="search" placeholder="zum Beispiel Filter, CO2 oder Antenne" autocomplete="off"></p>
+  <p id="nichts" hidden>Dazu gibt es kein Dokument. Probiere ein kürzeres Wort oder <a href="https://github.com/thomasengeroff-dotcom/VentoSync/issues/new/choose">stell deine Frage auf GitHub</a>.</p>
+  <div class="shelves">
+    <section><h3>Einbauen und einrichten</h3><ul>
+      <li><a href="../documentation/manual/VentoSync-Kurzanleitung.pdf"><b>Kurzanleitung (PDF, Entwurf)</b><span>Anschluss, Montage und Inbetriebnahme zum Ausdrucken</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_installation-and-setup.md"><b>Installation und Einrichtung</b><span>Einbau, Antenne, Web-Installer, WLAN, Updates, Sicherheit</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_dynamic-configuration.md"><b>Räume, Geräte-ID und Phase</b><span>Mit Beispielhaus</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_pcb-and-sensor-boards.md"><b>Platine und Sensorboards</b><span>PCB v2.0 und v1.0, SCD43, SGP41, Radar</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_hardware-and-wiring.md"><b>Hardware und Verdrahtung</b><span>Stückliste, Pinbelegung, Lüftertypen, Schaltbilder</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_axirev126-adapter.md"><b>Adapter für den AxiRev 126</b><span>3D-Druck-Dateien, Maße, Montage</span></a></li>
+    </ul></section>
+    <section><h3>Bedienen und verstehen</h3><ul>
+      <li><a href="../documentation/manual/VentoSync-Benutzerhandbuch.pdf"><b>Benutzerhandbuch (PDF, Entwurf)</b><span>Alle Funktionen in einem Dokument</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_device-user-guide.md"><b>Bedienungsanleitung für Bewohner</b><span>Tasten, LEDs und Fehlercodes ohne Vorwissen</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_control-panel-operation.md"><b>Bedienfeld im Detail</b><span>LED-Logik und Tastenfunktionen</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_control-and-settings.md"><b>Bedienung und Einstellungen</b><span>Modi, Regler, Lüfterstufen mit Drehzahl</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_local-web-dashboard.md"><b>Web-Dashboard</b><span>Live-Werte, Verlauf, Excel-Download, Einstellungen übertragen</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_comfort-wizard.md"><b>Komfort-Assistent</b><span>Alle erweiterten Einstellungen mit Bildern</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_features-in-detail.md"><b>Funktionen im Detail</b><span>Alles ausführlich, mit Stromverbrauch</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_operating-modes.md"><b>Betriebsmodi</b><span>Abläufe mit Zeitbeispielen</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_comfort-and-safety-features.md"><b>Komfort und Sicherheit</b><span>Frostschutz, Sanftanlauf, Urlaubsmodus</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_child-lock-implementation.md"><b>Kindersicherung</b><span>Tasten sperren und entsperren</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_ventomaxx-comparison.md"><b>Vergleich mit VentoMaxx</b><span>Original und VentoSync Punkt für Punkt</span></a></li>
+    </ul></section>
+    <section><h3>Home Assistant und andere Systeme</h3><ul>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/ha-docs/docs/intro.md"><b>Home-Assistant-Dokumentation</b><span>Entitäten, Aktionen, Beispiel-Automationen</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_home-assistant-entities.md"><b>Alle Entitäten</b><span>Liste mit IDs und Wertebereichen</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_ha-lovelace-dashboard.md"><b>Dashboard für Home Assistant</b><span>Fertige Vorlage</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_window-guard-ha-setup.md"><b>Fenstersperre</b><span>Lüftung pausiert bei offenem Fenster</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_vacation-mode-ha-setup.md"><b>Urlaubsmodus</b><span>Einrichtung in Home Assistant</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_filter-change-alarm-ha-setup.md"><b>Filterwechsel-Alarm</b><span>Nachricht aufs Handy</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_smart-climate-control.md"><b>Klima-Koordination</b><span>Zusammenspiel mit der Klimaanlage</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_mqtt-integration.md"><b>MQTT</b><span>Node-RED, openHAB, ioBroker</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_bluetooth-proxy.md"><b>Bluetooth-Proxy</b><span>Experimentell, nur PCB v1.0</span></a></li>
+    </ul></section>
+    <section><h3>Technik und Entwicklung</h3><ul>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_smart-automatic-logic.md"><b>Smart-Automatik</b><span>Regelung, CO2-Intensivlüftung, NOx, Nachtbetrieb</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_co2-control.md"><b>CO2-Regelung</b><span>PID-Regler und Grenzwerte</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_humidity-management.md"><b>Feuchtemanagement</b><span>Absolute Feuchte und Außenluft</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_heat-recovery-and-efficiency.md"><b>Wärmerückgewinnung</b><span>Physik, Formeln, Messung</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_esp-now-communication.md"><b>Funk zwischen den Geräten</b><span>ESP-NOW, Raum-Erkennung, Sicherheit</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_build-from-source.md"><b>Firmware selbst bauen</b><span>ESPHome, Varianten, Releases</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_system-architecture.md"><b>Systemarchitektur</b><span>Aufbau des Systems</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_code-architecture-and-maintainability.md"><b>Code-Architektur</b><span>Aufbau der Firmware</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_architecture-review.md"><b>Architektur-Review</b><span>Bewertung des Aufbaus</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_roadmap-and-future-enhancements.md"><b>Roadmap</b><span>Geplante Erweiterungen</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_ai-powered-ventilation-control.md"><b>KI-gestützte Lüftung</b><span>Ideen für später</span></a></li>
+      <li><a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/CHANGELOG.md"><b>Änderungen je Version</b><span>Was ist neu?</span></a></li>
+    </ul></section>
+  </div>
+</section>
+
+<section class="faq" id="fragen" aria-labelledby="f-titel">
+  <h2 id="f-titel">Häufige Fragen</h2>
+  <div>
+  <details><summary>Brauche ich Home Assistant?</summary><p>Nein. Im Browser funktionieren die Automatik nach CO2 oder VOC, alle manuellen Betriebsarten und Updates. Nur was Daten von außen braucht, bleibt inaktiv: Regelung nach Feuchte, Sommerkühlung, Fenstersperre, Klima-Koordination und der Auslöser für den Urlaubsmodus.</p></details>
+  <details><summary>Was passiert, wenn das WLAN ausfällt?</summary><p>Die Lüftung läuft weiter. Die Geräte eines Raums sprechen direkt miteinander, und das Bedienfeld funktioniert ohne WLAN. Nur Dashboard, Home Assistant und Updates sind solange nicht erreichbar.</p></details>
+  <details><summary>Muss ich alle Geräte auf einmal umrüsten?</summary><p>Nein, aber am besten alle Geräte eines Raums gemeinsam. VentoSync stimmt sich nur mit anderen VentoSync-Geräten ab. Raum für Raum ist kein Problem.</p></details>
+  <details><summary>Kann der alte Lüfter bleiben?</summary><p>Ja. Alternativ passt der ebm-papst AxiRev 126 mit einem <a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/documentation/de/de_axirev126-adapter.md">Adapter aus dem 3D-Drucker</a>. Er meldet auch seine echte Drehzahl.</p></details>
+  <details><summary>Verliere ich die Garantie?</summary><p>Der Umbau kann dazu führen, dass die Garantie des Lüftungsgeräts erlischt. Die Verantwortung für Einbau und Nutzung liegt bei dir.</p></details>
+  <details><summary>Wie sicher ist das in meinem Netzwerk?</summary><p>Die Verbindung zu Home Assistant ist verschlüsselt, die Funkbefehle zwischen den Geräten sind abgesichert. Das Dashboard hat keinen Login: Wer in deinem WLAN ist, kann es bedienen. Vergib einen eigenen Raumschlüssel, denn der Standardschlüssel ist öffentlich.</p></details>
+  </div>
+  <div class="note"><p><b>Deine Frage ist nicht dabei?</b> Stell sie auf GitHub, gern auf Deutsch. Sicherheitslücken bitte vertraulich melden, wie in der <a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/SECURITY.md">Sicherheitsrichtlinie</a> beschrieben.</p>
+  <p><a href="https://github.com/thomasengeroff-dotcom/VentoSync/issues/new/choose">Frage stellen oder Fehler melden</a></p></div>
+</section>
+</main>
+
+<footer>
+  <p class="brand">Vento<span>Sync</span></p>
+  <p>VentoSync ist ein unabhängiges Open-Source-Projekt und steht in keiner Verbindung zur VentoMaxx GmbH. Der Name VentoMaxx dient nur dazu, die passenden Geräte zu benennen.</p>
+  <p>Diese Seite setzt keine Cookies und zählt keine Besucher. Haken und Raumplan bleiben in deinem Browser.</p>
+  <p class="foot-links"><a href="https://github.com/thomasengeroff-dotcom/VentoSync">Projekt auf GitHub</a> <a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/LICENSE">Lizenz GPL v3</a> <a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/CONTRIBUTING.md">Mitmachen</a> <a href="https://github.com/thomasengeroff-dotcom/VentoSync/blob/master/Readme.md" lang="en">English</a></p>
+</footer>
+
+<dialog id="kino" aria-label="Erklärvideo">
+  <form method="dialog"><button>Schließen</button></form>
+  <video controls playsinline preload="none"></video>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

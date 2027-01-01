@@ -1,8 +1,9 @@
 # =============================================================
-# VentoSync – web installer on GitHub Pages
+# VentoSync – start page and web installer on GitHub Pages
 # =============================================================
-# Publishes web_installer/ with the binaries of the latest release:
-# https://thomasengeroff-dotcom.github.io/VentoSync/install/
+# Publishes the start page for new users (website/) and web_installer/ with the
+# binaries of the latest release:
+# https://thomasengeroff-dotcom.github.io/VentoSync/ and …/install/
 #
 # Runs after every successful firmware build of master (the release exists
 # then) and by hand. Needs once: Settings → Pages → Source "GitHub Actions";

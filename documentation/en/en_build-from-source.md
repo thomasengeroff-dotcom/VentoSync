@@ -150,6 +150,7 @@ VentoSync/
 ├── ventosync_v2_sgp41.yaml    # PCB v2.0 variant: SGP41 + SHT45 VOC sensor board
 ├── ventosync_nosensor_btproxy.yaml # Experimental: nosensor + Bluetooth proxy (own partition table)
 ├── upload_all.sh              # Multi-device batch compilation & OTA flash script
+├── website/                   # Start page for new users (GitHub Pages)
 ├── web_installer/             # Browser installer for GitHub Pages (ESP Web Tools)
 ├── version_bump.py            # Local build version bump (not used by CI)
 └── version.json               # Current semantic release version & metadata

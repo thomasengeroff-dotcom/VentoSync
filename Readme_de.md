@@ -4,6 +4,10 @@
 
 **Viel Technik, einfach bedient:** Ein Assistent erklärt jede Funktion in klaren Worten und mit Bildern. Du stellst nur ein, was du brauchst.
 
+### 👉 [Neu hier? Die Startseite führt dich Schritt für Schritt](https://thomasengeroff-dotcom.github.io/VentoSync/)
+
+Vom Raumplan über Firmware, Einbau und Einrichtung bis zur Bedienung, mit Erklärvideos und allen Anleitungen.
+
 [![Language: EN](https://img.shields.io/badge/Language-EN-red.svg)](Readme.md)
 [![Build Status](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml/badge.svg)](https://github.com/thomasengeroff-dotcom/VentoSync/actions/workflows/build.yaml)
 [![GitHub Release](https://img.shields.io/github/v/release/thomasengeroff-dotcom/VentoSync?color=blue&logo=github)](https://github.com/thomasengeroff-dotcom/VentoSync/releases)
@@ -244,6 +248,7 @@ Der Umbau kann zum Erlöschen der Garantie des Lüftungsgeräts führen, siehe [
 
 | Anleitung | Inhalt |
 | :--- | :--- |
+| 🧭 [Startseite für neue Nutzer](https://thomasengeroff-dotcom.github.io/VentoSync/) | Geführt in sechs Schritten, mit Raumplaner, Platinen-Erklärer und Videos |
 | 📕 [Kurzanleitung (PDF)](documentation/manual/VentoSync-Kurzanleitung.pdf) | Anschluss, Montage und Inbetriebnahme der PCB v2.0, bebildert zum Ausdrucken (Entwurf) |
 | [Installation & Einrichtung](documentation/de/de_installation-and-setup.md) | Einbau, Lüfteranschluss, Web-Installer, WLAN, Updates, Sicherheit |
 | [Dynamische Geräte-Konfiguration](documentation/de/de_dynamic-configuration.md) | Stockwerk, Raum, Geräte-ID und Phase, mit Beispielhaus |

@@ -78,6 +78,7 @@ VentoSync/
 ├── tests/                     # Unit tests, device simulation, dashboard page & Python script tests, hardware test guide
 ├── ventosync*.yaml            # Variant entry points (see Hardware Variants)
 ├── upload_all.sh              # Multi-device batch compilation & OTA flash script (bumps version locally)
+├── website/                   # Start page for new users on GitHub Pages (German; index.html, style.css, app.js, fonts, photos)
 ├── web_installer/             # Browser installer for GitHub Pages (ESP Web Tools): page + build.py
 ├── version_bump.py            # Local build version bump (disabled in CI)
 └── version.json               # Current semantic release version & metadata
@@ -671,8 +672,12 @@ Triggered on push and pull request to `master`:
   greater than on `master`, match the top `CHANGELOG.md` entry, and its tag must not exist yet.
   Label `no-release` skips the check. Run locally: `python3 .github/scripts/check_version.py`.
 
-- **`pages.yaml`**: web installer (`web_installer/`, https://thomasengeroff-dotcom.github.io/VentoSync/install/) on GitHub Pages, after every
-  successful master build and by hand. `build.py` copies the `factory.bin` files of the latest release into the site (release
+- **`pages.yaml`**: start page (`website/`, https://thomasengeroff-dotcom.github.io/VentoSync/) and web installer (`web_installer/`, `…/install/`) on
+  GitHub Pages, after every successful master build and by hand. **Start page:** plain HTML / CSS / JS without a build tool, German only. It repeats facts of the
+  guides (installation steps, terminal assignment, LED codes, modes, wizard steps): change them together with `documentation/de/` and the manual. Files of the
+  repository are referenced with `../<path>`; `build.py` copies them to `media/` and fails if one is missing. A new German guide needs an entry under
+  *Alle Dokumente* (`test_scripts.py` checks this, all links and anchors). Fonts are self-hosted, never load anything from a CDN.
+  Never offer the PCB for sale there. `build.py` copies the `factory.bin` files of the latest release into the site (release
   assets have no CORS header) and writes the ESP Web Tools manifests; texts and boards come from `variants.json` (`installer`,
   `false` = not offered, e.g. MQTT with its dummy broker). ESP Web Tools is pinned (version + npm integrity). Ends with a notice
   while Pages is not enabled (Settings → Pages → Source: GitHub Actions).
