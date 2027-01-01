@@ -68,7 +68,7 @@ eignet sich Home Assistant.
 Schritt erklärt eine Funktion, zeigt sie in einem Bild und enthält darunter die Einstellungen. *Speichern & weiter* übernimmt die Werte,
 *Weiter* überspringt den Schritt. Über die Übersicht lässt sich jede Funktion direkt öffnen.
 
-![Komfort-Assistent: Nachtbetrieb.](documentation/screenshots/comfort-wizard-night.png){: style="width:70mm" }
+![Komfort-Assistent: Nachtbetrieb.](documentation/screenshots/comfort-wizard-night.png){: style="width:58mm" }
 
 ## Einstellungen übertragen {: #einstellungen-uebertragen }
 
