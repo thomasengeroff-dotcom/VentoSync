@@ -265,8 +265,9 @@ const VIDEOS = {
     [0, 'Warum eine neue Steuerung?'], [15, 'Was ist VentoSync?'], [29, 'So bleibt die Wärme im Haus'], [49, 'Smart-Automatik'],
     [70, 'Mehrere Geräte im Raum'], [86, 'Bedienung'], [100, 'So kommt es in dein Gerät']]},
   alle: {src: '../documentation/video/VentoSync-Erklaervideo-Erweitert.mp4', poster: '../documentation/video/VentoSync-Erklaervideo-Erweitert.jpg', vtt: 'video/alle.vtt', marks: [
-    [0, 'Worum es geht'], [18, 'Die Platine'], [41, 'Zwei Sensorplatinen'], [84, 'Fünf Betriebsarten'], [107, 'CO2-Intensivlüftung'], [131, 'NOx-Stoßlüftung'],
-    [150, 'Mit Home Assistant'], [167, 'Frostschutz'], [185, 'Selbst eingreifen'], [205, 'Warum lüftet es gerade?'], [224, 'Überblick']]},
+    [0, 'Worum es geht'], [18, 'Die Platine'], [41, 'Zwei Sensorplatinen'], [84, 'Fünf Betriebsarten'], [109, 'CO2-Intensivlüftung'], [133, 'NOx-Stoßlüftung'],
+    [152, 'Mit Home Assistant'], [169, 'Frostschutz'], [188, 'Nachtbetrieb'], [204, 'Selbst eingreifen'], [224, 'Komfort-Assistent'],
+    [246, 'Einstellungen übertragen'], [261, 'Live-Ansicht und Hinweise'], [279, 'Warum lüftet es gerade?'], [297, 'Überblick']]},
 };
 function load(video, key) {
   const v = VIDEOS[key];

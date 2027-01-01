@@ -116,194 +116,280 @@ Die Wärmerückgewinnung läuft
 mit der Stufe, die du vorgibst.
 
 25
-00:01:34.196 --> 00:01:37.617
-Durchlüften schickt die Luft
-dauerhaft in eine Richtung,
+00:01:34.196 --> 00:01:38.956
+Durchlüften schickt die Luft eine Zeit
+lang in eine Richtung und schaltet danach
 
 26
-00:01:37.617 --> 00:01:41.221
-und die Stoßlüftung läuft alle
-zwei Stunden für 15 Minuten.
+00:01:38.956 --> 00:01:43.359
+von selbst zurück. Die Stoßlüftung
+läuft alle zwei Stunden für 15 Minuten.
 
 27
-00:01:41.521 --> 00:01:43.294
+00:01:43.659 --> 00:01:45.431
 Und wenn du auf Aus schaltest,
 
 28
-00:01:43.294 --> 00:01:46.248
+00:01:45.431 --> 00:01:48.385
 steht der Lüfter, aber die
 Sensoren messen weiter.
 
 29
-00:01:47.148 --> 00:01:50.658
+00:01:49.285 --> 00:01:52.796
 Die meiste Arbeit nimmt dir
 die Smart-Automatik ab.
 
 30
-00:01:50.658 --> 00:01:57.059
+00:01:52.796 --> 00:01:59.197
 Ein Beispiel: Du hast Gäste, und das CO2 bleibt
 hoch, obwohl die Geräte schon kräftig lüften.
 
 31
-00:01:57.409 --> 00:02:00.511
+00:01:59.546 --> 00:02:02.648
 Nach 15 Minuten startet
 dann die Intensivlüftung:
 
 32
-00:02:00.511 --> 00:02:04.310
+00:02:02.648 --> 00:02:06.447
 Ein Gerät bläst nur noch hinein,
 das andere nur noch hinaus.
 
 33
-00:02:04.659 --> 00:02:07.707
+00:02:06.797 --> 00:02:09.844
 Ist der Zielwert erreicht,
 spätestens aber nach einer
 
 34
-00:02:07.707 --> 00:02:10.582
+00:02:09.844 --> 00:02:12.719
 Stunde, geht es mit der
 Wärmerückgewinnung weiter.
 
 35
-00:02:11.482 --> 00:02:14.294
+00:02:13.619 --> 00:02:16.431
 In der Küche achtet die zweite Sensorplatine
 
 36
-00:02:14.294 --> 00:02:16.914
+00:02:16.431 --> 00:02:19.052
 auf Stickoxide, zum Beispiel vom Gasherd.
 
 37
-00:02:17.264 --> 00:02:20.201
+00:02:19.402 --> 00:02:22.339
 Steigt der Wert, schaltet
 die Automatik auf Wunsch
 
 38
-00:02:20.201 --> 00:02:22.491
+00:02:22.339 --> 00:02:24.629
 den ganzen Raum auf ihre höchste Stufe.
 
 39
-00:02:22.891 --> 00:02:26.249
+00:02:25.029 --> 00:02:28.387
 Und wenn die Abgase von der
 Straße kommen? Dann merkt das
 
 40
-00:02:26.249 --> 00:02:29.254
+00:02:28.387 --> 00:02:31.392
 Gerät, dass Lüften hier
 nicht hilft, und bricht ab.
 
 41
-00:02:30.154 --> 00:02:33.141
+00:02:32.292 --> 00:02:35.279
 Mit Home Assistant kommen
 weitere Funktionen dazu.
 
 42
-00:02:33.141 --> 00:02:38.815
+00:02:35.279 --> 00:02:40.953
 Ist es an einem Sommerabend draußen kühler als
 im Zimmer, holt VentoSync die kühle Luft herein.
 
 43
-00:02:39.165 --> 00:02:42.601
+00:02:41.303 --> 00:02:44.738
 Läuft die Klimaanlage, lüftet
 es nur noch so viel wie nötig.
 
 44
-00:02:42.951 --> 00:02:46.733
+00:02:45.088 --> 00:02:48.871
 Und öffnest du ein Fenster, macht
 die Lüftung im ganzen Raum Pause.
 
 45
-00:02:47.633 --> 00:02:53.034
+00:02:49.771 --> 00:02:55.172
 Im Winter passt der Frostschutz auf. Denn
 bläst ein Gerät lange nur kalte Luft herein,
 
 46
-00:02:53.034 --> 00:02:57.430
+00:02:55.172 --> 00:02:59.568
 kühlt sein Keramikspeicher aus, und
 Feuchtigkeit kann darin gefrieren.
 
 47
-00:02:57.780 --> 00:03:01.723
+00:02:59.918 --> 00:03:03.861
 Deshalb tauschen die Geräte beim
 Durchlüften unter zwei Grad alle
 
 48
-00:03:01.723 --> 00:03:05.060
+00:03:03.861 --> 00:03:07.198
 15 Minuten die Richtung. Bei
 strengem Frost noch öfter.
 
 49
-00:03:05.960 --> 00:03:09.670
+00:03:08.098 --> 00:03:12.626
+Nachts zählt vor allem Ruhe. Im
+Nachtbetrieb läuft die Automatik
+
+50
+00:03:12.626 --> 00:03:16.801
+von 22 bis 6 Uhr höchstens mit
+der Stufe, die du festlegst.
+
+51
+00:03:17.151 --> 00:03:19.733
+Nur wenn die Luft richtig schlecht wird,
+
+52
+00:03:19.733 --> 00:03:23.734
+darf sie stärker lüften, bis der
+CO2-Wert wieder gesunken ist.
+
+53
+00:03:24.634 --> 00:03:28.343
 Du möchtest selbst eingreifen?
 Ein Druck auf die Stufentaste
 
-50
-00:03:09.670 --> 00:03:12.267
+54
+00:03:28.343 --> 00:03:30.940
 übersteuert die Automatik für eine Stunde.
 
-51
-00:03:12.617 --> 00:03:14.921
+55
+00:03:31.290 --> 00:03:33.594
 Die Kindersicherung sperrt die Tasten,
 
-52
-00:03:14.921 --> 00:03:18.378
+56
+00:03:33.594 --> 00:03:37.051
 und der Urlaubsmodus lüftet
 sparsam, solange du weg bist.
 
-53
-00:03:18.728 --> 00:03:20.865
+57
+00:03:37.401 --> 00:03:39.538
 Auf Wunsch erkennt ein Radarsensor,
 
-54
-00:03:20.865 --> 00:03:25.078
+58
+00:03:39.538 --> 00:03:43.752
 ob jemand im Raum ist, und passt die
 Lüftung im manuellen Betrieb an.
 
-55
-00:03:25.978 --> 00:03:28.682
+59
+00:03:44.652 --> 00:03:48.636
+Das sind viele Funktionen. Musst
+du jetzt Technik studieren,
+
+60
+00:03:48.636 --> 00:03:52.951
+um sie einzustellen? Nein, dafür
+gibt es den Komfort-Assistenten.
+
+61
+00:03:53.301 --> 00:03:57.052
+Er öffnet sich im Browser und
+führt dich Schritt für Schritt
+
+62
+00:03:57.052 --> 00:03:59.678
+hindurch. Jede Funktion wird kurz erklärt,
+
+63
+00:03:59.678 --> 00:04:03.491
+und ein Bild zeigt dir sofort,
+was deine Einstellung bewirkt.
+
+64
+00:04:03.841 --> 00:04:06.017
+Was dir egal ist, überspringst du einfach.
+
+65
+00:04:06.917 --> 00:04:11.472
+Ein Gerät ist fertig eingestellt, und
+die anderen sollen genauso laufen?
+
+66
+00:04:11.472 --> 00:04:15.457
+Dann überträgst du die Einstellungen
+direkt von Gerät zu Gerät.
+
+67
+00:04:15.807 --> 00:04:18.490
+Du wählst einzelne Geräte
+oder ganze Räume aus
+
+68
+00:04:18.490 --> 00:04:20.882
+und siehst bei jedem, wann es fertig ist.
+
+69
+00:04:21.782 --> 00:04:24.622
+Im Alltag zeigt dir die
+Webseite des Geräts live,
+
+70
+00:04:24.622 --> 00:04:28.853
+wie die Luft strömt, wie warm sie
+ankommt und wann die Richtung wechselt.
+
+71
+00:04:29.203 --> 00:04:33.061
+Und über Home Assistant bekommst
+du rechtzeitig Bescheid:
+
+72
+00:04:33.061 --> 00:04:38.407
+zwei Wochen vor dem Filterwechsel, oder
+wenn es im Raum zu lange zu feucht ist.
+
+73
+00:04:39.307 --> 00:04:42.010
 Und damit du immer weißt,
 was gerade passiert,
 
-56
-00:03:28.682 --> 00:03:31.914
+74
+00:04:42.010 --> 00:04:45.242
 erklärt dir VentoSync seine
 Entscheidungen im Klartext.
 
-57
-00:03:32.264 --> 00:03:36.681
+75
+00:04:45.592 --> 00:04:50.009
 Du siehst den Grund und die Stufe,
 im Browser oder in Home Assistant.
 
-58
-00:03:36.681 --> 00:03:40.074
+76
+00:04:50.009 --> 00:04:53.402
 Auch einen ausgefallenen
 Sensor meldet dir das Gerät.
 
-59
-00:03:40.424 --> 00:03:43.577
+77
+00:04:53.752 --> 00:04:56.905
 Und neue Funktionen kommen
 als Update über das Netzwerk.
 
-60
-00:03:44.477 --> 00:03:47.892
+78
+00:04:57.805 --> 00:05:01.220
 Das ist VentoSync im
 Überblick: eine Steuerplatine,
 
-61
-00:03:47.892 --> 00:03:52.982
+79
+00:05:01.220 --> 00:05:06.310
 zwei Sensorplatinen zur Auswahl und eine
 Automatik, die zu jedem Raum passt.
 
-62
-00:03:53.432 --> 00:03:58.399
+80
+00:05:06.760 --> 00:05:11.727
 VentoSync ist ein privates Open-Source-Projekt,
 die Platine wird derzeit nicht
 
-63
-00:03:58.399 --> 00:04:02.665
+81
+00:05:11.727 --> 00:05:15.993
 verkauft. Firmware und Anleitungen
 findest du kostenlos auf GitHub.
 
-64
-00:04:03.165 --> 00:04:06.082
+82
+00:05:16.493 --> 00:05:19.411
 VentoSync. Frische Luft,
 passend zu jedem Raum.
