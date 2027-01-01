@@ -14,6 +14,14 @@
 [Does it fit?](#does-it-fit-my-ventilation) · [Simple to use](#many-functions-simple-to-use) · [Features](#what-can-ventosync-do) · [Sensors](#which-sensor-for-which-room) · [Get started](#getting-started) · [FAQ](#frequently-asked-questions) · [All guides](#all-guides)
 
 <p align="center">
+  <a href="documentation/video/VentoSync-Explainer.mp4"><img src="documentation/video/VentoSync-Explainer.jpg" width="48%" alt="Play the explainer video: VentoSync in just over two minutes" /></a>
+  <a href="documentation/video/VentoSync-Explainer-Extended.mp4"><img src="documentation/video/VentoSync-Explainer-Extended.jpg" width="48%" alt="Play the extended explainer video: all main functions and the sensor boards in just over five minutes" /></a>
+</p>
+<p align="center">
+  <em>▶️ <a href="documentation/video/VentoSync-Explainer.mp4">Explainer video</a>: VentoSync in just over two minutes (left) · <a href="documentation/video/VentoSync-Explainer-Extended.mp4">Extended explainer video</a>: all main functions and the two sensor boards in just over five minutes (right). The screens are shown in English for the videos, the device interface itself is in German.</em>
+</p>
+
+<p align="center">
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB.jpg" width="48%" alt="VentoSync PCB in VentoMaxx V-WRG housing" />
   <img src="EasyEDA-Pro/PCB%20mounting/Ventomaxx-WRG-mit-VentoSync-PCB_Radarsensor.jpg" width="48%" alt="VentoSync PCB with mmWave radar sensor in VentoMaxx V-WRG housing" />
 </p>
